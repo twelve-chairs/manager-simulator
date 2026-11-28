@@ -47,6 +47,7 @@ Design: [turn-loop-design.md](turn-loop-design.md)
 
 - [x] **LOOP-HAND-001**: When a hand over command is applied in the handover phase with a choice the next level accepts, the turn loop shall have the next level take the run over from the active level's state and the simulation, make the next level the active level with a level start week of the current week, and begin its first turn.
 - [x] **LOOP-HAND-005**: When a hand over command applies, the turn loop shall lower the player's stress by `PROMOTION_RECOVERY`, never below zero, after the next level takes the run over and before its first turn.
+- [x] **LOOP-HAND-006**: When a hand over command applies with a choice naming a person, the turn loop shall add the history note "Was given a bigger remit" to that person, which keeps a stay conversation's promise of a bigger remit (UI-PROMISE-002).
 - [x] **LOOP-HAND-004**: When a hand over command applies, the turn loop shall keep the level below's id, its final state and the simulation as it left it in the run's earlier levels, in the order the run left them.
 - [x] **LOOP-HAND-002**: If a hand over command's choice is rejected by the next level, then the turn loop shall return the level's error and leave the run unchanged.
 - [x] **LOOP-HAND-003**: In the handover phase, the turn loop shall allow only the hand over command.

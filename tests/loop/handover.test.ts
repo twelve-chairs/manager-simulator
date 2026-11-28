@@ -3,6 +3,7 @@ import { lineManagerLevel } from '../../src/levels/line-manager';
 import { seniorManagerLevel } from '../../src/levels/senior-manager';
 import { apply, newRun, PROMOTION_RECOVERY, replay, weeksToReview, type Dependencies, type Run } from '../../src/loop';
 import { plain } from '../situations/fixtures';
+import { HANDOVER_NOTE } from '../../src/loop/handover-note';
 import { CONTENT, endWeeks, step, stubReview } from './fixtures';
 
 const both = (outcome: 'promote' | 'continue' = 'promote'): Dependencies => ({ levels: [lineManagerLevel, seniorManagerLevel], review: stubReview(outcome).review });
@@ -64,6 +65,17 @@ describe('promotion below the top level', () => {
     };
     expect(handOver(80)).toBe(80 - PROMOTION_RECOVERY);
     expect(handOver(5)).toBe(0);
+  });
+
+  // @spec LOOP-HAND-006
+  it('notes a bigger remit for the person chosen to lead, and for nobody with an outside hire', () => {
+    const before = promoted(3);
+    const pick = before.handoverChoices!.find((c) => c.id !== 'hire')!.id;
+    const r = apply(before, { kind: 'handover', choice: pick }, SENIOR_CONTENT, both('continue'));
+    expect(r.ok).toBe(true);
+    expect(r.run.sim.people[pick]!.history.some((x) => x.note === HANDOVER_NOTE)).toBe(true);
+    const hired = handedOver(3);
+    expect(Object.values(hired.sim.people).some((p) => p.history.some((x) => x.note === HANDOVER_NOTE))).toBe(false);
   });
 
   // @spec LOOP-HAND-004

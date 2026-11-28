@@ -1,5 +1,6 @@
 import { advance, applyEffects } from '../sim';
 import { createEngine, debriefsSince, resolveChoice, selectSituations, type DebriefRecord, type Situation, type Timing } from '../situations';
+import { HANDOVER_NOTE } from './handover-note';
 import type { AnyLevel, ApplyResult, Command, Dependencies, Run, WeekMoment } from './types';
 
 /** Weeks until the next review is held: to the end of the first whole step that reaches the next review week. */
@@ -159,8 +160,11 @@ function handOver(run: Run, level: AnyLevel, content: Situation[], deps: Depende
   run.earlierLevels = [...run.earlierLevels, { levelId: run.levelId, level: run.level, sim: run.sim, endWeek: run.sim.week }];
   run.levelId = next.params.id;
   run.levelStartWeek = run.sim.week;
-  // A promotion gives back a little energy.
-  const recovered = applyEffects(taken.sim, [{ type: 'value', target: { kind: 'player' }, field: 'stress', amount: -Math.min(PROMOTION_RECOVERY, taken.sim.player.stress), cause: { kind: 'rule', ruleId: 'loop.promotion' } }]);
+  // A promotion gives back a little energy, and whoever the player chose to lead gets a bigger remit.
+  // @spec LOOP-HAND-006
+  const chosen = choice !== 'hire' && taken.sim.people[choice]?.status === 'active' ? [{ type: 'value' as const, target: { kind: 'person' as const, id: choice }, field: 'trust', amount: 0, cause: { kind: 'rule' as const, ruleId: 'loop.promotion' }, historyNote: HANDOVER_NOTE }] : [];
+  const recovered = applyEffects(taken.sim, [
+    ...chosen,{ type: 'value', target: { kind: 'player' }, field: 'stress', amount: -Math.min(PROMOTION_RECOVERY, taken.sim.player.stress), cause: { kind: 'rule', ruleId: 'loop.promotion' } }]);
   run.sim = recovered.ok ? recovered.state : taken.sim;
   run.level = taken.level;
   run.handoverChoices = null;

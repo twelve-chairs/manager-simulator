@@ -155,6 +155,8 @@ export interface DirectorState {
   lastPeerAsk?: number;
   /** The week each group last received heads, so its people don't say headcount never arrived. */
   headsPlaced?: Record<string, number>;
+  /** Heads placed in a group, by the week they were placed, for the recap. */
+  placements?: { week: number; groupId: string; count: number }[];
   letGo: string[];
   counters: { person: number; team: number; project: number; moment: number; goal: number; bet: number };
 }

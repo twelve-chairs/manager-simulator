@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DIRECTOR_TUNING, beginQuarter as beginDirectorQuarter, endQuarter as endDirectorQuarter } from '../../src/levels/director';
+import { DIRECTOR_TUNING, beginQuarter as beginDirectorQuarter, chooseDirector, endQuarter as endDirectorQuarter } from '../../src/levels/director';
 import { NAMES } from '../../src/levels/line-manager';
 import { LOSSES_AHEAD_SHARE, lossesAhead } from '../../src/levels/org';
 import { beginQuarter as beginVpQuarter, endQuarter as endVpQuarter } from '../../src/levels/vp';
@@ -76,5 +76,23 @@ describe('organization-scale project names', () => {
     const v = vp(2);
     const divisionProjects = Object.values(v.sim.projects).filter((p) => p.status === 'active' && v.level.divisionIds.slice(1).includes(p.teamId));
     for (const p of divisionProjects) expect(NAMES.programmes.some((n) => p.name === n || p.name.startsWith(`${n} `))).toBe(true);
+  });
+});
+
+describe('where the heads went', () => {
+  // @spec DIR-RECAP-006
+  it('reports each group given heads this quarter, with how its projects stand', () => {
+    const { level, sim } = director(2);
+    const begun = beginDirectorQuarter(level, sim);
+    const m = begun.moments.find((x) => x.kind === 'headcount')!;
+    const g = level.groupIds[1]!;
+    const placed = chooseDirector(begun, sim, m.id, `place:${JSON.stringify({ [g]: 2 })}`);
+    if (!placed.ok) throw new Error(placed.error);
+    const r = endDirectorQuarter(placed.level, placed.sim);
+    if (!r.ok) throw new Error(r.error);
+    const line = r.recap.changes.placed!.find((x) => x.groupId === g)!;
+    expect(line).toMatchObject({ name: sim.teams[g]!.name, count: 2 });
+    expect(line.projects).toBe(Object.values(r.sim.projects).filter((p) => p.teamId === g && p.status === 'active').length);
+    expect(r.recap.changes.placed!.map((x) => x.groupId)).toEqual([g]);
   });
 });

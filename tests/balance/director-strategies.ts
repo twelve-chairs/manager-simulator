@@ -67,7 +67,13 @@ function soundChoice(seen: DirectorSeen, m: DirectorMomentSeen): string {
   }
   // A problem above the senior manager is the director's to take: coaching them through it changes nothing.
   if (m.kind === 'surfaced' && DIRECTOR_ISSUES.some((x) => x.above && m.text.includes(x.text))) return 'decide';
-  return prefer(m, ['spread', 'coach', 'straight', 'credit', 'promote', 'letGo', 'splitPromote', 'merge', 'keep']);
+  // A quiet review: credit the senior manager who most needs to hear it.
+  if (m.kind === 'review' && m.choices.some((c) => c.id.startsWith('credit:'))) {
+    const offered = new Set(m.choices.filter((c) => c.id.startsWith('credit:')).map((c) => c.id.slice('credit:'.length)));
+    const low = [...seen.view.seniorManagers].filter((x) => offered.has(x.id)).sort((a, b) => a.motivation - b.motivation || (a.id < b.id ? -1 : 1))[0];
+    if (low) return `credit:${low.id}`;
+  }
+  return prefer(m, ['spread', 'coach', 'straight', 'promote', 'letGo', 'splitPromote', 'merge', 'keep']);
 }
 
 /** Whether a goal about a peer's trust is not met yet, as the view shows its progress. */

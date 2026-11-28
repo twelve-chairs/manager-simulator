@@ -65,7 +65,7 @@ describe('what a director sees', () => {
     const project = Object.values(sim.projects).find((p) => p.teamId === level.groupIds[2] && p.status === 'active')!;
     const withBet = { ...level, bets: [{ projectId: project.id, groupId: level.groupIds[2]!, landing: 6, failing: 9, peerId: level.peerIds[0]! }] };
     expect(directorView(withBet, sim).bets).toEqual([
-      { projectId: project.id, name: project.name, groupId: level.groupIds[2], progress: project.progress, scope: project.scope, deadlineWeek: project.deadlineWeek, schedule: expect.any(String), landing: 6, failing: 9 },
+      { projectId: project.id, name: project.name, groupId: level.groupIds[2], progress: project.progress, scope: project.scope, deadlineWeek: project.deadlineWeek, schedule: expect.any(String), landing: 6, failing: 9, done: false },
     ]);
   });
 

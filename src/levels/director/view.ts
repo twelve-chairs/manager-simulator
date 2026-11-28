@@ -58,6 +58,8 @@ export interface BetView {
   schedule: Schedule;
   landing: number;
   failing: number;
+  /** Its project is complete: the bet lands when the quarter ends. */
+  done: boolean;
 }
 
 export interface DirectorMomentView {
@@ -105,7 +107,6 @@ export const REVIEW_CHOICES = [
 /** The quarterly review's choices when nothing is in trouble: whose quarter it was. */
 // @spec DIR-QBR-006
 export const QUIET_REVIEW_CHOICES = [
-  { id: 'credit', label: 'Credit your senior managers by name: each of them is more motivated, and your own standing rises a little' },
   { id: 'claim', label: 'Present the quarter as your own: your standing rises, and each of your senior managers hears it and is less motivated' },
   { id: 'promise', label: 'Promise more next quarter: a little standing now, and every funded bet’s stakes rise' },
 ];
@@ -119,7 +120,12 @@ export function troubledProjects(level: DirectorState, sim: SimState): string[] 
 /** The quarterly review's choices as the quarter stands now: with nothing in trouble, there is nothing to tell straight or leave out. */
 // @spec DIR-QBR-006
 export function reviewChoices(level: DirectorState, sim: SimState): { id: string; label: string }[] {
-  return troubledProjects(level, sim).length ? REVIEW_CHOICES : QUIET_REVIEW_CHOICES;
+  if (troubledProjects(level, sim).length) return REVIEW_CHOICES;
+  const credits = level.groupIds.flatMap((g) => {
+    const lead = leaderOf(sim, g);
+    return lead ? [{ id: `credit:${lead}`, label: `Credit ${sim.people[lead]!.name}’s group by name: ${sim.people[lead]!.name} is much more motivated, the other senior managers feel passed over a little, and your own standing rises a little` }] : [];
+  });
+  return [...credits, ...QUIET_REVIEW_CHOICES];
 }
 
 /** What the quarterly review presents: the organization's projects and bets on schedule and in trouble, as they stand now. */
@@ -172,7 +178,7 @@ export function directorView(level: DirectorState, sim: SimState): DirectorView 
     .map((p) => ({ id: p!.id, name: p!.name, personality: p!.personality ?? null, role: p!.role as 'executive' | 'peer', trust: band(p!.trust), want: want(p!.id), memory: memoryOf(p!.history) }));
   const bets = level.bets.flatMap((b): BetView[] => {
     const p = sim.projects[b.projectId];
-    return p ? [{ projectId: p.id, name: p.name, groupId: b.groupId, progress: p.progress, scope: p.scope, deadlineWeek: p.deadlineWeek, schedule: schedule(p.id), landing: b.landing, failing: b.failing }] : [];
+    return p ? [{ projectId: p.id, name: p.name, groupId: b.groupId, progress: p.progress, scope: p.scope, deadlineWeek: p.deadlineWeek, schedule: schedule(p.id), landing: b.landing, failing: b.failing, done: p.status === 'completed' }] : [];
   });
   // @spec DIR-VIS-005
   const moments: DirectorMomentView[] = level.moments.map((m) => ({

@@ -4,7 +4,7 @@ import type { Run } from '../loop';
 import { band } from '../levels/line-manager';
 import { bandWord } from './bands';
 import { h, type Child } from './dom';
-import { headsChangeLine, headsLostLine, lossesAheadLine, quitLine, shareWord } from './text';
+import { headsChangeLine, headsLostLine, lossesAheadLine, placedLine, quitLine, shareWord } from './text';
 import {
   SCHEDULE_WORDS,
   careerLines,
@@ -93,8 +93,11 @@ function panels(ctx: ScreenContext): Child {
         ? v.bets.map((b) =>
             h('article', { 'data-bet': b.projectId, class: 'project' },
               h('strong', { 'data-field': 'name' }, b.name),
-              h('p', {}, h('span', { 'data-field': 'group' }, groupNames.get(b.groupId) ?? 'a group'), ' · ', h('span', { 'data-field': 'progress' }, `${b.progress} / ${b.scope}`), ' done, due week ', h('span', { 'data-field': 'deadline' }, b.deadlineWeek + 1),
-                ' · ', h('span', { 'data-field': 'schedule' }, SCHEDULE_WORDS[b.schedule])),
+              // @spec UI-DIR-018
+              b.done
+                ? h('p', {}, h('span', { 'data-field': 'group' }, groupNames.get(b.groupId) ?? 'a group'), ' · ', h('span', { 'data-field': 'schedule' }, 'Done ahead of its deadline: it lands when the quarter ends.'))
+                : h('p', {}, h('span', { 'data-field': 'group' }, groupNames.get(b.groupId) ?? 'a group'), ' · ', h('span', { 'data-field': 'progress' }, `${b.progress} / ${b.scope}`), ' done, due week ', h('span', { 'data-field': 'deadline' }, b.deadlineWeek + 1),
+                  ' · ', h('span', { 'data-field': 'schedule' }, SCHEDULE_WORDS[b.schedule])),
               h('p', {}, h('small', { 'data-field': 'stakes' }, stakes(b.landing, b.failing)))))
         : h('p', { class: 'quiet' }, 'No bet is funded.'),
     ),
@@ -125,7 +128,7 @@ function headcount(ctx: ScreenContext, m: DirectorView['moments'][number]): Chil
     'div',
     { 'data-detail': 'headcount', class: 'placement' },
     h('p', {}, 'Heads given: ', h('strong', { 'data-field': 'heads-given' }, given), ' · still to place: ', h('strong', { 'data-field': 'heads-left' }, given - placed)),
-    h('ul', {}, v.groups.map((g) => row(`group:${g.id}`, `${g.name}: ${bandWord('stress', g.stress)}, ${plural(g.projects.length, 'project', 'projects')}`, 'group')), v.bets.map((b) => row(`bet:${b.projectId}`, `Behind ${b.name}`))),
+    h('ul', {}, v.groups.map((g) => row(`group:${g.id}`, `${g.name}: ${bandWord('stress', g.stress)}, ${plural(g.projects.length, 'project', 'projects')}`, 'group')), v.bets.filter((b) => !b.done).map((b) => row(`bet:${b.projectId}`, `Behind ${b.name}`))),
     h('button', {
       'data-action': 'place-heads',
       class: 'primary',
@@ -226,6 +229,7 @@ function recap(run: Run, value: unknown): { changes: Child; routine: Child } {
       part('recap-senior-managers', 'Your senior managers', c.seniorManagers.map((m) => h('li', { 'data-senior-manager': m.id }, leaderLine(m)))),
       part('recap-survey', c.survey ? `The survey, quarter ${c.survey.quarter}` : 'The survey', (c.survey?.groups ?? []).map((g) => h('li', { 'data-group': g.id }, `${g.name}: ${bandWord('motivation', g.motivation)} and ${bandWord('stress', g.stress)}.`))),
       part('recap-heads', 'People', c.heads.map((x) => h('li', {}, headsChangeLine(x)))),
+      part('recap-placed', 'Where the heads went', (c.placed ?? []).map((x) => h('li', { 'data-group': x.groupId }, placedLine(x)))),
       part('recap-moved', 'Reorganized', moved.map((m) => h('li', {}, m.kind === 'split' ? `${m.from} split: ${m.count} moved to ${m.to}.` : `${m.from} merged into ${m.to}: ${m.count} moved.`))),
       part('recap-bets', 'Bets', c.bets.map((line) => h('li', {}, `${line}.`))),
       part('recap-upward', 'Above and beside you', c.upward.map((u) => h('li', { 'data-outsider': u.id }, `${u.name} ${u.change}.`))),

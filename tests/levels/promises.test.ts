@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { PROMISES, STAY_PROMISES, promisesAt } from '../../src/levels/promises';
+import { HANDOVER_NOTE } from '../../src/loop/handover-note';
 import { stayAnswer } from '../../src/levels/org';
 import type { SimState } from '../../src/sim';
 import { engineers, run } from './line-manager/fixtures';
@@ -58,10 +59,18 @@ describe('promises', () => {
     expect(promisesAt({ ...restless, week: 9 }, 8).broken).toEqual([]);
   });
 
+  // @spec UI-PROMISE-002, LOOP-HAND-006
+  it('keeps a stay conversation’s promise of a bigger remit when that leader is chosen to lead at a handover', () => {
+    const { sim: s0 } = run(1);
+    const id = engineers(s0)[0]!;
+    const promised = withNotes(s0, id, [{ week: 4, note: `Was promised ${STAY_PROMISES.growth}` }, { week: 9, note: HANDOVER_NOTE }], 10);
+    expect(promisesAt(promised, 9)).toMatchObject({ open: [], kept: [{ personId: id, promise: STAY_PROMISES.growth }] });
+  });
+
   // @spec UI-PROMISE-003
   it('names only notes the content or a level writes', () => {
     const content = readdirSync('content/situations').map((f) => readFileSync(`content/situations/${f}`, 'utf8')).join('\n');
-    const stayNotes = new Set(Object.values(STAY_PROMISES).map((p) => `Was promised ${p}`));
+    const stayNotes = new Set([...Object.values(STAY_PROMISES).map((p) => `Was promised ${p}`), HANDOVER_NOTE]);
     for (const p of PROMISES) for (const note of [p.made, ...p.kept, ...p.broken]) expect(content.includes(note) || stayNotes.has(note), note).toBe(true);
     expect(PROMISES.map((p) => p.id)).toEqual(expect.arrayContaining(['clean-up', 'reorg', 'stay:growth', 'stay:recognition', 'stay:stability', 'stay:autonomy']));
   });

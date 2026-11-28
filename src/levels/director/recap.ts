@@ -29,6 +29,8 @@ export interface DirectorRecap {
     upward: { id: string; name: string; change: string }[];
     /** Groups expected to lose people next quarter if their risk stays where it is. */
     lossesAhead: { id: string; name: string; count: number; cause: 'motivation' | 'stress' }[];
+    /** Heads placed this quarter, by group, with how its projects stand now. */
+    placed?: { groupId: string; name: string; count: number; behind: number; projects: number }[];
   };
   routine: { habits: string[]; goals: { text: string; progress: string }[] };
 }
@@ -71,6 +73,11 @@ export function quarterRecap(level: DirectorState, sim: SimState, start: Quarter
     `Staff meetings: ${h.staffMeeting}.`,
     ...(level.visited ? [`Your listening tour visited ${sim.teams[level.visited.groupId]?.name ?? 'a group'}.`] : []),
   ];
-  return { changes: { seniorManagers, survey, heads, moved: reorganized, bets, upward, lossesAhead: lossesAhead(sim, level.groupIds, T.weeksPerQuarter) }, routine: { habits, goals: level.goals.map((g) => goalStatus(g, level, sim)).map(({ text, progress }) => ({ text, progress })) } };
+  // @spec DIR-RECAP-006
+  const placed = view.groups.flatMap((g) => {
+    const count = (level.placements ?? []).filter((x) => x.groupId === g.id && x.week >= start.week).reduce((n, x) => n + x.count, 0);
+    return count ? [{ groupId: g.id, name: g.name, count, behind: g.projects.filter((p) => p.schedule !== 'onSchedule').length, projects: g.projects.length }] : [];
+  });
+  return { changes: { seniorManagers, survey, heads, moved: reorganized, bets, upward, lossesAhead: lossesAhead(sim, level.groupIds, T.weeksPerQuarter), placed }, routine: { habits, goals: level.goals.map((g) => goalStatus(g, level, sim)).map(({ text, progress }) => ({ text, progress })) } };
 }
 

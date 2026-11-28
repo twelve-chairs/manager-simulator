@@ -213,10 +213,10 @@ describe('a quarter’s moments', () => {
   it('rejects a moment that is not open or a choice it does not offer, changing nothing', () => {
     const { level, sim } = begun();
     const id = find(level, 'review').id;
-    expect(chooseDirector(level, sim, 'nope', 'credit').ok).toBe(false);
+    expect(chooseDirector(level, sim, 'nope', 'claim').ok).toBe(false);
     expect(chooseDirector(level, sim, id, 'shrug').ok).toBe(false);
-    const done = ok(chooseDirector(level, sim, id, 'credit'));
-    expect(chooseDirector(done.level, done.sim, id, 'credit').ok).toBe(false);
+    const done = ok(chooseDirector(level, sim, id, 'claim'));
+    expect(chooseDirector(done.level, done.sim, id, 'claim').ok).toBe(false);
   });
 
   // @spec DIR-MOMENT-006, DIR-HEAD-003
@@ -228,7 +228,7 @@ describe('a quarter’s moments', () => {
     expect(r.level.bets).toEqual([]);
     const spread = ok(chooseDirector(level, sim, find(level, 'headcount').id, 'spread'));
     // With nothing in trouble, a review left waiting changes nothing, and crediting the senior managers leaves the executive's trust alone.
-    const told = ok(chooseDirector(spread.level, spread.sim, find(level, 'review').id, 'credit'));
+    const told = ok(chooseDirector(spread.level, spread.sim, find(level, 'review').id, `credit:${leaderOf(sim, level.groupIds[0]!)}`));
     const answered = ok(endQuarter(told.level, told.sim));
     expect(trust(answered.sim, level.executiveId) - trust(r.sim, level.executiveId)).toBe(given * T.head.heldTrust);
   });
@@ -447,9 +447,10 @@ describe('the quarterly review', () => {
   it('asks whose quarter it was when nothing is in trouble, as the quarter stands when the review is shown', () => {
     const { level, sim } = begun();
     const quiet = directorView(level, sim).moments.find((x) => x.kind === 'review')!;
-    expect(quiet.choices.map((c) => c.id)).toEqual(['credit', 'claim', 'promise']);
-    expect(quiet.choices[0]!.label).toMatch(/more motivated.*standing rises a little/);
-    expect(quiet.choices[1]!.label).toMatch(/standing rises.*less motivated/);
+    const leads = level.groupIds.map((g) => leaderOf(sim, g)!);
+    expect(quiet.choices.map((c) => c.id)).toEqual([...leads.map((id) => `credit:${id}`), 'claim', 'promise']);
+    expect(quiet.choices[0]!.label).toMatch(new RegExp(`^Credit ${sim.people[leads[0]!]!.name}’s group by name: .*much more motivated, the other senior managers feel passed over a little, and your own standing rises a little$`));
+    expect(quiet.choices.find((c) => c.id === 'claim')!.label).toMatch(/standing rises.*less motivated/);
     expect(chooseDirector(level, sim, quiet.id, 'straight').ok).toBe(false);
     // Once something is in trouble, the same review offers telling it straight.
     const { level: tl, sim: ts } = troubled();
@@ -458,19 +459,22 @@ describe('the quarterly review', () => {
   });
 
   // @spec DIR-QBR-007, DIR-MOMENT-006
-  it('motivates the senior managers when credited, costs their motivation when claimed, and changes nothing when a quiet review waits', () => {
+  it('motivates the senior manager credited and passes over the others, costs every one’s motivation when claimed, and changes nothing when a quiet review waits', () => {
     const { level, sim } = begun();
     const leads = level.groupIds.map((g) => leaderOf(sim, g)!);
     const motivation = (x: SimState, id: string) => x.people[id]!.motivation;
-    const credited = choose(level, sim, 'review', 'credit');
-    for (const id of leads) {
-      // A lift from the player scales with their trust (SIM-EFFECT-010).
-      expect(motivation(credited.sim, id)).toBeGreaterThan(motivation(sim, id));
-      expect(motivation(credited.sim, id)).toBeLessThanOrEqual(motivation(sim, id) + T.review.creditMotivation);
-      expect(credited.sim.people[id]!.history.at(-1)!.note).toBe('Was credited by name at the quarterly review');
+    const [first, ...rest] = leads as [string, ...string[]];
+    const credited = choose(level, sim, 'review', `credit:${first}`);
+    // A lift from the player scales with their trust (SIM-EFFECT-010).
+    expect(motivation(credited.sim, first)).toBeGreaterThan(motivation(sim, first));
+    expect(motivation(credited.sim, first)).toBeLessThanOrEqual(motivation(sim, first) + T.review.creditMotivation);
+    expect(credited.sim.people[first]!.history.at(-1)!.note).toBe('Was credited by name at the quarterly review');
+    for (const id of rest) {
+      expect(motivation(credited.sim, id)).toBe(Math.max(0, motivation(sim, id) - T.review.creditOthers));
+      expect(credited.sim.people[id]!.history.at(-1)!.note).toBe('Heard another group credited at the quarterly review');
     }
     expect(credited.sim.player.reputation).toBe(Math.min(100, sim.player.reputation + T.review.creditReputation));
-    for (const id of leads) expect(credited.reaction).toContain(sim.people[id]!.name);
+    expect(credited.reaction).toContain(sim.people[first]!.name);
     const claimed = choose(level, sim, 'review', 'claim');
     for (const id of leads) expect(motivation(claimed.sim, id)).toBe(Math.max(0, motivation(sim, id) - T.review.claimMotivation));
     expect(claimed.sim.player.reputation).toBe(Math.min(100, sim.player.reputation + T.review.winsReputation));

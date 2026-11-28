@@ -55,6 +55,14 @@ export function headsChangeLine(x: { name: string; change: number }): string {
 }
 
 /** A team that lost engineers in the month just played, and how many of them the player would have kept. */
+/** Where a quarter's heads went: what they cost a group at first, what they do for it, and how its projects stand. */
+// @spec UI-DIR-017
+export function placedLine(x: { name: string; count: number; behind: number; projects: number }): string {
+  const heads = x.count === 1 ? 'one new head' : `${x.count} new heads`;
+  const stand = x.projects === 0 ? ' It has no projects running.' : x.behind === 0 ? ' Its projects are on schedule.' : x.projects === 1 ? ' Its one project is still behind.' : ` ${x.behind} of its ${x.projects} projects ${x.behind === 1 ? 'is' : 'are'} still behind.`;
+  return `${x.name} took ${heads}: settling in adds to its stress at first, and its projects move faster for them.${stand}`;
+}
+
 /** A unit expected to lose people next quarter, as its leader would say it. */
 // @spec UI-QUIT-003
 export function lossesAheadLine(x: { name: string; count: number; cause?: 'motivation' | 'stress' }): string {

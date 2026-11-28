@@ -8,6 +8,7 @@ import { BAND_WORDS } from '../../src/ui/bands';
 import { DIRECTOR_HELP_TOPICS, directorRenderer } from '../../src/ui/director';
 import { endWeeks, step, stubReview } from '../loop/fixtures';
 import { $, $$, CONTENT, click, makeApp, select, text } from './fixtures';
+import { placedLine } from '../../src/ui/text';
 
 describe('director chips', () => {
   // @spec UI-WEEK-019
@@ -113,6 +114,21 @@ describe('the director’s week screen', () => {
 });
 
 describe('the director’s scenes', () => {
+  // @spec UI-DIR-018
+  it('shows a bet already done as landing at the quarter’s end, with no stepper behind it', () => {
+    const run = structuredClone(director(4));
+    const level = run.level as DirectorState;
+    const p = Object.values(run.sim.projects).find((x) => level.groupIds.includes(x.teamId) && x.status === 'active')!;
+    const g = p.teamId;
+    Object.assign(run.sim.projects[p.id]!, { status: 'completed', progress: p.scope });
+    level.bets = [{ projectId: p.id, groupId: g, landing: 6, failing: 9, peerId: level.peerIds[0]! }];
+    const { root } = makeApp({ run, deps: all() });
+    expect(text(root, `[data-panel=bets] [data-bet="${p.id}"] [data-field=schedule]`)).toBe('Done ahead of its deadline: it lands when the quarter ends.');
+    expect(root.querySelector(`[data-panel=bets] [data-bet="${p.id}"] [data-field=progress]`)).toBeNull();
+    toMoment(root, 'headcount');
+    expect(root.querySelector(`[data-step-up="bet:${p.id}"]`)).toBeNull();
+  });
+
   // @spec UI-DIR-007
   it('places headcount with a stepper per group and sends the placement', () => {
     const { root, app } = makeApp({ run: director(4), deps: all() });
@@ -213,6 +229,13 @@ describe('the director’s recap, review and end', () => {
     const lost = document.createElement('div');
     for (const c of [directorRenderer.recap(r, { changes, routine: { habits: [], goals: [] } }).changes].flat(3)) if (c instanceof Node) lost.append(c);
     expect($$(lost, '[data-part=recap-left] li').map((li) => li.textContent)).toContain(`${r.sim.teams[g]!.name} lost 3 engineers, 2 of them ones you'd have kept.`);
+  });
+
+  // @spec UI-DIR-017
+  it('says where the quarter’s heads went, what they cost a group at first and how its projects stand', () => {
+    expect(placedLine({ name: 'Search', count: 2, behind: 0, projects: 2 })).toBe('Search took 2 new heads: settling in adds to its stress at first, and its projects move faster for them. Its projects are on schedule.');
+    expect(placedLine({ name: 'Search', count: 1, behind: 1, projects: 3 })).toBe('Search took one new head: settling in adds to its stress at first, and its projects move faster for them. 1 of its 3 projects is still behind.');
+    expect(placedLine({ name: 'Search', count: 1, behind: 0, projects: 0 })).toMatch(/It has no projects running\.$/);
   });
 
   // @spec UI-DIR-011, UI-QUIT-003

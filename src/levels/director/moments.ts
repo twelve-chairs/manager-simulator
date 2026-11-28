@@ -262,7 +262,10 @@ function place(s: DirectorState, sim: SimState, m: DirectorMoment, plan: Record<
   // @spec DIR-MOMENT-013
   for (const [key, n] of Object.entries(plan)) {
     const g = key.startsWith('bet:') ? s.bets.find((b) => b.projectId === key.slice(4))?.groupId : key;
-    if (g && (n as number) > 0) s.headsPlaced = { ...s.headsPlaced, [g]: sim.week };
+    if (g && (n as number) > 0) {
+      s.headsPlaced = { ...s.headsPlaced, [g]: sim.week };
+      s.placements = [...(s.placements ?? []).filter((x) => x.week >= sim.week - T.weeksPerQuarter), { week: sim.week, groupId: g, count: n as number }];
+    }
   }
   if (placed < given) effects.push(value('person', s.executiveId, 'trust', -(given - placed) * T.head.heldTrust, 'director.headcount'));
   return { ok: true, sim: apply(sim, effects, log) };
@@ -484,11 +487,15 @@ function chooseReview({ s, sim0, choiceId, log }: Ctx): Handled {
   const r = T.review;
   const troubled = quarterHeld(s, sim0).troubled.map((p) => p.id);
   const leads = s.groupIds.map((g) => leaderOf(sim0, g)).filter((id): id is string => id !== null);
-  if (choiceId === 'credit') {
-    const sim = apply(sim0, [...leads.map((id) => value('person', id, 'motivation', r.creditMotivation, 'director.review', 'Was credited by name at the quarterly review')), player('reputation', r.creditReputation, 'director.review')], log);
-    const names = leads.map((id) => name(sim0, id));
-    const who = names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : (names[0] ?? 'Your senior managers');
-    return { ok: true, sim, reaction: `Your executive hears whose quarter it was. ${who} hear it too, and it lifts them.` };
+  if (choiceId.startsWith('credit:')) {
+    const credited = choiceId.slice('credit:'.length);
+    const others = leads.filter((id) => id !== credited);
+    const sim = apply(sim0, [
+      value('person', credited, 'motivation', r.creditMotivation, 'director.review', 'Was credited by name at the quarterly review'),
+      ...others.map((id) => value('person', id, 'motivation', -r.creditOthers, 'director.review', 'Heard another group credited at the quarterly review')),
+      player('reputation', r.creditReputation, 'director.review'),
+    ], log);
+    return { ok: true, sim, reaction: `Your executive hears whose quarter it was. ${name(sim0, credited)} hears it too, and it lifts them; the others notice it wasn't them.` };
   }
   if (choiceId === 'claim') {
     const sim = apply(sim0, [player('reputation', r.winsReputation, 'director.review'), ...leads.map((id) => value('person', id, 'motivation', -r.claimMotivation, 'director.review', 'Heard you present their quarter as your own'))], log);

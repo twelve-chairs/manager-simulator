@@ -53,10 +53,11 @@ export const DIRECTOR_TUNING = {
   bets: { offers: [2, 3] as const, scopePerWeek: [16, 26] as const, deadline: [26, 52] as const, landing: [6, 12] as const, failing: [8, 14] as const, grace: 13, strainedSlow: 20, peerSpeed: 15, peerTrust: 60, promiseFactor: 1.25 },
   /**
    * The quarterly review: trust telling it straight earns, reputation per thing in trouble, reputation leading with wins
-   * earns, what being found out costs, and what promising more earns; in a quarter with nothing in trouble, each senior
-   * manager's motivation crediting them earns and the reputation it earns, and each one's motivation taking the credit costs.
+   * earns, what being found out costs, and what promising more earns; in a quarter with nothing in trouble, the motivation
+   * crediting one senior manager earns them and costs each of the others, the reputation it earns, and each one's motivation
+   * taking the credit costs.
    */
-  review: { straightTrust: 4, troubleReputation: 2, winsReputation: 4, caughtTrust: 10, caughtReputation: 8, promiseReputation: 3, creditMotivation: 5, creditReputation: 1, claimMotivation: 3 },
+  review: { straightTrust: 4, troubleReputation: 2, winsReputation: 4, caughtTrust: 10, caughtReputation: 8, promiseReputation: 3, creditMotivation: 9, creditOthers: 2, creditReputation: 1, claimMotivation: 3 },
   /** Peers: the stress agreeing costs a group, trust agreeing earns, trust at which negotiating works and what it moves, trust refusing costs, and the trust below which a peer goes to the executive and what that costs. */
   // A peer asks at most every other quarter, so each ask moves trust enough to matter on its own.
   peer: { askStress: 6, agreeTrust: 14, negotiateAt: 50, negotiateTrust: 10, refuseTrust: 14, escalateBelow: 30, escalateTrust: 6 },
