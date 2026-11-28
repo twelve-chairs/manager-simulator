@@ -92,9 +92,11 @@ The bands a value is shown in are the line manager level's five bands of a 0–1
 
 ## The all-hands
 
-- [x] **VP-HANDS-001**: When the all-hands is produced, the VP level shall offer to tell the function what is hard and the plan, celebrate the wins, or keep it short, and show what the quarter held, as it stands when the all-hands is shown rather than when the quarter began: the company priority's progress, cuts made or due, and the divisions as last surveyed.
+- [x] **VP-HANDS-001**: When the all-hands is presented in a quarter that holds hard news, the VP level shall offer to tell the function what is hard and the plan, celebrate the wins, or keep it short (VP-HANDS-005 says what it offers otherwise), and show what the quarter held, as it stands when the all-hands is shown rather than when the quarter began: the company priority's progress, cuts made or due, and the divisions as last surveyed.
 - [x] **VP-HANDS-002**: When the player tells the function what is hard, the VP level shall raise every division's motivation by a tuned amount if the quarter held hard news (a cut, a failed priority, or a division whose stress is *strained* or worse) and record the function as told.
 - [x] **VP-HANDS-003**: When the player celebrates the wins, the VP level shall raise every division's motivation by a tuned amount and record the function as not told; when hard news lands in a later quarter of the same year while the function is recorded as not told, it shall lower every division's motivation by a tuned amount larger than the celebration raised it, and record the function as told.
+- [x] **VP-HANDS-005**: When the all-hands is presented in a quarter that holds no hard news, as the quarter stands then, the VP level shall offer instead to put each division's work in front of everyone, naming the division and saying that its people are more motivated and, when it has a director, that they trust the player more, to celebrate the wins, saying that every division is more motivated now and that it falls further if hard news comes later in the year, or to keep it short; and accept only the choices offered as it stands when the choice is made.
+- [x] **VP-HANDS-006**: When the player puts a division's work in front of everyone, the VP level shall raise that division's motivation by `allHands.spotlightMotivation` and its director's trust by `allHands.spotlightTrust`, with the note "Saw their division’s work put in front of the whole function", and record the function as told.
 - [x] **VP-HANDS-004**: When the player keeps it short, the VP level shall change no one's motivation and leave what the function was last told as it is.
 
 ## Directors' plans
@@ -112,6 +114,7 @@ The bands a value is shown in are the line manager level's five bands of a 0–1
 ## Recap
 
 - [x] **VP-RECAP-001**: When a quarter ends, the VP level shall return a recap of what changed (each director whose band changed or who gained a memory note other than from a habit, a new survey's results, heads who left or joined, heads cut, the company priority's progress, landing or failure, and changes in the CEO's and peers' trust) and of the routine (what each habit did, and each goal's progress).
+- [x] **VP-RECAP-004**: When a quarter ends, the VP level's recap shall report each division expected to lose at least `LOSSES_AHEAD_SHARE` of its heads, and at least one head, over the next quarter at its attrition risk as it stands then, with that number rounded.
 - [x] **VP-RECAP-003**: When asked after an advance which of the function's divisions lost heads in the quarter just played, the VP level shall report each division whose headcount fell while the simulation advanced, with its name, how many heads it lost, and how many of them were rated meets or better.
 - [x] **VP-RECAP-002**: When asked after an advance which directors quit in the quarter just played, the VP level shall report each director of its divisions who quit that quarter, with the weeks their motivation had been below the low line and their stress above the high line, whether their trust band was guarded or below, and the note of their most recent remembered history entry, if any.
 

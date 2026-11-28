@@ -4,6 +4,16 @@ import { quarterOf } from './core';
 import { DIRECTOR_TUNING as T } from './tuning';
 import type { DirectorGoal, DirectorState } from './types';
 
+/** The organization's headcount now: every group's heads. */
+export const headsOf = (level: DirectorState, sim: SimState) => level.groupIds.reduce((n, g) => n + (sim.teams[g]?.aggregate?.headcount ?? 0), 0);
+
+/** The regretted losses the review period can hold on target, from the organization's headcount as it began. */
+// @spec DIR-GOAL-004
+export const regrettedTarget = (level: DirectorState) => Math.max(T.regretted.floor, Math.floor(level.periodHeads * T.regretted.perHead));
+
+/** The most people you would have kept that the period may lose and still meet the executive's goal. */
+export const regrettedMost = (level: DirectorState) => regrettedTarget(level) + T.review_targets.regrettedAttrition.tolerance;
+
 /** Sets the review period's goals from the organization's state: few regretted losses, and up to two more where they fit. */
 // @spec DIR-GOAL-001
 export function setGoals(level: DirectorState, sim: SimState) {
@@ -16,13 +26,14 @@ export function setGoals(level: DirectorState, sim: SimState) {
   if (peer) goals.push({ kind: 'peerTrust', personId: peer });
   level.goals = goals.slice(0, 3).map((g) => ({ ...g, id: `dg${++level.counters.goal}`, week: sim.week }));
   level.periodStart = sim.week;
+  level.periodHeads = headsOf(level, sim);
 }
 
 type GoalStatus = { text: string; progress: string; achieved: boolean };
 
 function regrettedStatus(goal: DirectorGoal, level: DirectorState): GoalStatus {
   const left = level.regretted.filter((r) => r.week >= goal.week).reduce((n, r) => n + r.count, 0);
-  const most = T.goalRegrettedMost;
+  const most = regrettedMost(level);
   const people = left === 1 ? 'person' : 'people';
   // @spec DIR-GOAL-002
   const progress = left ? `${left} ${people} you'd have kept left this period` : 'Nobody you would keep has left this period';

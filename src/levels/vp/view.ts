@@ -6,6 +6,28 @@ import type { VpMoment, VpState } from './types';
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
+/** Whether the quarter so far holds hard news: a cut, a failed priority, or a strained division. */
+export function hardNews(s: VpState, sim: SimState, since: number): boolean {
+  return s.cutHeads.some((c) => c.week >= since) || s.priorityResults.some((r) => r.week >= since && !r.landed) || s.divisionIds.some((g) => sim.teams[g] && band(sim.teams[g].aggregate!.stress) >= 3);
+}
+
+/** The all-hands' choices in a quarter that holds hard news. */
+export const ALL_HANDS_CHOICES = [{ id: 'truth', label: 'Tell them what is hard, and the plan' }, { id: 'celebrate', label: 'Celebrate the wins' }, { id: 'short', label: 'Keep it short' }];
+
+/**
+ * The all-hands' choices as the quarter stands now: with no hard news to tell, putting one division's work in front of
+ * the function takes the place of telling them what is hard.
+ */
+// @spec VP-HANDS-005
+export function allHandsChoices(s: VpState, sim: SimState): { id: string; label: string }[] {
+  if (hardNews(s, sim, s.quarterStart?.week ?? sim.week)) return ALL_HANDS_CHOICES;
+  const spotlights = s.divisionIds.filter((g) => sim.teams[g]).map((g) => {
+    const lead = leaderOf(sim, g);
+    return { id: `spotlight:${g}`, label: `Put ${sim.teams[g]!.name}'s work in front of everyone: its people are more motivated${lead ? `, and ${sim.people[lead]!.name} trusts you more` : ''}` };
+  });
+  return [...spotlights, { id: 'celebrate', label: 'Celebrate the wins: every division is more motivated now, and it falls further if hard news comes later this year' }, { id: 'short', label: 'Keep it short' }];
+}
+
 /** What the all-hands tells the function: the company priority's progress and the cuts still to come, as they stand now. */
 // @spec VP-HANDS-001
 export function allHandsText(s: VpState, sim: SimState): string {
@@ -133,7 +155,7 @@ export function vpView(level: VpState, sim: SimState, goals: VpView['goals'] = [
     title: m.title,
     // The all-hands closes the quarter: what it tells the function is the quarter as it stands then.
     text: m.kind === 'allHands' ? allHandsText(level, sim) : m.text,
-    choices: m.choices,
+    choices: m.kind === 'allHands' ? allHandsChoices(level, sim) : m.choices,
     ...(m.divisionId && { divisionId: m.divisionId }),
     ...(m.personId && { personId: m.personId }),
     ...(m.otherId && { otherId: m.otherId }),

@@ -53,7 +53,8 @@ function waitedMoments(s: DirectorState, sim: SimState): Effect[] {
     if (m.status !== 'open') continue;
     if (m.kind === 'headcount' && m.heads) effects.push(value('person', s.executiveId, 'trust', -m.heads * T.head.heldTrust, 'director.headcount'));
     if (m.kind === 'finalEvaluation') s.heldEvaluations = s.heldEvaluations.filter((id) => id !== m.personId);
-    if (m.kind === 'review') {
+    // A quiet quarter's review left waiting says nothing: there was nothing to tell straight.
+    if (m.kind === 'review' && troubledIds(s, sim).length) {
       const troubled = troubledIds(s, sim);
       effects.push(value('person', s.executiveId, 'trust', T.review.straightTrust, 'director.review'), energyless('reputation', -troubled.length * T.review.troubleReputation, 'director.review'));
     }

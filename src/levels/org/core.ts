@@ -1,6 +1,6 @@
 import { NAMES } from '../line-manager';
 import { PERSONALITIES } from '../../personalities';
-import { nextRandom, type Cause, type HistoryEntry, type NewPerson, type SimState, type Want } from '../../sim';
+import { chanceOver, nextRandom, TUNING as SIM, type Cause, type HistoryEntry, type NewPerson, type SimState, type Want } from '../../sim';
 
 /**
  * Mechanics the levels that run an organization of aggregate units share: the director's groups and the VP's
@@ -109,4 +109,23 @@ export function setHabit<L extends { habits: object }>(level: L, options: Record
   const s = structuredClone(level);
   (s.habits as Record<string, unknown>)[c.habit] = c.value;
   return { ok: true, level: s };
+}
+
+/** Losses ahead: the share of a unit's heads expected to leave over the coming weeks at which its leader warns the player. */
+export const LOSSES_AHEAD_SHARE = 0.04;
+
+/**
+ * Each of these units expected to lose at least `LOSSES_AHEAD_SHARE` of its heads, and at least one head, over the coming
+ * weeks if its attrition risk stays where it is now, with that number rounded: what its leader would tell the player of
+ * people talking about leaving.
+ */
+// @spec DIR-RECAP-005, VP-RECAP-004
+export function lossesAhead(sim: SimState, unitIds: string[], weeks: number): { id: string; name: string; count: number }[] {
+  return unitIds.flatMap((id) => {
+    const a = sim.teams[id]?.aggregate;
+    if (!a) return [];
+    const share = chanceOver((a.attritionRisk / 100) * SIM.aggregateAttritionPerWeek, weeks);
+    const count = Math.round(a.headcount * share);
+    return share >= LOSSES_AHEAD_SHARE && count >= 1 ? [{ id, name: sim.teams[id]!.name, count }] : [];
+  });
 }

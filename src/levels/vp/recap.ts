@@ -1,4 +1,5 @@
-import { moved } from '../org';
+import { lossesAhead, moved } from '../org';
+import { VP_TUNING as T } from './tuning';
 import type { SimState } from '../../sim';
 import { goalStatus, goalViews } from './goals';
 import type { VpQuarterStart, VpState } from './types';
@@ -25,6 +26,8 @@ export interface VpRecap {
     cut: number;
     priority: string[];
     leadership: { id: string; name: string; change: string }[];
+    /** Divisions expected to lose people next quarter if their risk stays where it is. */
+    lossesAhead: { id: string; name: string; count: number }[];
   };
   routine: { habits: string[]; goals: { text: string; progress: string }[] };
 }
@@ -33,7 +36,7 @@ const FIRST_TEAM = { function: 'You put your function first.', leadership: 'You 
 const DIRECTORS = { stepBack: 'You set direction and gave your directors room.', review: 'You reviewed your directors’ plans closely.' } as const;
 
 /** The quarter's recap: what changed since it began, then the routine. */
-// @spec VP-RECAP-001, VP-CUT-005
+// @spec VP-RECAP-001, VP-CUT-005, VP-RECAP-004
 export function quarterRecap(level: VpState, sim: SimState, start: VpQuarterStart): VpRecap {
   const view = vpView(level, sim, goalViews(level, sim));
   const directors = view.directors.flatMap((m) => {
@@ -61,5 +64,5 @@ export function quarterRecap(level: VpState, sim: SimState, start: VpQuarterStar
     return [{ id: u.id, name: u.name, change: u.trust > was ? 'trusts you more' : 'trusts you less' }];
   });
   const habits = [FIRST_TEAM[level.habits.firstTeam], DIRECTORS[level.habits.directors], ...(level.year ? [`${level.year.arrived} of the year's ${level.year.given} new heads have arrived.`] : [])];
-  return { changes: { directors, survey, heads, cut, priority, leadership }, routine: { habits, goals: level.goals.map((g) => goalStatus(g, level, sim)).map(({ text, progress }) => ({ text, progress })) } };
+  return { changes: { directors, survey, heads, cut, priority, leadership, lossesAhead: lossesAhead(sim, level.divisionIds, T.weeksPerQuarter) }, routine: { habits, goals: level.goals.map((g) => goalStatus(g, level, sim)).map(({ text, progress }) => ({ text, progress })) } };
 }

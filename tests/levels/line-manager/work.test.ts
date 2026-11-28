@@ -479,6 +479,47 @@ function oneOf(kind: 'designReview' | 'customerRequest', debt: number, id = 'w7'
 const edge = (b: number) => LINE_TUNING.bandEdges[b - 1]!;
 const textOf = (level: LineState, sim: SimState, ref: string) => view(level, sim).moments.find((m) => m.id === momentFor(level, ref).id)!.text;
 
+describe('the same engineer asked again', () => {
+  /** A design review moment, with every engineer having taken `n` design reviews in the last few weeks. */
+  const asked = (n: number) =>
+    oneReview(50, (sim) => {
+      for (const id of engineers(sim)) {
+        sim.people[id]!.stress = 20;
+        sim.people[id]!.want = 'growth';
+        for (let i = 0; i < n; i++) sim.people[id]!.history.push({ week: sim.week - 1 - i, cause: { kind: 'rule', ruleId: 'test' }, note: 'Took on a design review' });
+      }
+    });
+  const give = (level: LineState, ref: string) => momentFor(level, ref).choices.find((c) => c.id.startsWith('give:'))!;
+
+  // @spec LINE-WORK-018
+  it('says on the choice how many design reviews they took lately, once it is enough to wear on them', () => {
+    const R = LINE_TUNING.repeat;
+    const once = asked(R.count - 1);
+    expect(give(once.level, once.id).label).toMatch(/^Give it to [^:]+$/);
+    const again = asked(R.count);
+    expect(give(again.level, again.id).label).toMatch(new RegExp(`^Give it to .+: their third design review in ${R.weeks} weeks, and it wears on them more than it grows them$`));
+  });
+
+  // @spec LINE-WORK-019
+  it('raises their stress more, and serves no want, when they are asked again', () => {
+    const W = LINE_TUNING.work;
+    const R = LINE_TUNING.repeat;
+    const fresh = asked(0);
+    const c0 = give(fresh.level, fresh.id);
+    const p0 = c0.id.slice('give:'.length);
+    const r0 = choose(fresh.level, fresh.sim, momentFor(fresh.level, fresh.id).id, c0.id);
+    expect(r0.sim.people[p0]!.stress).toBe(20 + W.delegateStress);
+    expect(r0.sim.people[p0]!.wantServedWeek).toBe(fresh.sim.week);
+    const again = asked(R.count);
+    const c1 = give(again.level, again.id);
+    const p1 = c1.id.slice('give:'.length);
+    const r1 = choose(again.level, again.sim, momentFor(again.level, again.id).id, c1.id);
+    expect(r1.sim.people[p1]!.stress).toBe(20 + W.delegateStress + R.stress);
+    expect(r1.sim.people[p1]!.wantServedWeek).toBe(again.sim.people[p1]!.wantServedWeek);
+    expect(r1.sim.people[p1]!.history.at(-1)!.note).toBe('Took on a design review');
+  });
+});
+
 describe('trades in routine work', () => {
   // @spec LINE-WORK-002, LINE-WORK-008
   it('offers fixing the debt a design review touches once the project’s tech debt reaches the band, before pushing back', () => {

@@ -41,13 +41,13 @@ export const directorDelegator: DirectorStrategy = {
   name: 'delegator',
   naive: true,
   habits: (seen) => habits(seen, { time: 'organization', staffMeeting: 'fortnightly' }),
-  choose: (_seen, m) => (m.source === 'situation' ? first(m) : prefer(m, ['spread', 'none', 'coach', 'agree', 'wins', 'promote', 'oneMore', 'leave', 'release'])),
+  choose: (_seen, m) => (m.source === 'situation' ? first(m) : prefer(m, ['spread', 'none', 'coach', 'agree', 'wins', 'claim', 'promote', 'oneMore', 'leave', 'release'])),
 };
 
 export const directorContrarian: DirectorStrategy = {
   name: 'contrarian',
   naive: true,
-  choose: (_seen, m) => (m.source === 'situation' ? last(m) : prefer(m, ['hold', 'none', 'replace', 'refuse', 'wins', 'hire', 'letGo', 'leave', 'release'])),
+  choose: (_seen, m) => (m.source === 'situation' ? last(m) : prefer(m, ['hold', 'none', 'replace', 'refuse', 'wins', 'claim', 'hire', 'letGo', 'leave', 'release'])),
 };
 
 /** Sound practice at the director: the rules in the balance design. */
@@ -67,7 +67,7 @@ function soundChoice(seen: DirectorSeen, m: DirectorMomentSeen): string {
   }
   // A problem above the senior manager is the director's to take: coaching them through it changes nothing.
   if (m.kind === 'surfaced' && DIRECTOR_ISSUES.some((x) => x.above && m.text.includes(x.text))) return 'decide';
-  return prefer(m, ['spread', 'coach', 'straight', 'promote', 'letGo', 'splitPromote', 'merge', 'keep']);
+  return prefer(m, ['spread', 'coach', 'straight', 'credit', 'promote', 'letGo', 'splitPromote', 'merge', 'keep']);
 }
 
 export const directorSound: DirectorStrategy = { name: 'sound', naive: false, choose: soundChoice };

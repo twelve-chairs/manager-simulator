@@ -18,7 +18,7 @@ import {
   trustChips,
   unitCard,
 } from './org';
-import { headsChangeLine, headsLostLine, quitLine, shareWord } from './text';
+import { headsChangeLine, headsLostLine, lossesAheadLine, quitLine, shareWord } from './text';
 import type { Chip, LevelRenderer, MomentDetails, ScreenContext } from './app';
 
 /** The VP's How to play topics. */
@@ -142,11 +142,13 @@ function recap(run: Run, value: unknown): { changes: Child; routine: Child } {
   const c = r.changes;
   const quits = quitLastQuarter(run.level as VpState, run.sim);
   const lost = headsLostLastQuarter(run.level as VpState, run.sim);
-  const quiet = !(c.directors.length || c.survey || c.heads.length || c.cut || quits.length || lost.length || c.priority.length || c.leadership.length);
+  const ahead = c.lossesAhead ?? [];
+  const quiet = !(c.directors.length || c.survey || c.heads.length || c.cut || quits.length || lost.length || c.priority.length || c.leadership.length || ahead.length);
   return {
     changes: [
       quiet ? h('p', { 'data-part': 'recap-quiet', class: 'quiet' }, 'A quiet quarter.') : null,
       recapPart('recap-left', 'Who left', [...quits.map((q) => h('li', { 'data-director': q.personId }, quitLine(q))), ...lost.map((x) => h('li', { 'data-division': x.divisionId }, headsLostLine(x)))]),
+      recapPart('recap-ahead', 'Who may leave', ahead.map((x) => h('li', { 'data-division': x.id }, lossesAheadLine(x)))),
       recapPart('recap-directors', 'Your directors', c.directors.map((m) => h('li', { 'data-director': m.id }, leaderLine(m)))),
       recapPart('recap-survey', c.survey ? `The survey, quarter ${c.survey.quarter}` : 'The survey', (c.survey?.divisions ?? []).map((g) => h('li', { 'data-division': g.id }, `${g.name}: ${bandWord('motivation', g.motivation)} and ${bandWord('stress', g.stress)}.`))),
       recapPart('recap-heads', 'People', c.heads.map((x) => h('li', {}, headsChangeLine(x)))),
@@ -206,7 +208,7 @@ export const vpRenderer: LevelRenderer = {
   handover: {
     question: () => 'Who leads your organization now?',
     hire: 'An outside hire: a capable director you don’t know yet',
-    trade: 'One of your senior managers brings the trust they’ve built with you. An outside hire is capable, but a stranger in charge unsettles the division at first.',
+    trade: 'Your groups become one division under whoever you choose. Your other senior managers stay in it, and from now on you see them, and their people, in the division’s numbers. One of your senior managers brings the trust they’ve built with you. An outside hire is capable, but a stranger in charge unsettles the division at first.',
   },
   stayed: {
     outcome: 'This was your last review as a VP. Three years in, the promotion never came.',

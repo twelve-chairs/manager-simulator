@@ -134,6 +134,8 @@ export interface DirectorState {
   /** The review period's goals, and the week the period began. */
   goals: DirectorGoal[];
   periodStart: number;
+  /** The organization's headcount when the review period began, which sets how many regretted losses it can absorb. */
+  periodHeads: number;
   /** Each group's rating counts as the level last saw them, so heads lost from them can be counted. */
   knownRatings: Record<string, RatingCounts>;
   /** Heads rated meets or better that left, by the week they left. */

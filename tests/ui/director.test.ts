@@ -49,7 +49,7 @@ describe('the director’s handover', () => {
     const first = run.handoverChoices![0]!;
     expect(text($(root, `[data-handover="${first.id}"]`), '[data-field=skill]')).toBe(BAND_WORDS.skill[Math.min(4, Math.floor(first.skill! / 20))]);
     expect(text(root, '[data-handover=hire]')).toMatch(/capable senior manager you don.t know yet/i);
-    expect(text(root, '[data-part=trade]')).toMatch(/trust they.ve built.*unsettles the group/i);
+    expect(text(root, '[data-part=trade]')).toMatch(/^Your teams become one group under whoever you choose\. Your other managers stay in it, and from now on you see them, and their engineers, in the group’s numbers\..*trust they.ve built.*unsettles the group/i);
   });
 });
 
@@ -213,6 +213,21 @@ describe('the director’s recap, review and end', () => {
     const lost = document.createElement('div');
     for (const c of [directorRenderer.recap(r, { changes, routine: { habits: [], goals: [] } }).changes].flat(3)) if (c instanceof Node) lost.append(c);
     expect($$(lost, '[data-part=recap-left] li').map((li) => li.textContent)).toContain(`${r.sim.teams[g]!.name} lost 3 engineers, 2 of them ones you'd have kept.`);
+  });
+
+  // @spec UI-DIR-011, UI-QUIT-003
+  it('names the groups that may lose people under Who may leave, counting as a change', () => {
+    const r = director(6);
+    const empty = { seniorManagers: [], survey: null, heads: [], moved: [], bets: [], upward: [] };
+    const render = (lossesAhead: { id: string; name: string; count: number }[]) => {
+      const box = document.createElement('div');
+      for (const c of [directorRenderer.recap(r, { changes: { ...empty, lossesAhead }, routine: { habits: [], goals: [] } }).changes].flat(3)) if (c instanceof Node) box.append(c);
+      return box;
+    };
+    const warned = render([{ id: 'g1', name: 'Payments', count: 3 }]);
+    expect(text(warned, '[data-part=recap-ahead] li')).toBe('Payments: people are talking about leaving. At this rate, about 3 go next quarter.');
+    expect(warned.querySelector('[data-part=recap-quiet]')).toBeNull();
+    expect(render([]).querySelector('[data-part=recap-ahead] li')).toBeNull();
   });
 
   // @spec UI-DIR-012, UI-DIR-013

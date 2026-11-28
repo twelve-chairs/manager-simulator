@@ -17,7 +17,7 @@ import { finalEvaluation, newLeader, placeMoments, restlessLeaders, stayAnswer, 
 import { quartersPlayed, remember } from './review';
 import { setGoals } from './goals';
 import { snapshotQuarter } from './recap';
-import { reviewText, seenMood } from './view';
+import { REVIEW_CHOICES, reviewChoices, reviewText, seenMood } from './view';
 import { DIRECTOR_TUNING as T } from './tuning';
 import type { Bet, BetOffer, DirectorMoment, DirectorState } from './types';
 
@@ -34,12 +34,7 @@ const CHOICES: Record<Exclude<DirectorMoment['kind'], 'stay'> | 'orgSplit', { id
   peerAsk: [{ id: 'agree', label: 'Agree: one of your groups gets busier, and it earns more of their trust than a trade' }, { id: 'negotiate', label: 'Negotiate a trade: it works only with a peer who trusts you' }, { id: 'refuse', label: 'Refuse: it costs their trust' }],
   orgDesign: [{ id: 'merge', label: 'Merge it into another group' }, { id: 'leave', label: 'Leave it as it is' }],
   orgSplit: [{ id: 'splitPromote', label: 'Split it, promoting one of its managers to lead the new group' }, { id: 'splitHire', label: 'Split it, hiring a senior manager for the new group' }, { id: 'leave', label: 'Leave it as it is' }],
-  // @spec DIR-QBR-005
-  review: [
-    { id: 'straight', label: 'Tell it straight, what went wrong and the plan: your executive trusts you more, and each thing in trouble costs a little standing' },
-    { id: 'wins', label: 'Lead with the wins: your standing rises now, and anything in trouble you leave out costs far more if it is still in trouble next quarter' },
-    { id: 'promise', label: 'Promise more next quarter: a little standing now, and every funded bet’s stakes rise' },
-  ],
+  review: REVIEW_CHOICES,
 };
 
 const name = (sim: SimState, id: string) => sim.people[id]?.name ?? 'Someone';
@@ -218,7 +213,7 @@ export function beginQuarter(level: DirectorState, sim: SimState): DirectorState
   return s;
 }
 
-const value = (kind: 'person' | 'team' | 'project', id: string, field: string, amount: number, ruleId: string): Effect => ({ type: 'value', target: { kind, id }, field, amount, cause: { kind: 'action', actionId: ruleId } });
+const value = (kind: 'person' | 'team' | 'project', id: string, field: string, amount: number, ruleId: string, historyNote?: string): Effect => ({ type: 'value', target: { kind, id }, field, amount, cause: { kind: 'action', actionId: ruleId }, ...(historyNote && { historyNote }) });
 const player = (field: 'stress' | 'reputation', amount: number, id: string): Effect => ({ type: 'value', target: { kind: 'player' }, field, amount, cause: { kind: 'action', actionId: id } });
 
 function apply(sim: SimState, effects: Effect[], log: ChangeLogEntry[]): SimState {
@@ -483,9 +478,19 @@ function chooseOrgDesign({ s, sim0, m, choiceId, log }: Ctx): Handled {
   return { ok: true, sim: sim0, reaction: `${groupName(sim0, g)} stays as it is.` };
 }
 
+// @spec DIR-QBR-007
 function chooseReview({ s, sim0, choiceId, log }: Ctx): Handled {
   const r = T.review;
   const troubled = quarterHeld(s, sim0).troubled.map((p) => p.id);
+  const leads = s.groupIds.map((g) => leaderOf(sim0, g)).filter((id): id is string => id !== null);
+  if (choiceId === 'credit') {
+    const sim = apply(sim0, [...leads.map((id) => value('person', id, 'motivation', r.creditMotivation, 'director.review', 'Was credited by name at the quarterly review')), player('reputation', r.creditReputation, 'director.review')], log);
+    return { ok: true, sim, reaction: 'Your executive hears whose quarter it was, and so do they.' };
+  }
+  if (choiceId === 'claim') {
+    const sim = apply(sim0, [player('reputation', r.winsReputation, 'director.review'), ...leads.map((id) => value('person', id, 'motivation', -r.claimMotivation, 'director.review', 'Heard you present their quarter as your own'))], log);
+    return { ok: true, sim, reaction: 'The room likes the quarter you describe. Word of how you told it gets back to your senior managers.' };
+  }
   if (choiceId === 'straight') {
     const sim = apply(sim0, [value('person', s.executiveId, 'trust', r.straightTrust, 'director.review'), player('reputation', -troubled.length * r.troubleReputation, 'director.review')], log);
     return { ok: true, sim, reaction: 'Your executive appreciates hearing it plainly.' };
@@ -530,7 +535,8 @@ export function chooseDirector(level: DirectorState, sim0: SimState, momentId: s
   const m = s.moments.find((x) => x.id === momentId);
   if (m?.status !== 'open') return { ok: false, error: `moment ${momentId} is not open` };
   const structured = (m.kind === 'headcount' && choiceId.startsWith('place:')) || (m.kind === 'bets' && choiceId.startsWith('fund:'));
-  if (!structured && !m.choices.some((c) => c.id === choiceId)) return { ok: false, error: `${choiceId} is not a choice in ${m.title}` };
+  const offered = m.kind === 'review' ? reviewChoices(s, sim0) : m.choices;
+  if (!structured && !offered.some((c) => c.id === choiceId)) return { ok: false, error: `${choiceId} is not a choice in ${m.title}` };
   const log: ChangeLogEntry[] = [];
   const handled = HANDLERS[m.kind]({ s, sim0, m, choiceId, log });
   if (!handled.ok) return handled;

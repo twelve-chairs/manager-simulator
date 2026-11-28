@@ -30,6 +30,7 @@ Outside the function are three people the simulation core holds with no team: th
 
 A run reaches this level when a director review promotes the player. Before the level begins, the player chooses **who leads their organization now**: each of their senior managers, shown with their management skill, trust in the player and want, or an outside hire.
 
+- The handover screen says where the others go: the groups become one division under whoever is chosen, and the other senior managers stay in it, seen from now on, with their people, in the division's numbers.
 - A senior manager chosen becomes the division's director. Their management skill, trust and want carry over, and the division forms around the group they led.
 - An outside hire starts as a *capable* director with neutral trust, leading the division formed around the first group, whose senior manager joins it as one of its people; the division's stress rises for a quarter as it adjusts.
 
@@ -67,7 +68,7 @@ A quarter is a run of moments across its thirteen weeks. The level makes them fr
 - **Final evaluation**: a director on an improvement plan whose third low rating is due: let them go, or one more period.
 - **A stay conversation**: a director is restless, as at the second level: in the quarter's first week, they say what would keep them, and the player now knows their want. Give it to them, at a cost in energy, which settles them; or wish them well, and they leave when their notice runs. Letting it wait is the same as wishing them well.
 - **A new director**: the quarter after a division is left without one, promote one of its senior managers or hire from outside, as at the director level.
-- **The all-hands**, at the end of every quarter: the player speaks to the whole function. Tell them what is hard and the plan; celebrate the wins; or keep it short. Telling them what is hard steadies every division's motivation in a hard quarter and records the function as told; celebrating raises motivation now, and when hard news lands later in the year (a cut, a failed priority, a division in trouble) the function's motivation falls further than it would have; keeping it short does neither.
+- **The all-hands**, at the end of every quarter: the player speaks to the whole function. Tell them what is hard and the plan; celebrate the wins; or keep it short. Telling them what is hard steadies every division's motivation in a hard quarter and records the function as told; celebrating raises motivation now, and when hard news lands later in the year (a cut, a failed priority, a division in trouble) the function's motivation falls further than it would have; keeping it short does neither. In a quarter with no hard news there is nothing hard to tell, so in its place the player can **put one division's work in front of everyone**: that division is much more motivated and its director trusts the player more, and the function counts as told. Which division to name, a strained one that needs it or a strong one whose director the player needs, is the quarter's question, against a celebration that lifts everyone a little and carries the year's risk.
 
 Authored situations add written drama on top, tagged for this level and written about directors, divisions, the CEO and the peers: culture and belonging at scale, the function's reputation, hiring brands, executive politics. As at the director level, their effects never lower a division's headcount, which the level counts as attrition. As there, each comes back no sooner than two years on.
 
@@ -81,7 +82,7 @@ At the start of each review period, the CEO sets two or three goals for it, draw
 
 ## The Recap
 
-Each quarter ends with a recap, folded as the earlier levels' are: what changed first (directors whose bands moved, a new survey's results, heads who left or joined, heads cut, who left: each director who quit, with what led to it, and each division that lost heads during the quarter, with how many of them the player would have kept, asked of the level after the quarter's advance; the company priority's progress, how the leadership team's trust moved), and the quarter's moments, the habits' routine and the goals folded into *The whole quarter*.
+Each quarter ends with a recap, folded as the earlier levels' are: what changed first (directors whose bands moved, a new survey's results, heads who left or joined, heads cut, who left: each director who quit, with what led to it, and each division that lost heads during the quarter, with how many of them the player would have kept, asked of the level after the quarter's advance; the company priority's progress, how the leadership team's trust moved, and who may leave: each division whose risk, if it stays where it is, would lose it 4% or more of its people over the next quarter, with about how many), and the quarter's moments, the habits' routine and the goals folded into *The whole quarter*.
 
 ## Scorecard, Reviews and the End of the Level
 
@@ -124,6 +125,7 @@ Committing to this level changes other segments, each walked through its own des
 | Presentation | An all-hands to the whole function each quarter | A quarterly review to the CEO, as at the director level | Presenting upward was the director's lever; a VP's distinctive audience is the whole function, and what they are told matters when hard news lands. |
 | Cuts | A moment when the company asks, with one clean cut the better choice | No cuts; cuts as situations only | Making cuts well is a real part of the job with a clear better practice; as a moment it can shape a whole year. Arguing the number is not offered: the company's number is the company's. |
 | Habits | Your first team; how you lead your directors | Where your time goes, staff meetings and listening tours, as at the director level | The director's habits were about where time goes; a VP's question is which team they belong to first, which is the level's lesson. |
+| The all-hands with no hard news | Name one division's work, celebrate, or keep it short | Tell the truth, celebrate or keep it short, as in a hard quarter | With nothing hard to say, telling the truth did nothing and the moment was answered the same way every quarter. Naming a division makes the choice depend on the function's state. |
 | Top of the ladder | A VP promotion ends the run as completed | A further level (CTO, CEO) | The HLD's levels end at director and above; the VP completes the ladder within a few hours of play. |
 
 ## Open Questions & Future Decisions

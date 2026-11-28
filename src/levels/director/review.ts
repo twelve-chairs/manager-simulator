@@ -1,7 +1,7 @@
 import { LINE_TUNING, quitsIn, type Quit } from '../line-manager';
 import type { SimState } from '../../sim';
 import type { Assessment, Measure } from '../../review';
-import { goalStatus } from './goals';
+import { goalStatus, regrettedTarget } from './goals';
 import { DIRECTOR_TUNING as T } from './tuning';
 import { headsLostSince, knownRatings, regrettedSince } from '../org';
 import type { DirectorState } from './types';
@@ -107,7 +107,7 @@ export function assessDirector(level: DirectorState, sim: SimState): Assessment 
     measures: [
       ...(card.strategic.betsLanded !== null ? [measure('betsLanded', card.strategic.betsLanded, 'higher')] : []),
       measure('projectsOnTime', card.strategic.projectsOnTime, 'higher'),
-      measure('regrettedAttrition', card.retention.regretted, 'lower'),
+      { ...measure('regrettedAttrition', card.retention.regretted, 'lower'), target: regrettedTarget(level) },
       measure('motivation', card.health.motivation, 'higher'),
       measure('stress', card.health.stress, 'lower'),
       measure('executiveConfidence', card.confidence, 'higher'),

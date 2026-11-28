@@ -1,6 +1,6 @@
 import { band, NAMES } from '../line-manager';
 import { applyLogged, finalEvaluation, knownRatings, leaderOf, newLeader, nextId, pick, placeMoments, projectNames, random, randomInt, restlessLeaders, stayAnswer, stayDraft, unusedName } from '../org';
-import { allHandsText } from './view';
+import { ALL_HANDS_CHOICES, allHandsChoices, allHandsText, hardNews } from './view';
 import type { ChangeLogEntry, Effect, SimState } from '../../sim';
 import { generateDirector, quarterOf } from './core';
 import { setGoals } from './goals';
@@ -20,7 +20,7 @@ const CHOICES: Record<Exclude<VpMoment['kind'], 'stay'>, { id: string; label: st
   cuts: [{ id: 'once', label: 'Cut once, whole projects, and say why' }, { id: 'across', label: 'Cut across every division' }, { id: 'waves', label: 'Cut in waves, a few each quarter' }],
   dispute: [{ id: 'company', label: 'Settle it on what the company needs' }, { id: 'function', label: 'Side with your function' }, { id: 'trade', label: 'Broker a trade' }],
   odds: [{ id: 'together', label: 'Have them settle it together' }, { id: 'decide', label: 'Decide it yourself' }, { id: 'leave', label: 'Leave it' }],
-  allHands: [{ id: 'truth', label: 'Tell them what is hard, and the plan' }, { id: 'celebrate', label: 'Celebrate the wins' }, { id: 'short', label: 'Keep it short' }],
+  allHands: ALL_HANDS_CHOICES,
 };
 
 const name = (sim: SimState, id: string) => sim.people[id]?.name ?? 'Someone';
@@ -302,11 +302,6 @@ function chooseOdds({ sim0, m, choiceId, log }: Ctx): Handled {
   return { ok: true, sim: apply(sim0, effects, log), reaction: 'Nobody carries the shared work, and both divisions slow.' };
 }
 
-/** Whether the quarter so far holds hard news: a cut, a failed priority, or a strained division. */
-export function hardNews(s: VpState, sim: SimState, since: number): boolean {
-  return s.cutHeads.some((c) => c.week >= since) || s.priorityResults.some((r) => r.week >= since && !r.landed) || s.divisionIds.some((g) => sim.teams[g] && band(sim.teams[g].aggregate!.stress) >= 3);
-}
-
 /** The all-hands: the truth, a celebration, or a short one. */
 // @spec VP-HANDS-002, VP-HANDS-003, VP-HANDS-004
 function chooseAllHands({ s, sim0, choiceId, log }: Ctx): Handled {
@@ -314,6 +309,15 @@ function chooseAllHands({ s, sim0, choiceId, log }: Ctx): Handled {
   const quarter = quarterOf(s, sim0);
   const divisions = s.divisionIds.filter((g) => sim0.teams[g]);
   if (choiceId === 'short') return { ok: true, sim: sim0, reaction: 'You keep it short. People go back to work.' };
+  // @spec VP-HANDS-006
+  if (choiceId.startsWith('spotlight:')) {
+    const g = choiceId.slice('spotlight:'.length);
+    const lead = leaderOf(sim0, g);
+    s.told = { what: 'truth', quarter };
+    const effects: Effect[] = [value('team', g, 'motivation', h.spotlightMotivation, 'vp.allHands')];
+    if (lead) effects.push({ type: 'value', target: { kind: 'person', id: lead }, field: 'trust', amount: h.spotlightTrust, cause: { kind: 'action', actionId: 'vp.allHands' }, historyNote: 'Saw their division’s work put in front of the whole function' });
+    return { ok: true, sim: apply(sim0, effects, log), reaction: `${divisionName(sim0, g)} hears its work named in front of everyone.` };
+  }
   if (choiceId === 'celebrate') {
     s.told = { what: 'celebration', quarter };
     return { ok: true, sim: apply(sim0, divisions.map((g) => value('team', g, 'motivation', h.celebrateMotivation, 'vp.allHands')), log), reaction: 'The room cheers the wins.' };
@@ -348,7 +352,8 @@ export function chooseVp(level: VpState, sim0: SimState, momentId: string, choic
   const s = structuredClone(level);
   const m = s.moments.find((x) => x.id === momentId);
   if (m?.status !== 'open') return { ok: false, error: `moment ${momentId} is not open` };
-  if (!m.choices.some((c) => c.id === choiceId)) return { ok: false, error: `${choiceId} is not a choice in ${m.title}` };
+  const offered = m.kind === 'allHands' ? allHandsChoices(s, sim0) : m.choices;
+  if (!offered.some((c) => c.id === choiceId)) return { ok: false, error: `${choiceId} is not a choice in ${m.title}` };
   const log: ChangeLogEntry[] = [];
   const handled = HANDLERS[m.kind]({ s, sim0, m, choiceId, log });
   if (!handled.ok) return handled;

@@ -19,6 +19,7 @@ import {
   spreadYear,
   vpLevel,
   vpScorecard,
+  vpView,
   type VpMoment,
   type VpState,
 } from '../../../src/levels/vp';
@@ -401,6 +402,40 @@ describe('the all-hands', () => {
     expect(quiet.level.told).toEqual({ what: 'celebration', quarter: 1 });
     const other = level.divisionIds[1]!;
     expect(found.sim.teams[other]!.aggregate!.motivation).toBeLessThan(quiet.sim.teams[other]!.aggregate!.motivation);
+  });
+});
+
+describe('the all-hands with no hard news', () => {
+  // @spec VP-HANDS-005
+  it('offers to put each division’s work in front of everyone in place of the truth, as the quarter stands when shown', () => {
+    const { level: l0, sim } = vp(8);
+    const level = beginQuarter(l0, sim);
+    const m = level.moments.at(-1)!;
+    const shown = vpView(level, sim).moments.find((x) => x.kind === 'allHands')!;
+    expect(shown.choices.map((c) => c.id)).toEqual([...level.divisionIds.map((g) => `spotlight:${g}`), 'celebrate', 'short']);
+    const g = level.divisionIds[0]!;
+    expect(shown.choices[0]!.label).toContain(sim.teams[g]!.name);
+    expect(shown.choices[0]!.label).toContain(`${sim.people[leaderOf(sim, g)!]!.name} trusts you more`);
+    expect(shown.choices.find((c) => c.id === 'celebrate')!.label).toMatch(/falls further if hard news comes later/);
+    expect(chooseVp(level, sim, m.id, 'truth').ok).toBe(false);
+    // Hard news brings the truth back.
+    const hard = set(sim, [{ type: 'value', target: { kind: 'team', id: g }, field: 'stress', amount: 100, cause: RULE }]);
+    expect(vpView(level, hard).moments.find((x) => x.kind === 'allHands')!.choices.map((c) => c.id)).toEqual(['truth', 'celebrate', 'short']);
+  });
+
+  // @spec VP-HANDS-006
+  it('lifts the named division and its director’s trust, leaves the others, and records the function as told', () => {
+    const { level: l0, sim } = vp(8);
+    const level = beginQuarter(l0, sim);
+    const m = level.moments.at(-1)!;
+    const [g, other] = level.divisionIds as [string, string];
+    const lead = leaderOf(sim, g)!;
+    const r = ok(chooseVp(level, sim, m.id, `spotlight:${g}`));
+    expect(r.sim.teams[g]!.aggregate!.motivation).toBe(Math.min(100, sim.teams[g]!.aggregate!.motivation + T.allHands.spotlightMotivation));
+    expect(r.sim.teams[other]!.aggregate!.motivation).toBe(sim.teams[other]!.aggregate!.motivation);
+    expect(r.sim.people[lead]!.trust).toBe(Math.min(100, sim.people[lead]!.trust + T.allHands.spotlightTrust));
+    expect(r.sim.people[lead]!.history.at(-1)!.note).toBe('Saw their division’s work put in front of the whole function');
+    expect(r.level.told).toEqual({ what: 'truth', quarter: 1 });
   });
 });
 

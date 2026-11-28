@@ -4,7 +4,7 @@ import type { Run } from '../loop';
 import { band } from '../levels/line-manager';
 import { bandWord } from './bands';
 import { h, type Child } from './dom';
-import { headsChangeLine, headsLostLine, quitLine, shareWord } from './text';
+import { headsChangeLine, headsLostLine, lossesAheadLine, quitLine, shareWord } from './text';
 import {
   SCHEDULE_WORDS,
   careerLines,
@@ -216,11 +216,13 @@ function recap(run: Run, value: unknown): { changes: Child; routine: Child } {
   const moved = c.moved ?? [];
   const quits = quitLastQuarter(run.level as DirectorState, run.sim);
   const lost = headsLostLastQuarter(run.level as DirectorState, run.sim);
-  const quiet = !(c.seniorManagers.length || c.survey || c.heads.length || moved.length || quits.length || lost.length || c.bets.length || c.upward.length);
+  const ahead = c.lossesAhead ?? [];
+  const quiet = !(c.seniorManagers.length || c.survey || c.heads.length || moved.length || quits.length || lost.length || c.bets.length || c.upward.length || ahead.length);
   return {
     changes: [
       quiet ? h('p', { 'data-part': 'recap-quiet', class: 'quiet' }, 'A quiet quarter.') : null,
       part('recap-left', 'Who left', [...quits.map((q) => h('li', { 'data-senior-manager': q.personId }, quitLine(q))), ...lost.map((x) => h('li', { 'data-group': x.groupId }, headsLostLine(x)))]),
+      part('recap-ahead', 'Who may leave', ahead.map((x) => h('li', { 'data-group': x.id }, lossesAheadLine(x)))),
       part('recap-senior-managers', 'Your senior managers', c.seniorManagers.map((m) => h('li', { 'data-senior-manager': m.id }, leaderLine(m)))),
       part('recap-survey', c.survey ? `The survey, quarter ${c.survey.quarter}` : 'The survey', (c.survey?.groups ?? []).map((g) => h('li', { 'data-group': g.id }, `${g.name}: ${bandWord('motivation', g.motivation)} and ${bandWord('stress', g.stress)}.`))),
       part('recap-heads', 'People', c.heads.map((x) => h('li', {}, headsChangeLine(x)))),
@@ -281,7 +283,7 @@ export const directorRenderer: LevelRenderer = {
   handover: {
     question: () => 'Who leads your group now?',
     hire: 'An outside hire: a capable senior manager you don’t know yet',
-    trade: 'One of your managers brings the trust they’ve built with you. An outside hire is capable, but a stranger in charge unsettles the group at first.',
+    trade: 'Your teams become one group under whoever you choose. Your other managers stay in it, and from now on you see them, and their engineers, in the group’s numbers. One of your managers brings the trust they’ve built with you. An outside hire is capable, but a stranger in charge unsettles the group at first.',
   },
   stayed: {
     outcome: 'This was your last review as a director. Three years in, the promotion never came.',

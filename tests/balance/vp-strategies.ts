@@ -56,6 +56,12 @@ function soundChoice(seen: VpSeen, m: VpMomentSeen): string {
   if (m.kind === 'priority') return calmestDivision(seen, m);
   // A trade works with a peer who trusts you; otherwise settle it on what the company needs.
   if (m.kind === 'dispute') return (seen.view.leadership.find((u) => u.id === m.personId)?.trust ?? 0) >= 3 ? 'trade' : 'company';
+  // With no hard news to tell, name the division that most needs it: the least motivated as last surveyed.
+  if (m.kind === 'allHands' && m.choices.some((c) => c.id.startsWith('spotlight:'))) {
+    const offered = new Set(m.choices.filter((c) => c.id.startsWith('spotlight:')).map((c) => c.id.slice('spotlight:'.length)));
+    const low = [...seen.view.divisions].filter((d) => offered.has(d.id)).sort((a, b) => a.motivation - b.motivation || (a.id < b.id ? -1 : 1))[0];
+    if (low) return `spotlight:${low.id}`;
+  }
   return prefer(m, ['plan', 'together', 'once', 'truth', 'promote', 'letGo', 'keep']);
 }
 

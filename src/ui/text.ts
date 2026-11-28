@@ -55,6 +55,12 @@ export function headsChangeLine(x: { name: string; change: number }): string {
 }
 
 /** A team that lost engineers in the month just played, and how many of them the player would have kept. */
+/** A unit expected to lose people next quarter, as its leader would say it. */
+// @spec UI-QUIT-003
+export function lossesAheadLine(x: { name: string; count: number }): string {
+  return `${x.name}: people are talking about leaving. At this rate, about ${x.count} go next quarter.`;
+}
+
 export function headsLostLine(x: { name: string; count: number; regretted: number }): string {
   const lost = `${x.name} lost ${x.count} engineer${x.count === 1 ? '' : 's'}`;
   if (x.regretted === 0) return `${lost}.`;

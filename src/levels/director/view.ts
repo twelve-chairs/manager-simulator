@@ -94,6 +94,34 @@ export function seenMood(level: DirectorState, sim: SimState, g: string) {
   return { toured, mood: toured ? team : (level.survey.groups[g] ?? team) };
 }
 
+/** The quarterly review's choices when something is in trouble. */
+// @spec DIR-QBR-005
+export const REVIEW_CHOICES = [
+  { id: 'straight', label: 'Tell it straight, what went wrong and the plan: your executive trusts you more, and each thing in trouble costs a little standing' },
+  { id: 'wins', label: 'Lead with the wins: your standing rises now, and anything in trouble you leave out costs far more if it is still in trouble next quarter' },
+  { id: 'promise', label: 'Promise more next quarter: a little standing now, and every funded bet’s stakes rise' },
+];
+
+/** The quarterly review's choices when nothing is in trouble: whose quarter it was. */
+// @spec DIR-QBR-006
+export const QUIET_REVIEW_CHOICES = [
+  { id: 'credit', label: 'Credit your senior managers by name: each of them is more motivated, and your own standing rises a little' },
+  { id: 'claim', label: 'Present the quarter as your own: your standing rises, and each of your senior managers hears it and is less motivated' },
+  { id: 'promise', label: 'Promise more next quarter: a little standing now, and every funded bet’s stakes rise' },
+];
+
+/** The organization's active projects and bets in trouble, as they stand now. */
+export function troubledProjects(level: DirectorState, sim: SimState): string[] {
+  const troubled = new Set([...overdueProjects(sim), ...behindScheduleProjects(sim)].map((p) => p.id));
+  return Object.values(sim.projects).filter((p) => p.status === 'active' && level.groupIds.includes(p.teamId) && troubled.has(p.id)).map((p) => p.id);
+}
+
+/** The quarterly review's choices as the quarter stands now: with nothing in trouble, there is nothing to tell straight or leave out. */
+// @spec DIR-QBR-006
+export function reviewChoices(level: DirectorState, sim: SimState): { id: string; label: string }[] {
+  return troubledProjects(level, sim).length ? REVIEW_CHOICES : QUIET_REVIEW_CHOICES;
+}
+
 /** What the quarterly review presents: the organization's projects and bets on schedule and in trouble, as they stand now. */
 // @spec DIR-QBR-001
 export function reviewText(level: DirectorState, sim: SimState): string {
@@ -153,7 +181,7 @@ export function directorView(level: DirectorState, sim: SimState): DirectorView 
     title: m.title,
     // The review comes at the quarter's end: what it presents is the quarter as it stands then.
     text: m.kind === 'review' ? reviewText(level, sim) : m.text,
-    choices: m.choices,
+    choices: m.kind === 'review' ? reviewChoices(level, sim) : m.choices,
     ...(m.groupId && { groupId: m.groupId }),
     ...(m.personId && { personId: m.personId }),
     ...(m.heads !== undefined && { heads: m.heads }),

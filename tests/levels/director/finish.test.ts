@@ -14,6 +14,7 @@ import {
   leaderOf,
   quitLastQuarter,
   reviewDue,
+  reviewChoices,
   type DirectorRecap,
 } from '../../../src/levels/director';
 import { advance, applyEffects, type SimState } from '../../../src/sim';
@@ -35,7 +36,7 @@ function play(seed: number, quarters: number, pick: (kind: string, choices: stri
     for (const ref of directorLevel.moments(level, sim)) {
       if (!ref.open) continue;
       const m = level.moments.find((x) => x.id === ref.id)!;
-      const choice = pick(m.kind, m.choices.map((c) => c.id));
+      const choice = pick(m.kind, (m.kind === 'review' ? reviewChoices(level, sim) : m.choices).map((c) => c.id));
       if (!choice) continue;
       const r = ok(directorLevel.choose(level, sim, m.id, choice));
       level = r.level;
@@ -169,11 +170,29 @@ describe('the scorecard', () => {
     expect(directorScorecard(resolved, sim).strategic.betsLanded).toBe(0.5);
   });
 
-  // @spec DIR-END-003
-  it('agrees with the regretted-attrition goal on how many lost is too many', () => {
-    const target = T.review_targets.regrettedAttrition;
-    // the measure is below target exactly when the goal is missed: more than the goal's limit
-    expect(target.target + target.tolerance).toBe(T.goalRegrettedMost);
+  // @spec DIR-END-003, DIR-GOAL-004
+  it('sets the regretted-attrition target from the organization’s size as the period began, and agrees with the goal on how many is too many', () => {
+    const { level, sim } = director(2);
+    const heads = level.groupIds.reduce((n, g) => n + sim.teams[g]!.aggregate!.headcount, 0);
+    expect(level.periodHeads).toBe(heads);
+    const R = T.regretted;
+    const tol = T.review_targets.regrettedAttrition.tolerance;
+    for (const periodHeads of [20, 60, 90, 140]) {
+      const l = { ...level, periodHeads };
+      const target = Math.max(R.floor, Math.floor(periodHeads * R.perHead));
+      const m = assessDirector(l, sim).measures.find((x) => x.id === 'regrettedAttrition')!;
+      expect(m.target).toBe(target);
+      // the measure is below target exactly when the goal is missed: more than the goal's limit
+      const goal = l.goals.find((g) => g.kind === 'zeroRegretted')!;
+      for (const lost of [target + tol, target + tol + 1]) {
+        const lose = { ...l, regretted: [{ week: sim.week, count: lost }] };
+        const below = assessDirector(lose, { ...sim, week: sim.week + 1 }).measures.find((x) => x.id === 'regrettedAttrition')!;
+        const missed = !goalStatus(goal, lose, { ...sim, week: sim.week + 1 }).achieved;
+        expect(missed).toBe(lost > target + tol);
+        expect(below.value > below.target + below.tolerance).toBe(missed);
+      }
+      expect(goalStatus(goal, l, sim).text).toBe(`Lose no more than ${target + tol} of the people you would want to keep`);
+    }
   });
 });
 

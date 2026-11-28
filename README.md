@@ -60,7 +60,7 @@ Friday, the recap tells you who's more stressed, who learned something, and what
 
 - senior managers as people, and groups whose mood you see through a twice-yearly survey, or a listening tour;
 - your executive and two peer directors, whose trust shapes your headcount and your bets;
-- headcount to place each quarter, strategy bets to fund, groups to split or merge, and a quarterly review where you choose how honestly to tell it;
+- headcount to place each quarter, strategy bets to fund, groups to split or merge, and a quarterly review where you choose how honestly to tell a hard quarter, or who gets the credit for a good one;
 - written situations about running an organization: a peer taking credit, the executive's pet project, a specialty group asking for time, a leak from your staff meeting.
 
 **VP**, at the top: you choose who leads your old organization, then run three divisions through their directors, a quarter at a time, from a seat on the leadership team:
@@ -68,7 +68,7 @@ Friday, the recap tells you who's more stressed, who learned something, and what
 - directors as people, and divisions you see through the twice-yearly survey;
 - your CEO and two peer VPs, and a habit that asks which team you put first, your function or the leadership team;
 - annual planning against your peers for one company budget, the company's priority each half, disputes at the leadership table, and one round of cuts to make well or badly;
-- an all-hands each quarter, where you tell the whole function how things stand;
+- an all-hands each quarter, where you tell the whole function how things stand, or put one division's work in front of everyone;
 - written situations about running a function: a demo for the board, the CEO going around you, a peer recruiting from your division, a reorg rumour, a director ready for more, a conference keynote.
 
 A promotion at the VP completes the run.

@@ -51,8 +51,12 @@ export const DIRECTOR_TUNING = {
   head: { base: 3, perTrust: 0.06, perReputation: 0.04, max: 8, onboardingStress: 2, betSpeed: 15, heldTrust: 2 },
   /** Bets: how many are offered, their scope per week to their deadline, weeks to deadline and stakes, weeks overdue before one fails, progress lost under a strained group, progress a trusting peer adds and the trust that takes, and how far promising more raises stakes. */
   bets: { offers: [2, 3] as const, scopePerWeek: [16, 26] as const, deadline: [26, 52] as const, landing: [6, 12] as const, failing: [8, 14] as const, grace: 13, strainedSlow: 20, peerSpeed: 15, peerTrust: 60, promiseFactor: 1.25 },
-  /** The quarterly review: trust telling it straight earns, reputation per thing in trouble, reputation leading with wins earns, what being found out costs, and what promising more earns. */
-  review: { straightTrust: 4, troubleReputation: 2, winsReputation: 4, caughtTrust: 10, caughtReputation: 8, promiseReputation: 3 },
+  /**
+   * The quarterly review: trust telling it straight earns, reputation per thing in trouble, reputation leading with wins
+   * earns, what being found out costs, and what promising more earns; in a quarter with nothing in trouble, each senior
+   * manager's motivation crediting them earns and the reputation it earns, and each one's motivation taking the credit costs.
+   */
+  review: { straightTrust: 4, troubleReputation: 2, winsReputation: 4, caughtTrust: 10, caughtReputation: 8, promiseReputation: 3, creditMotivation: 5, creditReputation: 1, claimMotivation: 3 },
   /** Peers: the stress agreeing costs a group, trust agreeing earns, trust at which negotiating works and what it moves, trust refusing costs, and the trust below which a peer goes to the executive and what that costs. */
   // A peer asks at most every other quarter, so each ask moves trust enough to matter on its own.
   peer: { askStress: 6, agreeTrust: 14, negotiateAt: 50, negotiateTrust: 10, refuseTrust: 14, escalateBelow: 30, escalateTrust: 6 },
@@ -63,14 +67,17 @@ export const DIRECTOR_TUNING = {
   /** A senior manager promoted from the group: management skill, trust, and the group's skill lost. */
   // A line manager promoted to lead their group already manages: they start capable, and know the group and the player.
   newSenior: { promotedSkill: [35, 55] as const, promotedTrust: 65, promoteSkill: 2 },
-  /** The most people you would have kept that a period may lose and still meet the executive's goal: the review's own target for regretted attrition. */
-  goalRegrettedMost: 4,
+  /**
+   * Regretted losses a review period may hold and still be on target, per head in the organization as the period
+   * begins, and never fewer than the floor: an organization that grows each quarter loses more people at the same health.
+   */
+  // A healthy organization loses about an eighth of its people a year (the simulation core's aggregate attrition rate), about one in sixteen a review period, most of them people you would have kept. The target, about one in twenty-two, sits below that, and the tolerance covers the rest of a healthy period's losses.
+  regretted: { perHead: 0.045, floor: 3 },
   /** The review's targets. */
   review_targets: {
     betsLanded: { target: 0.5, tolerance: 0.3 },
     projectsOnTime: { target: 1, tolerance: 1 },
-    // Three groups of about twenty: a healthy organization loses about an eighth of its people a year (the simulation core's aggregate attrition rate), some of them people you would have kept.
-    // On target up to the regretted-attrition goal's limit, so the measure and the goal agree.
+    // The target is the period's own (regrettedTarget); on target up to the regretted-attrition goal's limit, so the measure and the goal agree.
     regrettedAttrition: { target: 3, tolerance: 1 },
     motivation: { target: 60, tolerance: 10 },
     stress: { target: 45, tolerance: 10 },

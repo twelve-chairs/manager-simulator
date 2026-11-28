@@ -37,7 +37,7 @@ import type {
 
 export * from './types.ts';
 export { TUNING } from './tuning.ts';
-export { attritionRiskOf, byId, compareCodeUnits, nextRandom, scheduleOf, type Schedule } from './core.ts';
+export { attritionRiskOf, byId, chanceOver, compareCodeUnits, nextRandom, scheduleOf, type Schedule } from './core.ts';
 export {
   applyEffects,
   AGGREGATE_TEAM_FIELDS,

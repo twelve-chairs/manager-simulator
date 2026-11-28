@@ -4,7 +4,7 @@ import { RATING_WORDS, action, band, calmRisk, generatePerson, generateProject, 
 import { breatherOf } from './habits';
 import { reaction } from './reactions';
 import { ACCEPT_INTAKE, CHECK_IN, DECLINE_INTAKE, DELEGATE, DO_IT_YOURSELF, FINAL_EVALUATION, INTERVIEW, LINE_TUNING, MOMENT_KINDS, ON_CALL, PAY_DOWN, ROLL_BACK, SMALLER_CHANGE } from './tuning';
-import { FELL_SHORT, WORK_LABELS, consequence, tallyProgress, workChoices } from './work';
+import { FELL_SHORT, WORK_LABELS, consequence, repeatAsks, tallyProgress, workChoices } from './work';
 import type { ChoiceResult, LevelMoment, LevelResult, LineState, MomentChoice, WorkItem } from './types';
 
 /** The engineer the night pages habit puts on call this week, if any. */
@@ -392,7 +392,10 @@ const pickGive: WorkPick = ({ s, sim, choiceId, effects }, item, thing) => {
   const id = choiceId.slice('give:'.length);
   if (!isEngineer(s, sim, id)) return gone(sim, id);
   const stretch = item.difficulty > sim.people[id]!.skill;
-  effects.push(personEffect(id, 'stress', LINE_TUNING.work.delegateStress, action(DELEGATE), { serves: ['growth', 'autonomy'], note: `Took on a ${thing}` }));
+  // @spec LINE-WORK-019
+  // Asked again and again, the work wears on them instead of growing them.
+  const repeated = repeatAsks(sim, id, item) > 0;
+  effects.push(personEffect(id, 'stress', LINE_TUNING.work.delegateStress + (repeated ? LINE_TUNING.repeat.stress : 0), action(DELEGATE), { ...(!repeated && { serves: ['growth', 'autonomy'] }), note: `Took on a ${thing}` }));
   if (stretch) effects.push(personEffect(id, 'skill', LINE_TUNING.work.stretchSkill, action(DELEGATE)), ...consequence(item, LINE_TUNING.reducedConsequence, FELL_SHORT));
   return said(reaction(stretch ? 'stretch' : 'give', thing, sim.people[id]), id);
 };

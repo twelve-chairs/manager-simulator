@@ -170,6 +170,29 @@ export function itemNumber(item: WorkItem): number {
   return Number(item.id.slice(start));
 }
 
+const ORDINALS = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth'];
+
+/**
+ * How many design reviews or customer requests, as this item is, an engineer took in the last `repeat.weeks` weeks, when
+ * that is enough that one more wears on them; zero otherwise.
+ */
+// @spec LINE-WORK-018
+export function repeatAsks(sim: SimState, id: string, item: WorkItem): number {
+  const R = LINE_TUNING.repeat;
+  if (item.kind !== 'designReview' && item.kind !== 'customerRequest') return 0;
+  const note = `Took on a ${WORK_LABELS[item.kind]}`;
+  const n = (sim.people[id]?.history ?? []).filter((h) => h.note === note && sim.week - h.week < R.weeks).length;
+  return n >= R.count ? n : 0;
+}
+
+/** The label of a choice giving work to an engineer: with how often they were asked lately, when it wears on them. */
+function giveLabel(sim: SimState, id: string, item: WorkItem): string {
+  const name = sim.people[id]!.name;
+  const n = repeatAsks(sim, id, item);
+  if (!n) return `Give it to ${name}`;
+  return `Give it to ${name}: their ${ORDINALS[n] ?? `${n + 1}th`} ${WORK_LABELS[item.kind]} in ${LINE_TUNING.repeat.weeks} weeks, and it wears on them more than it grows them`;
+}
+
 /** The choices a work moment offers: do it, a safe pair of hands, a stretch, or push back; take or decline for work intake. */
 // @spec LINE-WORK-002
 export function workChoices(level: LineState, sim: SimState, item: WorkItem): MomentChoice[] {
@@ -181,7 +204,7 @@ export function workChoices(level: LineState, sim: SimState, item: WorkItem): Mo
   const stretch = leastStressed(sim, candidates.filter((id) => band(sim.people[id]!.skill) < needed));
   return [
     { id: 'self', label: 'Do it yourself' },
-    ...[safe, stretch].filter((id): id is string => id !== undefined).map((id) => ({ id: `give:${id}`, label: `Give it to ${sim.people[id]!.name}` })),
+    ...[safe, stretch].filter((id): id is string => id !== undefined).map((id) => ({ id: `give:${id}`, label: giveLabel(sim, id, item) })),
     ...trade(sim, item),
     { id: 'pushBack', label: 'Push back' },
   ];

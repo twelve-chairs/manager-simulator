@@ -1,8 +1,9 @@
 import type { SimState } from '../../sim';
-import { moved } from '../org';
+import { lossesAhead, moved } from '../org';
 import { goalStatus } from './goals';
 import type { DirectorState, QuarterStart } from './types';
 import { directorView } from './view';
+import { DIRECTOR_TUNING as T } from './tuning';
 
 /** What the player can see as a quarter begins. */
 export function snapshotQuarter(level: DirectorState, sim: SimState): QuarterStart {
@@ -26,6 +27,8 @@ export interface DirectorRecap {
     moved: { from: string; to: string; count: number; kind: 'split' | 'merge' }[];
     bets: string[];
     upward: { id: string; name: string; change: string }[];
+    /** Groups expected to lose people next quarter if their risk stays where it is. */
+    lossesAhead: { id: string; name: string; count: number }[];
   };
   routine: { habits: string[]; goals: { text: string; progress: string }[] };
 }
@@ -33,7 +36,7 @@ export interface DirectorRecap {
 const TIME = { organization: 'Your time went to your organization.', balanced: 'Your time was split between your organization and the room above.', upward: 'Your time went to your executive and peers.' } as const;
 
 /** The quarter's recap: what changed since it began, then the routine. */
-// @spec DIR-RECAP-001
+// @spec DIR-RECAP-001, DIR-RECAP-005
 export function quarterRecap(level: DirectorState, sim: SimState, start: QuarterStart): DirectorRecap {
   const view = directorView(level, sim);
   const seniorManagers = view.seniorManagers.flatMap((m) => {
@@ -68,6 +71,6 @@ export function quarterRecap(level: DirectorState, sim: SimState, start: Quarter
     `Staff meetings: ${h.staffMeeting}.`,
     ...(level.visited ? [`Your listening tour visited ${sim.teams[level.visited.groupId]?.name ?? 'a group'}.`] : []),
   ];
-  return { changes: { seniorManagers, survey, heads, moved: reorganized, bets, upward }, routine: { habits, goals: level.goals.map((g) => goalStatus(g, level, sim)).map(({ text, progress }) => ({ text, progress })) } };
+  return { changes: { seniorManagers, survey, heads, moved: reorganized, bets, upward, lossesAhead: lossesAhead(sim, level.groupIds, T.weeksPerQuarter) }, routine: { habits, goals: level.goals.map((g) => goalStatus(g, level, sim)).map(({ text, progress }) => ({ text, progress })) } };
 }
 

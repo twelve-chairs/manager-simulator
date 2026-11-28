@@ -38,7 +38,7 @@ describe('the VP’s handover', () => {
     expect(text(root, '[data-part=question]')).toMatch(/who leads your organization now\?/i);
     expect($$(root, '[data-handover]').map((b) => b.dataset.handover)).toEqual(run.handoverChoices!.map((c) => c.id));
     expect(text(root, '[data-handover=hire]')).toMatch(/capable director you don.t know yet/i);
-    expect(text(root, '[data-part=trade]')).toMatch(/trust they.ve built.*unsettles the division/i);
+    expect(text(root, '[data-part=trade]')).toMatch(/^Your groups become one division under whoever you choose\. Your other senior managers stay in it, and from now on you see them, and their people, in the division’s numbers\..*trust they.ve built.*unsettles the division/i);
   });
 });
 
@@ -153,6 +153,16 @@ describe('the VP’s moments', () => {
     const lost = document.createElement('div');
     for (const c of [vpRenderer.recap(r, { changes, routine: { habits: [], goals: [] } }).changes].flat(3)) if (c instanceof Node) lost.append(c);
     expect(text(lost, '[data-part=recap-left] li')).toBe(`${r.sim.teams[d]!.name} lost 1 engineer, one you'd have kept.`);
+  });
+
+  // @spec UI-VP-008, UI-QUIT-003
+  it('names the divisions that may lose people under Who may leave, counting as a change', () => {
+    const r = vp(6);
+    const ahead = document.createElement('div');
+    const changes = { directors: [], survey: null, heads: [], cut: 0, priority: [], leadership: [], lossesAhead: [{ id: 'dv1', name: 'Core', count: 9 }] };
+    for (const c of [vpRenderer.recap(r, { changes, routine: { habits: [], goals: [] } }).changes].flat(3)) if (c instanceof Node) ahead.append(c);
+    expect(text(ahead, '[data-part=recap-ahead] li')).toBe('Core: people are talking about leaving. At this rate, about 9 go next quarter.');
+    expect(ahead.querySelector('[data-part=recap-quiet]')).toBeNull();
   });
 });
 

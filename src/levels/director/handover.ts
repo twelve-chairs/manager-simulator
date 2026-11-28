@@ -81,6 +81,7 @@ export function takeOver(senior: SeniorState, seniorSim: SimState, choice: strin
     escalated: {},
     goals: [],
     periodStart: seniorSim.week,
+    periodHeads: 0,
     knownRatings: {},
     regretted: [],
     headsLost: [],

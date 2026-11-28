@@ -56,8 +56,8 @@ export const VP_TUNING = {
   cuts: { fromQuarter: 5, chance: 0.3, share: [0.08, 0.12] as const, onceMotivation: 6, acrossMotivation: 10, acrossSlow: 0.05, waveMotivation: 5, waveRisk: 6 },
   /** Directors at odds: how often, the growth settling it together brings, the trust deciding costs, and how much leaving it slows. */
   odds: { chance: 0.4, growth: 3, trust: 6, slow: 0.04 },
-  /** The all-hands: motivation telling the truth steadies in a hard quarter, a celebration lifts, and a celebration found out costs. */
-  allHands: { truthMotivation: 4, celebrateMotivation: 4, caughtMotivation: 9 },
+  /** The all-hands: motivation telling the truth steadies in a hard quarter, a celebration lifts, a celebration found out costs, and what putting one division's work in front of everyone gives it and its director. */
+  allHands: { truthMotivation: 4, celebrateMotivation: 4, caughtMotivation: 9, spotlightMotivation: 8, spotlightTrust: 5 },
   /** A director promoted from the division: management skill, trust, and the division's skill lost. */
   newDirector: { promotedSkill: [35, 55] as const, promotedTrust: 65, promoteSkill: 2 },
   /** The most people you would have kept that a period may lose and still meet the CEO's goal: the review's own target. */

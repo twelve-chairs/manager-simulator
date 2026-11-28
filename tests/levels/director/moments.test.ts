@@ -213,10 +213,10 @@ describe('a quarter’s moments', () => {
   it('rejects a moment that is not open or a choice it does not offer, changing nothing', () => {
     const { level, sim } = begun();
     const id = find(level, 'review').id;
-    expect(chooseDirector(level, sim, 'nope', 'straight').ok).toBe(false);
+    expect(chooseDirector(level, sim, 'nope', 'credit').ok).toBe(false);
     expect(chooseDirector(level, sim, id, 'shrug').ok).toBe(false);
-    const done = ok(chooseDirector(level, sim, id, 'straight'));
-    expect(chooseDirector(done.level, done.sim, id, 'straight').ok).toBe(false);
+    const done = ok(chooseDirector(level, sim, id, 'credit'));
+    expect(chooseDirector(done.level, done.sim, id, 'credit').ok).toBe(false);
   });
 
   // @spec DIR-MOMENT-006, DIR-HEAD-003
@@ -227,7 +227,8 @@ describe('a quarter’s moments', () => {
     expect(r.level.moments.every((m) => m.status !== 'open')).toBe(true);
     expect(r.level.bets).toEqual([]);
     const spread = ok(chooseDirector(level, sim, find(level, 'headcount').id, 'spread'));
-    const told = ok(chooseDirector(spread.level, spread.sim, find(level, 'review').id, 'straight'));
+    // With nothing in trouble, a review left waiting changes nothing, and crediting the senior managers leaves the executive's trust alone.
+    const told = ok(chooseDirector(spread.level, spread.sim, find(level, 'review').id, 'credit'));
     const answered = ok(endQuarter(told.level, told.sim));
     expect(trust(answered.sim, level.executiveId) - trust(r.sim, level.executiveId)).toBe(given * T.head.heldTrust);
   });
@@ -440,6 +441,45 @@ describe('the quarterly review', () => {
     const honest = ok(endQuarter(ok(endQuarter(choose(level, sim, 'review', 'straight').level, sim)).level, at(sim, sim.week + 13)));
     expect(caught.level.leftOut).toEqual([]);
     expect(trust(caught.sim, level.executiveId)).toBeLessThan(trust(honest.sim, level.executiveId));
+  });
+
+  // @spec DIR-QBR-006
+  it('asks whose quarter it was when nothing is in trouble, as the quarter stands when the review is shown', () => {
+    const { level, sim } = begun();
+    const quiet = directorView(level, sim).moments.find((x) => x.kind === 'review')!;
+    expect(quiet.choices.map((c) => c.id)).toEqual(['credit', 'claim', 'promise']);
+    expect(quiet.choices[0]!.label).toMatch(/more motivated.*standing rises a little/);
+    expect(quiet.choices[1]!.label).toMatch(/standing rises.*less motivated/);
+    expect(chooseDirector(level, sim, quiet.id, 'straight').ok).toBe(false);
+    // Once something is in trouble, the same review offers telling it straight.
+    const { level: tl, sim: ts } = troubled();
+    const shown = directorView(beginQuarter({ ...tl, moments: [] }, ts), ts).moments.find((x) => x.kind === 'review')!;
+    expect(shown.choices.map((c) => c.id)).toEqual(['straight', 'wins', 'promise']);
+  });
+
+  // @spec DIR-QBR-007, DIR-MOMENT-006
+  it('motivates the senior managers when credited, costs their motivation when claimed, and changes nothing when a quiet review waits', () => {
+    const { level, sim } = begun();
+    const leads = level.groupIds.map((g) => leaderOf(sim, g)!);
+    const motivation = (x: SimState, id: string) => x.people[id]!.motivation;
+    const credited = choose(level, sim, 'review', 'credit');
+    for (const id of leads) {
+      // A lift from the player scales with their trust (SIM-EFFECT-010).
+      expect(motivation(credited.sim, id)).toBeGreaterThan(motivation(sim, id));
+      expect(motivation(credited.sim, id)).toBeLessThanOrEqual(motivation(sim, id) + T.review.creditMotivation);
+      expect(credited.sim.people[id]!.history.at(-1)!.note).toBe('Was credited by name at the quarterly review');
+    }
+    expect(credited.sim.player.reputation).toBe(Math.min(100, sim.player.reputation + T.review.creditReputation));
+    const claimed = choose(level, sim, 'review', 'claim');
+    for (const id of leads) expect(motivation(claimed.sim, id)).toBe(Math.max(0, motivation(sim, id) - T.review.claimMotivation));
+    expect(claimed.sim.player.reputation).toBe(Math.min(100, sim.player.reputation + T.review.winsReputation));
+    expect(claimed.level.leftOut).toEqual([]);
+    expect(trust(credited.sim, level.executiveId)).toBe(trust(sim, level.executiveId));
+    // Waiting: only the heads held back move the executive's trust, and nobody's motivation moves for the review.
+    const others = level.moments.filter((m) => m.kind !== 'review').map((m) => ({ ...m, status: 'answered' as const }));
+    const reviewOnly = { ...level, moments: [...others, ...level.moments.filter((m) => m.kind === 'review')] };
+    const waited = ok(endQuarter(reviewOnly, sim));
+    expect(waited.log.some((e) => e.cause.kind === 'rule' && e.cause.ruleId === 'director.review')).toBe(false);
   });
 
   // @spec DIR-QBR-004
