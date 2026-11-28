@@ -16,7 +16,9 @@ type Draft = Omit<SeniorMoment, 'id' | 'week' | 'day' | 'time' | 'status'> & { c
 
 /** The everyday kinds a month holds only a few of; the rest (decisions about people, calibration, escalations) always come. */
 // @spec SENIOR-MOMENT-022
-const EVERYDAY_KINDS: ReadonlySet<SeniorMomentKind> = new Set(['surfaced', 'staffing', 'dispute', 'approval', 'newWork']);
+// A skip-level's problem is not among them: it comes because the player chose to listen, and taking the month's one slot
+// would leave a player who listens monthly with no new work or approvals at all.
+const EVERYDAY_KINDS: ReadonlySet<SeniorMomentKind> = new Set(['staffing', 'dispute', 'approval', 'newWork']);
 
 const CHOICES: Record<Exclude<SeniorMomentKind, 'stay'>, { id: string; label: string }[]> = {
   finalEvaluation: [
@@ -401,8 +403,9 @@ export function beginMonth(level: SeniorState, sim: SimState): SeniorState {
   }
   // @spec SENIOR-MOMENT-022
   // A month holds only a few everyday moments; the rest wait, their state untouched, to come again when it holds room.
-  let everyday = 0;
-  const kept = drafts.filter((d) => !EVERYDAY_KINDS.has(d.kind) || ++everyday <= T.everydayCap).slice(0, T.momentCap);
+  // New work, the group's delivery, has first claim on the month's everyday slot; the others follow in order.
+  const claim = [...drafts.filter((d) => d.kind === 'newWork'), ...drafts.filter((d) => EVERYDAY_KINDS.has(d.kind) && d.kind !== 'newWork')].slice(0, T.everydayCap);
+  const kept = drafts.filter((d) => !EVERYDAY_KINDS.has(d.kind) || claim.includes(d)).slice(0, T.momentCap);
   for (const d of kept) d.commit?.();
   s.moments = kept.map((d, i) => {
     // Spread through the month's twenty working days, in order.

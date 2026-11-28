@@ -38,7 +38,7 @@ export const SENIOR_TITLES: readonly (readonly [string, RegExp])[] = [
   ['Replacing a manager', / needs a manager$/],
   ['Calibration', /^Calibration$/],
   ['Calibration preparation', /^Ratings are being drafted$/],
-  ['Skip-level problem', /^What .+ told you$/],
+  ['Skip-level problem', /^What .+ told you( again)?$/],
   ['Final evaluation', /^Final evaluation: /],
   ['Stay conversation', /^A stay conversation: /],
 ];
@@ -48,7 +48,7 @@ export const DIRECTOR_TITLES: readonly (readonly [string, RegExp])[] = [
   ['New senior manager', / needs a senior manager$/],
   ['Headcount', /^Headcount for the quarter$/],
   ['Strategy bets', /^Strategy bets$/],
-  ['Listening-tour problem', /^What .+ told you$/],
+  ['Listening-tour problem', /^What .+ told you( again)?$/],
   ['Group in trouble', / is in trouble$/],
   ['Peer ask', / needs something$/],
   ['Org design', / is small$| has grown large$/],

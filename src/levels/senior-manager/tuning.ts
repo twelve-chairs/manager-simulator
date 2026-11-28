@@ -55,7 +55,8 @@ export const SENIOR_TUNING = {
   /** Moments: the most a month holds, and the risk at or above which a project counts as at risk for a dispute. */
   momentCap: 5,
   /** The most everyday moments (skip-level problems, staffing, disputes, approvals, new work) a month holds; the rest wait. */
-  everydayCap: 2,
+  // One a month: the rest of a month is written situations, so the level's own kinds don't repeat month after month.
+  everydayCap: 1,
   /** A stay conversation: the energy giving a restless leader what they want costs, and the motivation and trust it gives them. */
   stay: { energy: 3, motivation: 8, trust: 4 },
   atRiskProject: 40,

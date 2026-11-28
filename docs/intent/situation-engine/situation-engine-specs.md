@@ -23,6 +23,7 @@ Design: [situation-engine-design.md](situation-engine-design.md)
 - [x] **SIT-CONTENT-019**: The situation engine shall treat a situation as invalid if two of its choices share an id, or two outcomes of one choice share an id.
 - [x] **SIT-CONTENT-020**: The situation engine shall treat a situation as invalid if a `history` condition gives an `action` together with a `situation` or `choice`.
 - [x] **SIT-CONTENT-021**: The situation engine shall treat a situation as invalid if a `history` condition's `action` is not in the player action catalogue.
+- [x] **SIT-CONTENT-029**: Every situation in the game's content shall have a title no other situation has, so a moment's title names one situation.
 - [x] **SIT-CONTENT-028**: The situation engine shall treat a situation as invalid if a `history` condition's `note` is not a non-empty string.
 - [x] **SIT-CONTENT-022**: The situation engine shall treat a situation as invalid if a role is named `player`, `week`, `review` or `it`.
 - [x] **SIT-CONTENT-023**: The situation engine shall treat a situation as invalid if a condition in it nests more than 32 levels deep, counting each `all`, `any`, `not` and `count` as a level, and shall report it as invalid without throwing however deep the nesting.

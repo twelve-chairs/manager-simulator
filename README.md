@@ -53,7 +53,7 @@ Friday, the recap tells you who's more stressed, who learned something, and what
 
 - managers as people you coach, oversee, put on a plan or replace, and teams you see as their managers tell it, unless you look for yourself;
 - escalations, staffing, disputes between teams, approvals and a fourth team to take on;
-- written situations about managers: one who wants to go back to engineering, two up for one promotion, a public clash, a rumoured reorg;
+- written situations about managers: one who wants to go back to engineering, two up for one promotion, a public clash, a rumoured reorg, a hire below the bar, a manager who asks what it takes to step up, feedback that you hover;
 - calibration before each six-monthly review, and three years to earn the next promotion.
 
 **Director**, promoted again: you choose who leads your old group, then run three groups through their senior managers, a quarter at a time:

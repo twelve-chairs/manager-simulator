@@ -57,6 +57,8 @@ describe('moments an earlier choice made impossible', () => {
       const r = s.teams[t]!.aggregate!.ratings;
       r.unrated -= 1;
       r.exceeds += 1;
+      // no projects at risk, so no dispute takes the month's one everyday moment
+      for (const p of Object.values(s.projects)) p.risk = 10;
     });
     const begun = seniorManagerLevel.beginWeek(level, rated);
     const approval = begun.moments.find((m) => m.kind === 'approval')!;

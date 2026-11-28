@@ -279,6 +279,8 @@ describe('a month’s moments', () => {
     const idle = edit(sim, (s) => {
       for (const p of Object.values(s.projects)) if (p.teamId === t) p.status = 'cancelled';
       s.teams[t]!.aggregate!.stress = 70;
+      // no other team has room, so no staffing request takes the month's one everyday moment (SENIOR-MOMENT-022)
+      for (const x of level.teamIds) if (x !== t) s.teams[x]!.aggregate!.stress = 45;
     });
     // with room, it is still the player's call by default; under the habit of giving work to teams with room, the
     // player's manager gives it at the month's end instead (SENIOR-MOMENT-013)
@@ -349,20 +351,19 @@ describe('a month’s moments', () => {
     const start = { ...level, surfaced: [{ teamId: a, week: sim.week - 1 }], newWorkOffers: 0 };
     const l = beginMonth(start, busy);
     const everyday = kinds(l).filter((k) => ['surfaced', 'staffing', 'dispute', 'approval', 'newWork'].includes(k));
-    expect(everyday).toEqual(['surfaced', 'approval']);
-    // the new work held back did not use its turn or its quarter: it comes next month, still a launch
-    expect(l.newWorkOffers ?? 0).toBe(0);
-    expect(l.lastNewWorkOffer).toBe(start.lastNewWorkOffer);
+    // a skip-level's problem always comes; of the rest, new work has first claim on the month's one slot
+    expect(everyday).toEqual(['surfaced', 'newWork']);
+    // the approval held back did not use its turn or its cooldown: it comes next month
+    expect(l.lastApproval[b]).toBe(start.lastApproval[b]);
     const next = beginMonth({ ...l, moments: [], surfaced: [] }, edit(busy, (s) => (s.week += T.weeksPerMonth)));
-    expect(find(next, 'newWork').offer).toBe('launch');
+    expect(kinds(next)).toContain('approval');
     // an approval held back keeps its cooldown untouched
     const crowded = beginMonth({ ...start, surfaced: [{ teamId: a, week: sim.week - 1 }], settledDisputes: [] }, edit(busy, (s) => {
       for (const p of Object.values(s.projects)) if (p.teamId === a) Object.assign(p, { status: 'active', risk: 60 });
       for (const p of Object.values(s.projects)) if (p.teamId === b) Object.assign(p, { status: 'active', risk: 60 });
     }));
-    expect(kinds(crowded).filter((k) => k !== 'escalation')).toEqual(['surfaced', 'dispute']);
+    expect(kinds(crowded).filter((k) => k !== 'escalation')).toEqual(['surfaced', 'newWork']);
     expect(crowded.lastApproval[b]).toBe(start.lastApproval[b]);
-    expect(l.lastApproval[b]).toBe(busy.week);
   });
 
   // @spec SENIOR-MOMENT-024
@@ -404,6 +405,8 @@ describe('a month’s moments', () => {
       edit(sim, (s) => {
         s.week = week;
         s.teams[t]!.aggregate!.stress = stress;
+        // no other team has room, so no staffing request takes the month's one everyday moment
+        for (const x of level.teamIds) if (x !== t) s.teams[x]!.aggregate!.stress = 45;
         for (const p of Object.values(s.projects)) {
           if (p.teamId === t) p.status = 'cancelled';
           else Object.assign(p, { startWeek: s.week - 4, deadlineWeek: s.week + 40, progress: p.scope / 2 });

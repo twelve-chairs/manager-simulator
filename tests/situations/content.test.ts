@@ -95,6 +95,16 @@ describe('content compiler', () => {
     expect(result.bundle.length).toBeGreaterThan(0);
   });
 
+  // @spec SIT-CONTENT-029
+  it('gives every situation in content/situations a title of its own', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'situations-'));
+    const result = compileDirectory(join(import.meta.dirname, '../../content/situations'), join(dir, 'bundle.json'));
+    if (!result.ok) throw new Error('content does not compile');
+    const titles = (result.bundle as { id: string; title: string }[]).map((s) => s.title);
+    const twice = titles.filter((t, i) => titles.indexOf(t) !== i);
+    expect(twice).toEqual([]);
+  });
+
   // @spec SIT-CONTENT-002
   it('rejects a text field in the front matter', () => {
     const result = compileSituations([{ path: 'x.md', text: FILE.replace('cooldownWeeks: 13', 'cooldownWeeks: 13\ntext: Hidden') }]);
