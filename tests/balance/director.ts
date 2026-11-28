@@ -33,6 +33,7 @@ export interface DirectorMomentSeen {
   choices: { id: string; label: string }[];
   kind?: DirectorView['moments'][number]['kind'];
   offers?: NonNullable<DirectorView['moments'][number]['offers']>;
+  fit?: NonNullable<DirectorView['moments'][number]['fit']>;
   heads?: number;
   groupId?: string;
   personId?: string;
@@ -73,6 +74,7 @@ function momentOf(run: Run, view: DirectorView, id: string): DirectorMomentSeen 
     choices: m.choices,
     kind: m.kind,
     ...(m.offers && { offers: m.offers }),
+    ...(m.fit && { fit: m.fit }),
     ...(m.heads !== undefined && { heads: m.heads }),
     ...(m.groupId && { groupId: m.groupId }),
     ...(m.personId && { personId: m.personId }),

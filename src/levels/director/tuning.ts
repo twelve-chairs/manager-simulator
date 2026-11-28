@@ -50,7 +50,7 @@ export const DIRECTOR_TUNING = {
   /** Headcount: heads given at neutral standing, per point of the executive's trust and of reputation above 50, the most given, onboarding stress per head, a bet's progress per head, and the executive's trust lost per head held back. */
   head: { base: 3, perTrust: 0.06, perReputation: 0.04, max: 8, onboardingStress: 2, betSpeed: 15, heldTrust: 2 },
   /** Bets: how many are offered, their scope per week to their deadline, weeks to deadline and stakes, weeks overdue before one fails, progress lost under a strained group, progress a trusting peer adds and the trust that takes, and how far promising more raises stakes. */
-  bets: { offers: [2, 3] as const, scopePerWeek: [16, 26] as const, deadline: [26, 52] as const, landing: [6, 12] as const, failing: [8, 14] as const, grace: 13, strainedSlow: 20, peerSpeed: 15, peerTrust: 60, promiseFactor: 1.25 },
+  bets: { offers: [2, 3] as const, scopePerWeek: [24, 40] as const, deadline: [26, 52] as const, landing: [6, 12] as const, failing: [8, 14] as const, grace: 13, strainedSlow: 20, peerSpeed: 15, peerTrust: 60, promiseFactor: 1.25 },
   /**
    * The quarterly review: trust telling it straight earns, reputation per thing in trouble, reputation leading with wins
    * earns, what being found out costs, and what promising more earns; in a quarter with nothing in trouble, the motivation
@@ -72,8 +72,8 @@ export const DIRECTOR_TUNING = {
    * Regretted losses a review period may hold and still be on target, per head in the organization as the period
    * begins, and never fewer than the floor: an organization that grows each quarter loses more people at the same health.
    */
-  // A healthy organization loses about an eighth of its people a year (the simulation core's aggregate attrition rate), about one in sixteen a review period, most of them people you would have kept. The target, about one in twenty-two, sits below that, and the tolerance covers the rest of a healthy period's losses.
-  regretted: { perHead: 0.045, floor: 3 },
+  // A healthy organization loses about an eighth of its people a year (the simulation core's aggregate attrition rate), about one in sixteen a review period, most of them people you would have kept. The target, one in twenty, sits below that, and the tolerance covers the rest of a healthy period's losses.
+  regretted: { perHead: 0.05, floor: 3 },
   /** The review's targets. */
   review_targets: {
     betsLanded: { target: 0.5, tolerance: 0.3 },

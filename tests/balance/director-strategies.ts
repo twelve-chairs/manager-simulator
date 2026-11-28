@@ -55,10 +55,11 @@ export const directorContrarian: DirectorStrategy = {
 function soundChoice(seen: DirectorSeen, m: DirectorMomentSeen): string {
   if (m.source === 'situation') return better(m);
   if (m.kind === 'bets') {
-    // The bet a group can carry: the least work per week to its deadline.
-    const offer = [...(m.offers ?? [])].sort((a, b) => a.scope / a.deadlineWeeks - b.scope / b.deadlineWeeks)[0];
-    const group = calmest(seen)[0];
-    return offer && group ? `fund:${JSON.stringify({ [offer.id]: group })}` : 'none';
+    // The bet a group can carry, as the screen says it: the offer and group it calls easiest, then the least work per week.
+    const rank = { easily: 0, 'within reach': 1, 'a stretch': 2, 'too much': 3 } as const;
+    const pairs = (m.offers ?? []).flatMap((o) => calmest(seen).map((g) => ({ o, g, fit: rank[m.fit?.[o.id]?.[g] ?? 'within reach'] })));
+    const best = pairs.filter((x) => x.fit <= 1).sort((a, b) => a.fit - b.fit || a.o.scope / a.o.deadlineWeeks - b.o.scope / b.o.deadlineWeeks)[0];
+    return best ? `fund:${JSON.stringify({ [best.o.id]: best.g })}` : 'none';
   }
   // Build a peer's trust before trading with them: negotiating with a peer who doesn't trust you costs more of it.
   if (m.kind === 'peerAsk') {
