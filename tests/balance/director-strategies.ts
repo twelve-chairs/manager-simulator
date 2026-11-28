@@ -70,8 +70,14 @@ function soundChoice(seen: DirectorSeen, m: DirectorMomentSeen): string {
   return prefer(m, ['spread', 'coach', 'straight', 'credit', 'promote', 'letGo', 'splitPromote', 'merge', 'keep']);
 }
 
-export const directorSound: DirectorStrategy = { name: 'sound', naive: false, choose: soundChoice };
+/** Whether a goal about a peer's trust is not met yet, as the view shows its progress. */
+const peerGoalOpen = (seen: DirectorSeen) => seen.view.goals.some((g) => ['Not trusting', 'No warmer yet', 'Trusts you less'].includes(g.progress));
 
-export const directorSoundTour: DirectorStrategy = { name: 'sound-tour', naive: false, habits: (seen) => habits(seen, { listeningTour: 'quarterly' }), choose: soundChoice };
+/** Sound practice's time: balanced, and upward while the executive's goal about a peer's trust is not met. */
+const soundTime = (seen: DirectorSeen) => ({ time: peerGoalOpen(seen) ? 'upward' : 'balanced' });
+
+export const directorSound: DirectorStrategy = { name: 'sound', naive: false, habits: (seen) => habits(seen, soundTime(seen)), choose: soundChoice };
+
+export const directorSoundTour: DirectorStrategy = { name: 'sound-tour', naive: false, habits: (seen) => habits(seen, { ...soundTime(seen), listeningTour: 'quarterly' }), choose: soundChoice };
 
 export const DIRECTOR_STRATEGIES: DirectorStrategy[] = [directorIdle, directorHero, directorDelegator, directorContrarian, directorSound, directorSoundTour];

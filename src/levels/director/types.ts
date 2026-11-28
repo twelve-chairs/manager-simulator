@@ -74,6 +74,8 @@ export interface DirectorGoal {
   projectId?: string;
   groupId?: string;
   personId?: string;
+  /** For a peer's trust: their trust band when the goal was set. */
+  startBand?: number;
 }
 
 

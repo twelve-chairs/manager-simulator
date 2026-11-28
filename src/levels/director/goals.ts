@@ -23,7 +23,7 @@ export function setGoals(level: DirectorState, sim: SimState) {
   const bet = level.bets.find((b) => sim.projects[b.projectId]?.status === 'active');
   if (bet) goals.push({ kind: 'landBet', projectId: bet.projectId });
   const peer = level.peerIds.filter((id) => sim.people[id]?.status === 'active').sort((a, b) => sim.people[a]!.trust - sim.people[b]!.trust || (a < b ? -1 : 1))[0];
-  if (peer) goals.push({ kind: 'peerTrust', personId: peer });
+  if (peer) goals.push({ kind: 'peerTrust', personId: peer, startBand: band(sim.people[peer]!.trust) });
   level.goals = goals.slice(0, 3).map((g) => ({ ...g, id: `dg${++level.counters.goal}`, week: sim.week }));
   level.periodStart = sim.week;
   level.periodHeads = headsOf(level, sim);
@@ -56,10 +56,19 @@ function betStatus(goal: DirectorGoal, level: DirectorState, sim: SimState): Goa
   return { text, progress: p?.status === 'active' ? `${p.progress} / ${p.scope} done` : 'Not landed', achieved: false };
 }
 
+/**
+ * A peer's trust: kept at *trusting* or better when they trusted the player as the goal was set, and otherwise raised a
+ * band from where it was, or to *trusting*.
+ */
+// @spec DIR-GOAL-005
 function peerStatus(goal: DirectorGoal, sim: SimState): GoalStatus {
   const p = sim.people[goal.personId!];
-  const kept = p?.status === 'active' && band(p.trust) >= 3;
-  return { text: `Keep ${p?.name ?? 'your peer'} on side`, progress: kept ? 'Trusting' : 'Not trusting', achieved: kept };
+  const name = p?.name ?? 'your peer';
+  const now = p?.status === 'active' ? band(p.trust) : -1;
+  const start = goal.startBand ?? 3;
+  if (start >= 3) return { text: `Keep ${name} on side`, progress: now >= 3 ? 'Trusting' : 'Not trusting', achieved: now >= 3 };
+  const won = now >= Math.min(3, start + 1);
+  return { text: `Win more of ${name}'s trust`, progress: won ? 'Trusts you more' : now < start ? 'Trusts you less' : 'No warmer yet', achieved: won };
 }
 
 /** A goal in words, its progress, and whether it has been achieved. */

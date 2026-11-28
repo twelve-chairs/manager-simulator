@@ -88,6 +88,23 @@ describe('goals', () => {
     expect(goalStatus(goal, level, warm.state).achieved).toBe(true);
     expect(goalStatus(goal, level, { ...sim, people: { ...sim.people, [level.peerIds[0]!]: { ...sim.people[level.peerIds[0]!]!, trust: 10 } } }).achieved).toBe(false);
   });
+
+  // @spec DIR-GOAL-005
+  it('asks to keep a trusting peer on side, and to win a band more from a peer who isn’t trusting yet', () => {
+    const { level, sim } = director(3);
+    const id = level.peerIds[0]!;
+    const at = (trust: number) => ({ ...sim, people: { ...sim.people, [id]: { ...sim.people[id]!, trust } } });
+    const keep = { id: 'k', kind: 'peerTrust' as const, week: sim.week, personId: id, startBand: 3 };
+    expect(goalStatus(keep, level, at(65))).toMatchObject({ text: `Keep ${sim.people[id]!.name} on side`, achieved: true });
+    expect(goalStatus(keep, level, at(55)).achieved).toBe(false);
+    const win = { ...keep, startBand: 1 };
+    expect(goalStatus(win, level, at(30))).toMatchObject({ text: `Win more of ${sim.people[id]!.name}'s trust`, progress: 'No warmer yet', achieved: false });
+    expect(goalStatus(win, level, at(45))).toMatchObject({ progress: 'Trusts you more', achieved: true });
+    expect(goalStatus(win, level, at(10)).progress).toBe('Trusts you less');
+    // set from the peer's band as the period begins
+    const begun = level.goals.find((g) => g.kind === 'peerTrust');
+    if (begun) expect(begun.startBand).toBe(Math.min(4, Math.floor(sim.people[begun.personId!]!.trust / 20)));
+  });
 });
 
 describe('the recap', () => {
