@@ -956,6 +956,8 @@ describe('review and end', () => {
     const levers = (ids: string[]) => $$(makeApp({ run: { ...r, review: { ...r.review!, rating: 'meets', standing: { promotion: { kind: 'twoInARow', reviewsLeft: 2 }, heldBack: ids } } } }).root, '[data-field=levers] li').map((li) => li.textContent);
     expect(levers(['stress', 'oneOnOneShare'])).toEqual([`Team stress: ${lineManagerRenderer.measureLever('stress')}.`, `1:1s held: ${lineManagerRenderer.measureLever('oneOnOneShare')}.`]);
     expect(levers(['goal:g1'])).toEqual([]);
+    // team stress names what raises it and what brings it down, not only the breather
+    expect(lineManagerRenderer.measureLever('stress')).toMatch(/night pages.*approvals an engineer signs.*a breather.*taking pages or approvals yourself/);
     // every level names what moves each of its own measures, and reputation
     const MEASURES = {
       line: [lineManagerRenderer, ['completedOnTime', 'onScheduleShare', 'regrettedQuits', 'motivation', 'stress', 'oneOnOneShare', 'reputation']],

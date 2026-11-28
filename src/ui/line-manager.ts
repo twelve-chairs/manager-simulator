@@ -227,7 +227,7 @@ const MEASURE_LEVERS: Record<string, string> = {
   onScheduleShare: "projects move with the engineers working on them, and slip when risk and tech debt bring setbacks; the projects panel shows each deadline",
   regrettedQuits: "people turn restless after long spells of low motivation or high stress, and giving a restless engineer what they want keeps them; the watch line warns first",
   motivation: "serving what each engineer wants lifts it, and you learn their wants at 1:1s",
-  stress: "night pages, routine work and setbacks raise it; a breather brings one engineer down at a time",
+  stress: "night pages, approvals an engineer signs, the same person asked again and again, and setbacks raise it; a breather brings one engineer down at a time, and taking pages or approvals yourself spares the team at the cost of your energy",
   oneOnOneShare: "the 1:1s habit sets how many are held",
   reputation: "projects on track raise it each week, and projects in trouble lower it",
 };
