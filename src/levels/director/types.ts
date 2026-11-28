@@ -144,6 +144,8 @@ export interface DirectorState {
   regretted: { week: number; count: number }[];
   /** Per group: heads lost while the simulation advanced a quarter, by the week the quarter began, and how many were rated meets or better. */
   headsLost: { week: number; groupId: string; count: number; regretted: number }[];
+  /** Each group's attrition risk as the last two quarters ended. */
+  riskSeen?: Record<string, number[]>;
   /** Bets funded and how they ended, by week. */
   funded: { week: number; projectId: string }[];
   betResults: { week: number; projectId: string; landed: boolean }[];

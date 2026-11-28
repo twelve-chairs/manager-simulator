@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { DIRECTOR_TUNING, beginQuarter as beginDirectorQuarter, chooseDirector, endQuarter as endDirectorQuarter } from '../../src/levels/director';
+import { DIRECTOR_TUNING, afterAdvanceDirector, beginQuarter as beginDirectorQuarter, chooseDirector, endQuarter as endDirectorQuarter, lossTrendLastQuarter } from '../../src/levels/director';
 import { NAMES } from '../../src/levels/line-manager';
-import { LOSSES_AHEAD_SHARE, lossesAhead } from '../../src/levels/org';
-import { beginQuarter as beginVpQuarter, endQuarter as endVpQuarter } from '../../src/levels/vp';
+import { LOSSES_AHEAD_SHARE, RISK_TREND_STEP, lossTrend, lossesAhead, rememberRisk } from '../../src/levels/org';
+import { afterAdvanceVp, beginQuarter as beginVpQuarter, endQuarter as endVpQuarter, lossTrendLastQuarter as vpLossTrend } from '../../src/levels/vp';
 import { attritionRiskOf, chanceOver, TUNING as SIM, type SimState } from '../../src/sim';
 import { director } from './director/fixtures';
 import { vp } from './vp/fixtures';
@@ -94,5 +94,46 @@ describe('where the heads went', () => {
     expect(line).toMatchObject({ name: sim.teams[g]!.name, count: 2 });
     expect(line.projects).toBe(Object.values(r.sim.projects).filter((p) => p.teamId === g && p.status === 'active').length);
     expect(r.recap.changes.placed!.map((x) => x.groupId)).toEqual([g]);
+  });
+});
+
+describe('losses over the year', () => {
+  // @spec DIR-RECAP-007, VP-RECAP-005
+  it('names each unit that lost two or more over the last four quarters, quarter by quarter, with where its risk went', () => {
+    const { level, sim } = director(2);
+    const [a, b, c] = level.groupIds as [string, string, string];
+    const played = sim.week;
+    const lost = [
+      { week: played - 39, unitId: a, count: 1 },
+      { week: played - 13, unitId: a, count: 2 },
+      { week: played, unitId: a, count: 1 },
+      { week: played - 52, unitId: b, count: 5 },
+      { week: played, unitId: b, count: 1 },
+      { week: played, unitId: c, count: 2 },
+    ];
+    const risk = { [a]: [30, 30 + RISK_TREND_STEP], [c]: [40, 40 - RISK_TREND_STEP] };
+    const r = lossTrend(lost, level.groupIds, sim, played, 13, risk);
+    expect(r).toEqual([
+      { id: a, name: sim.teams[a]!.name, byQuarter: [1, 0, 2, 1], total: 4, risk: 'rising' },
+      { id: c, name: sim.teams[c]!.name, byQuarter: [0, 0, 0, 2], total: 2, risk: 'falling' },
+    ]);
+    // b lost five a year and more ago: outside the window, one inside it is too few
+    // the risk kept is the last two quarters'
+    expect(rememberRisk({ [a]: [1, 2] }, [a], sim)[a]).toEqual([2, sim.teams[a]!.aggregate!.attritionRisk]);
+  });
+
+  // @spec DIR-RECAP-007, VP-RECAP-005
+  it('reads the levels’ own records of heads lost after the advance, and keeps the risk each quarter', () => {
+    const { level, sim } = director(2);
+    const g = level.groupIds[0]!;
+    const after = { ...sim, week: sim.week + 13 };
+    const l = { ...level, headsLost: [{ week: sim.week, groupId: g, count: 3, regretted: 2 }] };
+    expect(lossTrendLastQuarter(l, after).map((x) => x.id)).toEqual([g]);
+    expect(afterAdvanceDirector(level, after).level.riskSeen![g]).toEqual([after.teams[g]!.aggregate!.attritionRisk]);
+    const v = vp(2);
+    const d = v.level.divisionIds[0]!;
+    const vAfter = { ...v.sim, week: v.sim.week + 13 };
+    expect(vpLossTrend({ ...v.level, headsLost: [{ week: v.sim.week, divisionId: d, count: 2, regretted: 0 }] }, vAfter).map((x) => x.id)).toEqual([d]);
+    expect(afterAdvanceVp(v.level, vAfter).level.riskSeen![d]).toHaveLength(1);
   });
 });

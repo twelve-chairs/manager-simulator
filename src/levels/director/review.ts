@@ -3,7 +3,7 @@ import type { SimState } from '../../sim';
 import type { Assessment, Measure } from '../../review';
 import { goalStatus, regrettedTarget } from './goals';
 import { DIRECTOR_TUNING as T } from './tuning';
-import { headsLostSince, knownRatings, regrettedSince } from '../org';
+import { headsLostSince, knownRatings, lossTrend, regrettedSince, rememberRisk } from '../org';
 import type { DirectorState } from './types';
 
 const WEEKS = T.weeksPerQuarter;
@@ -39,6 +39,7 @@ export function afterAdvanceDirector(level: DirectorState, sim: SimState): { lev
   const regretted = regrettedSince(s.knownRatings, s.groupIds, sim);
   if (regretted > 0) s.regretted.push({ week: sim.week - WEEKS, count: regretted });
   recordHeadsLost(s, sim);
+  s.riskSeen = rememberRisk(s.riskSeen, s.groupIds, sim);
   remember(s, sim);
   return { level: s, burnedOut: s.burnoutQuarters >= T.burnoutQuarters };
 }
@@ -55,6 +56,12 @@ export function headsLostLastQuarter(level: DirectorState, sim: SimState): { gro
   return level.headsLost
     .filter((x) => x.week === played)
     .map((x) => ({ groupId: x.groupId, name: sim.teams[x.groupId]?.name ?? x.groupId, count: x.count, regretted: x.regretted }));
+}
+
+/** Each group that lost two or more heads over the last four quarters, with each quarter's losses and its risk's direction. */
+// @spec DIR-RECAP-007
+export function lossTrendLastQuarter(level: DirectorState, sim: SimState) {
+  return lossTrend(level.headsLost.map((x) => ({ week: x.week, unitId: x.groupId, count: x.count })), level.groupIds, sim, sim.week - WEEKS, WEEKS, level.riskSeen ?? {});
 }
 
 /** The senior managers of the player's groups who quit in the quarter just played, with what led to it and their last memory. */

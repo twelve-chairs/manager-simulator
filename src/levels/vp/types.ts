@@ -143,6 +143,8 @@ export interface VpState {
   regretted: { week: number; count: number }[];
   /** Per division: heads lost while the simulation advanced a quarter, by the week the quarter began, and how many were rated meets or better. */
   headsLost: { week: number; divisionId: string; count: number; regretted: number }[];
+  /** Each division's attrition risk as the last two quarters ended. */
+  riskSeen?: Record<string, number[]>;
   /** What the player could see as the quarter began. */
   quarterStart: VpQuarterStart | null;
   /** Directors who joined after the handover, and those the player let go, for the career summary. */

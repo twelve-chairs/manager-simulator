@@ -8,7 +8,7 @@ import { BAND_WORDS } from '../../src/ui/bands';
 import { DIRECTOR_HELP_TOPICS, directorRenderer } from '../../src/ui/director';
 import { endWeeks, step, stubReview } from '../loop/fixtures';
 import { $, $$, CONTENT, click, makeApp, select, text } from './fixtures';
-import { placedLine } from '../../src/ui/text';
+import { lossTrendLine, placedLine } from '../../src/ui/text';
 
 describe('director chips', () => {
   // @spec UI-WEEK-019
@@ -229,6 +229,12 @@ describe('the director’s recap, review and end', () => {
     const lost = document.createElement('div');
     for (const c of [directorRenderer.recap(r, { changes, routine: { habits: [], goals: [] } }).changes].flat(3)) if (c instanceof Node) lost.append(c);
     expect($$(lost, '[data-part=recap-left] li').map((li) => li.textContent)).toContain(`${r.sim.teams[g]!.name} lost 3 engineers, 2 of them ones you'd have kept.`);
+  });
+
+  // @spec UI-QUIT-004
+  it('says how a group has lost people over the year and where its risk is heading', () => {
+    expect(lossTrendLine({ name: 'Search', byQuarter: [1, 0, 2, 1], total: 4, risk: 'rising' })).toBe('Search has lost 4 over the last four quarters (1, 0, 2, 1, oldest first), and its risk of losing people is rising.');
+    expect(lossTrendLine({ name: 'Search', byQuarter: [0, 0, 1, 1], total: 2, risk: 'steady' })).toMatch(/is holding\.$/);
   });
 
   // @spec UI-DIR-017

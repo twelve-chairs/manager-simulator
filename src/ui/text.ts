@@ -55,6 +55,13 @@ export function headsChangeLine(x: { name: string; change: number }): string {
 }
 
 /** A team that lost engineers in the month just played, and how many of them the player would have kept. */
+/** A unit's losses over the last four quarters and where its risk is heading. */
+// @spec UI-QUIT-004
+export function lossTrendLine(x: { name: string; byQuarter: number[]; total: number; risk: 'rising' | 'falling' | 'steady' }): string {
+  const risk = { rising: 'its risk of losing people is rising', falling: 'its risk of losing people is falling', steady: 'its risk of losing people is holding' }[x.risk];
+  return `${x.name} has lost ${x.total} over the last four quarters (${x.byQuarter.join(', ')}, oldest first), and ${risk}.`;
+}
+
 /** Where a quarter's heads went: what they cost a group at first, what they do for it, and how its projects stand. */
 // @spec UI-DIR-017
 export function placedLine(x: { name: string; count: number; behind: number; projects: number }): string {

@@ -1,5 +1,5 @@
 import { LINE_TUNING, quitsIn, type Quit } from '../line-manager';
-import { headsLostSince, knownRatings, regrettedSince } from '../org';
+import { headsLostSince, knownRatings, lossTrend, regrettedSince, rememberRisk } from '../org';
 import type { SimState } from '../../sim';
 import type { Assessment, Measure } from '../../review';
 import { goalStatus } from './goals';
@@ -35,6 +35,7 @@ export function afterAdvanceVp(level: VpState, sim: SimState): { level: VpState;
   const regretted = regrettedSince(s.knownRatings, s.divisionIds, sim);
   if (regretted > 0) s.regretted.push({ week: sim.week - WEEKS, count: regretted });
   for (const x of headsLostSince(s.knownRatings, s.divisionIds, sim)) s.headsLost.push({ week: sim.week - WEEKS, divisionId: x.unitId, count: x.count, regretted: x.regretted });
+  s.riskSeen = rememberRisk(s.riskSeen, s.divisionIds, sim);
   s.knownRatings = knownRatings(s.divisionIds, sim);
   return { level: s, burnedOut: s.burnoutQuarters >= T.burnoutQuarters };
 }
@@ -46,6 +47,12 @@ export function headsLostLastQuarter(level: VpState, sim: SimState): { divisionI
   return level.headsLost
     .filter((x) => x.week === played)
     .map((x) => ({ divisionId: x.divisionId, name: sim.teams[x.divisionId]?.name ?? x.divisionId, count: x.count, regretted: x.regretted }));
+}
+
+/** Each division that lost two or more heads over the last four quarters, with each quarter's losses and its risk's direction. */
+// @spec VP-RECAP-005
+export function lossTrendLastQuarter(level: VpState, sim: SimState) {
+  return lossTrend(level.headsLost.map((x) => ({ week: x.week, unitId: x.divisionId, count: x.count })), level.divisionIds, sim, sim.week - WEEKS, WEEKS, level.riskSeen ?? {});
 }
 
 /** The directors of the function's divisions who quit in the quarter just played, with what led to it and their last memory. */

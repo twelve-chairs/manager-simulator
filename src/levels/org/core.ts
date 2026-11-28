@@ -131,3 +131,41 @@ export function lossesAhead(sim: SimState, unitIds: string[], weeks: number): { 
     return share >= LOSSES_AHEAD_SHARE && count >= 1 ? [{ id, name: sim.teams[id]!.name, count, cause }] : [];
   });
 }
+
+/** How far a unit's attrition risk must move in a quarter to count as rising or falling. */
+export const RISK_TREND_STEP = 3;
+
+/**
+ * Each unit that lost at least two heads over the last four quarters, ending with the quarter just played: what it lost in
+ * each of them, oldest first, and whether its attrition risk rose, fell or held over that quarter.
+ */
+// @spec DIR-RECAP-007, VP-RECAP-005
+export function lossTrend(
+  lost: readonly { week: number; unitId: string; count: number }[],
+  unitIds: readonly string[],
+  sim: SimState,
+  played: number,
+  weeksPerQuarter: number,
+  risk: Readonly<Record<string, readonly number[]>>,
+): { id: string; name: string; byQuarter: number[]; total: number; risk: 'rising' | 'falling' | 'steady' }[] {
+  return unitIds.flatMap((id) => {
+    const team = sim.teams[id];
+    if (!team) return [];
+    const byQuarter = [3, 2, 1, 0].map((back) => lost.filter((x) => x.unitId === id && x.week === played - back * weeksPerQuarter).reduce((n, x) => n + x.count, 0));
+    const total = byQuarter.reduce((a, b) => a + b, 0);
+    if (total < 2) return [];
+    const [before, now] = (risk[id] ?? []).slice(-2);
+    const trend = before === undefined || now === undefined ? 'steady' : now - before >= RISK_TREND_STEP ? 'rising' : before - now >= RISK_TREND_STEP ? 'falling' : 'steady';
+    return [{ id, name: team.name, byQuarter, total, risk: trend }];
+  });
+}
+
+/** Keeps each unit's attrition risk as each quarter ends, the last two. */
+export function rememberRisk(risk: Record<string, number[]> | undefined, unitIds: readonly string[], sim: SimState): Record<string, number[]> {
+  const out: Record<string, number[]> = {};
+  for (const id of unitIds) {
+    const a = sim.teams[id]?.aggregate;
+    if (a) out[id] = [...(risk?.[id] ?? []), a.attritionRisk].slice(-2);
+  }
+  return out;
+}
