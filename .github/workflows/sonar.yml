@@ -1,0 +1,43 @@
+# Analyses the repository with SonarQube Cloud on pushes and pull requests to main, with the unit tests' coverage.
+# Secretless: the job trades its GitHub OpenID Connect token for a SonarQube Cloud token that lasts 30 minutes and can
+# only analyse this repository's project, so no Sonar token is stored anywhere. SonarQube Cloud posts the result as the
+# "SonarCloud Code Analysis" check. Actions are pinned to commit SHAs (tags noted beside them).
+name: SonarQube Cloud
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  sonarqube:
+    # A pull request from a fork, or one Dependabot opens, gets no OpenID Connect token to trade.
+    if: github.event_name == 'push' || (github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # The whole history, so new code and blame are attributed correctly.
+          fetch-depth: 0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci --ignore-scripts
+      # The unit tests again, instrumented: the build job is the gate, this run is only for the coverage report.
+      - run: npm run test:coverage
+      - uses: SonarSource/sonarqube-auth-action@b372e2c2930aadfcc4f4399446da1e12772709ad # v1.2
+        id: auth
+      - uses: SonarSource/sonarqube-scan-action@59202af334b4ba7b5db01b701b8e79f8b3bef0f4 # v8.5.0
+        with:
+          args: >
+            -Dsonar.organization=${{ steps.auth.outputs.organization }}
+            -Dsonar.projectKey=${{ steps.auth.outputs.project-key }}

@@ -160,8 +160,9 @@ describe('restoring', () => {
     expect(result.run.sim.week).toBe(1040);
     expect(result.applied).toBeLessThan(long.commands.length);
     expect(result.rebuilt).toBe(true);
-    // a guard against the multi-second freeze coming back, loose enough for a slow machine
-    expect(took).toBeLessThan(5_000);
+    // a guard against the multi-second freeze coming back, loose enough for a slow machine; coverage instrumentation
+    // (npm run test:coverage, for SonarQube Cloud) slows every line, so it gets three times as long
+    expect(took).toBeLessThan(process.env.COVERAGE ? 15_000 : 5_000);
   });
 
   // @spec SAVE-RESTORE-003
