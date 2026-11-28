@@ -2,22 +2,7 @@ import { headsLostLastQuarter, lossTrendLastQuarter, quitLastQuarter, type VpRec
 import type { Run } from '../loop';
 import { bandWord } from './bands';
 import { h, type Child } from './dom';
-import {
-  SCHEDULE_WORDS,
-  careerLines,
-  habitControls as habitControlsOf,
-  habitsPanel,
-  headcountChips,
-  leaderCard,
-  leaderChips,
-  leaderLine,
-  outsiderCard,
-  playerChips,
-  recapPart,
-  sharedMeasureValue,
-  trustChips,
-  unitCard,
-} from './org';
+import { SCHEDULE_WORDS, careerLines, habitControls as habitControlsOf, habitsPanel, headcountChips, leaderCard, leaderChips, leaderLine, outsiderCard, playerChips, recapPart, sharedMeasureValue, stayChoices, trustChips, unitCard } from './org';
 import { headsChangeLine, headsLostLine, lossesAheadLine, lossTrendLine, quitLine, shareWord } from './text';
 import type { Chip, LevelRenderer, MomentDetails, ScreenContext } from './app';
 
@@ -112,6 +97,8 @@ function moment(ctx: ScreenContext, momentId: string): MomentDetails | undefined
     return d ? `leads: ${bandWord('skill', d.skill)}` : undefined;
   };
   const leaderOfDivision = (id: string) => v.divisions.find((d) => d.id === id)?.directorId ?? undefined;
+  // @spec UI-PROMISE-005
+  if (m.kind === 'stay') return { title: m.title, text: m.text, choices: stayChoices(ctx, m.personId, m.choices, (k) => PROMISE_KEEPS[k]) };
   return {
     title: m.title,
     text: m.text,

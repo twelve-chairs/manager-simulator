@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SENIOR_TUNING, assessSenior, beginMonth, calibrateTeam, chooseSenior, deliveredRatings, endMonth, seniorManagerLevel, seniorScorecard, type SeniorState } from '../../../src/levels/senior-manager';
+import { CURVE_CHOICES, SENIOR_TUNING, assessSenior, beginMonth, calibrateTeam, chooseSenior, curveOf, deliveredRatings, endMonth, seniorManagerLevel, seniorScorecard, type SeniorState } from '../../../src/levels/senior-manager';
 import { RATINGS, type SimState } from '../../../src/sim';
 import { senior } from './fixtures';
 
@@ -85,14 +85,35 @@ describe('calibration', () => {
     }
     // and the group's curve: the most top ratings it may hold
     const deliveredTop = moment.calibration!.reduce((n, c) => n + c.delivered.exceeds + c.delivered.outstanding, 0);
-    expect(moment.curve).toBe(Math.max(Math.floor(T.curveShare * groupHeads(s, level.teamIds)), deliveredTop - T.curveMaxShortfall));
+    const share = Math.floor(T.curveShare * groupHeads(s, level.teamIds));
+    // the room's cut is drawn each calibration, within its bounds
+    const fits = Array.from({ length: T.curveShortfall[1] - T.curveShortfall[0] + 1 }, (_, i) => Math.max(share, deliveredTop - (T.curveShortfall[0] + i)));
+    expect(fits).toContain(moment.curve);
+  });
+
+  // @spec SENIOR-CAL-010
+  it('says what letting the room trim costs, and that the curve’s own cut isn’t marked down', () => {
+    const trim = CURVE_CHOICES.find((c) => c.id === 'trim')!;
+    expect(trim.label).toMatch(/^Let the room trim to the curve: the teams that lose top ratings lose some motivation, and their managers some trust; your calibration isn’t marked down for what the curve forced$/);
+  });
+
+  // @spec SENIOR-CAL-001
+  it('varies how far short of a strong group’s delivery the room cuts, from one calibration to the next', () => {
+    const { level, sim } = calibrationAt('strong');
+    const cuts = new Set<number>();
+    for (const shortfall of [1, 2, 3, 4]) {
+      const curve = curveOf(level, sim, shortfall);
+      cuts.add(curve);
+    }
+    expect(cuts.size).toBeGreaterThan(1);
   });
 
   // @spec SENIOR-CAL-001
   it('stretches the curve for an exceptionally strong group to a few heads short of what it delivered', () => {
     const { moment } = calibrationAt('strong');
     const deliveredTop = moment.calibration!.reduce((n, c) => n + c.delivered.exceeds + c.delivered.outstanding, 0);
-    expect(deliveredTop - moment.curve!).toBe(T.curveMaxShortfall);
+    expect(deliveredTop - moment.curve!).toBeGreaterThanOrEqual(T.curveShortfall[0]);
+    expect(deliveredTop - moment.curve!).toBeLessThanOrEqual(T.curveShortfall[1]);
     // a middling group's curve is its share of heads, with room to spare
     const middling = calibrationAt('middling');
     const middlingTop = middling.moment.calibration!.reduce((n, c) => n + c.delivered.exceeds + c.delivered.outstanding, 0);

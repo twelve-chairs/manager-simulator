@@ -199,7 +199,7 @@ function leadershipDrafts(s: SeniorState, sim: SimState): Draft[] {
     .filter((teamId) => !sim.teams[teamId]?.leader && s.arriving[teamId] === undefined)
     .map((teamId) => ({ kind: 'replaceManager', teamId, title: `${name(sim, teamId)} needs a manager`, text: `${name(sim, teamId)} has no manager. Who leads it now?`, choices: CHOICES.replaceManager }));
   if (periodEndsThisMonth(s, sim)) {
-    drafts.push({ kind: 'calibration', title: 'Calibration', text: 'Your managers bring their proposed ratings for the period. Set each team’s beside what it delivered.', calibration: calibrationEntries(s, sim), curve: curveOf(s, sim), choices: CHOICES.calibration });
+    drafts.push({ kind: 'calibration', title: 'Calibration', text: 'Your managers bring their proposed ratings for the period. Set each team’s beside what it delivered.', calibration: calibrationEntries(s, sim), curve: curveOf(s, sim, randomInt(s, T.curveShortfall[0], T.curveShortfall[1])), choices: CHOICES.calibration });
   }
   // @spec SENIOR-CAL-010
   if (calibrationNextMonth(s, sim)) {
@@ -265,13 +265,15 @@ function weeksLeft(n: number): string {
 /** Escalations from teams under strain, at risk of losing people, or with a project behind; then a staffing request from the most strained team while another is calm. */
 function escalationDrafts(s: SeniorState, sim: SimState, surfaced: ReadonlySet<string>, behind: ReadonlySet<string>): Draft[] {
   const drafts: Draft[] = [];
-  for (const t of s.teamIds.filter((x) => !surfaced.has(x))) {
+  // @spec SENIOR-MOMENT-028
+  // Only a team with a manager can ask: a leaderless team's strain comes to the player as the manager it needs.
+  for (const t of s.teamIds.filter((x) => !surfaced.has(x) && leadOf(s, sim, x))) {
     const reason = escalationReason(sim, t, behind);
     if (reason) drafts.push({ kind: 'escalation', teamId: t, ...(reason.projectId && { projectId: reason.projectId }), title: `${managerName(s, sim, t)} needs help`, text: `${managerName(s, sim, t)} comes to you: ${reason.why}.`, choices: CHOICES.escalation });
   }
   const health = (t: string) => sim.teams[t]!.aggregate!;
   const byStress = [...s.teamIds].sort((x, y) => health(y).stress - health(x).stress);
-  const strained = byStress.find((t) => band(health(t).stress) >= 3);
+  const strained = byStress.find((t) => band(health(t).stress) >= 3 && leadOf(s, sim, t));
   const roomy = [...byStress].reverse().find((t) => band(health(t).stress) <= 1);
   if (strained && roomy && strained !== roomy) {
     drafts.push({ kind: 'staffing', teamId: strained, otherTeamId: roomy, title: 'A staffing request', text: `${managerName(s, sim, strained)} asks for another pair of hands. ${name(sim, roomy)} has some room.`, choices: CHOICES.staffing });

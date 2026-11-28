@@ -5,23 +5,7 @@ import { band } from '../levels/line-manager';
 import { bandWord } from './bands';
 import { h, type Child } from './dom';
 import { headsChangeLine, headsLostLine, lossesAheadLine, lossTrendLine, placedLine, quitLine, shareWord } from './text';
-import {
-  SCHEDULE_WORDS,
-  careerLines,
-  habitControls as habitControlsOf,
-  habitsPanel,
-  headcountChips,
-  leaderCard,
-  leaderChips,
-  leaderLine,
-  outsiderCard,
-  playerChips,
-  plural,
-  recapPart,
-  sharedMeasureValue,
-  trustChips,
-  unitCard,
-} from './org';
+import { SCHEDULE_WORDS, careerLines, habitControls as habitControlsOf, habitsPanel, headcountChips, leaderCard, leaderChips, leaderLine, outsiderCard, playerChips, plural, recapPart, sharedMeasureValue, stayChoices, trustChips, unitCard } from './org';
 import type { Chip, LevelRenderer, MomentDetails, ScreenContext } from './app';
 
 /** The director's How to play topics. */
@@ -195,6 +179,8 @@ function moment(ctx: ScreenContext, momentId: string): MomentDetails | undefined
   if (m.kind === 'headcount') return { title: m.title, text: m.text, detail: headcount(ctx, m), choices: m.choices };
   if (m.kind === 'bets') return { title: m.title, text: m.text, detail: bets(ctx, m), choices: m.choices };
   const lead = m.personId ? v.seniorManagers.find((x) => x.id === m.personId) : undefined;
+  // @spec UI-PROMISE-005
+  if (m.kind === 'stay') return { title: m.title, text: m.text, choices: stayChoices(ctx, m.personId, m.choices, (k) => PROMISE_KEEPS[k]) };
   return { title: m.title, text: m.text, choices: m.choices.map((c) => ({ ...c, note: lead ? `leads: ${bandWord('skill', lead.skill)}` : undefined })) };
 }
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SENIOR_TUNING, beginMonth, chooseSenior, endMonth, seniorView, type SeniorMoment, type SeniorRecap, type SeniorState } from '../../../src/levels/senior-manager';
+import { SENIOR_TUNING, beginMonth, chooseSenior, endMonth, seniorManagerLevel, seniorView, type SeniorMoment, type SeniorRecap, type SeniorState } from '../../../src/levels/senior-manager';
 import type { SimState } from '../../../src/sim';
 import { EVERYDAY_ISSUES } from '../../../src/levels/senior-manager/moments';
 import { senior } from './fixtures';
@@ -496,6 +496,32 @@ describe('a month’s moments', () => {
     const b = next.moments.filter((m) => m.kind === 'approval');
     expect(b).toHaveLength(1);
     expect(b[0]!.teamId).not.toBe(a.teamId);
+  });
+
+  // @spec SENIOR-MOMENT-028
+  it('raises no request from a team without a manager, and closes one whose manager has gone', () => {
+    const { level, sim } = calm(7);
+    const t = level.teamIds[1]!;
+    const m = leader(sim, t);
+    const rated = edit(sim, (s) => {
+      const r = s.teams[t]!.aggregate!.ratings;
+      r.unrated -= 1;
+      r.exceeds += 1;
+    });
+    const begun = beginMonth(level, rated);
+    const approval = find(begun, 'approval');
+    const open = (s: SimState) => seniorManagerLevel.moments(begun, s).find((x) => x.id === approval.id)!.open;
+    expect(open(rated)).toBe(true);
+    // the manager steps down after the month was set
+    const gone = edit(rated, (s) => {
+      s.teams[t]!.leader = null;
+      s.people[m]!.teamId = null;
+    });
+    expect(open(gone)).toBe(false);
+    // a strained team with nobody leading it raises no escalation or staffing request
+    const strained = edit(gone, (s) => (s.teams[t]!.aggregate!.stress = 95));
+    const next = beginMonth({ ...level, moments: [], lastApproval: { ...level.lastApproval } }, strained);
+    expect(next.moments.filter((x) => (x.kind === 'escalation' || x.kind === 'staffing') && x.teamId === t)).toEqual([]);
   });
 
   // @spec SENIOR-VIS-009

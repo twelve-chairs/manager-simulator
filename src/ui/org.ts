@@ -210,3 +210,14 @@ export function sharedMeasureValue(id: string, value: number, confidence: string
       return undefined;
   }
 }
+
+/**
+ * A stay conversation's choices, the offer to keep them with what keeps that promise at this level: said where the
+ * promise is made, not only in the recap after, since a habit that works against it breaks it.
+ */
+// @spec UI-PROMISE-005
+export function stayChoices(ctx: { run: { sim: { people: Record<string, { want: string } | undefined> } } }, personId: string | undefined, choices: { id: string; label: string }[], keeps: (kindId: string) => string | undefined): { id: string; label: string; note?: string }[] {
+  const want = personId ? ctx.run.sim.people[personId]?.want : undefined;
+  const holds = want ? keeps(`stay:${want}`) : undefined;
+  return choices.map((c) => (c.id === 'keep' && holds ? { ...c, note: `it holds while ${holds}` } : c));
+}

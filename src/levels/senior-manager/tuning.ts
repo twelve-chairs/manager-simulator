@@ -133,6 +133,9 @@ export const SENIOR_TUNING = {
   curveShare: 0.4,
   /** The most heads the room ever cuts from what an exceptionally strong group delivered: it stretches the curve to this far short of it. */
   curveMaxShortfall: 3,
+  /** How far short of a strong group's delivered top ratings the room cuts at a calibration, drawn each time: the most and the fewest. */
+  // A fixed cut left a well-run group exactly as far over the curve every calibration, which read as a formula.
+  curveShortfall: [1, 4] as const,
   /** Where the good reputation band begins, so the scene can name it. */
   curveExceptionReputation: 60,
   curveExceptionCost: 4,

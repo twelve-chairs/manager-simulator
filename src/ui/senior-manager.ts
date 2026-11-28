@@ -1,5 +1,5 @@
 import { draftObject } from './drafts';
-import { restlessSign } from './org';
+import { restlessSign, stayChoices } from './org';
 import { headcountWords, moverInto } from './chips';
 import { headsLostLastMonth, quitLastMonth, shippedLastMonth, type CalibrationEntry, type SeniorRecap, type SeniorState, type SeniorView } from '../levels/senior-manager';
 import type { Run } from '../loop';
@@ -264,6 +264,8 @@ function moment(ctx: ScreenContext, momentId: string): MomentDetails | undefined
   if (!m) return undefined;
   if (m.kind === 'calibration') return { title: m.title, text: m.text, detail: calibration(ctx, m), choices: m.choices };
   const manager = m.managerIds.length === 1 ? v.managers.find((x) => x.id === m.managerIds[0]) : undefined;
+  // @spec UI-PROMISE-005
+  if (m.kind === 'stay') return { title: m.title, text: m.text, choices: stayChoices(ctx, m.managerIds[0], m.choices, (k) => PROMISE_KEEPS[k]) };
   return { title: m.title, text: m.text, choices: m.choices.map((c) => ({ ...c, note: manager ? `manages: ${bandWord('skill', manager.skill)}` : undefined })) };
 }
 

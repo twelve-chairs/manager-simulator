@@ -16,6 +16,11 @@ type Choose = ReturnType<CareerLevel<SeniorState>['choose']>;
 function answerable(level: SeniorState, sim: SimState, m: SeniorState['moments'][number]): boolean {
   if (m.status !== 'open') return false;
   const team = m.teamId ? sim.teams[m.teamId] : undefined;
+  // @spec SENIOR-MOMENT-028
+  // A request a team's manager raised lapses when the team no longer has one: nobody is left to ask.
+  const led = (id: string | undefined) => id !== undefined && sim.teams[id]?.leader != null;
+  if ((m.kind === 'approval' || m.kind === 'staffing' || m.kind === 'escalation') && !led(m.teamId)) return false;
+  if (m.kind === 'dispute' && !(led(m.teamId) && led(m.otherTeamId))) return false;
   switch (m.kind) {
     case 'approval': {
       const r = team?.aggregate?.ratings;

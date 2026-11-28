@@ -7,7 +7,7 @@ import { BAND_WORDS } from '../../src/ui/bands';
 import { SENIOR_HELP_TOPICS, seniorManagerRenderer } from '../../src/ui/senior-manager';
 import { endWeeks, step, stubReview } from '../loop/fixtures';
 import { curveGap } from '../../src/ui/senior-manager';
-import { leaderCard } from '../../src/ui/org';
+import { leaderCard, stayChoices } from '../../src/ui/org';
 import { $, $$, CONTENT, click, makeApp, select, text } from './fixtures';
 
 const both = (outcome: 'promote' | 'continue' | 'stayed' = 'promote'): Dependencies => ({ levels: [lineManagerLevel, seniorManagerLevel], review: stubReview(outcome).review });
@@ -176,6 +176,18 @@ describe('the senior manager’s week screen', () => {
     click(again, '[data-action=set-all-delivered]');
     expect(text(again, '[data-part=curve] [data-curve-held]')).toBe(String(deliveredTop));
     for (const c of moment.calibration!) for (const r of ['below', 'partial', 'meets', 'exceeds', 'outstanding'] as const) expect(text(again, `[data-calibration="${c.teamId}"] [data-proposed=${r}]`)).toBe(String(c.delivered[r]));
+  });
+});
+
+describe('a stay conversation', () => {
+  // @spec UI-PROMISE-005
+  it('says under the offer to keep them what keeps that promise at this level', () => {
+    const ctx = { run: { sim: { people: { m1: { want: 'autonomy' } } } } };
+    const choices = [{ id: 'keep', label: 'Give them a call of their own' }, { id: 'release', label: 'Wish them well' }];
+    const shown = stayChoices(ctx, 'm1', choices, (k) => (k === 'stay:autonomy' ? 'you leave them hands-off' : undefined));
+    expect(shown[0]).toEqual({ id: 'keep', label: 'Give them a call of their own', note: 'it holds while you leave them hands-off' });
+    expect(shown[1]).toEqual(choices[1]);
+    expect(stayChoices(ctx, 'm1', choices, () => undefined)).toEqual(choices);
   });
 });
 

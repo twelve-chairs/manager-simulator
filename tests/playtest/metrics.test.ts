@@ -239,7 +239,8 @@ describe('the shape of a session', () => {
     const situations = new Set<string>();
     for (const base of SENIOR_STRATEGIES) {
       const spy: SeniorStrategy = { ...base, choose: (seen, m) => ((m.source === 'level' ? level : situations).add(m.title), base.choose(seen, m)) };
-      for (const seed of [1, 2, 3, 4]) playSeniorRun(spy, seed, content);
+      // Seed 5 holds a staffing request: only a team with a manager asks for one (SENIOR-MOMENT-028), which few runs reach.
+      for (const seed of [1, 2, 3, 4, 5]) playSeniorRun(spy, seed, content);
     }
     expect([...level].filter((t) => momentKind(t, 'senior') === null)).toEqual([]);
     expect([...situations].filter((t) => momentKind(t, 'senior') !== null)).toEqual([]);
