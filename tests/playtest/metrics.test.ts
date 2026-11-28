@@ -250,11 +250,11 @@ describe('the shape of a session', () => {
 
   // @spec PLAY-SHAPE-002
   it('reads a director moment’s kind from its title’s fixed wording', () => {
-    expect(momentKind('Headcount for the quarter', 'director')).toBe('Headcount');
+    expect(momentKind('Headcount for the half-year', 'director')).toBe('Headcount');
     expect(momentKind('Payments is in trouble', 'director')).toBe('Group in trouble');
     expect(momentKind('The quarterly review', 'director')).toBe('Quarterly review');
     expect(momentKind('Ada needs help', 'director')).toBeNull();
-    expect(momentKind('Headcount for the quarter', 'senior')).toBeNull();
+    expect(momentKind('Headcount for the half-year', 'senior')).toBeNull();
   });
 
   // @spec PLAY-SHAPE-002, PLAY-JOB-001
@@ -329,7 +329,7 @@ describe('promotion changes the job', () => {
       layout('senior', SENIOR_PANELS, ['Oversight']),
       moment(40, 'Ada needs help', 'senior'),
       layout('director', ['Your senior managers', 'Above and beside you', 'Your bets', 'Your habits'], ['Where your time goes']),
-      moment(80, 'Headcount for the quarter', 'director'),
+      moment(80, 'Headcount for the half-year', 'director'),
       ended('x'),
     ]);
     expect(twice.jobs.map((j) => [j.from, j.to])).toEqual([['line', 'senior'], ['senior', 'director']]);

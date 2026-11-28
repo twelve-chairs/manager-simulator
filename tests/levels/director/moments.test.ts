@@ -37,6 +37,15 @@ const begun = (seed = 2) => {
 const find = (level: DirectorState, kind: DirectorMoment['kind']) => level.moments.find((m) => m.kind === kind)!;
 const choose = (level: DirectorState, sim: SimState, kind: DirectorMoment['kind'], choice: string) => ok(chooseDirector(level, sim, find(level, kind).id, choice));
 const trust = (sim: SimState, id: string) => sim.people[id]!.trust;
+/** Every group shipped a project this quarter, so each senior manager can be credited (DIR-QBR-009). */
+const earnedAll = (level: DirectorState, sim: SimState): DirectorState => {
+  const completions = { ...level.completions };
+  for (const g of level.groupIds) {
+    const p = Object.values(sim.projects).find((x) => x.teamId === g);
+    if (p) completions[p.id] = sim.week;
+  }
+  return { ...level, completions };
+};
 
 describe('a quarter’s moments', () => {
   // @spec DIR-MOMENT-001, DIR-MOMENT-002
@@ -102,8 +111,11 @@ describe('a quarter’s moments', () => {
     ]);
     sim = structuredClone(sim);
     for (const p of Object.values(sim.projects)) if (p.teamId === g) delete sim.projects[p.id];
-    const level = beginQuarter({ ...d.level, surfaced: [{ groupId: g, week }] }, sim);
-    return { g, lead, sim, level, moment: level.moments.find((m) => m.kind === 'surfaced')! };
+    const first = beginQuarter({ ...d.level, surfaced: [{ groupId: g, week }] }, sim);
+    // A first telling goes to the recap (DIR-MOMENT-015); left unsettled, it comes back as the moment.
+    const told = first.moments.find((m) => m.kind === 'surfaced')?.text ?? `told you ${first.heard![0]!.text}`;
+    const level = first.moments.some((m) => m.kind === 'surfaced') ? first : beginQuarter({ ...first, moments: [], surfaced: [{ groupId: g, week }] }, sim);
+    return { g, lead, sim, level, first, told, moment: level.moments.find((m) => m.kind === 'surfaced')! };
   };
 
   // @spec DIR-MOMENT-010
@@ -121,11 +133,11 @@ describe('a quarter’s moments', () => {
     const seen = new Set<string>();
     let above = 0;
     for (let q = 0; q < DIRECTOR_ISSUES.length; q++) {
-      const { moment } = toured(q * T.weeksPerQuarter);
-      const issue = DIRECTOR_ISSUES.find((i) => moment.text.includes(i.text))!;
-      expect(issue, moment.text).toBeDefined();
+      const { told, moment } = toured(q * T.weeksPerQuarter);
+      const issue = DIRECTOR_ISSUES.find((i) => told.includes(i.text))!;
+      expect(issue, told).toBeDefined();
       seen.add(issue.text);
-      // whose it is, the player judges from the friction itself
+      // whose it is, the player judges from the friction itself, even when it comes back after only being heard
       expect(moment.text).not.toMatch(/can settle alone/);
       if (issue.above) above++;
     }
@@ -136,13 +148,45 @@ describe('a quarter’s moments', () => {
   // @spec DIR-MOMENT-013
   it('does not have a group that was just given heads say its headcount never arrived', () => {
     const quarters = DIRECTOR_ISSUES.map((_, q) => q * T.weeksPerQuarter);
-    const week = quarters.find((w) => toured(w).moment.text.includes('headcount the group was promised'))!;
-    const { g, sim, level } = toured(week);
-    const given = beginQuarter({ ...level, moments: [], headsPlaced: { [g]: sim.week - T.weeksPerQuarter }, surfaced: [{ groupId: g, week: sim.week }] }, sim).moments.find((m) => m.kind === 'surfaced')!;
-    expect(given.text).not.toContain('headcount the group was promised');
+    const week = quarters.find((w) => toured(w).told.includes('headcount the group was promised'))!;
+    const { g, sim, first } = toured(week);
+    const raised = (l: DirectorState) => l.moments.find((m) => m.kind === 'surfaced')?.text ?? l.heard?.[0]?.text ?? '';
+    const fresh = { ...first, moments: [], issues: {} };
+    const given = beginQuarter({ ...fresh, headsPlaced: { [g]: sim.week - T.weeksPerQuarter }, surfaced: [{ groupId: g, week: sim.week }] }, sim);
+    expect(raised(given)).not.toContain('headcount the group was promised');
     // long enough ago, it can come up again
-    const long = beginQuarter({ ...level, moments: [], headsPlaced: { [g]: sim.week - T.headcountIssueRestWeeks - 1 }, surfaced: [{ groupId: g, week: sim.week }] }, sim).moments.find((m) => m.kind === 'surfaced')!;
-    expect(long.text).toContain('headcount the group was promised');
+    const long = beginQuarter({ ...fresh, headsPlaced: { [g]: sim.week - T.headcountIssueRestWeeks - 1 }, surfaced: [{ groupId: g, week: sim.week }] }, sim);
+    expect(raised(long)).toContain('headcount the group was promised');
+  });
+
+  // @spec DIR-MOMENT-015, DIR-MOMENT-016
+  it('tells an everyday friction the first time in the recap, and brings one left unsettled back saying how it was answered', () => {
+    const quarters = DIRECTOR_ISSUES.map((_, q) => q * T.weeksPerQuarter);
+    // a capable senior manager has a friction of their own in hand: no moment, settled
+    const ownWeek = quarters.find((w) => DIRECTOR_ISSUES.some((x) => !x.above && toured(w).told.includes(x.text)))!;
+    const capable = toured(ownWeek, 50);
+    expect(capable.first.moments.some((m) => m.kind === 'surfaced')).toBe(false);
+    expect(capable.first.heard).toEqual([expect.objectContaining({ groupId: capable.g, inHand: true })]);
+    expect(Object.values(capable.first.issues![capable.g]!)).toEqual([expect.objectContaining({ settled: true, answer: 'heard' })]);
+    const ended = ok(endQuarter(capable.first, capable.sim));
+    expect((ended.recap as { changes: { heard?: unknown[] } }).changes.heard).toEqual(capable.first.heard);
+    // a developing one does not: it comes back as a moment that says so
+    const developing = toured(ownWeek, 30);
+    expect(developing.first.heard![0]!.inHand).toBe(false);
+    expect(developing.moment.title).toMatch(/told you again$/);
+    expect(developing.moment.text).toContain(`Last time you heard it on the tour and left it with ${developing.sim.people[developing.lead]!.name}, and it didn't hold.`);
+    // answered, it is settled or not by what the answer did
+    const decided = ok(chooseDirector(developing.level, developing.sim, developing.moment.id, 'decide'));
+    expect(decided.level.issues![developing.g]![developing.moment.issue!]).toMatchObject({ settled: true, answer: 'decide' });
+    const coached = ok(chooseDirector(developing.level, developing.sim, developing.moment.id, 'coach'));
+    expect(coached.level.issues![developing.g]![developing.moment.issue!]).toMatchObject({ settled: false, answer: 'coach' });
+    // coached and still open, it comes back saying it was coached, and when it sits above them, that too
+    const aboveWeek = quarters.find((w) => DIRECTOR_ISSUES.some((x) => x.above && toured(w).told.includes(x.text)))!;
+    const high = toured(aboveWeek, 50);
+    const coachedHigh = ok(chooseDirector(high.level, high.sim, high.moment.id, 'coach'));
+    const back = beginQuarter({ ...coachedHigh.level, moments: [], surfaced: [{ groupId: high.g, week: high.sim.week }] }, coachedHigh.sim).moments.find((m) => m.kind === 'surfaced')!;
+    expect(back.text).toContain(`Last time you coached ${high.sim.people[high.lead]!.name} through it`);
+    expect(back.text).toContain(`It isn't something ${high.sim.people[high.lead]!.name} can settle alone.`);
   });
 
   // @spec DIR-MOMENT-011
@@ -250,7 +294,7 @@ describe('a quarter’s moments', () => {
     expect(r.level.bets).toEqual([]);
     const spread = ok(chooseDirector(level, sim, find(level, 'headcount').id, 'spread'));
     // With nothing in trouble, a review left waiting changes nothing, and crediting the senior managers leaves the executive's trust alone.
-    const told = ok(chooseDirector(spread.level, spread.sim, find(level, 'review').id, `credit:${leaderOf(sim, level.groupIds[0]!)}`));
+    const told = ok(chooseDirector(earnedAll(spread.level, spread.sim), spread.sim, find(level, 'review').id, `credit:${leaderOf(sim, level.groupIds[0]!)}`));
     const answered = ok(endQuarter(told.level, told.sim));
     expect(trust(answered.sim, level.executiveId) - trust(r.sim, level.executiveId)).toBe(given * T.head.heldTrust);
   });
@@ -275,7 +319,10 @@ describe('headcount', () => {
     const low = fx(sim, [{ type: 'value', target: { kind: 'person', id: level.executiveId }, field: 'trust', amount: -100 }, { type: 'value', target: { kind: 'player' }, field: 'reputation', amount: -100 }]);
     const high = fx(sim, [{ type: 'value', target: { kind: 'person', id: level.executiveId }, field: 'trust', amount: 100 }, { type: 'value', target: { kind: 'player' }, field: 'reputation', amount: 100 }]);
     expect(headcountGiven(level, high)).toBeGreaterThan(headcountGiven(level, low));
-    expect(find(beginQuarter(level, sim), 'headcount').heads).toBe(headcountGiven(level, sim));
+    // @spec DIR-HEAD-007
+    // twice a year, two quarters' heads at once, beside the bets; none in a period's second quarter
+    expect(find(beginQuarter(level, sim), 'headcount').heads).toBe(headcountGiven(level, sim) * T.headcountEveryQuarters);
+    expect(beginQuarter(level, at(sim, sim.week + T.weeksPerQuarter)).moments.map((m) => m.kind)).not.toContain('headcount');
   });
 
   // @spec DIR-HEAD-002
@@ -467,11 +514,19 @@ describe('the quarterly review', () => {
 
   // @spec DIR-QBR-006
   it('asks whose quarter it was when nothing is in trouble, as the quarter stands when the review is shown', () => {
-    const { level, sim } = begun();
+    const { level: l0, sim } = begun();
+    // @spec DIR-QBR-009
+    // nobody earned it: no credit to give
+    expect(directorView(l0, sim).moments.find((x) => x.kind === 'review')!.choices.map((c) => c.id)).toEqual(['claim', 'promise']);
+    const level = earnedAll(l0, sim);
     const quiet = directorView(level, sim).moments.find((x) => x.kind === 'review')!;
     const leads = level.groupIds.map((g) => leaderOf(sim, g)!);
     expect(quiet.choices.map((c) => c.id)).toEqual([...leads.map((id) => `credit:${id}`), 'claim', 'promise']);
-    expect(quiet.choices[0]!.label).toMatch(new RegExp(`^Credit ${sim.people[leads[0]!]!.name}’s group by name \\(not credited yet\\): .*much more motivated, the other senior managers feel passed over a little, and your own standing rises a little$`));
+    expect(quiet.choices[0]!.label).toMatch(new RegExp(`^Credit ${sim.people[leads[0]!]!.name}’s group by name for shipping .+ \\(not credited yet\\): .*much more motivated, the other senior managers feel passed over a little, and your own standing rises a little$`));
+    // holding up under strain earns it too
+    const strained = fx(sim, [{ type: 'value', target: { kind: 'team', id: l0.groupIds[1]! }, field: 'stress', amount: 100 }]);
+    expect(reviewChoicesFor(l0, strained).map((c) => c.id)).toEqual([`credit:${leaderOf(sim, l0.groupIds[1]!)}`, 'claim', 'promise']);
+    expect(reviewChoicesFor(l0, strained)[0]!.label).toContain('for holding up under strain');
     expect(quiet.choices.find((c) => c.id === 'claim')!.label).toMatch(/standing rises.*less motivated/);
     expect(chooseDirector(level, sim, quiet.id, 'straight').ok).toBe(false);
     // Once something is in trouble, the same review offers telling it straight.
@@ -482,7 +537,8 @@ describe('the quarterly review', () => {
 
   // @spec DIR-QBR-008
   it('says on each credit choice when that senior manager was last credited', () => {
-    const { level, sim } = begun();
+    const { level: l0, sim } = begun();
+    const level = earnedAll(l0, sim);
     const first = leaderOf(sim, level.groupIds[0]!)!;
     const credited = choose(level, sim, 'review', `credit:${first}`);
     const label = reviewChoicesFor(credited.level, credited.sim).find((c) => c.id === `credit:${first}`)!.label;
@@ -493,7 +549,8 @@ describe('the quarterly review', () => {
 
   // @spec DIR-QBR-007, DIR-MOMENT-006
   it('motivates the senior manager credited and passes over the others, costs every one’s motivation when claimed, and changes nothing when a quiet review waits', () => {
-    const { level, sim } = begun();
+    const { level: l0, sim } = begun();
+    const level = earnedAll(l0, sim);
     const leads = level.groupIds.map((g) => leaderOf(sim, g)!);
     const motivation = (x: SimState, id: string) => x.people[id]!.motivation;
     const [first, ...rest] = leads as [string, ...string[]];

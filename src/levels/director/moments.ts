@@ -100,10 +100,14 @@ function firstDrafts(s: DirectorState, sim: SimState): Draft[] {
     s.learnedWants[id] = true;
     first.push({ kind: 'stay', personId: id, groupId: sim.people[id]!.teamId ?? undefined, ...stayDraft(sim, id) });
   }
-  const heads = headcountGiven(s, sim);
+  // @spec DIR-HEAD-007
+  // Twice a year, in the first quarter of each review period beside the bets, so heads can go behind a bet as it is
+  // funded: two quarters' heads at once.
+  if (Math.floor(quartersPlayed(s, sim)) % T.reviewEveryQuarters !== 0) return first;
+  const heads = headcountGiven(s, sim) * T.headcountEveryQuarters;
   const stretched = mostStretched(s, sim);
   const choices = CHOICES.headcount.map((c) => (c.id === 'neediest' && stretched ? { ...c, label: `Give them all to ${groupName(sim, stretched)}, the most stretched group as you last saw it` } : c));
-  first.push({ kind: 'headcount', heads, ...(stretched && { groupId: stretched }), title: 'Headcount for the quarter', text: `Your executive has ${heads} new ${heads === 1 ? 'head' : 'heads'} for your organization this quarter. Where do they go?`, choices });
+  first.push({ kind: 'headcount', heads, ...(stretched && { groupId: stretched }), title: 'Headcount for the half-year', text: `Your executive has ${heads} new ${heads === 1 ? 'head' : 'heads'} for your organization, for this quarter and the next. Where do they go?`, choices });
   return first;
 }
 
@@ -136,13 +140,27 @@ function surfacedIssue(s: DirectorState, sim: SimState, g: string, troubled: Rea
   if (band(a.stress) >= 3) return { key: 'stress', text: 'the group is stretched across more work than it can carry' };
   if (band(a.attritionRisk) >= 2) return { key: 'attrition', text: 'people across the group have started looking around' };
   if (band(a.motivation) <= 1) return { key: 'motivation', text: 'nobody can say any more where the group is headed' };
+  // One raised before and left unsettled comes back as itself.
+  const record = s.issues?.[g] ?? {};
+  const unsettled = Object.entries(record).find(([k, r]) => k.startsWith(ISSUE) && !r.settled)?.[0];
+  if (unsettled) return { key: unsettled, text: DIRECTOR_ISSUES[Number(unsettled.slice(ISSUE.length))]!.text };
   let i = (Math.floor(sim.week / T.weeksPerQuarter) + Math.max(0, s.groupIds.indexOf(g))) % DIRECTOR_ISSUES.length;
   // @spec DIR-MOMENT-013
   // Headcount the group has just been given is not headcount that never arrived: raise the next friction instead.
   const given = s.headsPlaced?.[g];
-  if (i === HEADCOUNT_ISSUE && given !== undefined && sim.week - given <= T.headcountIssueRestWeeks) i = (i + 1) % DIRECTOR_ISSUES.length;
+  // A friction the group had settled lately rests too.
+  const rests = (k: number) => (k === HEADCOUNT_ISSUE && given !== undefined && sim.week - given <= T.headcountIssueRestWeeks) || (record[`${ISSUE}${k}`]?.settled === true && sim.week - record[`${ISSUE}${k}`]!.week < T.tourSettledWeeks);
+  for (let n = 0; n < DIRECTOR_ISSUES.length && rests(i); n++) i = (i + 1) % DIRECTOR_ISSUES.length;
   return { key: `${ISSUE}${i}`, text: DIRECTOR_ISSUES[i]!.text };
 }
+
+/** How the player answered a listening-tour friction last time, as its return says it. */
+const TOUR_LAST_TIME: Record<'heard' | 'coach' | 'decide' | 'replace', (lead: string) => string> = {
+  heard: (lead) => `heard it on the tour and left it with ${lead}`,
+  coach: (lead) => `coached ${lead} through it`,
+  decide: () => 'took the decision yourself',
+  replace: () => 'replaced the senior manager',
+};
 
 /** Bets, in the first quarter of each review period; then what listening tours surfaced; then groups in trouble. */
 function betsListeningAndTrouble(s: DirectorState, sim: SimState): Draft[] {
@@ -156,7 +174,29 @@ function betsListeningAndTrouble(s: DirectorState, sim: SimState): Draft[] {
     const lead = leaderOf(sim, x.groupId);
     if (!lead || !sim.teams[x.groupId]) continue;
     const issue = surfacedIssue(s, sim, x.groupId, troubled);
-    drafts.push({ kind: 'surfaced', groupId: x.groupId, personId: lead, issue: issue.key, title: `What ${groupName(sim, x.groupId)} told you`, text: `On your listening tour, people in ${groupName(sim, x.groupId)} told you ${issue.text}. ${name(sim, lead)} hasn't brought it to you.`, choices: CHOICES.surfaced });
+    const before = s.issues?.[x.groupId]?.[issue.key];
+    const again = before !== undefined && !before.settled;
+    const group = groupName(sim, x.groupId);
+    // @spec DIR-MOMENT-015
+    // A first telling goes to the recap and to the senior manager: only what they could not settle reaches the player.
+    if (!again && issue.key.startsWith(ISSUE)) {
+      const inHand = !aboveSenior(issue.key) && band(sim.people[lead]!.skill) >= 2;
+      s.issues = { ...s.issues, [x.groupId]: { ...s.issues?.[x.groupId], [issue.key]: { week: sim.week, settled: inHand, answer: 'heard' } } };
+      s.heard = [...(s.heard ?? []), { groupId: x.groupId, group, lead: name(sim, lead), text: issue.text, inHand }];
+      continue;
+    }
+    const reach = again && before.answer !== 'heard' && aboveSenior(issue.key) ? ` It isn't something ${name(sim, lead)} can settle alone.` : '';
+    drafts.push({
+      kind: 'surfaced',
+      groupId: x.groupId,
+      personId: lead,
+      issue: issue.key,
+      title: again ? `What ${group} told you again` : `What ${group} told you`,
+      text: again
+        ? `On your listening tour, people in ${group} told you again that ${issue.text}. Last time you ${TOUR_LAST_TIME[before.answer](name(sim, lead))}, and it didn't hold.${reach}`
+        : `On your listening tour, people in ${group} told you ${issue.text}. ${name(sim, lead)} hasn't brought it to you.`,
+      choices: CHOICES.surfaced,
+    });
   }
   for (const g of s.groupIds) {
     const a = sim.teams[g]?.aggregate;
@@ -198,6 +238,7 @@ function reviewDraft(s: DirectorState, sim: SimState): Draft {
 // @spec DIR-MOMENT-001, DIR-MOMENT-002, DIR-MOMENT-003, DIR-MOMENT-004, DIR-PLAN-003, DIR-BET-001, DIR-QBR-001, DIR-PEER-001
 export function beginQuarter(level: DirectorState, sim: SimState): DirectorState {
   const s = structuredClone(level);
+  s.heard = [];
   // A new review period begins with this quarter: its goals.
   if (sim.week > s.periodStart && (sim.week - s.startWeek) % (T.reviewEveryQuarters * T.weeksPerQuarter) === 0) setGoals(s, sim);
   // In this order: the level's generator is drawn on along the way, so the order is part of the run.
@@ -429,7 +470,12 @@ function chooseBets({ s, sim0, m, choiceId, log }: Ctx): Handled {
 /** A problem the listening tour surfaced: a group in trouble's answers, but coaching can't settle what sits above the senior manager. */
 // @spec DIR-MOMENT-011
 function chooseSurfaced(c: Ctx): Handled {
-  const { sim0, m, choiceId, log } = c;
+  const { s, sim0, m, choiceId, log } = c;
+  // @spec DIR-MOMENT-016
+  if (m.issue?.startsWith(ISSUE) && m.groupId) {
+    const settled = choiceId === 'decide' || choiceId === 'replace' || (choiceId === 'coach' && !aboveSenior(m.issue) && band(sim0.people[m.personId!]!.skill) >= 2);
+    s.issues = { ...s.issues, [m.groupId]: { ...s.issues?.[m.groupId], [m.issue]: { week: sim0.week, settled, answer: choiceId as 'coach' | 'decide' | 'replace' } } };
+  }
   if (choiceId !== 'coach' || !aboveSenior(m.issue)) return chooseTrouble(c);
   const lead = m.personId!;
   const grows = band(sim0.people[lead]!.skill) >= 1;

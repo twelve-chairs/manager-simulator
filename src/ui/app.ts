@@ -222,6 +222,15 @@ function standingLines(s: Standing, name: (id: string) => string, lever: (id: st
   ];
 }
 
+/** People the player would have kept who left, said plainly when they were within what the review allows: they counted. */
+// @spec UI-REVIEW-005
+function lossesLine(measures: readonly { id: string; value: number; verdict: 'below' | 'at' | 'above' }[]): Child {
+  const m = measures.find((x) => x.id === 'regrettedAttrition' || x.id === 'regrettedQuits');
+  if (!m || m.value <= 0 || m.verdict === 'below') return null;
+  const n = Math.round(m.value);
+  return h('p', { class: 'standing', 'data-field': 'losses' }, `${n} ${n === 1 ? 'person' : 'people'} you'd have kept left this period. That counted, but it is within what the review allows, so it didn't hold the rating down.`);
+}
+
 /** What happened to a situation, in the words the recap uses. */
 const DEBRIEF_STATUS = { resolved: 'You dealt with it', ignored: 'You let it wait', expired: 'It passed before you got to it' } as const;
 
@@ -857,6 +866,7 @@ export function createApp(root: HTMLElement, options: AppOptions) {
       h('p', {}, 'Rating: ', h('strong', { 'data-field': 'rating' }, review.rating), ' ', h('small', { class: 'numbers', 'data-field': 'score' }, `score ${review.score.toFixed(2)}, from −1 to 1${bandOf(review.rating)}`)),
       review.ceilingReason ? h('p', { class: 'ceiling', 'data-field': 'ceiling' }, review.ceilingReason) : null,
       standingLines(review.standing, (id) => renderer.measureName(ctx.view, id) ?? id, (id) => renderer.measureLever(id)),
+      lossesLine(review.measures),
       h(
         'table',
         { class: 'measures' },
@@ -942,9 +952,11 @@ export function createApp(root: HTMLElement, options: AppOptions) {
     const name = next ? (LEVEL_NAMES[next.params.id] ?? next.params.id) : 'the next level';
     const team = Object.values(run.sim.teams).find((t) => t.leader?.kind === 'player');
     const words = next ? RENDERERS[next.params.id]?.handover : undefined;
-    // What the player knows of each person's want, from the level they are leaving: its engineers or its managers.
-    const view = ctx.view as { people?: { id: string; want: string }[]; managers?: { id: string; want: string }[] };
-    const known = new Map((view.people ?? view.managers ?? []).map((p) => [p.id, p.want]));
+    // What the player knows of each person's want, from the level they are leaving: its engineers, its managers or its
+    // senior managers, as each level's view names them.
+    // @spec UI-HAND-003
+    const view = ctx.view as { people?: { id: string; want: string }[]; managers?: { id: string; want: string }[]; seniorManagers?: { id: string; want: string }[] };
+    const known = new Map((view.people ?? view.managers ?? view.seniorManagers ?? []).map((p) => [p.id, p.want]));
     return h(
       'section',
       { 'data-screen': 'handover', class: 'handover' },

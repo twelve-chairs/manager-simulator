@@ -46,7 +46,7 @@ export const SENIOR_TITLES: readonly (readonly [string, RegExp])[] = [
 export const DIRECTOR_TITLES: readonly (readonly [string, RegExp])[] = [
   ['Final evaluation', /^Final evaluation: /],
   ['New senior manager', / needs a senior manager$/],
-  ['Headcount', /^Headcount for the quarter$/],
+  ['Headcount', /^Headcount for the half-year$/],
   ['Strategy bets', /^Strategy bets$/],
   ['Listening-tour problem', /^What .+ told you( again)?$/],
   ['Group in trouble', / is in trouble$/],

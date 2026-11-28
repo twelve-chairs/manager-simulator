@@ -956,6 +956,16 @@ describe('review and end', () => {
     const levers = (ids: string[]) => $$(makeApp({ run: { ...r, review: { ...r.review!, rating: 'meets', standing: { promotion: { kind: 'twoInARow', reviewsLeft: 2 }, heldBack: ids } } } }).root, '[data-field=levers] li').map((li) => li.textContent);
     expect(levers(['stress', 'oneOnOneShare'])).toEqual([`Team stress: ${lineManagerRenderer.measureLever('stress')}.`, `1:1s held: ${lineManagerRenderer.measureLever('oneOnOneShare')}.`]);
     expect(levers(['goal:g1'])).toEqual([]);
+    // @spec UI-REVIEW-005
+    // people the player would have kept who left within what the review allows: said, so they don't read as ignored
+    const losses = (value: number, verdict: 'below' | 'at' | 'above') => {
+      const measures = r.review!.measures.map((m) => (m.id === 'regrettedQuits' ? { ...m, value, verdict } : m));
+      return makeApp({ run: { ...r, review: { ...r.review!, measures } } }).root.querySelector('[data-field=losses]')?.textContent ?? null;
+    };
+    expect(losses(2, 'at')).toBe("2 people you'd have kept left this period. That counted, but it is within what the review allows, so it didn't hold the rating down.");
+    expect(losses(1, 'above')).toMatch(/^1 person you'd have kept left this period\./);
+    expect(losses(0, 'at')).toBeNull();
+    expect(losses(3, 'below')).toBeNull();
     // team stress names what raises it and what brings it down, not only the breather
     expect(lineManagerRenderer.measureLever('stress')).toMatch(/night pages.*approvals an engineer signs.*a breather.*taking pages or approvals yourself/);
     // every level names what moves each of its own measures, and reputation

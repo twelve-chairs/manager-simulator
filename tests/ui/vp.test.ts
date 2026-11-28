@@ -38,6 +38,16 @@ describe('the VP’s handover', () => {
     expect(text(root, '[data-part=question]')).toMatch(/who leads your organization now\?/i);
     expect($$(root, '[data-handover]').map((b) => b.dataset.handover)).toEqual(run.handoverChoices!.map((c) => c.id));
     expect(text(root, '[data-handover=hire]')).toMatch(/capable director you don.t know yet/i);
+    // @spec UI-HAND-003
+    // a senior manager's want shows when the director learned it, and only then
+    const dir = run.level as { learnedWants: Record<string, boolean> };
+    const [first, second] = run.handoverChoices!.filter((c) => c.id !== 'hire');
+    const learned = structuredClone(run);
+    (learned.level as typeof dir).learnedWants = { [first!.id]: true };
+    if (second) delete (learned.level as typeof dir).learnedWants[second.id];
+    const seen = makeApp({ run: learned, deps: all() }).root;
+    expect(text(seen, `[data-handover=${first!.id}] [data-field=want]`)).toBe(learned.sim.people[first!.id]!.want);
+    if (second) expect(seen.querySelector(`[data-handover=${second.id}] [data-field=want]`)).toBeNull();
     expect(text(root, '[data-part=trade]')).toMatch(/^Your groups become one division under whoever you choose\. Your other senior managers stay in it, and from now on you see them, and their people, in the division’s numbers\. Two more divisions join you, each led by a director you haven’t met\..*trust they.ve built.*unsettles the division/i);
   });
 });

@@ -31,6 +31,8 @@ export interface DirectorRecap {
     lossesAhead: { id: string; name: string; count: number; cause: 'motivation' | 'stress' }[];
     /** Heads placed this quarter, by group, with how its projects stand now. */
     placed?: { groupId: string; name: string; count: number; behind: number; projects: number }[];
+    /** Frictions the quarter's listening tour raised that never became moments, and whether the senior manager had them in hand. */
+    heard?: { groupId: string; group: string; lead: string; text: string; inHand: boolean }[];
   };
   routine: { habits: string[]; goals: { text: string; progress: string }[] };
 }
@@ -78,6 +80,6 @@ export function quarterRecap(level: DirectorState, sim: SimState, start: Quarter
     const count = (level.placements ?? []).filter((x) => x.groupId === g.id && x.week >= start.week).reduce((n, x) => n + x.count, 0);
     return count ? [{ groupId: g.id, name: g.name, count, behind: g.projects.filter((p) => p.schedule !== 'onSchedule').length, projects: g.projects.length }] : [];
   });
-  return { changes: { seniorManagers, survey, heads, moved: reorganized, bets, upward, lossesAhead: lossesAhead(sim, level.groupIds, T.weeksPerQuarter), placed }, routine: { habits, goals: level.goals.map((g) => goalStatus(g, level, sim)).map(({ text, progress }) => ({ text, progress })) } };
+  return { changes: { seniorManagers, survey, heads, moved: reorganized, bets, upward, lossesAhead: lossesAhead(sim, level.groupIds, T.weeksPerQuarter), placed, ...(level.heard?.length && { heard: level.heard }) }, routine: { habits, goals: level.goals.map((g) => goalStatus(g, level, sim)).map(({ text, progress }) => ({ text, progress })) } };
 }
 

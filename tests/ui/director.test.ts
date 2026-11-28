@@ -171,6 +171,7 @@ describe('the director’s scenes', () => {
     expect(text(root, '[data-part=bet-capacity]')).toMatch(/strained group carries a bet slowly/);
     // how each group could carry it, in words, and its size only in small print
     expect(text(offers[0]!, '[data-field=fit]')).toMatch(/^(.+ could(n’t)? carry it( easily| only as a stretch| by its deadline)?)(; .+ could(n’t)? carry it( easily| only as a stretch| by its deadline)?){2}\.$/);
+    expect(text(offers[0]!, '[data-field=due]')).toMatch(/^Due in (half a quarter|\d+(\.5)? quarters?) \(\d+ weeks\)/);
     expect(text(offers[0]!, '[data-field=size]')).toMatch(/^About (half a quarter|\d+(\.5)? quarters?) of a group's work$/);
     const option = (($$(root, '[data-offer] select')[0] as unknown as HTMLSelectElement).options[1]!.textContent ?? '');
     expect(option).toMatch(/^.+: (calm|steady|busy|strained|overwhelmed), \d+ projects?$/);
@@ -245,6 +246,24 @@ describe('the director’s recap, review and end', () => {
     expect(placedLine({ name: 'Search', count: 2, behind: 0, projects: 2 })).toBe('Search took 2 new heads: settling in adds to its stress at first, and its projects move faster for them. Its projects are on schedule.');
     expect(placedLine({ name: 'Search', count: 1, behind: 1, projects: 3 })).toBe('Search took one new head: settling in adds to its stress at first, and its projects move faster for them. 1 of its 3 projects is still behind.');
     expect(placedLine({ name: 'Search', count: 1, behind: 0, projects: 0 })).toMatch(/It has no projects running\.$/);
+  });
+
+  // @spec UI-DIR-019
+  it('says what the listening tour raised that never became a moment, and whether the senior manager had it in hand', () => {
+    const r = director(6);
+    const empty = { seniorManagers: [], survey: null, heads: [], moved: [], bets: [], upward: [], lossesAhead: [] };
+    const box = document.createElement('div');
+    const heard = [
+      { groupId: 'g1', group: 'Search', lead: 'Lena', text: 'the on-call rota leans on the same few people week after week', inHand: true },
+      { groupId: 'g2', group: 'Checkout', lead: 'Gideon', text: 'the on-call rota leans on the same few people week after week', inHand: false },
+    ];
+    for (const c of [directorRenderer.recap(r, { changes: { ...empty, heard }, routine: { habits: [], goals: [] } }).changes].flat(3)) if (c instanceof Node) box.append(c);
+    expect(text(box, '[data-part=recap-heard] h3')).toBe('On the listening tour');
+    expect([...box.querySelectorAll('[data-part=recap-heard] li')].map((li) => li.textContent)).toEqual([
+      "Search's people told you the on-call rota leans on the same few people week after week. Lena had it in hand.",
+      "Checkout's people told you the on-call rota leans on the same few people week after week. It's with Gideon for now; you'll hear if it comes back.",
+    ]);
+    expect(box.querySelector('[data-part=recap-quiet]')).toBeNull();
   });
 
   // @spec UI-DIR-011, UI-QUIT-003

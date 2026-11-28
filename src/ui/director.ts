@@ -131,6 +131,14 @@ function fitLine(groups: DirectorView['groups'], fit: Record<string, BetFit>): s
   return `${groups.filter((g) => fit[g.id]).map((g) => `${g.name} ${FIT_WORDS[fit[g.id]!]}`).join('; ')}.`;
 }
 
+/** A bet's deadline in quarters, the unit its size is in, with the weeks beside it. */
+// @spec UI-DIR-008
+function dueLine(weeks: number): string {
+  const q = Math.max(0.5, Math.round((weeks / 13) * 2) / 2);
+  const quarters = q === 0.5 ? 'half a quarter' : `${q} ${q === 1 ? 'quarter' : 'quarters'}`;
+  return `Due in ${quarters} (${weeks} weeks)`;
+}
+
 /** A bet's size as quarters of a group's work. */
 // @spec UI-DIR-008
 function quartersLine(q: number | undefined): string {
@@ -159,7 +167,7 @@ function bets(ctx: ScreenContext, m: DirectorView['moments'][number]): Child {
     (m.offers ?? []).map((o) =>
       h('div', { 'data-offer': o.id, class: 'offer' },
         h('strong', { 'data-field': 'name' }, o.name),
-        h('p', {}, `Due in ${o.deadlineWeeks} weeks`, o.peerId ? touches(o.peerId) : ''),
+        h('p', { 'data-field': 'due' }, dueLine(o.deadlineWeeks), o.peerId ? touches(o.peerId) : ''),
         // @spec UI-DIR-008
         m.fit?.[o.id] ? h('p', { 'data-field': 'fit' }, fitLine(v.groups, m.fit[o.id]!)) : null,
         h('p', {}, h('small', { 'data-field': 'size' }, quartersLine(m.quarters?.[o.id]))),
@@ -225,13 +233,16 @@ function recap(run: Run, value: unknown): { changes: Child; routine: Child } {
   const lost = headsLostLastQuarter(run.level as DirectorState, run.sim);
   const ahead = c.lossesAhead ?? [];
   const trend = lossTrendLastQuarter(run.level as DirectorState, run.sim);
-  const quiet = !(trend.length || c.seniorManagers.length || c.survey || c.heads.length || moved.length || quits.length || lost.length || c.bets.length || c.upward.length || ahead.length);
+  const heard = c.heard ?? [];
+  const quiet = !(trend.length || c.seniorManagers.length || c.survey || c.heads.length || moved.length || quits.length || lost.length || c.bets.length || c.upward.length || ahead.length || heard.length);
   return {
     changes: [
       quiet ? h('p', { 'data-part': 'recap-quiet', class: 'quiet' }, 'A quiet quarter.') : null,
       part('recap-left', 'Who left', [...quits.map((q) => h('li', { 'data-senior-manager': q.personId }, quitLine(q))), ...lost.map((x) => h('li', { 'data-group': x.groupId }, headsLostLine(x)))]),
       part('recap-trend', 'Over the last year', trend.map((x) => h('li', { 'data-group': x.id }, lossTrendLine(x)))),
       part('recap-ahead', 'Who may leave', ahead.map((x) => h('li', { 'data-group': x.id }, lossesAheadLine(x)))),
+      // @spec UI-DIR-019
+      part('recap-heard', 'On the listening tour', heard.map((x) => h('li', { 'data-group': x.groupId }, `${x.group}'s people told you ${x.text}. ${x.inHand ? `${x.lead} had it in hand.` : `It's with ${x.lead} for now; you'll hear if it comes back.`}`))),
       part('recap-senior-managers', 'Your senior managers', c.seniorManagers.map((m) => h('li', { 'data-senior-manager': m.id }, leaderLine(m)))),
       part('recap-survey', c.survey ? `The survey, quarter ${c.survey.quarter}` : 'The survey', (c.survey?.groups ?? []).map((g) => h('li', { 'data-group': g.id }, `${g.name}: ${bandWord('motivation', g.motivation)} and ${bandWord('stress', g.stress)}.`))),
       part('recap-heads', 'People', c.heads.map((x) => h('li', {}, headsChangeLine(x)))),

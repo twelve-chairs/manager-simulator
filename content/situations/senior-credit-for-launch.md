@@ -1,6 +1,6 @@
 ---
 id: senior-credit-for-launch
-title: Credit for the launch
+title: Credit at the all-hands
 levels: [senior-manager]
 priority: normal
 cooldownWeeks: 52
@@ -15,13 +15,14 @@ roles:
     where:
       all:
         - { value: team.leader, is: { value: manager.id } }
-        - count:
-            kind: project
-            where:
-              all:
-                - { value: it.team, is: { value: team.id } }
-                - { value: it.progressShare, atLeast: 80 }
-          atLeast: 1
+  # The project itself, named: "launch" is also a kind of new work, and a player who gave one elsewhere would read it as that.
+  - name: project
+    kind: project
+    where:
+      all:
+        - { value: project.team, is: { value: team.id } }
+        - { value: project.status, is: active }
+        - { value: project.progressShare, atLeast: 80 }
 choices:
   - id: name-team
     label: Name {manager} and {team}
@@ -42,16 +43,16 @@ choices:
         effects:
           - { type: value, target: player, field: reputation, amount: 2 }
           - { type: value, target: manager, field: motivation, amount: -8 }
-          - { type: value, target: manager, field: trust, amount: -6, historyNote: Watched you take the thanks for their team's launch }
+          - { type: value, target: manager, field: trust, amount: -6, historyNote: Watched you take the thanks for their team's project }
         aftermath: "{manager} claps along, and doesn't look at you for the rest of the meeting."
         debrief: Taking credit from a manager who wants recognition takes the one thing they were working for.
       - id: accepted
         effects:
           - { type: value, target: player, field: reputation, amount: 2 }
           - { type: value, target: manager, field: motivation, amount: -4 }
-          - { type: value, target: manager, field: trust, amount: -3, historyNote: Watched you take the thanks for their team's launch }
+          - { type: value, target: manager, field: trust, amount: -3, historyNote: Watched you take the thanks for their team's project }
         aftermath: You say thank you. {team} watches the stream in silence.
         debrief: Credit you keep for a team's work is a small gain for you and a real loss to them.
 ---
 
-At the all-hands, your own manager thanks you by name for {team}'s launch, which is nearly done and going well. It's the kind of moment your own manager remembers at review time.
+At the all-hands, your own manager thanks you by name for {project}, {team}'s project, which is nearly done and going well. It's the kind of moment your own manager remembers at review time.
