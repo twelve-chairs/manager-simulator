@@ -321,9 +321,7 @@ function approvalDrafts(s: SeniorState, sim: SimState): Draft[] {
     const who = managerName(s, sim, t);
     const held = s.evidenceHeld?.[m];
     const lastTime = evidenceRecall(who, held);
-    // @spec SENIOR-MOMENT-027
-    const habit = (s.leniency[m] ?? 0) > 0 ? ` Other managers say ${who} rates generously.` : ` ${who} is known for rating carefully.`;
-    drafts.push({ kind: 'approval', teamId: t, detail, title: `${who} asks for an approval`, text: `${who} wants to ${what}, and needs your sign-off.${habit}${lastTime}`, choices: CHOICES.approval, commit: () => (s.lastApproval[t] = sim.week) });
+    drafts.push({ kind: 'approval', teamId: t, detail, title: `${who} asks for an approval`, text: `${who} wants to ${what}, and needs your sign-off.${lastTime}`, choices: CHOICES.approval, commit: () => (s.lastApproval[t] = sim.week) });
     // @spec SENIOR-MOMENT-021
     // One a month across the group: the other teams' requests wait for a later month.
     break;

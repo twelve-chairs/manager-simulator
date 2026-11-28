@@ -65,6 +65,11 @@ function soundChoice(seen: DirectorSeen, m: DirectorMomentSeen): string {
     const peer = seen.view.upward.find((u) => u.id === m.personId);
     return peer && peer.trust >= 3 ? 'negotiate' : 'agree';
   }
+  // A group in trouble under a senior manager not yet capable: coaching can't fix enough, so take the decision.
+  if (m.kind === 'trouble') {
+    const lead = seen.view.seniorManagers.find((x) => x.id === m.personId);
+    if (lead && lead.skill < 2) return 'decide';
+  }
   // A problem above the senior manager is the director's to take: coaching them through it changes nothing.
   if (m.kind === 'surfaced' && DIRECTOR_ISSUES.some((x) => x.above && m.text.includes(x.text))) return 'decide';
   // A quiet review: credit the senior manager who most needs to hear it.

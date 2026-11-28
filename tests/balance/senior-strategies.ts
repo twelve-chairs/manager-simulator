@@ -93,7 +93,10 @@ function soundChoice(seen: SeniorSeen, m: SeniorMoment): string {
   const left = /, in (\d+) weeks?\.$|, this week\.$/.exec(m.text);
   if (m.kind === 'escalation' && left && Number(left[1] ?? 0) <= SENIOR_TUNING.urgentWeeks) return 'stepIn';
   // Sign a careful rater's request; ask a generous one for the evidence.
-  if (m.kind === 'approval') return /rates generously/.test(m.text) ? 'evidence' : 'approve';
+  if (m.kind === 'approval') {
+    const rates = seen.view.managers.find((x) => x.teamId === m.teamId)?.rates;
+    return rates === 'carefully' ? 'approve' : 'evidence';
+  }
   // Leave a friction with a strong manager; coach the rest.
   const lead = seen.view.managers.find((x) => x.teamId === m.teamId);
   if (m.kind === 'surfaced' && lead && lead.skill >= 3) return 'letThem';

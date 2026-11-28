@@ -75,7 +75,8 @@ describe('a quarter’s moments', () => {
     const trouble = level.moments.find((m) => m.kind === 'trouble' && m.groupId === g)!;
     expect(trouble.choices.map((c) => c.id)).toEqual(['coach', 'decide', 'replace']);
     const coached = ok(chooseDirector(level, sim, trouble.id, 'coach')).sim;
-    expect(coached.teams[g]!.aggregate!.stress).toBe(100 - T.trouble.coachFix);
+    // a developing senior manager fixes half of it (DIR-MOMENT-014)
+    expect(coached.teams[g]!.aggregate!.stress).toBe(100 - Math.round(T.trouble.coachFix / 2));
     expect(coached.people[lead]!.skill).toBe(30 + T.trouble.coachGrowth);
     const decided = ok(chooseDirector(level, sim, trouble.id, 'decide')).sim;
     expect(decided.teams[g]!.aggregate!.stress).toBe(100 - T.trouble.decideFix);
@@ -157,8 +158,28 @@ describe('a quarter’s moments', () => {
     expect(decided.sim.teams[high.g]!.aggregate!.stress).toBe(Math.max(0, 10 - T.trouble.decideFix));
     const own = quarters.find((x) => !isAbove(x.moment))!;
     const fixed = ok(chooseDirector(own.level, own.sim, own.moment.id, 'coach'));
-    expect(fixed.sim.teams[own.g]!.aggregate!.stress).toBe(10 - T.trouble.coachFix);
+    expect(fixed.sim.teams[own.g]!.aggregate!.stress).toBe(10 - Math.round(T.trouble.coachFix / 2));
     expect(fixed.reaction).not.toMatch(/isn't theirs/);
+  });
+
+  // @spec DIR-MOMENT-014
+  it('lets coaching fix a group in trouble fully under a capable senior manager, half under a developing one, and not at all under a struggling one', () => {
+    const d = director(4);
+    const g = d.level.groupIds[1]!;
+    const lead = leaderOf(d.sim, g)!;
+    const coach = (skill: number) => {
+      const sim = fx(d.sim, [{ type: 'value', target: { kind: 'team', id: g }, field: 'stress', amount: 100 }, { type: 'value', target: { kind: 'person', id: lead }, field: 'skill', amount: skill - d.sim.people[lead]!.skill }]);
+      const level = beginQuarter(d.level, sim);
+      const trouble = level.moments.find((m) => m.kind === 'trouble' && m.groupId === g)!;
+      const r = ok(chooseDirector(level, sim, trouble.id, 'coach'));
+      return { stress: r.sim.teams[g]!.aggregate!.stress, reaction: r.reaction };
+    };
+    expect(coach(50).stress).toBe(100 - T.trouble.coachFix);
+    expect(coach(50).reaction).toMatch(/owns the plan/);
+    expect(coach(30).stress).toBe(100 - Math.round(T.trouble.coachFix / 2));
+    expect(coach(30).reaction).toMatch(/still struggling/);
+    expect(coach(10).stress).toBe(100);
+    expect(coach(10).reaction).toMatch(/can't act on it yet/);
   });
 
   // @spec DIR-MOMENT-004

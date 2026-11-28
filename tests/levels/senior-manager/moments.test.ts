@@ -498,21 +498,25 @@ describe('a month’s moments', () => {
     expect(b[0]!.teamId).not.toBe(a.teamId);
   });
 
-  // @spec SENIOR-MOMENT-027
-  it('says in each approval how its manager rates, and asking a careful one for the evidence costs more of their trust', () => {
+  // @spec SENIOR-VIS-009
+  it('shows on each manager’s card how they rate once a calibration has shown it, and asking a careful one for the evidence costs more of their trust', () => {
     const { level, sim } = calm(7);
     const t = level.teamIds[1]!;
     const m = leader(sim, t);
-    const who = sim.people[m]!.name;
     const rated = edit(sim, (s) => {
       const r = s.teams[t]!.aggregate!.ratings;
       r.unrated -= 1;
       r.exceeds += 1;
     });
-    const at = (leniency: number) => beginMonth({ ...level, leniency: { ...level.leniency, [m]: leniency } }, rated);
-    expect(find(at(2), 'approval').text).toContain(` Other managers say ${who} rates generously.`);
-    const careful = at(0);
-    expect(find(careful, 'approval').text).toContain(` ${who} is known for rating carefully.`);
+    const card = (l: typeof level) => seniorView(l, rated).managers.find((x) => x.id === m)!;
+    // before any calibration, nothing shows
+    expect(card({ ...level, calibrations: [] }).rates).toBeUndefined();
+    const after = { ...level, calibrations: [{ week: 13, gap: 0 }] };
+    expect(card({ ...after, leniency: { ...level.leniency, [m]: 2 } }).rates).toBe('generously');
+    expect(card({ ...after, leniency: { ...level.leniency, [m]: 0 } }).rates).toBe('carefully');
+    // and the request itself no longer says it
+    const careful = beginMonth({ ...level, leniency: { ...level.leniency, [m]: 0 } }, rated);
+    expect(find(careful, 'approval').text).not.toMatch(/rates (generously|carefully)/);
     const asked = answer(careful, rated, find(careful, 'approval'), 'evidence');
     expect(asked.sim.people[m]!.trust).toBe(Math.max(0, rated.people[m]!.trust - T.evidenceTrust));
     expect(T.evidenceTrust).toBeGreaterThan(T.approveTrust);

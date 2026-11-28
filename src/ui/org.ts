@@ -90,6 +90,8 @@ export interface LeaderCard {
   want: string;
   memory: string[];
   restless: boolean;
+  /** How they rate their people, when the level shows it. */
+  rates?: 'generously' | 'carefully';
 }
 
 /** The line under a restless person's mood: a quit is coming, and what answers it. */
@@ -105,7 +107,9 @@ export function leaderCard(m: LeaderCard, attribute: string, role: string, unit:
     h('div', { class: 'who' }, h('strong', { 'data-field': 'name' }, m.name), h('span', { class: 'role' }, `${role} · `, h('span', { 'data-field': 'personality' }, m.personality ?? ''))),
     h('p', { class: 'mood' }, 'Seems ', h('strong', { 'data-field': 'motivation' }, bandWord('motivation', m.motivation)), ' and ', h('strong', { 'data-field': 'stress' }, bandWord('stress', m.stress)), '.'),
     restlessSign(m.restless),
-    h('p', { class: 'facts' }, 'Leads: ', h('span', { 'data-field': 'skill' }, bandWord('skill', m.skill)), ' · wants ', h('span', { 'data-field': 'want' }, m.want), ' · ', h('span', { 'data-field': 'performance' }, m.performance)),
+    h('p', { class: 'facts' }, 'Leads: ', h('span', { 'data-field': 'skill' }, bandWord('skill', m.skill)), ' · wants ', h('span', { 'data-field': 'want' }, m.want), ' · ', h('span', { 'data-field': 'performance' }, m.performance),
+      // @spec UI-SENIOR-014
+      m.rates ? [' · ', h('span', { 'data-field': 'rates' }, `rates ${m.rates}`)] : null),
     m.memory.length ? h('ul', { 'data-part': 'memory', class: 'memory' }, m.memory.map((note) => h('li', {}, note))) : null,
     unit,
   );

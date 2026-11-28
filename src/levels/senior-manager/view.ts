@@ -19,6 +19,8 @@ export interface ManagerView {
   skill: number;
   want: string;
   memory: string[];
+  /** How they rate their team, once a calibration has shown it. */
+  rates?: 'generously' | 'carefully';
 }
 
 export interface TeamView {
@@ -70,7 +72,11 @@ const better = { up: (b: number) => Math.min(4, b + 1), down: (b: number) => Mat
 
 /** A manager as the player knows them: bands, and their want only once the player has learned it. */
 function managerView(level: SeniorState, person: Person, teamId: string): ManagerView {
+  // @spec SENIOR-VIS-009
+  // How a manager rates shows once a calibration has put their proposals beside what their team delivered.
+  const rates = level.calibrations.length ? ((level.leniency[person.id] ?? 0) > 0 ? ('generously' as const) : ('carefully' as const)) : undefined;
   return {
+    ...(rates && { rates }),
     id: person.id,
     name: person.name,
     personality: person.personality ?? null,

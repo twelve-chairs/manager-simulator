@@ -7,6 +7,7 @@ import { BAND_WORDS } from '../../src/ui/bands';
 import { SENIOR_HELP_TOPICS, seniorManagerRenderer } from '../../src/ui/senior-manager';
 import { endWeeks, step, stubReview } from '../loop/fixtures';
 import { curveGap } from '../../src/ui/senior-manager';
+import { leaderCard } from '../../src/ui/org';
 import { $, $$, CONTENT, click, makeApp, select, text } from './fixtures';
 
 const both = (outcome: 'promote' | 'continue' | 'stayed' = 'promote'): Dependencies => ({ levels: [lineManagerLevel, seniorManagerLevel], review: stubReview(outcome).review });
@@ -175,6 +176,16 @@ describe('the senior manager’s week screen', () => {
     click(again, '[data-action=set-all-delivered]');
     expect(text(again, '[data-part=curve] [data-curve-held]')).toBe(String(deliveredTop));
     for (const c of moment.calibration!) for (const r of ['below', 'partial', 'meets', 'exceeds', 'outstanding'] as const) expect(text(again, `[data-calibration="${c.teamId}"] [data-proposed=${r}]`)).toBe(String(c.delivered[r]));
+  });
+});
+
+describe('how a manager rates', () => {
+  // @spec UI-SENIOR-014
+  it('shows how a manager rates on their card when the level reports it', () => {
+    const card = leaderCard({ id: 'm1', name: 'Ada', personality: null, restless: false, motivation: 2, stress: 2, skill: 2, want: 'growth', performance: 'meets', memory: [], rates: 'generously' }, 'data-manager', 'manager', null) as HTMLElement;
+    expect(card.querySelector('[data-field=rates]')!.textContent).toBe('rates generously');
+    const plain = leaderCard({ id: 'm1', name: 'Ada', personality: null, restless: false, motivation: 2, stress: 2, skill: 2, want: 'growth', performance: 'meets', memory: [] }, 'data-manager', 'manager', null) as HTMLElement;
+    expect(plain.querySelector('[data-field=rates]')).toBeNull();
   });
 });
 

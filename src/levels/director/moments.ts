@@ -442,9 +442,14 @@ function chooseTrouble({ s, sim0, m, choiceId, log }: Ctx): Handled {
   const lead = m.personId!;
   const t = T.trouble;
   if (choiceId === 'coach') {
-    const grows = band(sim0.people[lead]!.skill) >= 1;
-    const sim = apply(sim0, [value('team', g, 'stress', -t.coachFix, 'director.trouble'), ...(grows ? [value('person', lead, 'skill', t.coachGrowth, 'director.trouble')] : [])], log);
-    return { ok: true, sim, reaction: `${name(sim0, lead)} works it through with you, and owns the plan.` };
+    const skill = band(sim0.people[lead]!.skill);
+    const grows = skill >= 1;
+    // @spec DIR-MOMENT-014
+    // A capable senior manager can act on coaching; a developing one fixes half of it; a struggling one only learns.
+    const fix = skill >= 2 ? t.coachFix : skill === 1 ? Math.round(t.coachFix / 2) : 0;
+    const sim = apply(sim0, [...(fix ? [value('team', g, 'stress', -fix, 'director.trouble')] : []), ...(grows ? [value('person', lead, 'skill', t.coachGrowth, 'director.trouble')] : [])], log);
+    const reaction = skill >= 2 ? `${name(sim0, lead)} works it through with you, and owns the plan.` : skill === 1 ? `${name(sim0, lead)} works it through with you and takes some of it on, but the group is still struggling.` : `${name(sim0, lead)} listens, but can't act on it yet, and the group is still in trouble.`;
+    return { ok: true, sim, reaction };
   }
   if (choiceId === 'decide') {
     const sim = apply(sim0, [value('team', g, 'stress', -t.decideFix, 'director.trouble'), value('person', lead, 'trust', -t.decideTrust, 'director.trouble'), player('stress', t.decideEnergy, 'director.trouble')], log);
