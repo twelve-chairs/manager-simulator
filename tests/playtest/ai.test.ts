@@ -187,6 +187,9 @@ describe('the AI playtester', () => {
     expect(await askInterview(client([answers]), 'system', 'questions')).toEqual(answers);
     expect(allowances).toHaveLength(1);
     expect((await askInterview(client([null, null]), 'system', 'questions')).answers[0]!.answer).toBe('The interview reply could not be read.');
+    // with the reason the client gave for each reply
+    const failing: AiClient = { async ask() { failing.lastFailure = 'cut off'; return null; } };
+    expect((await askInterview(failing, 'system', 'questions')).answers[0]!.answer).toBe('The interview reply could not be read (cut off, then cut off).');
   });
 
   // @spec PLAY-AI-012

@@ -383,15 +383,22 @@ export function runOptions(env: Record<string, string | undefined>): { persona: 
 /** What the playtester asks Claude with: one request, a structured reply, or null when refused or unparseable. */
 export interface AiClient {
   ask<T>(system: string, user: string, schema: z.ZodType<T>, effort: 'medium' | 'high', model: string, maxTokens?: number): Promise<T | null>;
+  /** Why the last reply that came back null could not be read, when the client knows. */
+  lastFailure?: 'refused' | 'cut off' | 'not in the reply format';
 }
 
 /** The interview: asked once, and once more with a larger reply allowance when the first reply cannot be read. */
 // @spec PLAY-AI-011
 export async function askInterview(client: AiClient, system: string, message: string): Promise<Interview> {
   const first = await client.ask(system, message, InterviewSchema, 'high', AI_TUNING.model);
-  // A reply cut off at its allowance is the likeliest reason, at the end of a long run with many thoughts to draw on.
-  const answers = first ?? (await client.ask(system, message, InterviewSchema, 'high', AI_TUNING.model, AI_TUNING.interviewRetryTokens));
-  return answers ?? { answers: [{ heading: '(no answer)', answer: 'The interview reply could not be read.' }] };
+  if (first) return first;
+  const why = [client.lastFailure];
+  // A larger allowance, in case the reply was cut off at the end of a long run with many thoughts to draw on.
+  const again = await client.ask(system, message, InterviewSchema, 'high', AI_TUNING.model, AI_TUNING.interviewRetryTokens);
+  if (again) return again;
+  why.push(client.lastFailure);
+  const reasons = why.every(Boolean) ? ` (${why.join(', then ')})` : '';
+  return { answers: [{ heading: '(no answer)', answer: `The interview reply could not be read${reasons}.` }] };
 }
 
 /** How far a run got, from the title of the promotion screen it passed. */

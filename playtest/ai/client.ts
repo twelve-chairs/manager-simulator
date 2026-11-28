@@ -18,7 +18,7 @@ export interface Usage {
 export function anthropicClient(): AiClient & { usage: Usage } {
   const client = new Anthropic({ maxRetries: AI_TUNING.requestRetries });
   const usage: Usage = { requests: 0, tokens: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 } };
-  return {
+  const self: AiClient & { usage: Usage } = {
     usage,
     async ask<T>(system: string, user: string, schema: z.ZodType<T>, effort: 'medium' | 'high', model: string, maxTokens: number = AI_TUNING.replyTokens): Promise<T | null> {
       usage.requests += 1;
@@ -38,6 +38,7 @@ export function anthropicClient(): AiClient & { usage: Usage } {
         // A reply the SDK cannot parse as the schema is an invalid reply, sent back once like any other; an error from
         // the API itself (credits, a failed connection after its retries) still ends the run.
         if (error instanceof Anthropic.APIError) throw error;
+        self.lastFailure = 'not in the reply format';
         return null;
       }
       const u = response.usage;
@@ -46,8 +47,14 @@ export function anthropicClient(): AiClient & { usage: Usage } {
       usage.tokens.cacheRead += u.cache_read_input_tokens ?? 0;
       usage.tokens.cacheWrite += u.cache_creation_input_tokens ?? 0;
       // A whole chain that declined, or a reply cut off, is treated as an invalid reply.
-      if (response.stop_reason === 'refusal' || response.stop_reason === 'max_tokens') return null;
+      // @spec PLAY-AI-011
+      if (response.stop_reason === 'refusal' || response.stop_reason === 'max_tokens') {
+        self.lastFailure = response.stop_reason === 'refusal' ? 'refused' : 'cut off';
+        return null;
+      }
+      if (response.parsed_output == null) self.lastFailure = 'not in the reply format';
       return response.parsed_output ?? null;
     },
   };
+  return self;
 }
