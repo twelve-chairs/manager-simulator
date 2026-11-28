@@ -327,7 +327,10 @@ describe('a month’s moments', () => {
     expect(w.offer).toBe('launch');
     const others = w.choices.filter((c) => c.id.startsWith('giveTo:'));
     expect(others.map((c) => c.id.slice('giveTo:'.length)).sort()).toEqual(level.teamIds.filter((x) => x !== t).slice(0, T.newWorkOtherTeams).sort());
-    for (const c of [w.choices[0]!, ...others]) expect(c.label).toMatch(/(nothing on|projects? on), (calm|steady|busy|strained|overwhelmed), an? \w+ team\)$/);
+    // each with the team's load and its manager's
+    for (const c of [w.choices[0]!, ...others]) expect(c.label).toMatch(/(nothing on|projects? on), (calm|steady|busy|strained|overwhelmed), an? \w+ team; .+ is (calm|steady|busy|strained|overwhelmed)\)$/);
+    const lead = leader(idle, others[0]!.id.slice('giveTo:'.length));
+    expect(others[0]!.label).toContain(`; ${idle.people[lead]!.name} is `);
     // given to another team, the project is theirs
     const o = others[0]!.id.slice('giveTo:'.length);
     const before = Object.keys(idle.projects);
@@ -560,8 +563,10 @@ describe('a month’s moments', () => {
     const careful = beginMonth({ ...level, leniency: { ...level.leniency, [m]: 0 } }, rated);
     expect(find(careful, 'approval').text).not.toMatch(/rates (generously|carefully)/);
     const asked = answer(careful, rated, find(careful, 'approval'), 'evidence');
-    expect(asked.sim.people[m]!.trust).toBe(Math.max(0, rated.people[m]!.trust - T.evidenceTrust));
-    expect(T.evidenceTrust).toBeGreaterThan(T.approveTrust);
+    // @spec SENIOR-MOMENT-008
+    expect(asked.sim.people[m]!.trust).toBe(Math.max(0, rated.people[m]!.trust - T.carefulEvidenceTrust));
+    expect(T.carefulEvidenceTrust).toBeGreaterThan(T.evidenceTrust);
+    expect(T.carefulEvidenceTrust).toBeGreaterThan(T.approveTrust);
   });
 
   // @spec SENIOR-MOMENT-020
@@ -589,7 +594,7 @@ describe('a month’s moments', () => {
       const next = beginMonth({ ...r.level, moments: [] }, later).moments.find((x) => x.kind === 'approval' && x.teamId === t)!;
       return next.text;
     };
-    expect(textAfter(0)).toContain(`Last time you asked ${who} for the evidence, they had the case ready.`);
+    expect(textAfter(0)).toContain(`Last time you asked ${who} for the evidence, they had the case ready, and took being asked as doubt.`);
     expect(textAfter(2)).toContain(`Last time you asked ${who} for the evidence, the case wasn't there.`);
     // a first request says nothing of a last time
     expect(find(beginMonth(level, rated), 'approval').text).not.toMatch(/Last time/);
@@ -684,7 +689,7 @@ describe('a month’s moments', () => {
     expect(lenient.teams[t]!.aggregate!.motivation).toBe(rated.teams[t]!.aggregate!.motivation - T.approvalDip);
     const checked = go(0, 'evidence');
     expect(checked.teams[t]!.aggregate!.ratings.outstanding).toBe(rated.teams[t]!.aggregate!.ratings.outstanding + 1);
-    expect(checked.people[m]!.trust).toBe(rated.people[m]!.trust - T.evidenceTrust);
+    expect(checked.people[m]!.trust).toBe(rated.people[m]!.trust - T.carefulEvidenceTrust);
     const caught = go(1, 'evidence');
     expect(caught.teams[t]!.aggregate!.ratings).toEqual(rated.teams[t]!.aggregate!.ratings);
     expect(caught.people[m]!.trust).toBe(rated.people[m]!.trust - T.evidenceTrust);

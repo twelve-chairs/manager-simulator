@@ -120,7 +120,7 @@ function projectsOn(n: number): string {
 /** What an approval recalls of the last time the player asked this manager for evidence. */
 function evidenceRecall(who: string, held: boolean | undefined): string {
   if (held === undefined) return '';
-  return held ? ` Last time you asked ${who} for the evidence, they had the case ready.` : ` Last time you asked ${who} for the evidence, the case wasn't there.`;
+  return held ? ` Last time you asked ${who} for the evidence, they had the case ready, and took being asked as doubt.` : ` Last time you asked ${who} for the evidence, the case wasn't there.`;
 }
 
 const SKILL_WORDS = ['a weak team', 'a developing team', 'a capable team', 'a strong team', 'an expert team'] as const;
@@ -220,8 +220,13 @@ function leadershipDrafts(s: SeniorState, sim: SimState): Draft[] {
     });
   }
   // @spec SENIOR-CAL-010
-  if (calibrationNextMonth(s, sim)) {
-    drafts.push({ kind: 'calibrationPrep', title: 'Ratings are being drafted', text: 'Calibration is next month, and your managers are starting on their proposed ratings. Last time they proposed more top ratings than their teams delivered.', choices: CHOICES.calibrationPrep });
+  // Only while someone rates generously: with careful raters there is nothing to set straight.
+  const generous = s.teamIds.map((t) => leadOf(s, sim, t)).filter((m): m is string => m !== null && (s.leniency[m] ?? 0) > 0);
+  if (calibrationNextMonth(s, sim) && generous.length) {
+    const names = generous.map((m) => sim.people[m]!.name);
+    const who = names.length === 1 ? names[0]! : `${names.slice(0, -1).join(', ')} and ${names.at(-1)!}`;
+    const last = s.calibrations.length ? ` Last time ${who} proposed more top ratings than their teams delivered.` : '';
+    drafts.push({ kind: 'calibrationPrep', title: 'Ratings are being drafted', text: `Calibration is next month, and your managers are starting on their proposed ratings.${last}`, choices: CHOICES.calibrationPrep });
   }
   return drafts;
 }
@@ -384,7 +389,10 @@ function newWorkDrafts(s: SeniorState, sim: SimState): Draft[] {
   const others = offer === 'own' ? [] : s.teamIds.filter((x) => x !== idle).sort((x, y) => activeProjects(sim, x).length - activeProjects(sim, y).length || sim.teams[x]!.aggregate!.stress - sim.teams[y]!.aggregate!.stress).slice(0, T.newWorkOtherTeams);
   const load = (t: string) => {
     const n = activeProjects(sim, t).length;
-    return `${projectsOn(n)}, ${STRESS_WORDS[band(sim.teams[t]!.aggregate!.stress)]}, ${SKILL_WORDS[band(sim.teams[t]!.aggregate!.skill)]}`;
+    // The manager's load too: an idle team under a stretched new manager has less room than "nothing on" says.
+    const m = leadOf(s, sim, t);
+    const manager = m ? `; ${sim.people[m]!.name} is ${STRESS_WORDS[band(sim.people[m]!.stress)]}` : '';
+    return `${projectsOn(n)}, ${STRESS_WORDS[band(sim.teams[t]!.aggregate!.stress)]}, ${SKILL_WORDS[band(sim.teams[t]!.aggregate!.skill)]}${manager}`;
   };
   const OFFER_TEXT = {
     launch: { title: 'New work for the group: a launch', text: `Your manager has a launch for the group, one the whole company will see. ${team} has nothing on. Taking it lifts your standing; turning it down will be noticed.` },
@@ -643,7 +651,8 @@ function askForEvidence(
   { lenient, what, later, apply }: { lenient: boolean; what: string; later: (text: string) => void; apply: () => void },
 ): Picked {
   if (m) {
-    effects.push(person(m, 'trust', -T.evidenceTrust, 'senior.approval'));
+    // @spec SENIOR-MOMENT-008
+    effects.push(person(m, 'trust', -(lenient ? T.evidenceTrust : T.carefulEvidenceTrust), 'senior.approval'));
     s.evidenceHeld = { ...s.evidenceHeld, [m]: !lenient };
   }
   if (lenient) {

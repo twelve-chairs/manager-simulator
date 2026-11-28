@@ -130,6 +130,13 @@ describe('calibration', () => {
     expect(prep.choices.map((c) => c.id)).toEqual(['prepare', 'leave']);
     // not in other months
     expect(beginMonth(level, edit(sim, (x) => (x.week = level.startWeek + 12))).moments.map((m) => m.kind)).not.toContain('calibrationPrep');
+    // before any calibration it names no one; with only careful raters it does not come at all
+    expect(prep.text).not.toMatch(/Last time/);
+    expect(beginMonth({ ...level, leniency: Object.fromEntries(Object.keys(level.leniency).map((m) => [m, 0])) }, before).moments.map((m) => m.kind)).not.toContain('calibrationPrep');
+    // once a calibration has shown who rates generously, it names them
+    const [one0] = Object.keys(level.leniency) as [string];
+    const named = beginMonth({ ...level, calibrations: [{ week: 13, gap: 0 }], leniency: { ...Object.fromEntries(Object.keys(level.leniency).map((m) => [m, 0])), [one0]: 1 } }, before).moments.find((m) => m.kind === 'calibrationPrep')!;
+    expect(named.text).toContain(`Last time ${before.people[one0]!.name} proposed more top ratings than their teams delivered.`);
     const prepared = ok(chooseSenior(l, before, prep.id, 'prepare'));
     expect(prepared.sim.player.stress).toBe(Math.min(100, before.player.stress + T.prepEnergy));
     const at = edit(sim, (x) => (x.week = level.startWeek + 20));

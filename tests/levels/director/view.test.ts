@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { band } from '../../../src/levels/line-manager';
-import { betFit, directorView, quarterOf } from '../../../src/levels/director';
+import { betFit, betQuarters, directorView, quarterOf } from '../../../src/levels/director';
 import { applyEffects } from '../../../src/sim';
 import { director } from './fixtures';
 
@@ -96,5 +96,19 @@ describe('how a group could carry a bet', () => {
       last = at;
     }
     expect(Object.keys(betFit(level, sim, [offer(10, 26)]).o!)).toEqual(level.groupIds.filter((x) => sim.teams[x]));
+  });
+
+  // @spec DIR-VIS-009
+  it('sizes each offer in quarters of a group’s work, to the nearest half and at least a half', () => {
+    const { level, sim } = director(4);
+    const offer = (id: string, scope: number) => ({ id, name: id, scope, deadlineWeeks: 26, landing: 1, failing: 1, peerId: null });
+    const q = betQuarters(level, sim, [offer('tiny', 1), offer('mid', 1000), offer('big', 4000)]);
+    expect(q.tiny).toBe(0.5);
+    for (const v of Object.values(q)) expect(v * 2).toBe(Math.round(v * 2));
+    expect(q.big).toBeGreaterThan(q.mid!);
+    expect(q.mid).toBeGreaterThan(q.tiny!);
+    // the view reports it beside the fit
+    const bets = directorView(level, sim).moments.find((m) => m.offers);
+    if (bets) expect(Object.keys(bets.quarters!)).toEqual(bets.offers!.map((o) => o.id));
   });
 });

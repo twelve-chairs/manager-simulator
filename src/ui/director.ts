@@ -131,6 +131,14 @@ function fitLine(groups: DirectorView['groups'], fit: Record<string, BetFit>): s
   return `${groups.filter((g) => fit[g.id]).map((g) => `${g.name} ${FIT_WORDS[fit[g.id]!]}`).join('; ')}.`;
 }
 
+/** A bet's size as quarters of a group's work. */
+// @spec UI-DIR-008
+function quartersLine(q: number | undefined): string {
+  if (q === undefined) return '';
+  if (q <= 0.5) return "About half a quarter of a group's work";
+  return `About ${q} ${q === 1 ? 'quarter' : 'quarters'} of a group's work`;
+}
+
 /** Strategy bets: each offer, with a group to carry it or none. */
 // @spec UI-DIR-008
 function bets(ctx: ScreenContext, m: DirectorView['moments'][number]): Child {
@@ -154,7 +162,7 @@ function bets(ctx: ScreenContext, m: DirectorView['moments'][number]): Child {
         h('p', {}, `Due in ${o.deadlineWeeks} weeks`, o.peerId ? touches(o.peerId) : ''),
         // @spec UI-DIR-008
         m.fit?.[o.id] ? h('p', { 'data-field': 'fit' }, fitLine(v.groups, m.fit[o.id]!)) : null,
-        h('p', {}, h('small', { 'data-field': 'size' }, `About ${o.scope} units of work`)),
+        h('p', {}, h('small', { 'data-field': 'size' }, quartersLine(m.quarters?.[o.id]))),
         h('p', {}, h('small', { 'data-field': 'stakes' }, stakes(o.landing, o.failing))),
         h('label', {}, 'Carried by ',
           h('select', {

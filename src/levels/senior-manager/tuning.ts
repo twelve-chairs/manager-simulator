@@ -109,7 +109,9 @@ export const SENIOR_TUNING = {
   ownProjectDeclineMotivation: 5,
   /** Approvals: the motivation an unearned promotion costs the team, the trust asking for evidence and refusing cost, and the weeks between a team's proposals. */
   approvalDip: 5,
-  evidenceTrust: 5,
+  evidenceTrust: 3,
+  /** Trust a careful manager loses when asked for the evidence they had all along: they hear it as doubt. */
+  carefulEvidenceTrust: 8,
   /** Trust a strict manager gains when the player approves their case without asking for the evidence. */
   approveTrust: 3,
   refuseTrust: 4,
@@ -118,8 +120,8 @@ export const SENIOR_TUNING = {
   weakCaseReputation: 3,
   /** The trust in the player a lenient manager needs to take a calibration correction on board and propose closer to the evidence for good. */
   correctionTrust: 50,
-  /** The fewest weeks between two approvals across the whole group: about one every other month. */
-  approvalGroupWeeks: 8,
+  /** The fewest weeks between two approvals across the whole group: about twice a year. */
+  approvalGroupWeeks: 24,
   /** Setting expectations before calibration: the energy it costs, and how many rating steps it takes off each manager's leniency for that calibration. */
   prepEnergy: 4,
   prepLeniency: 1,

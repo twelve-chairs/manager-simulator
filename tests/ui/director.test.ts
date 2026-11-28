@@ -171,7 +171,7 @@ describe('the director’s scenes', () => {
     expect(text(root, '[data-part=bet-capacity]')).toMatch(/strained group carries a bet slowly/);
     // how each group could carry it, in words, and its size only in small print
     expect(text(offers[0]!, '[data-field=fit]')).toMatch(/^(.+ could(n’t)? carry it( easily| only as a stretch| by its deadline)?)(; .+ could(n’t)? carry it( easily| only as a stretch| by its deadline)?){2}\.$/);
-    expect(text(offers[0]!, '[data-field=size]')).toMatch(/^About \d+ units of work$/);
+    expect(text(offers[0]!, '[data-field=size]')).toMatch(/^About (half a quarter|\d+(\.5)? quarters?) of a group's work$/);
     const option = (($$(root, '[data-offer] select')[0] as unknown as HTMLSelectElement).options[1]!.textContent ?? '');
     expect(option).toMatch(/^.+: (calm|steady|busy|strained|overwhelmed), \d+ projects?$/);
     const pickers = $$(root, '[data-offer] select');

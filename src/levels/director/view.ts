@@ -88,6 +88,19 @@ export function betFit(level: DirectorState, sim: SimState, offers: readonly Bet
   }))]));
 }
 
+/** Each offer's size as quarters of a group's work: its scope against an average group's output a quarter, to the nearest half. */
+// @spec DIR-VIS-009
+export function betQuarters(level: DirectorState, sim: SimState, offers: readonly BetOffer[]): Record<string, number> {
+  const outputs = level.groupIds.flatMap((g) => {
+    const team = sim.teams[g]?.aggregate;
+    if (!team) return [];
+    const { mood } = seenMood(level, sim, g);
+    return [team.headcount * SIM.workPerPersonPerWeek * outputFactor(team.skill, mood.motivation, mood.stress) * 0.85 * 13];
+  });
+  const quarter = outputs.length ? outputs.reduce((a, b) => a + b, 0) / outputs.length : 0;
+  return Object.fromEntries(offers.map((o) => [o.id, quarter > 0 ? Math.max(0.5, Math.round((o.scope / quarter) * 2) / 2) : 0.5]));
+}
+
 export interface DirectorMomentView {
   id: string;
   kind: DirectorMoment['kind'];
@@ -100,6 +113,8 @@ export interface DirectorMomentView {
   offers?: BetOffer[];
   /** For strategy bets: how each group could carry each offer. */
   fit?: Record<string, Record<string, BetFit>>;
+  /** For strategy bets: each offer's size, in quarters of a group's work. */
+  quarters?: Record<string, number>;
 }
 
 export interface DirectorView {
@@ -223,7 +238,7 @@ export function directorView(level: DirectorState, sim: SimState): DirectorView 
     ...(m.groupId && { groupId: m.groupId }),
     ...(m.personId && { personId: m.personId }),
     ...(m.heads !== undefined && { heads: m.heads }),
-    ...(m.offers && { offers: m.offers, fit: betFit(level, sim, m.offers) }),
+    ...(m.offers && { offers: m.offers, fit: betFit(level, sim, m.offers), quarters: betQuarters(level, sim, m.offers) }),
   }));
   const named = (ids: string[]) => ids.map((id) => sim.people[id]?.name ?? id);
   return {
