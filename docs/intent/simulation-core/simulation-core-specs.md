@@ -56,6 +56,8 @@ Design: [simulation-core-design.md](simulation-core-design.md)
 
 ## Teams
 
+- [x] **SIM-TEAM-015**: When an aggregate team loses a head to attrition at a rating at which it has a person marked `aggregated`, the simulation core shall make one of those people depart with the reason `quit` at the current week; when an aggregate team is left with fewer heads at a rating than people marked `aggregated` at it, it shall make the extra ones depart with the reason `transferred`; and it shall pick each one by the week, the team and the rating, without drawing from the generator.
+- [x] **SIM-TEAM-016**: When heads at a rating are moved between aggregate teams, the simulation core shall move as many of the giving team's people marked `aggregated` at that rating, up to the number moved, to the receiving team; and when a re-rate effect moves an aggregate team's heads from one rating to another, it shall move as many of its people marked `aggregated` at the old rating, up to the count, to the new one, adding the effect's history note to each when it gives one; each picked as SIM-TEAM-015 picks.
 - [x] **SIM-TEAM-001**: When a team is converted to aggregate form, the simulation core shall replace its member list with a headcount, skill, motivation, stress, attrition risk and count of people at each performance level, computed from its active members.
 - [x] **SIM-TEAM-004**: When a team is converted to aggregate form, the simulation core shall mark its active members `aggregated` and leave its leader active.
 - [x] **SIM-TEAM-002**: The simulation core shall not convert an aggregate team back into individual people.

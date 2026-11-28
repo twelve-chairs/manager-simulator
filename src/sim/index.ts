@@ -9,6 +9,7 @@ import {
   members,
   outputFactor,
   personRatings,
+  pickNamed,
   planFrom,
   record,
   sortedIds,
@@ -254,6 +255,14 @@ export function moveHeads(state: SimState, move: { from: string; to: string; lev
   g.ratings[level] -= count;
   ctx.log.push({ cause, target: { kind: 'team', id: from }, field: 'ratings', before: gBefore, after: { ...g.ratings } });
   gainHeads(ctx, ctx.s.teams[to]!, count, level, cause);
+  // @spec SIM-TEAM-016
+  // Named heads at the rating go with the heads moved.
+  for (let i = 0; i < count; i++) {
+    const p = pickNamed(ctx.s, from, level);
+    if (!p) break;
+    record(ctx, cause, { kind: 'person', id: p.id }, 'teamId', p.teamId, to);
+    p.teamId = to;
+  }
   return { ok: true, state: ctx.s, log: ctx.log };
 }
 

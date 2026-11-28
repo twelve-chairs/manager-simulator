@@ -321,7 +321,7 @@ function recap(run: Run, value: unknown): { changes: Child; routine: Child } {
   const followUps = c.followUps ?? [];
   const recovered = c.recovered ?? [];
   const heard = c.heard ?? [];
-  const quiet = !(c.managers.length || c.teams.length || c.heads.length || c.slipped.length || recovered.length || !!c.energy || c.assigned.length || followUps.length || shipped.length || quits.length || lost.length || heard.length);
+  const quiet = !(c.firstTeam ||c.managers.length || c.teams.length || c.heads.length || c.slipped.length || recovered.length || !!c.energy || c.assigned.length || followUps.length || shipped.length || quits.length || lost.length || heard.length);
   return {
     changes: [
       quiet ? h('p', { 'data-part': 'recap-quiet', class: 'quiet' }, 'A quiet month.') : null,
@@ -329,6 +329,8 @@ function recap(run: Run, value: unknown): { changes: Child; routine: Child } {
       part('recap-left', 'Who left', [...quits.map((q) => h('li', { 'data-manager': q.personId }, quitLine(q))), ...lost.map((x) => h('li', { 'data-team': x.teamId }, headsLostLine(x)))]),
       part('recap-managers', 'Your managers', c.managers.map((m) => h('li', { 'data-manager': m.id }, h('strong', {}, m.changes.length ? `${m.name}: ${m.changes.join(' and ')}.` : `${m.name}.`), m.notes.length ? ` ${m.notes.join('. ')}.` : ''))),
       part('recap-teams', 'Your teams', c.teams.map((t) => h('li', { 'data-team': t.id }, `${t.name}: ${t.changes.join(' and ')}.`))),
+      // @spec UI-FIRST-001
+      part('recap-first', 'Your first team', c.firstTeam ? [h('li', {}, c.firstTeam)] : []),
       part('recap-heard', 'At the skip-level', heard.map((x) => h('li', { 'data-team': x.teamId }, heardLine(x)))),
       part('recap-followups', 'What came of it', followUps.map((line) => h('li', {}, line))),
       part('recap-open', 'Still open', (c.stillOpen ?? []).map((x) => h('li', { 'data-team': x.teamId }, `${x.team}: ${x.text}, raised in month ${x.month}.${sitsAbove(x.above)}`))),

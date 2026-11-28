@@ -100,14 +100,15 @@ const TRIM_LABEL = 'Let the room trim to the curve: the teams that lose top rati
 
 /** The choices once calibration is settled over the curve. */
 export const CURVE_CHOICES = [
-  { id: 'argue', label: 'Argue for an exception: it spends your reputation, and holds only with a good or excellent reputation' },
+  // The player met when the room holds an exception at the line manager's calibration; here the label leaves it to them.
+  { id: 'argue', label: 'Argue for an exception: it spends your reputation' },
   { id: 'trim', label: TRIM_LABEL },
 ];
 
 /** The same, after an argument at the last calibration, which the room remembers. */
 // @spec SENIOR-CAL-009
 export const CURVE_CHOICES_AGAIN = [
-  { id: 'argue', label: 'Argue for an exception again: you argued at the last calibration, so the room will hold it only for an excellent reputation' },
+  { id: 'argue', label: 'Argue for an exception again: you argued at the last calibration, and the room remembers' },
   { id: 'trim', label: TRIM_LABEL },
 ];
 

@@ -115,6 +115,8 @@ export interface DirectorState {
   tourRotation: number;
   /** Problems the listening tour surfaced, to become moments next quarter. */
   surfaced: { groupId: string; week: number }[];
+  /** The engineers the player led as a line manager, carried over from the senior manager level. */
+  firstTeam?: string[];
   /** Each group's listening-tour frictions: when last raised, how answered, and whether settled. */
   issues?: Record<string, Record<string, { week: number; settled: boolean; answer: 'heard' | 'coach' | 'decide' | 'replace' }>>;
   /** Frictions this quarter's tour raised that went to the recap, and whether the senior manager had them in hand. */

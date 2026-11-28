@@ -1,5 +1,7 @@
 /** The VP level's tunable values, set by the balance harness and playtesting. */
 export const VP_TUNING = {
+  /** Quarters between recap lines on what became of someone from the player's first team. */
+  formerEveryQuarters: 2,
   /** Weeks in a quarter: one turn. Quarters in a year, and in a half. */
   weeksPerQuarter: 13,
   quartersPerYear: 4,

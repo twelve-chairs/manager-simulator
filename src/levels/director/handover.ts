@@ -59,6 +59,8 @@ export function takeOver(senior: SeniorState, seniorSim: SimState, choice: strin
     // Its own stream, from the senior level's, so the same promoted run always takes over the same way.
     rngState: Math.imul((senior.rngState ^ 0x85ebca6b) >>> 0, 3266489917) >>> 0,
     startWeek: seniorSim.week,
+    // @spec SENIOR-HAND-007
+    ...(senior.firstTeam && { firstTeam: [...senior.firstTeam] }),
     groupIds: [],
     executiveId: '',
     peerIds: [],

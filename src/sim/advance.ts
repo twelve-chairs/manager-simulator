@@ -116,7 +116,7 @@ function aggregateAttrition(ctx: Ctx, team: Team, weeks: number, cause: Cause) {
   const perHead = chanceOver((agg.attritionRisk / 100) * TUNING.aggregateAttritionPerWeek, weeks);
   let lost = 0;
   for (let i = 0; i < agg.headcount; i++) if (random(ctx) < perHead) lost++;
-  if (lost > 0) loseHeads(ctx, team, lost, cause);
+  if (lost > 0) loseHeads(ctx, team, lost, cause, true);
 }
 
 function departure(ctx: Ctx, weeks: number) {

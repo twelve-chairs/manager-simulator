@@ -1,4 +1,4 @@
-import { changePerson, changeTeam, clamp100, cloneState, depart, gainHeads, leadsTeam, loseHeads, personRatings, planFrom, record, type Ctx } from './core.ts';
+import { changePerson, changeTeam, clamp100, cloneState, depart, gainHeads, leadsTeam, loseHeads, personRatings, pickNamed, planFrom, record, type Ctx } from './core.ts';
 import {
   PERFORMANCE_LEVELS,
   RATINGS,
@@ -200,6 +200,15 @@ function applyReRate(ctx: Ctx, e: Of<'reRate'>) {
   ratings[e.from] -= e.count;
   ratings[e.to] += e.count;
   ctx.log.push({ cause: e.cause, target: { kind: 'team', id: team.id }, field: 'ratings', before, after: { ...ratings } });
+  // @spec SIM-TEAM-016
+  // Named heads at the old rating move with the count, and carry the note, as a promotion's does.
+  for (let i = 0; i < e.count; i++) {
+    const p = pickNamed(ctx.s, team.id, e.from);
+    if (!p) break;
+    record(ctx, e.cause, { kind: 'person', id: p.id }, 'performance', p.performance, e.to);
+    p.performance = e.to;
+    if (e.historyNote !== undefined) p.history.push({ week: ctx.s.week, cause: e.cause, note: e.historyNote });
+  }
 }
 
 function applyHire(ctx: Ctx, e: Of<'hire'>) {

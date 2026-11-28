@@ -131,13 +131,15 @@ function recap(run: Run, value: unknown): { changes: Child; routine: Child } {
   const lost = headsLostLastQuarter(run.level as VpState, run.sim);
   const ahead = c.lossesAhead ?? [];
   const trend = lossTrendLastQuarter(run.level as VpState, run.sim);
-  const quiet = !(trend.length || c.directors.length || c.survey || c.heads.length || c.cut || quits.length || lost.length || c.priority.length || c.leadership.length || ahead.length);
+  const quiet = !(c.firstTeam || trend.length || c.directors.length || c.survey || c.heads.length || c.cut || quits.length || lost.length || c.priority.length || c.leadership.length || ahead.length);
   return {
     changes: [
       quiet ? h('p', { 'data-part': 'recap-quiet', class: 'quiet' }, 'A quiet quarter.') : null,
       recapPart('recap-left', 'Who left', [...quits.map((q) => h('li', { 'data-director': q.personId }, quitLine(q))), ...lost.map((x) => h('li', { 'data-division': x.divisionId }, headsLostLine(x)))]),
       recapPart('recap-trend', 'Over the last year', trend.map((x) => h('li', { 'data-division': x.id }, lossTrendLine(x)))),
       recapPart('recap-ahead', 'Who may leave', ahead.map((x) => h('li', { 'data-division': x.id }, lossesAheadLine(x)))),
+      // @spec UI-FIRST-001
+      recapPart('recap-first', 'Your first team', c.firstTeam ? [h('li', {}, c.firstTeam)] : []),
       recapPart('recap-directors', 'Your directors', c.directors.map((m) => h('li', { 'data-director': m.id }, leaderLine(m)))),
       recapPart('recap-survey', c.survey ? `The survey, quarter ${c.survey.quarter}` : 'The survey', (c.survey?.divisions ?? []).map((g) => h('li', { 'data-division': g.id }, `${g.name}: ${bandWord('motivation', g.motivation)} and ${bandWord('stress', g.stress)}.`))),
       recapPart('recap-heads', 'People', c.heads.map((x) => h('li', {}, headsChangeLine(x)))),

@@ -1,4 +1,4 @@
-import { lossesAhead, moved } from '../org';
+import { firstTeamLine, lossesAhead, moved } from '../org';
 import { VP_TUNING as T } from './tuning';
 import type { SimState } from '../../sim';
 import { goalStatus, goalViews } from './goals';
@@ -28,6 +28,8 @@ export interface VpRecap {
     leadership: { id: string; name: string; change: string }[];
     /** Divisions expected to lose people next quarter if their risk stays where it is. */
     lossesAhead: { id: string; name: string; count: number; cause: 'motivation' | 'stress' }[];
+    /** What has become of someone from the player's first team. */
+    firstTeam?: string;
   };
   routine: { habits: string[]; goals: { text: string; progress: string }[] };
 }
@@ -64,5 +66,8 @@ export function quarterRecap(level: VpState, sim: SimState, start: VpQuarterStar
     return [{ id: u.id, name: u.name, change: u.trust > was ? 'trusts you more' : 'trusts you less' }];
   });
   const habits = [FIRST_TEAM[level.habits.firstTeam], DIRECTORS[level.habits.directors], ...(level.year ? [`${level.year.arrived} of the year's ${level.year.given} new heads have arrived.`] : [])];
-  return { changes: { directors, survey, heads, cut, priority, leadership, lossesAhead: lossesAhead(sim, level.divisionIds, T.weeksPerQuarter) }, routine: { habits, goals: level.goals.map((g) => goalStatus(g, level, sim)).map(({ text, progress }) => ({ text, progress })) } };
+  // @spec VP-RECAP-006
+  const quarter = Math.round((sim.week - level.startWeek) / T.weeksPerQuarter);
+  const first = quarter % T.formerEveryQuarters === 0 ? firstTeamLine(sim, level.firstTeam, quarter / T.formerEveryQuarters, sim.week - T.formerEveryQuarters * T.weeksPerQuarter) : undefined;
+  return { changes: { directors, survey, heads, cut, priority, leadership, lossesAhead: lossesAhead(sim, level.divisionIds, T.weeksPerQuarter), ...(first && { firstTeam: first.line }) }, routine: { habits, goals: level.goals.map((g) => goalStatus(g, level, sim)).map(({ text, progress }) => ({ text, progress })) } };
 }

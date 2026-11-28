@@ -35,6 +35,8 @@ function emptyState(director: DirectorState, week: number): VpState {
     // Its own stream, from the director level's, so the same promoted run always takes over the same way.
     rngState: Math.imul((director.rngState ^ 0xc2b2ae35) >>> 0, 2246822519) >>> 0,
     startWeek: week,
+    // @spec SENIOR-HAND-007
+    ...(director.firstTeam && { firstTeam: [...director.firstTeam] }),
     divisionIds: [],
     ceoId: '',
     peerIds: [],

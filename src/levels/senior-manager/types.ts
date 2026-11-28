@@ -138,6 +138,8 @@ export interface SeniorState {
   weakCases?: { teamId: string; who: string; what: string; month: number }[];
   /** The cases the room asks about at this month's calibration, charged when the month ends. */
   casesAsked?: { teamId: string; who: string; what: string; month: number }[];
+  /** The engineers the player led as a line manager, other than the one who took over the team. */
+  firstTeam?: string[];
   /** Projects the player's manager gave teams under the habit of giving work to teams with room. */
   byRule?: string[];
   /** Months in a row the player has ended at the edge. */

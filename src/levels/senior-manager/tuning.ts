@@ -116,6 +116,8 @@ export const SENIOR_TUNING = {
   approveTrust: 3,
   refuseTrust: 4,
   approvalCooldownWeeks: 26,
+  /** Months between recap lines on what became of someone from the player's first team. */
+  formerEveryMonths: 3,
   /** Reputation a generous rater's case, approved without the evidence, costs the player when the room asks about it at the next calibration. */
   weakCaseReputation: 3,
   /** The trust in the player a lenient manager needs to take a calibration correction on board and propose closer to the evidence for good. */

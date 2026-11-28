@@ -104,7 +104,8 @@ function laterDrafts(s: VpState, sim: SimState): Draft[] {
     const choices = [
       { id: 'company', label: `Settle it on what the company needs: your CEO backs you, and ${who} loses the point` },
       { id: 'function', label: 'Side with your function: your directors back you, and your peers notice' },
-      { id: 'trade', label: `Broker a trade: it works only if ${who} trusts you` },
+      // The player met a trade that rests on trust at the director; here the label leaves the condition to them (VP-LT-005).
+      { id: 'trade', label: `Broker a trade with ${who}` },
     ];
     drafts.push({ kind: 'dispute', personId: peer, title: `${who} disagrees`, text: `At the leadership meeting, ${who} and you want different things ${subject}.`, choices });
   }

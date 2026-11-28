@@ -116,11 +116,45 @@ export const emptyRatings = (): Record<PerformanceLevel, number> =>
 export const outputFactor = (skill: number, motivation: number, stress: number) =>
   (skill / 50) * (0.5 + motivation / 100) * (1 - stress / 200);
 
+/** A team's named heads at a rating: its engineers marked `aggregated` who hold it, in id order. */
+export const namedAt = (s: SimState, teamId: string, level: PerformanceLevel): Person[] =>
+  Object.values(s.people)
+    .filter((p) => p.status === 'aggregated' && p.role === 'engineer' && p.teamId === teamId && p.performance === level)
+    .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+
+/** Picks one of a team's named heads at a rating by the week, the team and the rating: no draw from the generator. */
+// @spec SIM-TEAM-015
+export function pickNamed(s: SimState, teamId: string, level: PerformanceLevel): Person | undefined {
+  const named = namedAt(s, teamId, level);
+  if (!named.length) return undefined;
+  let h = s.week + PERFORMANCE_LEVELS.indexOf(level) * 31;
+  for (const ch of teamId) h = (h * 33 + ch.charCodeAt(0)) >>> 0;
+  return named[h % named.length];
+}
+
+/** A named head leaves: they depart at the current week with the reason given. */
+function departNamed(ctx: Ctx, p: Person, reason: 'quit' | 'transferred', cause: Cause) {
+  record(ctx, cause, { kind: 'person', id: p.id }, 'status', p.status, 'departed');
+  p.status = 'departed';
+  p.departure = { week: ctx.s.week, reason };
+}
+
+/** Named heads beyond a rating's count depart as transferred: a team never names more people at a rating than it holds. */
+// @spec SIM-TEAM-015
+export function settleNamed(ctx: Ctx, team: Team, cause: Cause) {
+  const agg = team.aggregate;
+  if (!agg) return;
+  for (const level of PERFORMANCE_LEVELS) {
+    while (namedAt(ctx.s, team.id, level).length > agg.ratings[level]) departNamed(ctx, pickNamed(ctx.s, team.id, level)!, 'transferred', cause);
+  }
+}
+
 /**
  * Removes `n` heads from an aggregate team, each from a performance level drawn at random,
- * weighted by its count and by how likely people at that level are to leave.
+ * weighted by its count and by how likely people at that level are to leave. Lost to attrition, a head at a rating where
+ * the team has named heads takes one of them with it.
  */
-export function loseHeads(ctx: Ctx, team: Team, n: number, cause: Cause) {
+export function loseHeads(ctx: Ctx, team: Team, n: number, cause: Cause, attrition = false) {
   const agg = team.aggregate!;
   const headcountBefore = agg.headcount;
   const ratingsBefore = { ...agg.ratings };
@@ -136,7 +170,11 @@ export function loseHeads(ctx: Ctx, team: Team, n: number, cause: Cause) {
     }
     agg.ratings[level] -= 1;
     agg.headcount -= 1;
+    // @spec SIM-TEAM-015
+    const named = attrition ? pickNamed(ctx.s, team.id, level) : undefined;
+    if (named) departNamed(ctx, named, 'quit', cause);
   }
+  settleNamed(ctx, team, cause);
   record(ctx, cause, { kind: 'team', id: team.id }, 'headcount', headcountBefore, agg.headcount);
   if (headcountBefore !== agg.headcount) {
     ctx.log.push({ cause, target: { kind: 'team', id: team.id }, field: 'ratings', before: ratingsBefore, after: { ...agg.ratings } });

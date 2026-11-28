@@ -50,6 +50,8 @@ export const DIRECTOR_TUNING = {
   /** Headcount: heads given at neutral standing, per point of the executive's trust and of reputation above 50, the most given, onboarding stress per head, a bet's progress per head, and the executive's trust lost per head held back. */
   /** Headcount comes every this many quarters, that many quarters' heads at once. */
   headcountEveryQuarters: 2,
+  /** Quarters between recap lines on what became of someone from the player's first team. */
+  formerEveryQuarters: 2,
   /** Weeks a listening-tour friction a group had settled stays settled before the tour can raise it again. */
   tourSettledWeeks: 52,
   head: { base: 3, perTrust: 0.06, perReputation: 0.04, max: 8, onboardingStress: 2, betSpeed: 15, heldTrust: 2 },

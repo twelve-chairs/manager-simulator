@@ -177,7 +177,7 @@ export type Effect =
       revision?: boolean;
       historyNote?: string;
     }
-  | { type: 'reRate'; teamId: string; from: PerformanceLevel; to: Rating; count: number; cause: Cause }
+  | { type: 'reRate'; teamId: string; from: PerformanceLevel; to: Rating; count: number; cause: Cause; historyNote?: string }
   | { type: 'hire'; teamId: string; person: NewPerson; cause: Cause }
   | { type: 'remove'; personId: string; reason: DepartureReason; cause: Cause }
   | { type: 'move'; personId: string; teamId: string; cause: Cause }

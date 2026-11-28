@@ -621,7 +621,8 @@ function pickDispute({ s, sim, moment, choiceId, effects, t, m, who }: Pick): Pi
 
 function pickApproval({ s, sim, moment, choiceId, effects, t, m, who }: Pick): Picked {
   const apply = () => {
-    if (moment.detail === 'promote') effects.push({ type: 'reRate', teamId: t, from: 'exceeds', to: 'outstanding', count: 1, cause: { kind: 'action', actionId: 'senior.approval' } });
+    // @spec SENIOR-MOMENT-031
+    if (moment.detail === 'promote') effects.push({ type: 'reRate', teamId: t, from: 'exceeds', to: 'outstanding', count: 1, cause: { kind: 'action', actionId: 'senior.approval' }, historyNote: 'Was promoted' });
     else effects.push(team(t, 'headcount', -1, 'senior.approval'));
   };
   const lenient = m ? (s.leniency[m] ?? 0) > 0 : false;

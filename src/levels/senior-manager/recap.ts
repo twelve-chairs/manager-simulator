@@ -1,4 +1,5 @@
 import { TUNING as SIM_TUNING, behindScheduleProjects, overdueProjects, scheduleOf, type SimState } from '../../sim';
+import { firstTeamLine } from '../org';
 import { leadOf } from './core';
 import { EVERYDAY_ISSUES } from './moments';
 import { SENIOR_TUNING as T } from './tuning';
@@ -37,6 +38,8 @@ export interface SeniorRecap {
     assigned: { teamId: string; name: string; project: string; byRule?: boolean }[];
     /** Frictions the month's skip-level raised that never became moments, and whether the manager had them in hand. */
     heard?: { teamId: string; team: string; manager: string | null; text: string; inHand: boolean }[];
+    /** What has become of someone from the player's first team. */
+    firstTeam?: string;
     /** What came of last month's approvals. */
     followUps: string[];
     /** Projects behind or overdue when the month began that are on schedule again, with their team. */
@@ -145,5 +148,8 @@ export function monthRecap(level: SeniorState, sim: SimState, start: MonthStart)
   const followUps = (level.followUps ?? []).filter((f) => f.week === start.week).map((f) => f.text);
   // @spec SENIOR-HABIT-015
   const heard = level.heard ?? [];
-  return { changes: { managers, teams, heads, slipped, assigned: [], followUps, recovered, stillOpen: stillOpen(level, sim), ...(heard.length && { heard }), ...(energy?.over && { energy: energy.line }) }, routine: { habits, goals: level.goals.map((g) => goalStatus(g, level, sim)).map(({ text, progress }) => ({ text, progress })) } };
+  // @spec SENIOR-RECAP-009
+  const month = Math.round((sim.week - level.startWeek) / T.weeksPerMonth);
+  const first = month % T.formerEveryMonths === 0 ? firstTeamLine(sim, level.firstTeam, month / T.formerEveryMonths, sim.week - T.formerEveryMonths * T.weeksPerMonth) : undefined;
+  return { changes: { managers, teams, heads, slipped, assigned: [], followUps, recovered, stillOpen: stillOpen(level, sim), ...(heard.length && { heard }), ...(first && { firstTeam: first.line }), ...(energy?.over && { energy: energy.line }) }, routine: { habits, goals: level.goals.map((g) => goalStatus(g, level, sim)).map(({ text, progress }) => ({ text, progress })) } };
 }

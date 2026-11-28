@@ -86,6 +86,8 @@ export interface VpQuarterStart {
 }
 
 export interface VpState {
+  /** The engineers the player led as a line manager, carried over from the director level. */
+  firstTeam?: string[];
   /** The level's own generator, apart from the simulation's and the situation engine's. */
   rngState: number;
   /** The game week the level began; its quarters, years and reviews count from here. */

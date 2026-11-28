@@ -630,6 +630,28 @@ describe('a month’s moments', () => {
     expect(nextMonth(0, 'refuse')[0]).toMatch(/trusts you a little less/);
   });
 
+  // @spec SENIOR-MOMENT-031
+  it('notes an approved promotion on the named head of the first team it moves up', () => {
+    const { level, sim } = calm(7);
+    const t = level.teamIds[0]!;
+    const id = level.firstTeam![0]!;
+    // one of the first team rated exceeds, so there is a named head to promote, and nobody else at it
+    const rated = edit(sim, (s) => {
+      const r = s.teams[t]!.aggregate!.ratings;
+      for (const other of level.firstTeam!) if (other !== id && s.people[other]!.performance === 'exceeds') s.people[other]!.performance = 'meets';
+      const from = s.people[id]!.performance;
+      if (from !== 'exceeds') {
+        r[from] -= 1;
+        r.exceeds += 1;
+        s.people[id]!.performance = 'exceeds';
+      }
+    });
+    const l = beginMonth(level, rated);
+    const r = answer(l, rated, find(l, 'approval'), 'approve');
+    expect(r.sim.people[id]!.performance).toBe('outstanding');
+    expect(r.sim.people[id]!.history.at(-1)!.note).toBe('Was promoted');
+  });
+
   // @spec SENIOR-MOMENT-029
   it('brings a generous rater’s case, approved without the evidence, back at the next calibration, at a cost in standing', () => {
     const { level, sim } = calm(7);

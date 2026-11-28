@@ -258,7 +258,9 @@ describe('calibration', () => {
     // argued at the last calibration: good is not enough, excellent is
     const good = settle(recently(sim), 70);
     expect(good.label).toMatch(/you argued at the last calibration/i);
-    expect(good.label).toMatch(/excellent/);
+    expect(good.label).toMatch(/the room remembers/);
+    // the reputation it holds for is the player's to remember from the line manager's calibration
+    expect(good.label).not.toMatch(/excellent|good reputation/);
     const trimmed = ok(chooseSenior(good.settled.level, good.settled.sim, good.moment.id, 'argue'));
     expect(groupTop(trimmed.sim, good.level.teamIds)).toBe(good.moment.curve);
     // and arguing again costs twice the reputation

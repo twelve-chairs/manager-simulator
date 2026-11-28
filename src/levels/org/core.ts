@@ -169,3 +169,21 @@ export function rememberRisk(risk: Record<string, number[]> | undefined, unitIds
   }
   return out;
 }
+
+/**
+ * What has become of one engineer of the player's first team, from the simulation: one who departed since `since` first,
+ * else the next in turn of those still in the organization; none when nobody is left to tell.
+ */
+// @spec SENIOR-RECAP-009, DIR-RECAP-008, VP-RECAP-006
+export function firstTeamLine(sim: SimState, ids: readonly string[] | undefined, turn: number, since: number): { personId: string; line: string } | undefined {
+  const people = (ids ?? []).map((id) => sim.people[id]).filter((p): p is NonNullable<typeof p> => p !== undefined);
+  const gone = people.find((p) => p.status === 'departed' && p.departure && p.departure.week >= since);
+  if (gone) return { personId: gone.id, line: gone.departure!.reason === 'transferred' ? `${gone.name}, from your first team, has moved on to another part of the company.` : `${gone.name}, from your first team, has left the company.` };
+  const still = people.filter((p) => p.status === 'aggregated');
+  if (!still.length) return undefined;
+  const p = still[turn % still.length]!;
+  const unit = (p.teamId && sim.teams[p.teamId]?.name) || 'the organization';
+  const rated = p.performance === 'unrated' ? 'not yet rated' : `rated ${p.performance}`;
+  const promoted = p.history.some((h) => h.note === 'Was promoted');
+  return { personId: p.id, line: promoted ? `${p.name}, from your first team, was promoted, and is in ${unit}, ${rated}.` : `${p.name}, from your first team, is still in ${unit}, ${rated}.` };
+}

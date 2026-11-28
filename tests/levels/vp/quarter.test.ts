@@ -296,7 +296,8 @@ describe('the leadership team and the directors', () => {
     })();
     const named = sim.people[drafted.personId!]!.name;
     expect(drafted.choices.find((c) => c.id === 'company')!.label).toContain(`${named} loses the point`);
-    expect(drafted.choices.find((c) => c.id === 'trade')!.label).toContain(`only if ${named} trusts you`);
+    // @spec VP-LT-005
+    expect(drafted.choices.find((c) => c.id === 'trade')!.label).toBe(`Broker a trade with ${named}`);
     const l = withMoment(level, { kind: 'dispute', personId: peer }, ['company', 'function', 'trade']);
     expect(ok(chooseVp(l, sim, 'm1', 'company')).reaction).toContain(`${who} loses the point, and trusts you a little less`);
     expect(ok(chooseVp(l, sim, 'm1', 'function')).reaction).toMatch(/peers hear it too, and trust you less/);

@@ -107,6 +107,8 @@ export function takeOver(line: LineState, lineSim: SimState, choice: string): Re
     ]);
     level.backfills.push({ teamId, since: lineSim.week, months: 0 });
   }
+  // @spec SENIOR-HAND-007
+  level.firstTeam = engineers.map((p) => p.id).filter((id) => id !== leadId);
   sim = aggregateTeam(sim, teamId, HANDOVER).state;
   if (choice === 'hire') {
     const before = summarizeTeam(lineSim, teamId);
