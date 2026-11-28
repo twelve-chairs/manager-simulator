@@ -49,6 +49,29 @@ choices:
   - id: pair
     label: "Ask {senior} to pair with {junior} two afternoons a week, and take the hit to {senior}'s own work"
     outcomes:
+      - id: paired-busy
+        when: { value: senior.stress, atLeast: 40 }
+        effects:
+          - type: value
+            target: junior
+            field: skill
+            amount: 2
+          - type: value
+            target: junior
+            field: motivation
+            amount: 1
+            historyNote: Was paired with someone stronger to learn from
+          - type: value
+            target: senior
+            field: stress
+            amount: 7
+          - type: value
+            target: senior
+            field: motivation
+            amount: -3
+            historyNote: Was asked to mentor while already busy
+        aftermath: "{senior} keeps the afternoons, mostly. Half of them end early with \"sorry, something came up\"."
+        debrief: "Mentoring runs on the mentor's spare attention. A senior engineer who is already busy gives the hours but not the attention, and gets busier."
       - id: paired
         effects:
           - type: value

@@ -39,6 +39,19 @@ choices:
   - id: half-time
     label: Offer two days a week
     outcomes:
+      - id: a-taste
+        when:
+          all:
+            - { value: manager.want, is: growth }
+            - { value: team.stress, below: 50 }
+        effects:
+          - { type: value, target: manager, field: skill, amount: 1, historyNote: Spent two days a week on another organization's launch }
+          - { type: value, target: manager, field: motivation, amount: -3, wantTags: { against: [growth] } }
+          - { type: value, target: manager, field: stress, amount: 5 }
+          - { type: value, target: team, field: stress, amount: 3 }
+          - { type: value, target: player, field: reputation, amount: 1 }
+        aftermath: "{manager} gets the launch's Tuesday meetings and misses the decisions made on the other days. They had hoped for the whole thing."
+        debrief: "Two days a week is a safe offer for a team and a half measure for a manager who wants to grow: they get the meetings without the job."
       - id: split
         when: { value: team.stress, below: 50 }
         effects:

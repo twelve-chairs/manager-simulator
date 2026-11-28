@@ -32,6 +32,34 @@ choices:
   - id: lend
     label: "Lend {engineer} for two weeks, and let {project} slow down while they're gone"
     outcomes:
+      - id: lent-from-risk
+        when: { value: project.risk, atLeast: 60 }
+        effects:
+          - type: value
+            target: engineer
+            field: skill
+            amount: 2
+          - type: value
+            target: engineer
+            field: motivation
+            amount: 2
+            wantTags:
+              serves: [growth, recognition]
+            historyNote: Was lent to another team to help them out
+          - type: value
+            target: project
+            field: progress
+            amount: -4
+          - type: value
+            target: project
+            field: risk
+            amount: 5
+          - type: value
+            target: player
+            field: reputation
+            amount: 2
+        aftermath: "{engineer} fixes the other team's deploys. Back home, {project}'s riskiest change waits two weeks for the one person who knew it."
+        debrief: "Lending is generous when your own work can spare the person. With {project} already at high risk, the two weeks come out of a deadline that is yours to keep."
       - id: lent
         effects:
           - type: value
@@ -74,6 +102,20 @@ choices:
   - id: advise
     label: "Offer {engineer} for an hour of advice instead"
     outcomes:
+      - id: advised-at-risk
+        when: { value: project.risk, atLeast: 60 }
+        effects:
+          - type: value
+            target: engineer
+            field: motivation
+            amount: 1
+            historyNote: Was offered to another team for an hour of advice
+          - type: value
+            target: player
+            field: reputation
+            amount: 2
+        aftermath: "{engineer} spends an hour on a call with them, then goes back to {project}. The other manager has seen your board and doesn't push for more."
+        debrief: "With {project} at high risk, an hour of advice is what you can honestly spare, and the other manager can see why."
       - id: advised
         effects:
           - type: value

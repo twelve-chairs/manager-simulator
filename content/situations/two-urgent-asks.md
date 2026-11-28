@@ -38,6 +38,14 @@ choices:
   - id: agree-order
     label: Get the two stakeholders in a room to agree an order
     outcomes:
+      - id: too-close
+        when: { value: first.weeksToDeadline, atMost: 2 }
+        effects:
+          - { type: value, target: player, field: stress, amount: 4 }
+          - { type: value, target: first, field: risk, amount: 3 }
+          - { type: value, target: second, field: deadlineWeek, amount: 1 }
+        aftermath: "The stakeholders agree {first} goes first, late on Thursday. {first} is due within days, and the team spent the week waiting for the answer."
+        debrief: "Getting two stakeholders to agree takes time that a deadline days away doesn't have. When the date is that close, make the call yourself and explain it afterwards."
       - id: ordered
         when:
           value: player.reputation
