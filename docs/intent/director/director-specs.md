@@ -74,6 +74,7 @@ The bands a value is shown in are the line manager level's five bands of a 0–1
 
 ## Strategy bets
 
+- [x] **DIR-VIS-008**: When the view of strategy bets is requested, the director level shall report for each offer and group whether the group could carry it easily, within reach, as a stretch or not by its deadline: the offer's work a week against the group's spare capacity a week, its output at its headcount, skill and mood as last seen and an average project's debt, less what its active projects still need a week to meet their deadlines; at most half its spare capacity is easily, at most all of it within reach, at most half again a stretch.
 - [x] **DIR-BET-001**: When strategy bets are produced, the director level shall offer two or three bets drawn from the level's generator, each with a scope, a deadline, a stake on landing and a stake on failing, and the peer its work touches.
 - [x] **DIR-BET-002**: When the player funds bets, the director level shall start a project for each, up to two, on the group the player names, and record the bet with its stakes; funding none shall be a valid choice.
 - [x] **DIR-BET-003**: When a quarter ends with a funded bet's project completed by its deadline, the director level shall land the bet: raise the player's reputation and the executive's trust by its landing stake; when a quarter ends with it overdue by a tuned number of weeks, or its group merged away or leaderless at two quarter ends in a row, it shall fail the bet: lower them by its failing stake and cancel its project.

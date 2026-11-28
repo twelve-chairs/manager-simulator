@@ -1,5 +1,5 @@
 import { LINE_TUNING, band } from '../line-manager';
-import { behindScheduleProjects, byId, overdueProjects, scheduleOf, type Rating, type Schedule, type SimState } from '../../sim';
+import { behindScheduleProjects, byId, outputFactor, overdueProjects, scheduleOf, TUNING as SIM, type Rating, type Schedule, type SimState } from '../../sim';
 import { memoryOf } from '../org';
 import { leaderOf, quarterOf } from './core';
 import { goalStatus } from './goals';
@@ -62,6 +62,32 @@ export interface BetView {
   done: boolean;
 }
 
+/** How a group could carry a bet on offer by its deadline, beside the work it already has. */
+export type BetFit = 'easily' | 'within reach' | 'a stretch' | 'too much';
+
+/**
+ * How each group could carry each offer: the offer's work a week against what the group can do a week, at its headcount,
+ * management-free output as last seen and an average project's debt, less what its own projects still need a week.
+ */
+// @spec DIR-VIS-008
+export function betFit(level: DirectorState, sim: SimState, offers: readonly BetOffer[]): Record<string, Record<string, BetFit>> {
+  const spare: Record<string, number> = {};
+  for (const g of level.groupIds) {
+    const team = sim.teams[g]?.aggregate;
+    if (!team) continue;
+    const { mood } = seenMood(level, sim, g);
+    const capacity = team.headcount * SIM.workPerPersonPerWeek * outputFactor(team.skill, mood.motivation, mood.stress) * 0.85;
+    const committed = Object.values(sim.projects)
+      .filter((p) => p.teamId === g && p.status === 'active')
+      .reduce((n, p) => n + Math.max(0, p.scope - p.progress) / Math.max(1, p.deadlineWeek - sim.week), 0);
+    spare[g] = capacity - committed;
+  }
+  return Object.fromEntries(offers.map((o) => [o.id, Object.fromEntries(Object.entries(spare).map(([g, room]) => {
+    const share = o.scope / Math.max(1, o.deadlineWeeks) / Math.max(room, 0.1);
+    return [g, share <= 0.5 ? 'easily' : share <= 1 ? 'within reach' : share <= 1.5 ? 'a stretch' : 'too much'];
+  }))]));
+}
+
 export interface DirectorMomentView {
   id: string;
   kind: DirectorMoment['kind'];
@@ -72,6 +98,8 @@ export interface DirectorMomentView {
   personId?: string;
   heads?: number;
   offers?: BetOffer[];
+  /** For strategy bets: how each group could carry each offer. */
+  fit?: Record<string, Record<string, BetFit>>;
 }
 
 export interface DirectorView {
@@ -195,7 +223,7 @@ export function directorView(level: DirectorState, sim: SimState): DirectorView 
     ...(m.groupId && { groupId: m.groupId }),
     ...(m.personId && { personId: m.personId }),
     ...(m.heads !== undefined && { heads: m.heads }),
-    ...(m.offers && { offers: m.offers }),
+    ...(m.offers && { offers: m.offers, fit: betFit(level, sim, m.offers) }),
   }));
   const named = (ids: string[]) => ids.map((id) => sim.people[id]?.name ?? id);
   return {

@@ -169,6 +169,9 @@ describe('the director’s scenes', () => {
     for (const t of touching) expect(t).toMatch(/touches (.+)'s organization: \1 (trusts you enough to speed it|doesn't trust you enough yet to speed it)/);
     // what a group can carry: its stress as last seen and its projects, and what speeds or slows a bet
     expect(text(root, '[data-part=bet-capacity]')).toMatch(/strained group carries a bet slowly/);
+    // how each group could carry it, in words, and its size only in small print
+    expect(text(offers[0]!, '[data-field=fit]')).toMatch(/^(.+ could(n’t)? carry it( easily| only as a stretch| by its deadline)?)(; .+ could(n’t)? carry it( easily| only as a stretch| by its deadline)?){2}\.$/);
+    expect(text(offers[0]!, '[data-field=size]')).toMatch(/^About \d+ units of work$/);
     const option = (($$(root, '[data-offer] select')[0] as unknown as HTMLSelectElement).options[1]!.textContent ?? '');
     expect(option).toMatch(/^.+: (calm|steady|busy|strained|overwhelmed), \d+ projects?$/);
     const pickers = $$(root, '[data-offer] select');

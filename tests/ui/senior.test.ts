@@ -6,6 +6,7 @@ import { newRun, type Dependencies, type Run } from '../../src/loop';
 import { BAND_WORDS } from '../../src/ui/bands';
 import { SENIOR_HELP_TOPICS, seniorManagerRenderer } from '../../src/ui/senior-manager';
 import { endWeeks, step, stubReview } from '../loop/fixtures';
+import { curveGap } from '../../src/ui/senior-manager';
 import { $, $$, CONTENT, click, makeApp, select, text } from './fixtures';
 
 const both = (outcome: 'promote' | 'continue' | 'stayed' = 'promote'): Dependencies => ({ levels: [lineManagerLevel, seniorManagerLevel], review: stubReview(outcome).review });
@@ -138,7 +139,8 @@ describe('the senior manager’s week screen', () => {
     const proposedTop = moment.calibration!.reduce((n, c) => n + topOf(c.proposed), 0);
     expect(text(root, '[data-part=curve] [data-curve-room]')).toBe(String(moment.curve));
     expect(text(root, '[data-part=curve] [data-curve-held]')).toBe(String(proposedTop));
-    expect(text(root, '[data-part=curve]')).toMatch(/^Top ratings \(exceeds and outstanding\)/);
+    // @spec UI-SENIOR-013: the gap in words first, the counts in small print
+    expect(text(root, '[data-part=curve]')).toMatch(/^As the moves stand, your teams hold (\w+ (more|fewer) top ratings? than the curve allows|exactly as many top ratings as the curve allows)\. Set to what they delivered, they would hold .+ (than it allows|as it allows)\. \(top ratings, exceeds and outstanding: /);
     // who can bear a cut: each team's size and risk of losing people, and what a cut costs
     for (const t of level(run).teamIds) {
       const tv = seniorView(level(run), run.sim).teams.find((x) => x.id === t)!;
@@ -176,6 +178,18 @@ describe('the senior manager’s week screen', () => {
   });
 });
 
+describe('the curve in words', () => {
+  // @spec UI-SENIOR-013
+  it('says the gap to the curve in words, counts up to ten spelled out', () => {
+    expect(curveGap(14, 11)).toBe('three more top ratings than the curve allows');
+    expect(curveGap(10, 11)).toBe('one fewer top rating than the curve allows');
+    expect(curveGap(11, 11)).toBe('exactly as many top ratings as the curve allows');
+    expect(curveGap(30, 11)).toBe('19 more top ratings than the curve allows');
+    expect(curveGap(12, 11, true)).toBe('one more than it allows');
+    expect(curveGap(11, 11, true)).toBe('exactly as many as it allows');
+  });
+});
+
 describe('calibration over the curve, played', () => {
   // @spec UI-SENIOR-011, LOOP-CMD-003
   it('asks the room’s question straight after a settlement over the curve, through the real loop', () => {
@@ -192,7 +206,8 @@ describe('calibration over the curve, played', () => {
     click(root, '[data-scene] [data-choice=acceptAll]');
     // the reaction, then the same moment again with the room's question
     if (root.querySelector('[data-action=continue]')) click(root, '[data-action=continue]');
-    expect(text(root, '[data-part=over-curve]')).toContain(`the curve allows ${moment.curve}`);
+    expect(text(root, '[data-part=over-curve]')).toMatch(/^Your teams hold \w+ more top ratings? than the curve allows\./);
+    expect(text(root, '[data-part=over-curve]')).toContain(`against ${moment.curve})`);
     expect(root.querySelector('[data-scene] [data-choice=argue]')).not.toBeNull();
     expect(root.querySelector('[data-scene] [data-choice=trim]')).not.toBeNull();
   });

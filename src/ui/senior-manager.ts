@@ -151,13 +151,25 @@ function movesToDelivered(proposed: Record<Rating, number>, delivered: Record<Ra
   return moves;
 }
 
+const NUMBER_WORDS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
+const inWords = (n: number) => NUMBER_WORDS[n] ?? String(n);
+
+/** Top ratings held against the curve, in words: "three more top ratings than the curve allows". */
+// @spec UI-SENIOR-013
+export function curveGap(held: number, room: number, again = false): string {
+  if (held === room) return again ? 'exactly as many as it allows' : 'exactly as many top ratings as the curve allows';
+  const n = Math.abs(held - room);
+  const more = held > room ? 'more' : 'fewer';
+  return again ? `${inWords(n)} ${more} than it allows` : `${inWords(n)} ${more} top rating${n === 1 ? '' : 's'} than the curve allows`;
+}
+
 /** Calibration: each team's proposal, with the player's moves so far, beside what it delivered, and the group's curve. */
 // @spec UI-SENIOR-005, UI-SENIOR-011
 function calibration(ctx: ScreenContext, moment: SeniorView['moments'][number]): Child {
   const v = viewOf(ctx);
   // Settled over the curve: what is left is the room's question, asked by the moment's own choices.
   if (moment.overCurve) {
-    return h('p', { 'data-part': 'over-curve' }, `Your teams hold ${moment.overCurve.held} top ratings (exceeds and outstanding) between them, and the curve allows ${moment.overCurve.room}. Argue for an exception, or let the room trim to the curve.`);
+    return h('p', { 'data-part': 'over-curve' }, `Your teams hold ${curveGap(moment.overCurve.held, moment.overCurve.room)}. Argue for an exception, or let the room trim to the curve.`, ' ', h('small', {}, `(${moment.overCurve.held} top ratings, exceeds and outstanding, against ${moment.overCurve.room})`));
   }
   const key = `calibration:${moment.id}`;
   const moves = draftObject<{ from: Rating; to: Rating; count: number }[]>(ctx.drafts.get(key)?.moves);
@@ -189,13 +201,16 @@ function calibration(ctx: ScreenContext, moment: SeniorView['moments'][number]):
       ? h(
           'p',
           { 'data-part': 'curve', class: held > moment.curve ? 'over' : undefined },
-          'Top ratings (exceeds and outstanding): ',
-          h('strong', { 'data-curve-held': '' }, String(held)),
-          ' as the moves stand, of ',
-          h('strong', { 'data-curve-room': '' }, String(moment.curve)),
-          ' the curve allows. Set to what they delivered, your teams would hold ',
-          h('strong', { 'data-curve-delivered': '' }, String(deliveredTop)),
-          '.',
+          h('span', { 'data-field': 'curve-words' }, `As the moves stand, your teams hold ${curveGap(held, moment.curve)}. Set to what they delivered, they would hold ${curveGap(deliveredTop, moment.curve, true)}.`),
+          ' ',
+          h('small', {},
+            '(top ratings, exceeds and outstanding: ',
+            h('strong', { 'data-curve-held': '' }, String(held)),
+            ' as the moves stand, of ',
+            h('strong', { 'data-curve-room': '' }, String(moment.curve)),
+            ' the curve allows; ',
+            h('strong', { 'data-curve-delivered': '' }, String(deliveredTop)),
+            ' set to what they delivered)'),
         )
       : null,
     h('p', { 'data-part': 'cut-cost', class: 'help' }, 'A head rated below what it delivered costs its team motivation, more on a small team, and its manager trust. A team already likely to lose people can least afford it.'),

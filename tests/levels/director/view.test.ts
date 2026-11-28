@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { band } from '../../../src/levels/line-manager';
-import { directorView, quarterOf } from '../../../src/levels/director';
+import { betFit, directorView, quarterOf } from '../../../src/levels/director';
 import { applyEffects } from '../../../src/sim';
 import { director } from './fixtures';
 
@@ -75,5 +75,26 @@ describe('what a director sees', () => {
     const text = JSON.stringify(directorView(level, sim));
     expect(text).not.toMatch(/leniency/i);
     for (const p of Object.values(sim.people).filter((x) => x.status === 'aggregated')) expect(text).not.toContain(p.name);
+  });
+});
+
+describe('how a group could carry a bet', () => {
+  // @spec DIR-VIS-008
+  it('reads each offer against each group’s spare capacity, from easily to too much', () => {
+    const { level, sim } = director(4);
+    const g = level.groupIds[0]!;
+    const offer = (scope: number, deadlineWeeks: number) => ({ id: 'o', name: 'X', scope, deadlineWeeks, landing: 1, failing: 1, peerId: null });
+    const fit = (scope: number) => betFit(level, sim, [offer(scope, 26)]).o![g];
+    expect(fit(1)).toBe('easily');
+    expect(fit(1_000_000)).toBe('too much');
+    // more work a week moves the read the same way or worse, never better
+    const order = ['easily', 'within reach', 'a stretch', 'too much'];
+    let last = 0;
+    for (const scope of [10, 100, 300, 600, 1000, 2000, 4000]) {
+      const at = order.indexOf(fit(scope)!);
+      expect(at).toBeGreaterThanOrEqual(last);
+      last = at;
+    }
+    expect(Object.keys(betFit(level, sim, [offer(10, 26)]).o!)).toEqual(level.groupIds.filter((x) => sim.teams[x]));
   });
 });

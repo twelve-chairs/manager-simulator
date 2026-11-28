@@ -1,5 +1,5 @@
 import { draftObject } from './drafts';
-import { DIRECTOR_TUNING, headsLostLastQuarter, lossTrendLastQuarter, quitLastQuarter, type DirectorRecap, type DirectorState, type DirectorView } from '../levels/director';
+import { DIRECTOR_TUNING, headsLostLastQuarter, lossTrendLastQuarter, quitLastQuarter, type DirectorRecap, type DirectorState, type BetFit, type DirectorView } from '../levels/director';
 import type { Run } from '../loop';
 import { band } from '../levels/line-manager';
 import { bandWord } from './bands';
@@ -140,6 +140,13 @@ function headcount(ctx: ScreenContext, m: DirectorView['moments'][number]): Chil
   );
 }
 
+const FIT_WORDS: Record<BetFit, string> = { easily: 'could carry it easily', 'within reach': 'could carry it', 'a stretch': 'could carry it only as a stretch', 'too much': 'couldn’t carry it by its deadline' };
+
+/** How each group could carry an offer, in words: "Search could carry it easily; Payments could carry it only as a stretch." */
+function fitLine(groups: DirectorView['groups'], fit: Record<string, BetFit>): string {
+  return `${groups.filter((g) => fit[g.id]).map((g) => `${g.name} ${FIT_WORDS[fit[g.id]!]}`).join('; ')}.`;
+}
+
 /** Strategy bets: each offer, with a group to carry it or none. */
 // @spec UI-DIR-008
 function bets(ctx: ScreenContext, m: DirectorView['moments'][number]): Child {
@@ -160,7 +167,10 @@ function bets(ctx: ScreenContext, m: DirectorView['moments'][number]): Child {
     (m.offers ?? []).map((o) =>
       h('div', { 'data-offer': o.id, class: 'offer' },
         h('strong', { 'data-field': 'name' }, o.name),
-        h('p', {}, `About ${o.scope} units of work, due in ${o.deadlineWeeks} weeks`, o.peerId ? touches(o.peerId) : ''),
+        h('p', {}, `Due in ${o.deadlineWeeks} weeks`, o.peerId ? touches(o.peerId) : ''),
+        // @spec UI-DIR-008
+        m.fit?.[o.id] ? h('p', { 'data-field': 'fit' }, fitLine(v.groups, m.fit[o.id]!)) : null,
+        h('p', {}, h('small', { 'data-field': 'size' }, `About ${o.scope} units of work`)),
         h('p', {}, h('small', { 'data-field': 'stakes' }, stakes(o.landing, o.failing))),
         h('label', {}, 'Carried by ',
           h('select', {
