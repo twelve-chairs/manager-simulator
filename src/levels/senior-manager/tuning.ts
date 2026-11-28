@@ -114,6 +114,10 @@ export const SENIOR_TUNING = {
   approveTrust: 3,
   refuseTrust: 4,
   approvalCooldownWeeks: 26,
+  /** Reputation a generous rater's case, approved without the evidence, costs the player when the room asks about it at the next calibration. */
+  weakCaseReputation: 3,
+  /** The trust in the player a lenient manager needs to take a calibration correction on board and propose closer to the evidence for good. */
+  correctionTrust: 50,
   /** The fewest weeks between two approvals across the whole group: about one every other month. */
   approvalGroupWeeks: 8,
   /** Setting expectations before calibration: the energy it costs, and how many rating steps it takes off each manager's leniency for that calibration. */

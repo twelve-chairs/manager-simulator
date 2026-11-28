@@ -16,6 +16,8 @@ export interface EvalContext {
   it?: { kind: RoleKind; id: string };
   /** Weeks until the next performance review, when the caller knows it. */
   weeksToReview?: number;
+  /** The player's oversight of people, by person id, when the caller knows it. */
+  oversight?: Record<string, string>;
 }
 
 const has = (o: object, key: string) => Object.hasOwn(o, key);
@@ -36,12 +38,19 @@ function resolvePath(ctx: EvalContext, path: string): Value {
   if (dot < 0) return undefined;
   const subject = path.slice(0, dot);
   const property = path.slice(dot + 1);
-  if (subject === 'it' && ctx.it) return propertyValue(ctx.sim, ctx.it.kind, ctx.it.id, property);
+  if (subject === 'it' && ctx.it) return valueOf(ctx, ctx.it.kind, ctx.it.id, property);
   if (subject === 'player') return propertyValue(ctx.sim, 'player', '', property);
   if (!has(ctx.bindings, subject)) return undefined;
   const id = ctx.bindings[subject]!;
   const kind = kindOf(ctx, subject, id);
-  return kind ? propertyValue(ctx.sim, kind, id, property) : undefined;
+  return kind ? valueOf(ctx, kind, id, property) : undefined;
+}
+
+/** A property's value, with a person's oversight from what the caller gave rather than from the simulation. */
+// @spec SIT-COND-019
+function valueOf(ctx: EvalContext, kind: RoleKind, id: string, property: string): Value {
+  if (kind === 'person' && property === 'oversight') return ctx.oversight && has(ctx.oversight, id) ? ctx.oversight[id] : undefined;
+  return propertyValue(ctx.sim, kind, id, property);
 }
 
 const isPath = (operand: Operand): operand is { value: string } =>

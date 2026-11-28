@@ -196,9 +196,9 @@ function managerRatings(s: SeniorState, sim: SimState): Effect[] {
  * it to a team with room, and while the player decides each offer, between offers.
  */
 // @spec SENIOR-MOMENT-013, SENIOR-MOMENT-026
-function assignNewWork(s: SeniorState, sim0: SimState, log: ChangeLogEntry[]): { sim: SimState; assigned: { teamId: string; name: string; project: string }[] } {
+function assignNewWork(s: SeniorState, sim0: SimState, log: ChangeLogEntry[]): { sim: SimState; assigned: { teamId: string; name: string; project: string; byRule: boolean }[] } {
   let sim = sim0;
-  const assigned: { teamId: string; name: string; project: string }[] = [];
+  const assigned: { teamId: string; name: string; project: string; byRule: boolean }[] = [];
   // An offer let wait counts as one not taken.
   if (s.moments.some((x) => x.kind === 'newWork' && x.status === 'waited')) s.newWorkTaken = false;
   // Deciding each offer, ordinary work comes between offers only to a group whose last offer the player took; an idle
@@ -210,7 +210,10 @@ function assignNewWork(s: SeniorState, sim0: SimState, log: ChangeLogEntry[]): {
     if (!idle || band(sim.teams[t]!.aggregate!.stress) >= T.strainedBand) continue;
     const project = { id: nextId(s, 'project', 'pr', sim.projects), name: unusedName(s, NAMES.projects, Object.values(sim.projects).map((p) => p.name)), teamId: t, scope: randomInt(s, 80, 140), risk: randomInt(s, 10, 40), techDebt: randomInt(s, 10, 40), deadlineWeek: sim.week + randomInt(s, 20, 32) };
     sim = apply(sim, [{ type: 'startProject', project, cause: rule('senior.assigned') }], log);
-    assigned.push({ teamId: t, name: sim.teams[t]!.name, project: project.name });
+    // @spec SENIOR-RECAP-008
+    const byRule = s.habits.newWork === 'assign';
+    if (byRule) s.byRule = [...(s.byRule ?? []), project.id];
+    assigned.push({ teamId: t, name: sim.teams[t]!.name, project: project.name, byRule });
   }
   return { sim, assigned };
 }
@@ -238,6 +241,14 @@ export function endMonth(level: SeniorState, sim0: SimState): Result<{ level: Se
   for (const x of s.moments) if (x.kind === 'finalEvaluation' && x.status === 'open') s.heldEvaluations = s.heldEvaluations.filter((id) => id !== x.managerId);
   // Moments left unanswered are let wait.
   s.moments = s.moments.map((x) => (x.status === 'open' ? { ...x, status: 'waited' as const } : x));
+  // @spec SENIOR-MOMENT-029
+  // The cases the room asked about at this month's calibration cost the player standing.
+  const asked = s.casesAsked ?? [];
+  if (asked.length) {
+    sim = apply(sim, asked.map(() => ({ type: 'value', target: { kind: 'player' }, field: 'reputation', amount: -T.weakCaseReputation, cause: rule('senior.approval') })), log);
+    s.followUps = [...(s.followUps ?? []), ...asked.map((c) => ({ week: start.week, text: `The room asked about the ${c.what} you signed for ${c.who} without the evidence. It didn't stand up well, and it cost you some standing.` }))];
+    s.casesAsked = [];
+  }
   const managers = s.teamIds.map((t) => ({ teamId: t, id: leadOf(s, sim, t) }));
   const trustBefore = Object.fromEntries(managers.flatMap((m) => (m.id ? [[m.id, sim.people[m.id]!.trust]] : [])));
   // In this order: backfills draw ids from the level's counters, and the effects apply as one batch.

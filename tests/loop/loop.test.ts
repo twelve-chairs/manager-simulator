@@ -449,6 +449,18 @@ describe('a week', () => {
   });
 });
 
+describe('situation facts', () => {
+  // @spec LOOP-WEEK-012
+  it('gives the situation engine the player’s oversight of people when the level gives it', () => {
+    const watched = { ...CONTENT[0]!, id: 'watched', when: { count: { kind: 'person', where: { value: 'it.oversight', is: 'close' } }, atLeast: 1 } } as (typeof CONTENT)[number];
+    const content = [watched];
+    expect(newRun(1, content, deps()).presented).toEqual([]);
+    const overseeing = { ...L, situationFacts: (_l: unknown, sim: { people: Record<string, unknown> }) => ({ oversight: { [Object.keys(sim.people)[0]!]: 'close' } }) };
+    const d = { ...deps(), levels: [overseeing, ...deps().levels.slice(1)] };
+    expect(newRun(1, content, d).presented.map((p) => p.situationId)).toEqual(['watched']);
+  });
+});
+
 describe('reviews', () => {
   // @spec LOOP-REV-001
   it('begins the next week when a review says continue', () => {

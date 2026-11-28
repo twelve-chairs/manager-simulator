@@ -320,24 +320,34 @@ function recap(run: Run, value: unknown): { changes: Child; routine: Child } {
   const lost = headsLostLastMonth(run.level as SeniorState, run.sim);
   const followUps = c.followUps ?? [];
   const recovered = c.recovered ?? [];
-  const quiet = !(c.managers.length || c.teams.length || c.heads.length || c.slipped.length || recovered.length || !!c.energy || c.assigned.length || followUps.length || shipped.length || quits.length || lost.length);
+  const heard = c.heard ?? [];
+  const quiet = !(c.managers.length || c.teams.length || c.heads.length || c.slipped.length || recovered.length || !!c.energy || c.assigned.length || followUps.length || shipped.length || quits.length || lost.length || heard.length);
   return {
     changes: [
       quiet ? h('p', { 'data-part': 'recap-quiet', class: 'quiet' }, 'A quiet month.') : null,
-      part('recap-shipped', 'Shipped', shipped.map((p) => h('li', {}, `${p.name} shipped ${lateness(p.weeksLate)} (${p.team}).`))),
+      part('recap-shipped', 'Shipped', shipped.map((p) => h('li', {}, `${p.name} shipped ${lateness(p.weeksLate)} (${p.team})${p.byRule ? ', given by your rule' : ''}.`))),
       part('recap-left', 'Who left', [...quits.map((q) => h('li', { 'data-manager': q.personId }, quitLine(q))), ...lost.map((x) => h('li', { 'data-team': x.teamId }, headsLostLine(x)))]),
       part('recap-managers', 'Your managers', c.managers.map((m) => h('li', { 'data-manager': m.id }, h('strong', {}, m.changes.length ? `${m.name}: ${m.changes.join(' and ')}.` : `${m.name}.`), m.notes.length ? ` ${m.notes.join('. ')}.` : ''))),
       part('recap-teams', 'Your teams', c.teams.map((t) => h('li', { 'data-team': t.id }, `${t.name}: ${t.changes.join(' and ')}.`))),
+      part('recap-heard', 'At the skip-level', heard.map((x) => h('li', { 'data-team': x.teamId }, heardLine(x)))),
       part('recap-followups', 'What came of it', followUps.map((line) => h('li', {}, line))),
       part('recap-open', 'Still open', (c.stillOpen ?? []).map((x) => h('li', { 'data-team': x.teamId }, `${x.team}: ${x.text}, raised in month ${x.month}.${sitsAbove(x.above)}`))),
       part('recap-energy', 'Your energy', c.energy ? [h('li', {}, c.energy)] : []),
       part('recap-heads', 'People', c.heads.map((x) => h('li', {}, headsChangeLine(x)))),
       part('recap-slipped', 'What slipped', c.slipped.map((line) => h('li', {}, `${line}.`))),
       part('recap-recovered', 'Back on schedule', recovered.map((p) => h('li', {}, `${p.name} is back on schedule (${p.team}).`))),
-      part('recap-assigned', 'New work', c.assigned.map((x) => h('li', { 'data-team': x.teamId }, `Your manager gave ${x.project} to ${x.name}.`))),
+      part('recap-assigned', 'New work', c.assigned.map((x) => h('li', { 'data-team': x.teamId }, `Your manager gave ${x.project} to ${x.name}${x.byRule ? ', by your rule' : ''}.`))),
     ],
     routine: [part('recap-habits', 'Your habits', r.routine.habits.map((line) => h('li', {}, line))), part('recap-goals', 'Goals', r.routine.goals.map((g) => h('li', {}, `${g.text}: ${g.progress}`)))],
   };
+}
+
+/** What a skip-level raised that never became a moment, and whether the team's manager had it in hand. */
+// @spec SENIOR-HABIT-015, UI-SENIOR-015
+function heardLine(x: { team: string; manager: string | null; text: string; inHand: boolean }): string {
+  const said = `${x.team}'s engineers told you ${x.text}.`;
+  if (!x.manager) return `${said} With no manager there yet, nobody has picked it up.`;
+  return x.inHand ? `${said} ${x.manager} had it in hand.` : `${said} It's with ${x.manager} for now; you'll hear if it comes back.`;
 }
 
 /** The senior manager's review measures by name. */

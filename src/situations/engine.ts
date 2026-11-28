@@ -34,6 +34,8 @@ const kindsOf = (situation: Situation): Record<string, RoleKind> => Object.fromE
 export interface Timing {
   /** Weeks until the next performance review; content reads it as `review.weeksAway`. */
   weeksToReview?: number;
+  /** The player's oversight of people, by person id; content reads it as a person's `oversight`. */
+  oversight?: Record<string, string>;
 }
 
 const ctxFor = (sim: SimState, engine: EngineState, situation: Situation, bindings: Record<string, string>, timing: Timing): EvalContext => ({
@@ -42,6 +44,7 @@ const ctxFor = (sim: SimState, engine: EngineState, situation: Situation, bindin
   bindings,
   kinds: kindsOf(situation),
   ...(timing.weeksToReview !== undefined && { weeksToReview: timing.weeksToReview }),
+  ...(timing.oversight !== undefined && { oversight: timing.oversight }),
 });
 
 /** Weeks before a situation can be about the same person again, when it sets no `personCooldownWeeks`. */

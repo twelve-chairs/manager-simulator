@@ -254,13 +254,19 @@ export function calibrateTeam(level: SeniorState, sim: SimState, momentId: strin
   const moment = s.moments.find((m) => m.id === momentId)!;
   const settled = moment.calibration!.find((e) => e.teamId === teamId)!;
   settled.final = final;
-  const effects = [...reRates(sim, teamId, final), ...settlementEffects(sim, settled, final, moves.length, down)];
+  // @spec SENIOR-CAL-011
+  // A lenient manager corrected takes it on board for good while they trust the player; one who doesn't keeps inflating.
+  const m = settled.managerId;
+  const corrected = down > 0 && m !== null && (s.leniency[m] ?? 0) > 0 && sim.people[m]?.status === 'active';
+  const learns = corrected && sim.people[m]!.trust >= T.correctionTrust;
+  if (learns) s.leniency[m] = s.leniency[m]! - 1;
+  const effects = [...reRates(sim, teamId, final), ...settlementEffects(sim, settled, final, moves.length, down, learns)];
   const r = applyEffects(sim, effects);
   if (!r.ok) return { ok: false, error: r.error.message };
   finish(s, moment, sim.week);
   remember(s, r.state);
   const who = settled.managerId ? r.state.people[settled.managerId]!.name : 'The team';
-  return { ok: true, level: s, sim: r.state, log: r.log, reaction: settledReaction(who, moves.length, down) };
+  return { ok: true, level: s, sim: r.state, log: r.log, reaction: settledReaction(who, moves.length, down, corrected ? learns : undefined) };
 }
 
 /** A team's proposal with the player's moves applied, one rating at a time, and how many heads went down; or why a move is refused. */
@@ -281,12 +287,12 @@ function applyMoves(proposed: RatingCounts, moves: CalibrationMove[]): Result<{ 
 }
 
 /** What a team's settlement does beyond its ratings: its manager pleased or less trusting, the team's sense of fairness. */
-function settlementEffects(sim: SimState, entry: CalibrationEntry, final: RatingCounts, moved: number, down: number): Effect[] {
+function settlementEffects(sim: SimState, entry: CalibrationEntry, final: RatingCounts, moved: number, down: number, learns = false): Effect[] {
   const effects: Effect[] = [];
   const m = entry.managerId;
   if (m && sim.people[m]?.status === 'active') {
     if (moved === 0) effects.push({ type: 'value', target: { kind: 'person', id: m }, field: 'motivation', amount: T.calAcceptMotivation, cause: CALIBRATION_CAUSE });
-    if (down > 0) effects.push({ type: 'value', target: { kind: 'person', id: m }, field: 'trust', amount: -down * T.calTrustPerHead, cause: CALIBRATION_CAUSE });
+    if (down > 0) effects.push({ type: 'value', target: { kind: 'person', id: m }, field: 'trust', amount: -down * T.calTrustPerHead, cause: CALIBRATION_CAUSE, ...(learns && { historyNote: 'Had their ratings set back to what the team delivered, and took it on board' }) });
   }
   const unfair = Math.round(Math.abs(meanStep(final) - meanStep(entry.delivered)) * T.calUnfairMotivation);
   if (unfair) effects.push({ type: 'value', target: { kind: 'team', id: entry.teamId }, field: 'motivation', amount: -unfair, cause: CALIBRATION_CAUSE });
@@ -294,9 +300,11 @@ function settlementEffects(sim: SimState, entry: CalibrationEntry, final: Rating
 }
 
 /** How a team's manager takes its settlement. */
-function settledReaction(who: string, moved: number, down: number): string {
+function settledReaction(who: string, moved: number, down: number, learns?: boolean): string {
   if (moved === 0) return `${who} is pleased the ratings stand.`;
-  return down > 0 ? `${who} argues for their people, then accepts it.` : `${who} takes the higher ratings gladly.`;
+  if (down === 0) return `${who} takes the higher ratings gladly.`;
+  if (learns === undefined) return `${who} argues for their people, then accepts it.`;
+  return learns ? `${who} argues for their people, then accepts it, and says they'll rate closer to the evidence next time.` : `${who} argues for their people, then accepts it. Nothing suggests they'll rate differently next time.`;
 }
 
 /** Settles every team still waiting: their managers' proposals stand. */

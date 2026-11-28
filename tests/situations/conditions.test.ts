@@ -362,6 +362,28 @@ describe('history and presented', () => {
 });
 
 describe('review timing', () => {
+  // @spec SIT-COND-019
+  it('gives a person their oversight from the context, and no value to anyone it does not name or without it', () => {
+    const sim = fresh();
+    const [a, b] = Object.keys(sim.people) as [string, string];
+    const ctx = (oversight?: Record<string, string>) => ({ sim, engine: engine(), bindings: { p: a, q: b }, ...(oversight && { oversight }) });
+    const close = c({ value: 'p.oversight', is: 'close' });
+    expect(evaluateCondition(close, ctx({ [a]: 'close' }))).toBe(true);
+    expect(evaluateCondition(close, ctx({ [a]: 'handsOff' }))).toBe(false);
+    expect(evaluateCondition(close, ctx())).toBe(false);
+    // someone it does not name has no value: only isNot holds
+    expect(evaluateCondition(c({ value: 'q.oversight', is: 'close' }), ctx({ [a]: 'close' }))).toBe(false);
+    expect(evaluateCondition(c({ value: 'q.oversight', isNot: 'close' }), ctx({ [a]: 'close' }))).toBe(true);
+    // inside a count too
+    const watched = c({ count: { kind: 'person', where: { value: 'it.oversight', in: ['close', 'coaching'] } }, atLeast: 1 });
+    expect(evaluateCondition(watched, ctx({ [a]: 'coaching' }))).toBe(true);
+    expect(evaluateCondition(watched, ctx())).toBe(false);
+    // selection passes it through
+    const timed = plain('watched', { when: watched });
+    expect(selectSituations(engine(), sim, [timed], 'line-manager', 3).presented).toEqual([]);
+    expect(selectSituations(engine(), sim, [timed], 'line-manager', 3, { oversight: { [a]: 'close' } }).presented).toHaveLength(1);
+  });
+
   // @spec SIT-COND-014
   it('gives review.weeksAway from the context, and no value without it', () => {
     const sim = fresh();

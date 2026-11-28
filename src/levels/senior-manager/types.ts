@@ -131,7 +131,15 @@ export interface SeniorState {
   /** The week the player last argued for an exception to the curve; far in the past when they never have. */
   lastArgued: number;
   /** Each team's surfaced problems the player has answered, by problem: when, how, and whether the answer settled it. */
-  issues: Record<string, Record<string, { week: number; settled: boolean; answer: 'coach' | 'stepIn' | 'letThem' | 'escalate' }>>;
+  issues: Record<string, Record<string, { week: number; settled: boolean; answer: 'coach' | 'stepIn' | 'letThem' | 'escalate' | 'heard' }>>;
+  /** Frictions this month's skip-level raised that went to the recap rather than becoming moments, and whether the manager had them in hand. */
+  heard?: { teamId: string; team: string; manager: string | null; text: string; inHand: boolean }[];
+  /** Cases approved outright from generous raters, which the room asks about at the next calibration. */
+  weakCases?: { teamId: string; who: string; what: string; month: number }[];
+  /** The cases the room asks about at this month's calibration, charged when the month ends. */
+  casesAsked?: { teamId: string; who: string; what: string; month: number }[];
+  /** Projects the player's manager gave teams under the habit of giving work to teams with room. */
+  byRule?: string[];
   /** Months in a row the player has ended at the edge. */
   burnoutMonths: number;
   /** Each team's headcount as the level last saw it, so a lost head can be noticed. */

@@ -33,8 +33,10 @@ export interface SeniorRecap {
     teams: { id: string; name: string; changes: string[] }[];
     heads: { teamId: string; name: string; change: number }[];
     slipped: string[];
-    /** New projects the player's manager gave to teams with room. */
-    assigned: { teamId: string; name: string; project: string }[];
+    /** New projects the player's manager gave to teams with room, and whether by the player's rule. */
+    assigned: { teamId: string; name: string; project: string; byRule?: boolean }[];
+    /** Frictions the month's skip-level raised that never became moments, and whether the manager had them in hand. */
+    heard?: { teamId: string; team: string; manager: string | null; text: string; inHand: boolean }[];
     /** What came of last month's approvals. */
     followUps: string[];
     /** Projects behind or overdue when the month began that are on schedule again, with their team. */
@@ -122,7 +124,8 @@ export function monthRecap(level: SeniorState, sim: SimState, start: MonthStart)
   const now = schedules(level, sim);
   const slipped = Object.entries(now)
     .filter(([id, schedule]) => schedule !== 'onSchedule' && start.projects[id] !== schedule && start.projects[id] !== 'overdue')
-    .map(([id, schedule]) => `${sim.projects[id]!.name} is ${schedule === 'overdue' ? 'overdue' : 'behind'}`);
+    // @spec SENIOR-RECAP-008
+    .map(([id, schedule]) => `${sim.projects[id]!.name}${level.byRule?.includes(id) ? ', given by your rule,' : ''} is ${schedule === 'overdue' ? 'overdue' : 'behind'}`);
   // @spec SENIOR-RECAP-001
   const recovered = Object.entries(now)
     .filter(([id, schedule]) => schedule === 'onSchedule' && start.projects[id] !== undefined && start.projects[id] !== 'onSchedule')
@@ -140,5 +143,7 @@ export function monthRecap(level: SeniorState, sim: SimState, start: MonthStart)
     ...(level.backfills.length ? [`${level.backfills.length} ${level.backfills.length === 1 ? 'role is' : 'roles are'} waiting to be filled.`] : []),
   ];
   const followUps = (level.followUps ?? []).filter((f) => f.week === start.week).map((f) => f.text);
-  return { changes: { managers, teams, heads, slipped, assigned: [], followUps, recovered, stillOpen: stillOpen(level, sim), ...(energy?.over && { energy: energy.line }) }, routine: { habits, goals: level.goals.map((g) => goalStatus(g, level, sim)).map(({ text, progress }) => ({ text, progress })) } };
+  // @spec SENIOR-HABIT-015
+  const heard = level.heard ?? [];
+  return { changes: { managers, teams, heads, slipped, assigned: [], followUps, recovered, stillOpen: stillOpen(level, sim), ...(heard.length && { heard }), ...(energy?.over && { energy: energy.line }) }, routine: { habits, goals: level.goals.map((g) => goalStatus(g, level, sim)).map(({ text, progress }) => ({ text, progress })) } };
 }

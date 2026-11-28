@@ -105,6 +105,30 @@ describe('content compiler', () => {
     expect(twice).toEqual([]);
   });
 
+  // @spec SIT-COND-019
+  it('tells a manager’s feedback that the player hovers only while the player watches them, and once', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'situations-'));
+    const result = compileDirectory(join(import.meta.dirname, '../../content/situations'), join(dir, 'bundle.json'));
+    if (!result.ok) throw new Error('content does not compile');
+    const hover = result.bundle.find((x) => x.id === 'senior-upward-feedback')!;
+    const where = hover.roles.find((r) => r.name === 'manager')!.where!;
+    const { sim } = startRun(1);
+    const id = Object.keys(sim.people)[0]!;
+    const asManager = structuredClone(sim);
+    asManager.people[id]!.role = 'manager';
+    const holds = (s: typeof sim, oversight?: string) => evaluateCondition(where, { sim: s, engine: createEngine(1), bindings: { manager: id }, kinds: { manager: 'person' }, ...(oversight && { oversight: { [id]: oversight } }) });
+    expect(holds(asManager, 'close')).toBe(true);
+    expect(holds(asManager, 'coaching')).toBe(true);
+    expect(holds(asManager, 'handsOff')).toBe(false);
+    expect(holds(asManager)).toBe(false);
+    // once they have given it, never again
+    const told = structuredClone(asManager);
+    told.people[id]!.history.push({ week: 1, cause: { kind: 'situation', situationId: 'senior-upward-feedback', choiceId: 'explain' }, note: 'Gave you feedback and got an explanation back' });
+    expect(holds(told, 'close')).toBe(false);
+    // every answer leaves the memory that keeps it from coming back
+    for (const choice of hover.choices) for (const o of choice.outcomes) expect(o.effects.some((e) => (e as { target?: string; historyNote?: string }).target === 'manager' && (e as { historyNote?: string }).historyNote)).toBe(true);
+  });
+
   // @spec SIT-CONTENT-002
   it('rejects a text field in the front matter', () => {
     const result = compileSituations([{ path: 'x.md', text: FILE.replace('cooldownWeeks: 13', 'cooldownWeeks: 13\ntext: Hidden') }]);
@@ -408,6 +432,14 @@ describe('place in the week and personality', () => {
     const roleWhere = (where: unknown) => sit({ roles: [{ name: 'engineer', kind: 'person', where } as never] });
     for (const role of ['engineer', 'manager', 'executive', 'peer']) valid(roleWhere({ value: 'engineer.role', is: role }));
     expect(rejectionOf(roleWhere({ value: 'engineer.role', is: 'director' }))).toMatch(/director/);
+  });
+
+  // @spec SIT-COND-019
+  it('accepts close, coaching and handsOff as a person’s oversight, and nothing else', () => {
+    const roleWhere = (where: unknown) => sit({ roles: [{ name: 'engineer', kind: 'person', where } as never] });
+    for (const o of ['close', 'coaching', 'handsOff']) valid(roleWhere({ value: 'engineer.oversight', is: o }));
+    valid(roleWhere({ value: 'engineer.oversight', in: ['close', 'coaching'] }));
+    expect(rejectionOf(roleWhere({ value: 'engineer.oversight', is: 'sometimes' }))).toMatch(/sometimes/);
   });
 
   // @spec SIT-CONTENT-025

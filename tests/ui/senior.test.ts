@@ -359,6 +359,40 @@ describe('the senior manager renderer', () => {
     expect(text(root, '[data-part=recap-whole-week] summary')).toBe('The whole month');
   });
 
+  // @spec UI-SENIOR-015
+  it('recaps what a skip-level raised that never became a moment, and marks what the rule for new work gave', () => {
+    const run = senior(10);
+    const render = (r: { changes: unknown }) => {
+      const d = document.createElement('div');
+      for (const c of [r.changes].flat(3)) if (c instanceof Node) d.append(c);
+      return d;
+    };
+    const recapOf = (at: typeof run, changes: object) => render(seniorManagerRenderer.recap(at, { changes: { managers: [], teams: [], heads: [], slipped: [], assigned: [], ...changes }, routine: { habits: [], goals: [] } }));
+    const friction = 'too many meetings to get a run of focused work in';
+    const heard = recapOf(run, {
+      heard: [
+        { teamId: 't1', team: 'Platform', manager: 'Samir', text: friction, inHand: true },
+        { teamId: 't2', team: 'Payments', manager: 'Bastian', text: friction, inHand: false },
+        { teamId: 't3', team: 'Search', manager: null, text: friction, inHand: false },
+      ],
+    });
+    expect([...heard.querySelectorAll('[data-part=recap-heard] li')].map((li) => li.textContent)).toEqual([
+      `Platform's engineers told you ${friction}. Samir had it in hand.`,
+      `Payments's engineers told you ${friction}. It's with Bastian for now; you'll hear if it comes back.`,
+      `Search's engineers told you ${friction}. With no manager there yet, nobody has picked it up.`,
+    ]);
+    expect(text(heard, '[data-part=recap-heard] h3')).toBe('At the skip-level');
+    expect(heard.querySelector('[data-part=recap-quiet]')).toBeNull();
+    expect(text(recapOf(run, { assigned: [{ teamId: 't9', name: 'Search', project: 'Ledger sync', byRule: true }] }), '[data-part=recap-assigned] li')).toBe('Your manager gave Ledger sync to Search, by your rule.');
+    // a project the rule gave that shipped says so
+    const shipped = structuredClone(run);
+    const p = Object.values(shipped.sim.projects).find((x) => level(shipped).teamIds.includes(x.teamId) && x.status === 'active')!;
+    Object.assign(p, { status: 'completed', deadlineWeek: shipped.sim.week - 4 });
+    level(shipped).completions[p.id] = shipped.sim.week - 4;
+    level(shipped).byRule = [p.id];
+    expect(text(recapOf(shipped, {}), '[data-part=recap-shipped] li')).toBe(`${p.name} shipped on time (${shipped.sim.teams[p.teamId]!.name}), given by your rule.`);
+  });
+
   // @spec UI-SENIOR-009
   it('names the senior measures, and ends a stayed run as a senior manager', () => {
     const run = senior(11);

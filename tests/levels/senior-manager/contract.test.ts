@@ -72,3 +72,14 @@ describe('moments an earlier choice made impossible', () => {
     expect(seniorManagerLevel.moments(begun, moved).find((r) => r.id === approval.id)!.open).toBe(false);
   });
 });
+
+describe('situation facts', () => {
+  // @spec SENIOR-CONTRACT-002
+  it('gives the player’s oversight of each manager as the level’s situation facts', () => {
+    const { level, sim } = senior(3);
+    const [m0, m1] = Object.keys(level.habits.oversight) as [string, string];
+    const l = { ...level, habits: { ...level.habits, oversight: { ...level.habits.oversight, [m0]: 'handsOff' as const, [m1]: 'close' as const } } };
+    expect(seniorManagerLevel.situationFacts!(l, sim)).toEqual({ oversight: l.habits.oversight });
+  });
+});
+

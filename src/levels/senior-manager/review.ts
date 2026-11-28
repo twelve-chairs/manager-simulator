@@ -75,13 +75,14 @@ export function headsLostLastMonth(level: SeniorState, sim: SimState): { teamId:
 
 /** The player's teams' projects completed in the month just played, with their team and how many weeks after their deadlines. */
 // @spec SENIOR-RECAP-002
-export function shippedLastMonth(level: SeniorState, sim: SimState): { projectId: string; name: string; team: string; weeksLate: number }[] {
+// @spec SENIOR-RECAP-008
+export function shippedLastMonth(level: SeniorState, sim: SimState): { projectId: string; name: string; team: string; weeksLate: number; byRule: boolean }[] {
   const played = sim.week - WEEKS;
   return Object.entries(level.completions)
     .filter(([id, when]) => when === played && sim.projects[id])
     .map(([id, when]) => {
       const p = sim.projects[id]!;
-      return { projectId: id, name: p.name, team: sim.teams[p.teamId]?.name ?? p.teamId, weeksLate: Math.max(0, when - p.deadlineWeek) };
+      return { projectId: id, name: p.name, team: sim.teams[p.teamId]?.name ?? p.teamId, weeksLate: Math.max(0, when - p.deadlineWeek), byRule: level.byRule?.includes(id) ?? false };
     })
     .sort((a, b) => compareCodeUnits(a.projectId, b.projectId));
 }

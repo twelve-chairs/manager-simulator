@@ -76,7 +76,7 @@ A run begins with week 0 in the week phase. **Beginning a week**:
 
 A turn is one time step of the active level: a week at the line manager, a month of four weeks at the senior manager. The loop calls each turn a week in its commands (begin week, end week). A level moment's day counts from the turn's first Monday, so a month's moments run over twenty working days. The situation engine places a situation on a day of the week, Monday to Friday; at a longer step the loop spreads it over the turn, day *d* becoming day *d* × the weeks per step, so a month's situations do not all fall in its first week.
 
-Whenever the loop selects or resolves situations, it tells the situation engine how many weeks remain until the next review is held: the weeks to the end of the step that reaches the next multiple of the cadence. With a one-week step, that is the cadence less the weeks since the last review. Content can then time evaluations to the review cycle.
+Whenever the loop selects or resolves situations, it tells the situation engine how many weeks remain until the next review is held: the weeks to the end of the step that reaches the next multiple of the cadence. With a one-week step, that is the cadence less the weeks since the last review. Content can then time evaluations to the review cycle. A level that oversees people says how closely, and the loop passes that along too, so a situation about how the player oversees someone can come only when it is true.
 
 **Acknowledge** applies the review's result: `continue` begins the next week; `managedOut` ends the run; `stayed` ends the run, the player having reached the level's last review unpromoted; `promote` puts the run in the handover phase for the next career level, or ends it as `completed` when the player is at the highest level the game has. Acknowledging also keeps the review's standing toward promotion on the run, so the week screen can show the player where they stand between reviews, not only on the review screen they leave; a hand over clears it, since a new level's promotion starts over.
 
@@ -97,6 +97,7 @@ Every career level provides the same operations, so the loop runs any level and 
 | scorecard | The level's raw measures |
 | assess | The measures the performance review scores, each with its target, tolerance and direction, whether promotion is possible yet, how many reviews until it is, and how many reviews the level has left |
 | view | What the player can see |
+| situation facts | Optional: what the level knows about people that situations may read, which is the player's oversight of each person |
 | handover choices | For a level reached by promotion: who or what the player chooses as the level takes the run over from the level below |
 | take over | For a level reached by promotion: convert the run's simulation and the level below's state into this level's, given the handover choice, or reject the choice |
 

@@ -54,6 +54,8 @@ const PROPERTIES: Record<Subject, Record<string, PropertyType>> = {
     weeksSinceWantServed: NUMBER,
     lowMotivationWeeks: NUMBER,
     highStressWeeks: NUMBER,
+    // The career level's, given by the caller (SIT-COND-019); the simulation has no value for it.
+    oversight: enumOf('oversight', ['close', 'coaching', 'handsOff']),
   },
   team: {
     id: ID,

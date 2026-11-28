@@ -309,8 +309,8 @@ describe('shipped projects', () => {
     const shipped = shippedLastMonth(after, done);
     expect(shipped).toHaveLength(2);
     expect(shipped).toEqual(expect.arrayContaining([
-      { projectId: a!.id, name: a!.name, team: sim.teams[a!.teamId]!.name, weeksLate: 0 },
-      { projectId: b!.id, name: b!.name, team: sim.teams[b!.teamId]!.name, weeksLate: 2 },
+      { projectId: a!.id, name: a!.name, team: sim.teams[a!.teamId]!.name, weeksLate: 0, byRule: false },
+      { projectId: b!.id, name: b!.name, team: sim.teams[b!.teamId]!.name, weeksLate: 2, byRule: false },
     ]));
     const later = edit(done, (s) => (s.week = end + 4));
     expect(shippedLastMonth(afterAdvanceSenior(after, later).level, later)).toEqual([]);

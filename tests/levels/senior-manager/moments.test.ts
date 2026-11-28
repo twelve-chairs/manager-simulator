@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SENIOR_TUNING, beginMonth, chooseSenior, endMonth, seniorManagerLevel, seniorView, type SeniorMoment, type SeniorRecap, type SeniorState } from '../../../src/levels/senior-manager';
+import { SENIOR_TUNING, beginMonth, chooseSenior, endMonth, seniorManagerLevel, monthOf, seniorView, type SeniorMoment, type SeniorRecap, type SeniorState } from '../../../src/levels/senior-manager';
 import type { SimState } from '../../../src/sim';
 import { EVERYDAY_ISSUES } from '../../../src/levels/senior-manager/moments';
 import { senior } from './fixtures';
@@ -44,7 +44,14 @@ describe('new work assigned', () => {
     if (!ended.ok) throw new Error(ended.error);
     const added = Object.values(ended.sim.projects).filter((p) => p.teamId === t && p.status === 'active');
     expect(added).toHaveLength(1);
-    expect((ended.recap as { changes: { assigned: unknown[] } }).changes.assigned).toEqual([{ teamId: t, name: idle.teams[t]!.name, project: added[0]!.name }]);
+    expect((ended.recap as { changes: { assigned: unknown[] } }).changes.assigned).toEqual([{ teamId: t, name: idle.teams[t]!.name, project: added[0]!.name, byRule: true }]);
+    // @spec SENIOR-RECAP-008
+    // the rule's project is remembered, and when it slips the recap says it came by the rule
+    expect(ended.level.byRule).toEqual([added[0]!.id]);
+    const slipping = edit(ended.sim, (s) => Object.assign(s.projects[added[0]!.id]!, { progress: 0, startWeek: s.week - 30, deadlineWeek: s.week + 2 }));
+    const after = endMonth(beginMonth({ ...ended.level, moments: [] }, ended.sim), slipping);
+    if (!after.ok) throw new Error(after.error);
+    expect((after.recap as { changes: { slipped: string[] } }).changes.slipped).toContain(`${added[0]!.name}, given by your rule, is behind`);
     // not while the team is strained: then it was the player's call this month
     const strained = edit(idle, (s) => (s.teams[t]!.aggregate!.stress = 70));
     const busy = endMonth(beginMonth(level, strained), strained);
@@ -94,7 +101,9 @@ describe('a month’s moments', () => {
     const t = level.teamIds[1]!;
     const told = (change: (s: SimState) => void) => {
       const state = edit(sim, change);
-      return beginMonth({ ...level, surfaced: [{ teamId: t, week: state.week - 4 }] }, state).moments.find((m) => m.kind === 'surfaced')!.text;
+      const l = beginMonth({ ...level, surfaced: [{ teamId: t, week: state.week - 4 }] }, state);
+      // an everyday friction's first telling is in the recap, not a moment (SENIOR-HABIT-015)
+      return l.moments.find((m) => m.kind === 'surfaced')?.text ?? `engineers told you ${l.heard![0]!.text}`;
     };
     const p = Object.values(sim.projects).find((x) => x.teamId === t && x.status === 'active')!;
     expect(told((s) => Object.assign(s.projects[p.id]!, { progress: 0, startWeek: s.week - 30, deadlineWeek: s.week + 1 }))).toContain(`${p.name} has been slipping`);
@@ -103,7 +112,7 @@ describe('a month’s moments', () => {
     expect(told((s) => (s.teams[t]!.aggregate!.motivation = 15))).toMatch(/why the work matters/);
     // nothing badly wrong: an everyday friction, a different one another month
     const everyday = told(() => {});
-    expect(everyday).toMatch(/engineers told you .+\. .+ hasn't mentioned it/);
+    expect(everyday).toMatch(/^engineers told you .+/);
     expect(told((s) => (s.week += 4))).not.toBe(everyday);
   });
 
@@ -292,6 +301,8 @@ describe('a month’s moments', () => {
     const w = find(l, 'newWork');
     expect(w).toMatchObject({ teamId: t });
     expect(w.choices.map((x) => x.id).filter((id) => !id.startsWith('giveTo:'))).toEqual(['give', 'giveAlways', 'decline', 'spread']);
+    // @spec SENIOR-MOMENT-030
+    expect(w.choices.find((x) => x.id === 'giveAlways')!.label).toMatch(/you decide less, and work given that way carries no launch's standing \(you still decide when that team is strained\)/);
     expect(w.choices[0]!.label).toContain(idle.teams[t]!.name);
     const always = answer(l, idle, w, 'giveAlways');
     expect(Object.values(always.sim.projects).filter((p) => p.teamId === t && p.status === 'active')).toHaveLength(1);
@@ -347,6 +358,8 @@ describe('a month’s moments', () => {
       r.unrated -= 1;
       r.exceeds += 1;
       for (const p of Object.values(s.projects)) if (p.teamId === c) p.status = 'cancelled';
+      // people looking around: serious enough to come as a moment the first time
+      s.teams[a]!.aggregate!.attritionRisk = 50;
     });
     const start = { ...level, surfaced: [{ teamId: a, week: sim.week - 1 }], newWorkOffers: 0 };
     const l = beginMonth(start, busy);
@@ -612,6 +625,38 @@ describe('a month’s moments', () => {
     expect(nextMonth(0, 'refuse')[0]).toMatch(/trusts you a little less/);
   });
 
+  // @spec SENIOR-MOMENT-029
+  it('brings a generous rater’s case, approved without the evidence, back at the next calibration, at a cost in standing', () => {
+    const { level, sim } = calm(7);
+    const t = level.teamIds[1]!;
+    const m = leader(sim, t);
+    const who = sim.people[m]!.name;
+    const rated = edit(sim, (s) => {
+      const r = s.teams[t]!.aggregate!.ratings;
+      r.unrated -= 1;
+      r.exceeds += 1;
+    });
+    const approved = (leniency: number) => {
+      const l = beginMonth({ ...level, leniency: { ...level.leniency, [m]: leniency } }, rated);
+      return answer(l, rated, find(l, 'approval'), 'approve');
+    };
+    const weak = approved(2);
+    expect(weak.level.weakCases).toEqual([{ teamId: t, who, what: 'promotion', month: Math.floor(monthOf(weak.level, rated)) + 1 }]);
+    expect(approved(0).level.weakCases ?? []).toEqual([]);
+    // the next calibration's text names it, and the month's end charges it
+    const calWeek = level.startWeek + 20;
+    const at = edit(weak.sim, (s) => (s.week = calWeek));
+    const cal = beginMonth({ ...weak.level, moments: [] }, at);
+    const c = find(cal, 'calibration');
+    expect(c.text).toContain(`The room asks about the promotion you signed for ${who} in month ${Math.floor(monthOf(weak.level, rated)) + 1} without the evidence.`);
+    expect(cal.weakCases).toEqual([]);
+    const ended = endMonth(cal, at);
+    if (!ended.ok) throw new Error(ended.error);
+    expect(ended.sim.player.reputation).toBeLessThanOrEqual(Math.max(0, at.player.reputation - T.weakCaseReputation) + 1);
+    expect((ended.recap as SeniorRecap).changes.followUps).toContain(`The room asked about the promotion you signed for ${who} without the evidence. It didn't stand up well, and it cost you some standing.`);
+    expect(ended.level.casesAsked).toEqual([]);
+  });
+
   // @spec SENIOR-MOMENT-008
   it('brings an approval from a team’s ratings: approving applies it, asking for evidence applies it only for a strict manager', () => {
     const { level, sim } = calm(7);
@@ -718,54 +763,61 @@ describe('a month’s moments', () => {
 describe('skip-level problems that stay settled', () => {
   /** The month after a skip-level with team `t`, with the level's record of settled and unsettled problems given. */
   const surfacedFor = (level: SeniorState, sim: SimState, t: string) => beginMonth({ ...level, surfaced: [{ teamId: t, week: sim.week - 4 }] }, sim).moments.find((m) => m.kind === 'surfaced');
+  /** What a skip-level with team `t` raised, as a moment or told in the recap: its problem's key. */
+  const raised = (level: SeniorState, sim: SimState, t: string): string | undefined => {
+    const l = beginMonth({ ...level, surfaced: [{ teamId: t, week: sim.week - 4 }] }, sim);
+    const moment = l.moments.find((m) => m.kind === 'surfaced');
+    if (moment) return moment.issue;
+    if (!l.heard?.length) return undefined;
+    return Object.entries(l.issues[t] ?? {}).find(([, r]) => r.answer === 'heard' && r.week === sim.week)?.[0];
+  };
 
   // @spec SENIOR-HABIT-008, SENIOR-HABIT-011
   it('does not raise a settled friction again for a while, and has nothing to raise once all are settled', () => {
     const { level, sim } = calm(4);
     const t = level.teamIds[1]!;
-    const first = surfacedFor(level, sim, t)!;
-    expect(first.issue).toMatch(/^everyday:/);
-    // settled by stepping in
-    const answered = chooseSenior(beginMonth({ ...level, surfaced: [{ teamId: t, week: sim.week - 4 }] }, sim), sim, first.id, 'stepIn');
-    if (!answered.ok) throw new Error(answered.error);
-    expect(answered.level.issues[t]![first.issue!]).toMatchObject({ settled: true, answer: 'stepIn' });
-    // the same month's draw again: another friction, not the settled one
-    const next = surfacedFor(answered.level, sim, t)!;
-    expect(next.issue).not.toBe(first.issue);
+    const first = raised(level, sim, t)!;
+    expect(first).toMatch(/^everyday:/);
+    // settled lately: the same month's draw again raises another friction, not the settled one
+    const settled = { ...level, issues: { [t]: { [first]: { week: sim.week - 1, settled: true, answer: 'stepIn' as const } } } };
+    expect(raised(settled, sim, t)).not.toBe(first);
     // every friction settled lately: nothing new to raise
     const all = Object.fromEntries(EVERYDAY_ISSUES.map((_, i) => [`everyday:${i}`, { week: sim.week - 1, settled: true, answer: 'stepIn' as const }]));
-    expect(surfacedFor({ ...level, issues: { [t]: all } }, sim, t)).toBeUndefined();
+    expect(raised({ ...level, issues: { [t]: all } }, sim, t)).toBeUndefined();
     // once the rest is over, a settled friction can come back
     const later = edit(sim, (s) => (s.week += Math.max(T.issueSettledWeeks, T.issueRestWeeks) + 1));
-    expect(surfacedFor({ ...level, issues: { [t]: all } }, later, t)).toBeDefined();
+    expect(raised({ ...level, issues: { [t]: all } }, later, t)).toBeDefined();
   });
 
   // @spec SENIOR-HABIT-008
   it('rests a friction another team raised lately, and raises nothing when every friction left was heard lately', () => {
     const { level, sim } = calm(4);
     const [t0, t1] = level.teamIds as [string, string];
-    const first = surfacedFor(level, sim, t1)!;
-    const elsewhere = { [t0]: { [first.issue!]: { week: sim.week - 1, settled: false, answer: 'coach' as const } } };
-    expect(surfacedFor({ ...level, issues: elsewhere }, sim, t1)!.issue).not.toBe(first.issue);
+    const first = raised(level, sim, t1)!;
+    const elsewhere = { [t0]: { [first]: { week: sim.week - 1, settled: false, answer: 'coach' as const } } };
+    expect(raised({ ...level, issues: elsewhere }, sim, t1)).not.toBe(first);
     // once its rest is over, it can come back
     const later = edit(sim, (s) => (s.week += T.issueRestWeeks + 1));
-    const old = { [t0]: { [first.issue!]: { week: sim.week - 1, settled: false, answer: 'coach' as const } } };
-    expect(surfacedFor({ ...level, issues: old }, later, t1)).toBeDefined();
+    const old = { [t0]: { [first]: { week: sim.week - 1, settled: false, answer: 'coach' as const } } };
+    expect(raised({ ...level, issues: old }, later, t1)).toBeDefined();
     // the only friction left for this team, heard from another team lately, is not raised: the skip-level brings nothing
-    const allButOne = Object.fromEntries(EVERYDAY_ISSUES.map((_, i) => `everyday:${i}`).filter((k) => k !== first.issue).map((k) => [k, { week: sim.week - 1, settled: true, answer: 'stepIn' as const }]));
-    expect(surfacedFor({ ...level, issues: { ...elsewhere, [t1]: allButOne } }, sim, t1)).toBeUndefined();
+    const allButOne = Object.fromEntries(EVERYDAY_ISSUES.map((_, i) => `everyday:${i}`).filter((k) => k !== first).map((k) => [k, { week: sim.week - 1, settled: true, answer: 'stepIn' as const }]));
+    expect(raised({ ...level, issues: { ...elsewhere, [t1]: allButOne } }, sim, t1)).toBeUndefined();
   });
 
   /** Records of every friction but those of one owner, settled lately: what is left to raise is that owner's. */
   const onlyOpen = (above: boolean, week: number) =>
     Object.fromEntries(EVERYDAY_ISSUES.flatMap((x, i) => (x.above === above ? [] : [[`everyday:${i}`, { week: week - 1, settled: true, answer: 'stepIn' as const }]])));
-  /** Answers the friction a skip-level with team `t` surfaced, of one owner, with the team's manager at a skill. */
+  /** Every friction of one owner heard at an earlier skip-level and left unsettled, so the next one comes back as a moment. */
+  const heardBefore = (above: boolean, week: number) =>
+    Object.fromEntries(EVERYDAY_ISSUES.flatMap((x, i) => (x.above === above ? [[`everyday:${i}`, { week: week - 16, settled: false, answer: 'heard' as const }]] : [])));
+  /** Answers the friction a skip-level with team `t` surfaced again, of one owner, with the team's manager at a skill. */
   function answerFriction(seed: number, above: boolean, skill: number, choice: string) {
     const { level, sim } = calm(seed);
     const t = level.teamIds[1]!;
     const m = (sim.teams[t]!.leader as { id: string }).id;
     const state = edit(sim, (s) => (s.people[m]!.skill = skill));
-    const begun = beginMonth({ ...level, issues: { [t]: onlyOpen(above, sim.week) }, surfaced: [{ teamId: t, week: state.week - 4 }] }, state);
+    const begun = beginMonth({ ...level, issues: { [t]: { ...onlyOpen(above, sim.week), ...heardBefore(above, sim.week) } }, surfaced: [{ teamId: t, week: state.week - 4 }] }, state);
     const moment = begun.moments.find((x) => x.kind === 'surfaced')!;
     const r = chooseSenior(begun, state, moment.id, choice);
     if (!r.ok) throw new Error(r.error);
@@ -783,6 +835,8 @@ describe('skip-level problems that stay settled', () => {
     const again = beginMonth({ ...first.r.level, moments: [], surfaced: [{ teamId: first.t, week: later.week - 4 }] }, later).moments.find((x) => x.kind === 'surfaced')!;
     expect(again.title).toMatch(/again/);
     expect(again.text).toContain(`It isn't something ${manager} can settle alone.`);
+    // a friction only heard before says nothing about whose it is: that is still the player's to read
+    expect(first.moment.text).not.toMatch(/can settle alone/);
   });
 
   // @spec SENIOR-HABIT-011
@@ -805,6 +859,32 @@ describe('skip-level problems that stay settled', () => {
     expect(again.title).toMatch(/again/);
     expect(again.text).toMatch(/again/);
     expect(again.text).toContain(`Last time you left it with ${r.sim.people[m]!.name}`);
+  });
+
+  // @spec SENIOR-HABIT-015
+  it('tells an everyday friction the first time in the recap, settled by a capable manager when it is theirs', () => {
+    const first = (above: boolean, skill: number) => {
+      const { level, sim } = calm(4);
+      const t = level.teamIds[1]!;
+      const m = (sim.teams[t]!.leader as { id: string }).id;
+      const state = edit(sim, (s) => (s.people[m]!.skill = skill));
+      const l = beginMonth({ ...level, issues: { [t]: onlyOpen(above, sim.week) }, surfaced: [{ teamId: t, week: state.week - 4 }] }, state);
+      const key = Object.entries(l.issues[t]!).find(([, r]) => r.answer === 'heard')![0];
+      return { l, t, key, state, name: state.people[m]!.name };
+    };
+    const capable = first(false, 45);
+    expect(capable.l.moments.some((m) => m.kind === 'surfaced')).toBe(false);
+    expect(capable.l.issues[capable.t]![capable.key]).toMatchObject({ settled: true, answer: 'heard' });
+    expect(capable.l.heard).toEqual([{ teamId: capable.t, team: capable.state.teams[capable.t]!.name, manager: capable.name, text: EVERYDAY_ISSUES[Number(capable.key.slice(9))]!.text, inHand: true }]);
+    // and the month's recap says so
+    const ended = endMonth(capable.l, capable.state);
+    if (!ended.ok) throw new Error(ended.error);
+    expect((ended.recap as { changes: { heard?: unknown[] } }).changes.heard).toEqual(capable.l.heard);
+    // a developing manager, or a friction above them, leaves it unsettled, to come back as a moment
+    expect(first(false, 25).l.issues[first(false, 25).t]![first(false, 25).key]!.settled).toBe(false);
+    const above = first(true, 70);
+    expect(above.l.issues[above.t]![above.key]).toMatchObject({ settled: false, answer: 'heard' });
+    expect(above.l.heard![0]!.inHand).toBe(false);
   });
 
   // @spec SENIOR-HABIT-013
@@ -838,7 +918,7 @@ describe('skip-level problems that stay settled', () => {
     expect(growing.r.sim.people[growing.m]!.trust).toBe(growing.state.people[growing.m]!.trust);
   });
 
-  // @spec SENIOR-HABIT-008, SENIOR-HABIT-012
+  // @spec SENIOR-HABIT-008, SENIOR-HABIT-012, SENIOR-HABIT-015
   it('leaves whose a friction is to the player at first, settles one above the manager only by stepping in, and eases nothing when coached or left', () => {
     expect(EVERYDAY_ISSUES).toHaveLength(16);
     expect(EVERYDAY_ISSUES.filter((x) => x.above)).toHaveLength(6);
@@ -846,7 +926,9 @@ describe('skip-level problems that stay settled', () => {
     expect(mine.moment.text).not.toMatch(/can settle alone/);
 
     const coached = answerFriction(4, true, 45, 'coach');
-    // the first telling leaves whose it is to the player
+    // the first moment, after a telling the player only heard, leaves whose it is to the player
+    expect(coached.moment.title).toMatch(/again/);
+    expect(coached.moment.text).toContain(`Last time you heard it at a skip-level and left it with ${coached.state.people[coached.m]!.name}, and it didn't hold.`);
     expect(coached.moment.text).not.toMatch(/can settle alone/);
     expect(coached.settled).toBe(false);
     expect(coached.r.reaction).toMatch(/isn't theirs to fix/);

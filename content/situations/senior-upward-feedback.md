@@ -8,7 +8,12 @@ waitDebrief: "Feedback a manager gave you that you never answered tells them not
 roles:
   - name: manager
     kind: person
-    where: { value: manager.role, is: manager }
+    # Only from a manager the player watches, and once: hearing it again, or while leaving them alone, reads as the game forgetting.
+    where:
+      all:
+        - { value: manager.role, is: manager }
+        - { value: manager.oversight, in: [close, coaching] }
+        - { history: manager, situation: senior-upward-feedback, is: 0 }
 choices:
   - id: thank-and-change
     label: Thank {manager}, and say what you'll do differently
@@ -33,7 +38,7 @@ choices:
       - id: reasons
         when: { value: manager.skill, below: 35 }
         effects:
-          - { type: value, target: manager, field: trust, amount: -1 }
+          - { type: value, target: manager, field: trust, amount: -1, historyNote: Gave you feedback and heard why you stay close }
           - { type: value, target: manager, field: skill, amount: 2 }
         aftermath: "{manager} hears that you're worried about their team, and why. It stings, and it's fair."
         debrief: With a manager still learning, explaining why you stay close can be the more useful answer, if it's true.
@@ -47,7 +52,7 @@ choices:
     outcomes:
       - id: checked
         effects:
-          - { type: value, target: manager, field: trust, amount: 2 }
+          - { type: value, target: manager, field: trust, amount: 2, historyNote: Gave you feedback that you took to the whole group }
           - { type: value, target: player, field: stress, amount: 4 }
           - { type: value, target: player, field: reputation, amount: 1 }
         aftermath: Two of them say yes, more politely. You start a fortnightly hour where they can say it to you directly.

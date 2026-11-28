@@ -324,3 +324,32 @@ describe('calibration', () => {
   });
 });
 
+describe('a lenient manager learning from a correction', () => {
+  // @spec SENIOR-CAL-011
+  it('takes a step off a trusting manager’s leniency for good when corrected, and none off one who does not trust the player', () => {
+    const settleDown = (trust: number) => {
+      const { level, sim, moment } = calibrationMonth(2, 1);
+      const e = moment.calibration!.find((x) => x.managerId && RATINGS.some((r, i) => i > 0 && x.proposed[r] > 0))!;
+      const m = e.managerId!;
+      const s = edit(sim, (x) => (x.people[m]!.trust = trust));
+      const from = RATINGS.findLast((r) => e.proposed[r] > 0)!;
+      const to = RATINGS[RATINGS.indexOf(from) - 1]!;
+      const r = ok(calibrateTeam(level, s, moment.id, e.teamId, [{ from, to, count: 1 }]));
+      return { r, m, before: level.leniency[m]! };
+    };
+    const trusting = settleDown(T.correctionTrust + 10);
+    expect(trusting.r.level.leniency[trusting.m]).toBe(trusting.before - 1);
+    expect(trusting.r.reaction).toMatch(/they'll rate closer to the evidence next time/);
+    expect(trusting.r.sim.people[trusting.m]!.history.at(-1)!.note).toBe('Had their ratings set back to what the team delivered, and took it on board');
+    const wary = settleDown(T.correctionTrust - 10);
+    expect(wary.r.level.leniency[wary.m]).toBe(wary.before);
+    expect(wary.r.reaction).toMatch(/Nothing suggests they'll rate differently/);
+    // a careful manager has nothing to learn: the reaction is the usual one
+    const { level, sim, moment } = calibrationMonth(2, 0);
+    const e = moment.calibration!.find((x) => x.managerId && x.proposed.meets > 0)!;
+    const plain = ok(calibrateTeam(level, sim, moment.id, e.teamId, [{ from: 'meets', to: 'partial', count: 1 }]));
+    expect(plain.reaction).toMatch(/argues for their people, then accepts it\.$/);
+    expect(plain.level.leniency[e.managerId!]).toBe(0);
+  });
+});
+

@@ -36,6 +36,8 @@ export interface CareerLevel<L = unknown> {
   handoverChoices?(previous: unknown, sim: SimState): HandoverOption[];
   /** For a level reached by promotion: converts the level below's state and the simulation, given the handover choice. */
   takeOver?(previous: unknown, sim: SimState, choice: string): Result<{ sim: SimState; level: L }>;
+  /** What the level knows about people that situations may read: the player's oversight of each person, by id. */
+  situationFacts?(level: L, sim: SimState): { oversight?: Record<string, string> };
 }
 
 /** One of the choices a level reached by promotion offers as it takes the run over. */

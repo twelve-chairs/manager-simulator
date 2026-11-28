@@ -10,7 +10,9 @@ function timingOf(run: Run, level: AnyLevel): Timing {
   // Reviews count from the week the active level began.
   const since = run.sim.week - run.levelStartWeek;
   const nextReview = (Math.floor(since / cadence) + 1) * cadence;
-  return { weeksToReview: Math.ceil((nextReview - since) / step) * step };
+  // @spec LOOP-WEEK-012
+  const oversight = level.situationFacts?.(run.level, run.sim).oversight;
+  return { weeksToReview: Math.ceil((nextReview - since) / step) * step, ...(oversight && { oversight }) };
 }
 
 /** Weeks until the run's next review is held, for display. */

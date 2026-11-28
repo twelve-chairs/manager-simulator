@@ -143,7 +143,9 @@ function newWorkReaction(offer: 'launch' | 'handover' | 'own', choiceId: string,
 }
 
 /** How the player answered a problem last time, as the engineers' second telling puts it. */
-const LAST_TIME: Record<'coach' | 'stepIn' | 'letThem' | 'escalate', (manager: string) => string> = {
+const LAST_TIME: Record<'coach' | 'stepIn' | 'letThem' | 'escalate' | 'heard', (manager: string) => string> = {
+  // @spec SENIOR-HABIT-015
+  heard: (manager) => `heard it at a skip-level and left it with ${manager}`,
   coach: (manager) => `coached ${manager} through it`,
   stepIn: () => 'fixed it yourself',
   letThem: (manager) => `left it with ${manager}`,
@@ -201,7 +203,21 @@ function leadershipDrafts(s: SeniorState, sim: SimState): Draft[] {
     .filter((teamId) => !sim.teams[teamId]?.leader && s.arriving[teamId] === undefined)
     .map((teamId) => ({ kind: 'replaceManager', teamId, title: `${name(sim, teamId)} needs a manager`, text: `${name(sim, teamId)} has no manager. Who leads it now?`, choices: CHOICES.replaceManager }));
   if (periodEndsThisMonth(s, sim)) {
-    drafts.push({ kind: 'calibration', title: 'Calibration', text: 'Your managers bring their proposed ratings for the period. Set each team’s beside what it delivered.', calibration: calibrationEntries(s, sim), curve: curveOf(s, sim, randomInt(s, T.curveShortfall[0], T.curveShortfall[1])), choices: CHOICES.calibration });
+    // @spec SENIOR-MOMENT-029
+    const cases = s.weakCases ?? [];
+    const asked = cases.map((c) => ` The room asks about the ${c.what} you signed for ${c.who} in month ${c.month} without the evidence.`).join('');
+    drafts.push({
+      kind: 'calibration',
+      title: 'Calibration',
+      text: `Your managers bring their proposed ratings for the period. Set each team’s beside what it delivered.${asked}`,
+      calibration: calibrationEntries(s, sim),
+      curve: curveOf(s, sim, randomInt(s, T.curveShortfall[0], T.curveShortfall[1])),
+      choices: CHOICES.calibration,
+      commit: () => {
+        s.casesAsked = cases;
+        s.weakCases = [];
+      },
+    });
   }
   // @spec SENIOR-CAL-010
   if (calibrationNextMonth(s, sim)) {
@@ -230,9 +246,15 @@ function surfacedDrafts(s: SeniorState, sim: SimState, surfaced: ReadonlySet<str
     const before = s.issues[t]?.[issue.key];
     const manager = managerName(s, sim, t);
     const again = before !== undefined && !before.settled;
+    // @spec SENIOR-HABIT-015
+    // An everyday friction's first telling goes to the recap and to the manager: only what they could not settle reaches the player.
+    if (!again && issue.key.startsWith('everyday:')) {
+      hearIssue(s, sim, t, issue);
+      continue;
+    }
     // @spec SENIOR-HABIT-008
-    // Whose problem it is is the player's to judge the first time; said only when it comes back unsettled.
-    const reach = again && aboveManager(issue.key) ? ` It isn't something ${manager} can settle alone.` : '';
+    // Whose problem it is is the player's to judge; said only when one they answered comes back unsettled.
+    const reach = again && before.answer !== 'heard' && aboveManager(issue.key) ? ` It isn't something ${manager} can settle alone.` : '';
     drafts.push({
       kind: 'surfaced',
       teamId: t,
@@ -245,6 +267,15 @@ function surfacedDrafts(s: SeniorState, sim: SimState, surfaced: ReadonlySet<str
     });
   }
   return drafts;
+}
+
+/** A friction heard for the first time: recorded for the team, settled when it is a capable manager's to settle, and told in the recap. */
+// @spec SENIOR-HABIT-015
+function hearIssue(s: SeniorState, sim: SimState, t: string, issue: { key: string; text: string }) {
+  const m = leadOf(s, sim, t);
+  const inHand = m !== null && !aboveManager(issue.key) && band(sim.people[m]!.skill) >= 2;
+  s.issues[t] = { ...s.issues[t], [issue.key]: { week: sim.week, settled: inHand, answer: 'heard' } };
+  s.heard = [...(s.heard ?? []), { teamId: t, team: name(sim, t), manager: m ? sim.people[m]!.name : null, text: issue.text, inHand }];
 }
 
 /** Why a team's manager escalates: strain, people about to leave, or a project slipping; none when nothing is wrong. */
@@ -374,7 +405,8 @@ function newWorkDrafts(s: SeniorState, sim: SimState): Draft[] {
       choices: [
         { id: 'give', label: offer === 'own' ? OFFER_LABELS[offer].give(team) : `${OFFER_LABELS[offer].give(team)} (${load(idle)})` },
         ...others.map((o) => ({ id: `giveTo:${o}`, label: `${OFFER_LABELS[offer].give(name(sim, o))} (${load(o)})` })),
-        { id: 'giveAlways', label: `Give it to ${team}, and from now on let your manager give new work straight to a team with room (you still decide when that team is strained)` },
+        // @spec SENIOR-MOMENT-030
+        { id: 'giveAlways', label: `Give it to ${team}, and from now on let your manager give new work straight to a team with room: you decide less, and work given that way carries no launch's standing (you still decide when that team is strained)` },
         { id: 'decline', label: OFFER_LABELS[offer].decline(team) },
         ...CHOICES.newWork.filter((c) => c.id !== 'give' && c.id !== 'decline'),
       ],
@@ -384,6 +416,7 @@ function newWorkDrafts(s: SeniorState, sim: SimState): Draft[] {
 
 export function beginMonth(level: SeniorState, sim: SimState): SeniorState {
   const s = structuredClone(level);
+  s.heard = [];
   for (const [t, week] of Object.entries(s.arriving)) if (week <= sim.week) delete s.arriving[t];
   const behind = new Set(behindScheduleProjects(sim).map((p) => p.id));
   const surfaced = new Set(s.surfaced.map((x) => x.teamId));
@@ -589,6 +622,8 @@ function pickApproval({ s, sim, moment, choiceId, effects, t, m, who }: Pick): P
   const what = moment.detail === 'promote' ? 'promotion' : 'exit';
   if (choiceId === 'approve') {
     apply();
+    // @spec SENIOR-MOMENT-029
+    if (lenient) s.weakCases = [...(s.weakCases ?? []), { teamId: t, who, what, month: Math.floor(monthOf(s, sim)) + 1 }];
     if (lenient) effects.push(team(t, 'motivation', -T.approvalDip, 'senior.approval'));
     else if (m) effects.push(person(m, 'trust', T.approveTrust, 'senior.approval'));
     later(lenient ? `${name(sim, t)} still wonders what the ${what} you signed for ${who} took.` : `The ${what} you signed for ${who} has settled in, ${name(sim, t)} took it well, and ${who} trusts you more for backing them.`);

@@ -93,6 +93,8 @@ export const seniorManagerLevel: CareerLevel<SeniorState> = {
   scorecard: seniorScorecard,
   assess: assessSenior,
   view: seniorView,
+  // @spec SENIOR-CONTRACT-002
+  situationFacts: (level) => ({ oversight: { ...level.habits.oversight } }),
   handoverChoices: (previous, sim) => handoverChoices(previous as LineState, sim),
   takeOver: (previous, sim, choice) => takeOver(previous as LineState, sim, choice),
 };
