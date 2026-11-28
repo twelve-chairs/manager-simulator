@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
 import { betterByTitle } from '../harness';
-import { AI_TUNING, InterviewSchema, addReading, decide, interviewDue, interviewMessage, scriptQuestions, systemPrompt, type AiClient, type Interview, type Persona, type Promotion, type Step } from './core';
+import { AI_TUNING, addReading, askInterview, decide, interviewDue, interviewMessage, reachedBy, scriptQuestions, systemPrompt, type AiClient, type Interview, type Persona, type Promotion, type Step } from './core';
 import { act, moveOn, readPage } from './page';
 
 export interface AiRun {
@@ -30,14 +30,13 @@ export async function playAi(page: Page, client: AiClient, options: { persona: P
   const interviews: AiRun['interviews'] = [];
   const interview = async (when: string) => {
     const thoughts = steps.flatMap((s) => (s.reply ? [`${s.turn}, ${s.title}: ${s.reply.thinkAloud}`] : []));
-    const answers = await client.ask(system, interviewMessage(questions, promotions, notebook, thoughts), InterviewSchema, 'high', AI_TUNING.model);
-    interviews.push({ when, interview: answers ?? { answers: [{ heading: '(no answer)', answer: 'The interview reply could not be read.' }] } });
+    interviews.push({ when, interview: await askInterview(client, system, interviewMessage(questions, promotions, notebook, thoughts)) });
   };
   const ORDINAL = ['first', 'second', 'third'];
   /** A promotion's handover: remembered for the interviews, and how far the run got. */
   const promoted = (screen: { title: string; text: string }) => {
     promotions.push({ title: screen.title, text: screen.text, turns: [], interviewed: false });
-    reached = /director/i.test(screen.title) ? 'promoted to director' : 'promoted to senior manager';
+    reached = reachedBy(screen.title);
   };
   /** Holds the interview once the latest promotion's first turns are played; true when that is where the run was asked to stop. */
   const interviewAfterPromotion = async (turn: string): Promise<boolean> => {

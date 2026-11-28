@@ -5,12 +5,14 @@ import {
   AI_TUNING,
   NO_CREDENTIALS,
   addReading,
+  askInterview,
   checkReply,
   decide,
   decisionMessage,
   hasCredentials,
   interviewDue,
   interviewMessage,
+  reachedBy,
   withHeading,
   keepNotebook,
   renderReport,
@@ -167,6 +169,32 @@ describe('the AI playtester', () => {
     const promoted = interviewMessage(questions, [{ title: 'You are now a senior manager', text: 'Three teams report to you.' }], 'notes', []);
     expect(promoted).toContain('### Promotion changes the job');
     expect(promoted).toMatch(/You were promoted[\s\S]*You are now a senior manager\nThree teams report to you\./);
+  });
+
+  // @spec PLAY-AI-011
+  it('asks an unreadable interview once more with a larger allowance, and records it unreadable only if that fails too', async () => {
+    const answers = { answers: [{ heading: 'Skill can be learned', answer: 'Coaching beats fixing.' }] };
+    const allowances: (number | undefined)[] = [];
+    const client = (replies: unknown[]): AiClient => ({
+      async ask<T>(_s: string, _u: string, _z: z.ZodType<T>, _e: 'medium' | 'high', _m: string, maxTokens?: number) {
+        allowances.push(maxTokens);
+        return (replies.shift() ?? null) as T | null;
+      },
+    });
+    expect(await askInterview(client([null, answers]), 'system', 'questions')).toEqual(answers);
+    expect(allowances).toEqual([undefined, AI_TUNING.interviewRetryTokens]);
+    allowances.length = 0;
+    expect(await askInterview(client([answers]), 'system', 'questions')).toEqual(answers);
+    expect(allowances).toHaveLength(1);
+    expect((await askInterview(client([null, null]), 'system', 'questions')).answers[0]!.answer).toBe('The interview reply could not be read.');
+  });
+
+  // @spec PLAY-AI-012
+  it('names how far a run got from the promotion screen’s title, at any level', () => {
+    expect(reachedBy("You've been promoted to senior manager")).toBe('promoted to senior manager');
+    expect(reachedBy("You've been promoted to director")).toBe('promoted to director');
+    expect(reachedBy("You've been promoted to VP")).toBe('promoted to VP');
+    expect(reachedBy('Promotion')).toBe('promoted');
   });
 
   // @spec PLAY-AI-006

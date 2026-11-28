@@ -20,13 +20,13 @@ export function anthropicClient(): AiClient & { usage: Usage } {
   const usage: Usage = { requests: 0, tokens: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 } };
   return {
     usage,
-    async ask<T>(system: string, user: string, schema: z.ZodType<T>, effort: 'medium' | 'high', model: string): Promise<T | null> {
+    async ask<T>(system: string, user: string, schema: z.ZodType<T>, effort: 'medium' | 'high', model: string, maxTokens: number = AI_TUNING.replyTokens): Promise<T | null> {
       usage.requests += 1;
       let response;
       try {
         response = await client.beta.messages.parse({
           model,
-          max_tokens: 16000,
+          max_tokens: maxTokens,
           betas: ['server-side-fallback-2026-07-01'],
           fallbacks: 'default',
           thinking: { type: 'adaptive' },

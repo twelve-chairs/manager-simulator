@@ -47,6 +47,9 @@ export const AI_TUNING = {
   maxDecisions: { promotion: 240, director: 720, end: 900 },
   /** Turns played at a new level before the interview that follows a promotion. */
   turnsAfterPromotion: 3,
+  /** The reply allowance, in tokens, of a request, and of an interview asked again after a reply that could not be read. */
+  replyTokens: 16000,
+  interviewRetryTokens: 32000,
 } as const;
 
 /** What the playtester replies to a decision. Every field is always present, so the schema is strict. */
@@ -379,7 +382,23 @@ export function runOptions(env: Record<string, string | undefined>): { persona: 
 
 /** What the playtester asks Claude with: one request, a structured reply, or null when refused or unparseable. */
 export interface AiClient {
-  ask<T>(system: string, user: string, schema: z.ZodType<T>, effort: 'medium' | 'high', model: string): Promise<T | null>;
+  ask<T>(system: string, user: string, schema: z.ZodType<T>, effort: 'medium' | 'high', model: string, maxTokens?: number): Promise<T | null>;
+}
+
+/** The interview: asked once, and once more with a larger reply allowance when the first reply cannot be read. */
+// @spec PLAY-AI-011
+export async function askInterview(client: AiClient, system: string, message: string): Promise<Interview> {
+  const first = await client.ask(system, message, InterviewSchema, 'high', AI_TUNING.model);
+  // A reply cut off at its allowance is the likeliest reason, at the end of a long run with many thoughts to draw on.
+  const answers = first ?? (await client.ask(system, message, InterviewSchema, 'high', AI_TUNING.model, AI_TUNING.interviewRetryTokens));
+  return answers ?? { answers: [{ heading: '(no answer)', answer: 'The interview reply could not be read.' }] };
+}
+
+/** How far a run got, from the title of the promotion screen it passed. */
+// @spec PLAY-AI-012
+export function reachedBy(title: string): string {
+  const level = /promoted to (.+?)\.?$/i.exec(title)?.[1];
+  return level ? `promoted to ${level}` : 'promoted';
 }
 
 /**
