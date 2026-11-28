@@ -78,6 +78,7 @@ Design: [situation-engine-design.md](situation-engine-design.md)
 
 - [x] **SIT-RES-008**: If a resolution names a presentation that is not open, then the situation engine shall return an error and leave both states unchanged.
 - [x] **SIT-RES-009**: When a presentation is resolved or expires, the situation engine shall close it.
+- [x] **SIT-RES-010**: When asked to expire stale presentations, the situation engine shall close as expired each open presentation whose bound roles no longer exist or are no longer active, or whose role `where` conditions no longer hold for their bindings against the current state, record an expired debrief for each, and return their ids.
 - [x] **SIT-RES-001**: When a choice is resolved, if any bound person or project is no longer active, any bound team no longer exists, or a team bound to a role with a `form` no longer has that form, then the situation engine shall expire the situation, apply no effects, and record a debrief record with the game week, situation id and bindings, the status `expired`, and no choice, aftermath or debrief text.
 - [x] **SIT-RES-010**: When a choice is resolved, the situation engine shall look up the presented situation by id in the situations it is given, and return an error leaving both states unchanged when it is not among them.
 - [x] **SIT-RES-002**: If the chosen choice does not exist or its `availableIf` does not hold against the current state, then the situation engine shall return an error and leave both states unchanged.

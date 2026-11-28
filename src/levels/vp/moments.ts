@@ -24,6 +24,15 @@ const CHOICES: Record<Exclude<VpMoment['kind'], 'stay'>, { id: string; label: st
 };
 
 const name = (sim: SimState, id: string) => sim.people[id]?.name ?? 'Someone';
+
+/** What a leadership dispute is about, in turn. */
+const DISPUTE_SUBJECTS = [
+  'from a dependency your function owns',
+  'for the next hiring round, which can’t fill both of your asks',
+  'for the shared on-call rota, which neither function wants to carry',
+  'on whose launch gets the release slot this quarter',
+  'from the platform roadmap both functions build on',
+];
 const divisionName = (sim: SimState, id: string) => sim.teams[id]?.name ?? 'A division';
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 const led = (s: VpState, sim: SimState) => s.divisionIds.filter((g) => sim.teams[g] && leaderOf(sim, g));
@@ -83,8 +92,13 @@ function laterDrafts(s: VpState, sim: SimState): Draft[] {
   // @spec VP-LT-001
   const peers = s.peerIds.filter((id) => sim.people[id]?.status === 'active');
   if (peers.length && s.lastDispute !== sim.week && random(s) < T.dispute.chance) {
-    const peer = pick(s, peers);
+    // @spec VP-LT-004
+    // Not the same peer twice running while another is there to disagree, and the subject moves on each time.
+    const others = peers.filter((id) => id !== s.lastDisputePeer);
+    const peer = pick(s, others.length ? others : peers);
     s.lastDispute = sim.week;
+    s.lastDisputePeer = peer;
+    const subject = DISPUTE_SUBJECTS[(s.disputes = (s.disputes ?? 0) + 1) % DISPUTE_SUBJECTS.length]!;
     // @spec VP-LT-003
     const who = name(sim, peer);
     const choices = [
@@ -92,7 +106,7 @@ function laterDrafts(s: VpState, sim: SimState): Draft[] {
       { id: 'function', label: 'Side with your function: your directors back you, and your peers notice' },
       { id: 'trade', label: `Broker a trade: it works only if ${who} trusts you` },
     ];
-    drafts.push({ kind: 'dispute', personId: peer, title: `${who} disagrees`, text: `At the leadership meeting, ${who} and you want different things from a dependency your function owns.`, choices });
+    drafts.push({ kind: 'dispute', personId: peer, title: `${who} disagrees`, text: `At the leadership meeting, ${who} and you want different things ${subject}.`, choices });
   }
   // @spec VP-ODDS-001
   const busy = led(s, sim).filter((g) => Object.values(sim.projects).some((p) => p.teamId === g && p.status === 'active'));

@@ -5,6 +5,7 @@ import {
   beginQuarter,
   chooseDirector,
   directorView,
+  reviewChoices as reviewChoicesFor,
   endQuarter,
   DIRECTOR_ISSUES,
   headcountGiven,
@@ -449,13 +450,24 @@ describe('the quarterly review', () => {
     const quiet = directorView(level, sim).moments.find((x) => x.kind === 'review')!;
     const leads = level.groupIds.map((g) => leaderOf(sim, g)!);
     expect(quiet.choices.map((c) => c.id)).toEqual([...leads.map((id) => `credit:${id}`), 'claim', 'promise']);
-    expect(quiet.choices[0]!.label).toMatch(new RegExp(`^Credit ${sim.people[leads[0]!]!.name}’s group by name: .*much more motivated, the other senior managers feel passed over a little, and your own standing rises a little$`));
+    expect(quiet.choices[0]!.label).toMatch(new RegExp(`^Credit ${sim.people[leads[0]!]!.name}’s group by name \\(not credited yet\\): .*much more motivated, the other senior managers feel passed over a little, and your own standing rises a little$`));
     expect(quiet.choices.find((c) => c.id === 'claim')!.label).toMatch(/standing rises.*less motivated/);
     expect(chooseDirector(level, sim, quiet.id, 'straight').ok).toBe(false);
     // Once something is in trouble, the same review offers telling it straight.
     const { level: tl, sim: ts } = troubled();
     const shown = directorView(beginQuarter({ ...tl, moments: [] }, ts), ts).moments.find((x) => x.kind === 'review')!;
     expect(shown.choices.map((c) => c.id)).toEqual(['straight', 'wins', 'promise']);
+  });
+
+  // @spec DIR-QBR-008
+  it('says on each credit choice when that senior manager was last credited', () => {
+    const { level, sim } = begun();
+    const first = leaderOf(sim, level.groupIds[0]!)!;
+    const credited = choose(level, sim, 'review', `credit:${first}`);
+    const label = reviewChoicesFor(credited.level, credited.sim).find((c) => c.id === `credit:${first}`)!.label;
+    expect(label).toContain('(last credited in quarter 1)');
+    const other = leaderOf(sim, level.groupIds[1]!)!;
+    expect(reviewChoicesFor(credited.level, credited.sim).find((c) => c.id === `credit:${other}`)!.label).toContain('(not credited yet)');
   });
 
   // @spec DIR-QBR-007, DIR-MOMENT-006

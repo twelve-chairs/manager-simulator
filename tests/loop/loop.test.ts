@@ -213,6 +213,27 @@ describe('commands', () => {
     expect(answered.week.filter((x) => x.source === 'situation').map((x) => x.status)).toEqual(run.week.filter((x) => x.source === 'situation').map((x) => x.status));
   });
 
+  // @spec LOOP-WEEK-011
+  it('expires a later situation whose premise an answer undid, leaving the others', () => {
+    const d = deps();
+    for (let seed = 1; seed <= 40; seed++) {
+      const run = newRun(seed, CONTENT, d);
+      const current0 = run.week.find((x) => x.status === 'open')!;
+      const target = run.presented.find((p) => p.situationId === 'about-someone' && p.id !== current0.id);
+      if (!target) continue;
+      // the person the scene is about leaves before it comes up
+      const moved = structuredClone(run);
+      moved.sim.people[target.bindings.engineer!]!.status = 'departed';
+      const answered = answerCurrent(moved, 0, d);
+      expect(answered.week.find((x) => x.id === target.id)!.status).toBe('expired');
+      expect(answered.engine.open.map((o) => o.id)).not.toContain(target.id);
+      const others = answered.week.filter((x) => x.source === 'situation' && x.id !== target.id && x.id !== current0.id);
+      expect(others.every((x) => x.status === 'open')).toBe(true);
+      return;
+    }
+    throw new Error('no seed presented a later scene about someone');
+  });
+
   // @spec LOOP-CMD-005
   it('ends a week with moments still open, marking them waited; situations close as ignored', () => {
     const run = start();

@@ -1,5 +1,5 @@
 import { advance, applyEffects } from '../sim';
-import { createEngine, debriefsSince, resolveChoice, selectSituations, type DebriefRecord, type Situation, type Timing } from '../situations';
+import { createEngine, debriefsSince, expireStale, resolveChoice, selectSituations, type DebriefRecord, type Situation, type Timing } from '../situations';
 import { HANDOVER_NOTE } from './handover-note';
 import type { AnyLevel, ApplyResult, Command, Dependencies, Run, WeekMoment } from './types';
 
@@ -199,7 +199,7 @@ function answerSituation(run: Run, level: AnyLevel, content: Situation[], m: Cur
   return { ok: true };
 }
 
-/** Answers the current moment through its owner, then expires level moments the answer left impossible to answer. */
+/** Answers the current moment through its owner, then expires level moments the answer left impossible to answer and situations whose premise it undid. */
 function answer(run: Run, level: AnyLevel, content: Situation[], momentId: unknown, choiceId: unknown): Outcome {
   const m = currentMoment(run);
   if (!m) return { ok: false, error: 'no moment of the week is still open' };
@@ -209,6 +209,11 @@ function answer(run: Run, level: AnyLevel, content: Situation[], momentId: unkno
   if (!answered.ok) return answered;
   const stillOpen = new Set(level.moments(run.level, run.sim).filter((x) => x.open).map((x) => x.id));
   for (const x of run.week) if (x.source === 'level' && x.status === 'open' && !stillOpen.has(x.id)) x.status = 'expired';
+  // @spec LOOP-WEEK-011
+  // A situation whose premise the answer undid (the project it is about is back on schedule) passes rather than misleads.
+  const stale = expireStale(run.engine, run.sim, content, timingOf(run, level));
+  run.engine = stale.engine;
+  for (const x of run.week) if (x.source === 'situation' && x.status === 'open' && stale.expired.includes(x.id)) x.status = 'expired';
   return { ok: true };
 }
 

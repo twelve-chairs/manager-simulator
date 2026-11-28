@@ -117,6 +117,9 @@ export interface VpState {
   told: { what: 'truth' | 'celebration' | 'short'; quarter: number } | null;
   /** The week a leadership dispute was last produced, so there is at most one a quarter. */
   lastDispute: number | null;
+  /** The peer the last dispute named, and how many disputes there have been. */
+  lastDisputePeer?: string;
+  disputes?: number;
   /** Directors on a plan whose third low rating is held for a final evaluation. */
   heldEvaluations: string[];
   /** Each period's calibration: the average gap, in rating steps, between the divisions' ratings and their delivery. */

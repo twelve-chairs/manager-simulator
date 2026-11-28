@@ -123,7 +123,11 @@ export function reviewChoices(level: DirectorState, sim: SimState): { id: string
   if (troubledProjects(level, sim).length) return REVIEW_CHOICES;
   const credits = level.groupIds.flatMap((g) => {
     const lead = leaderOf(sim, g);
-    return lead ? [{ id: `credit:${lead}`, label: `Credit ${sim.people[lead]!.name}’s group by name: ${sim.people[lead]!.name} is much more motivated, the other senior managers feel passed over a little, and your own standing rises a little` }] : [];
+    if (!lead) return [];
+    // @spec DIR-QBR-008
+    const last = sim.people[lead]!.history.findLast((x) => x.note === 'Was credited by name at the quarterly review' && x.week >= level.startWeek);
+    const when = last ? ` (last credited in quarter ${quarterOf(level, { ...sim, week: last.week })})` : ' (not credited yet)';
+    return [{ id: `credit:${lead}`, label: `Credit ${sim.people[lead]!.name}’s group by name${when}: ${sim.people[lead]!.name} is much more motivated, the other senior managers feel passed over a little, and your own standing rises a little` }];
   });
   return [...credits, ...QUIET_REVIEW_CHOICES];
 }

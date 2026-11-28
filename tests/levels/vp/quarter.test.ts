@@ -242,6 +242,27 @@ describe('the company priority', () => {
 });
 
 describe('the leadership team and the directors', () => {
+  // @spec VP-LT-004
+  it('names another peer than last time’s and moves the dispute’s subject on each time', () => {
+    const { level, sim } = vp(6);
+    const texts = new Set<string>();
+    let l = level;
+    let last: string | undefined;
+    let found = 0;
+    for (let q = 0; q < 40 && found < 4; q++) {
+      const at = { ...structuredClone(sim), week: sim.week + q * T.weeksPerQuarter };
+      l = beginQuarter({ ...l, moments: [] }, at);
+      const d = l.moments.find((m) => m.kind === 'dispute');
+      if (!d) continue;
+      found++;
+      if (last) expect(d.personId).not.toBe(last);
+      last = d.personId;
+      texts.add(d.text.replace(/^At the leadership meeting, \S+ \S+ and you want different things /, ''));
+    }
+    expect(found).toBeGreaterThanOrEqual(3);
+    expect(texts.size).toBe(found);
+  });
+
   // @spec VP-LT-001, VP-LT-002
   it('settles a dispute for the company, the function, or by a trade that works with a trusting peer', () => {
     const { level, sim } = vp(6);

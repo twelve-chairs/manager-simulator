@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { debriefsSince, type Condition, type Situation } from '../../src/situations';
+import { debriefsSince, expireStale, type Condition, type Situation } from '../../src/situations';
 import { aggregateTeam, applyEffects, type SimState } from '../../src/sim';
 import { ONLY_E1, OTHER_TEAM, engine, expectResolved, fresh, patch, plain, presentOne, resolve, select, sit } from './fixtures';
 
@@ -83,6 +83,23 @@ describe('open presentations', () => {
 });
 
 describe('expiry', () => {
+  // @spec SIT-RES-010
+  it('expires an open presentation whose premise no longer holds, and leaves one that still does', () => {
+    const { eng, sim, presentation, situations } = presented(talk(), 4);
+    expect(expireStale(eng, sim, situations)).toEqual({ engine: eng, expired: [] });
+    // e1 no longer wants growth: the role's condition fails for its binding
+    const changed = patch(sim, (s) => (s.people.e1!.want = 'stability'));
+    const r = expireStale(eng, changed, situations);
+    expect(r.expired).toEqual([presentation.id]);
+    expect(r.engine.open).toEqual([]);
+    expect(debriefsSince(r.engine, 0)).toEqual([{ week: 4, situationId: 'talk-it-out', bindings: { engineer: 'e1' }, status: 'expired' }]);
+    // and one whose person has left
+    const gone = patch(sim, (s) => (s.people.e1!.status = 'departed'));
+    expect(expireStale(eng, gone, situations).expired).toEqual([presentation.id]);
+    // the engine state passed in is unchanged
+    expect(eng.open).toHaveLength(1);
+  });
+
   // @spec SIT-RES-001
   it('expires with no effects when a bound person, team or project is gone', () => {
     const { eng, sim, presentation, situations } = presented(talk(), 4);

@@ -275,6 +275,27 @@ export function resolveChoice(
   return { kind: 'resolved', engine: s, sim: applied.state, log: applied.log, aftermath, debrief };
 }
 
+/**
+ * Closes as expired each open presentation whose premise no longer holds: a bound role gone, or a role's `where` false
+ * for its binding against the current state, as when an earlier answer in the week put the project back on schedule.
+ */
+// @spec SIT-RES-010
+export function expireStale(engine: EngineState, sim: SimState, situations: Situation[], timing: Timing = {}): { engine: EngineState; expired: string[] } {
+  const s = structuredClone(engine);
+  const expired: string[] = [];
+  s.open = s.open.filter((o) => {
+    const situation = situations.find((x) => x.id === o.situationId);
+    if (!situation) return true;
+    const ctx = ctxFor(sim, engine, situation, o.bindings, timing);
+    const holds = stillBound(sim, situation, o.bindings) && situation.roles.every((r) => !r.where || evaluateCondition(r.where, ctx));
+    if (holds) return true;
+    expired.push(o.id);
+    s.debriefs.push({ week: o.week, situationId: o.situationId, bindings: { ...o.bindings }, status: 'expired' });
+    return false;
+  });
+  return { engine: s, expired };
+}
+
 /** Debrief records from a game week on, in the order they were recorded. */
 // @spec SIT-STATE-004
 export function debriefsSince(engine: EngineState, week: number): DebriefRecord[] {
