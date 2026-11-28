@@ -28,7 +28,7 @@ export interface DirectorRecap {
     bets: string[];
     upward: { id: string; name: string; change: string }[];
     /** Groups expected to lose people next quarter if their risk stays where it is. */
-    lossesAhead: { id: string; name: string; count: number }[];
+    lossesAhead: { id: string; name: string; count: number; cause: 'motivation' | 'stress' }[];
   };
   routine: { habits: string[]; goals: { text: string; progress: string }[] };
 }

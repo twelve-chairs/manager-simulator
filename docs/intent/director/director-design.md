@@ -33,7 +33,8 @@ The organization can change shape through org design moments (see *A Quarter's M
 A run reaches this level when a senior manager review promotes the player. Before the level begins, the player makes one last call: **who leads their group now**. The choices are each of their line managers, shown with their management skill, trust in the player and want, and an outside hire.
 
 - A line manager chosen becomes the group's senior manager. Their management skill, trust and want carry over, and the group forms around the team they led.
-- The handover screen says where the others go: the teams become one group under whoever is chosen, and the other managers stay in it, seen from now on, with their engineers, in the group's numbers.
+- Projects at this level are an organization's work: groups' projects and bets take their names from a list of their own, so the work of the first team doesn't come back as a director's.
+- The handover screen says where the others go: the teams become one group under whoever is chosen, and the other managers stay in it, seen from now on, with their engineers, in the group's numbers; the two groups that join are led by senior managers new to the player.
 - An outside hire starts as a *capable* senior manager with neutral trust, leading the group formed around the first team, whose own manager joins it as one of its people; the group's stress rises for a quarter as it adjusts.
 
 The level then converts the run: the player's teams are folded into one group led by the new senior manager, keeping their projects; two more groups join, each generated with a senior manager, headcount, projects and health; the executive and two peers are added outside the organization; and the player's energy, reputation and own rating history carry over. The player's old managers become heads in their group; their histories stay in the state for situations and debriefs to cite.

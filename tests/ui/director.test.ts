@@ -49,7 +49,7 @@ describe('the director’s handover', () => {
     const first = run.handoverChoices![0]!;
     expect(text($(root, `[data-handover="${first.id}"]`), '[data-field=skill]')).toBe(BAND_WORDS.skill[Math.min(4, Math.floor(first.skill! / 20))]);
     expect(text(root, '[data-handover=hire]')).toMatch(/capable senior manager you don.t know yet/i);
-    expect(text(root, '[data-part=trade]')).toMatch(/^Your teams become one group under whoever you choose\. Your other managers stay in it, and from now on you see them, and their engineers, in the group’s numbers\..*trust they.ve built.*unsettles the group/i);
+    expect(text(root, '[data-part=trade]')).toMatch(/^Your teams become one group under whoever you choose\. Your other managers stay in it, and from now on you see them, and their engineers, in the group’s numbers\. Two more groups join you, each led by a senior manager you haven’t met\..*trust they.ve built.*unsettles the group/i);
   });
 });
 
@@ -219,13 +219,15 @@ describe('the director’s recap, review and end', () => {
   it('names the groups that may lose people under Who may leave, counting as a change', () => {
     const r = director(6);
     const empty = { seniorManagers: [], survey: null, heads: [], moved: [], bets: [], upward: [] };
-    const render = (lossesAhead: { id: string; name: string; count: number }[]) => {
+    const render = (lossesAhead: { id: string; name: string; count: number; cause?: 'motivation' | 'stress' }[]) => {
       const box = document.createElement('div');
       for (const c of [directorRenderer.recap(r, { changes: { ...empty, lossesAhead }, routine: { habits: [], goals: [] } }).changes].flat(3)) if (c instanceof Node) box.append(c);
       return box;
     };
     const warned = render([{ id: 'g1', name: 'Payments', count: 3 }]);
     expect(text(warned, '[data-part=recap-ahead] li')).toBe('Payments: people are talking about leaving. At this rate, about 3 go next quarter.');
+    expect(text(render([{ id: 'g1', name: 'Payments', count: 3, cause: 'motivation' }]), '[data-part=recap-ahead] li')).toBe('Payments: people are talking about leaving. At this rate, about 3 go next quarter. Mostly it’s motivation, not workload.');
+    expect(text(render([{ id: 'g1', name: 'Payments', count: 3, cause: 'stress' }]), '[data-part=recap-ahead] li')).toMatch(/Mostly it’s the strain\.$/);
     expect(warned.querySelector('[data-part=recap-quiet]')).toBeNull();
     expect(render([]).querySelector('[data-part=recap-ahead] li')).toBeNull();
   });

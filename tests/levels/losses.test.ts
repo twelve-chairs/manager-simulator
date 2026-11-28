@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { DIRECTOR_TUNING, endQuarter as endDirectorQuarter } from '../../src/levels/director';
+import { DIRECTOR_TUNING, beginQuarter as beginDirectorQuarter, endQuarter as endDirectorQuarter } from '../../src/levels/director';
+import { NAMES } from '../../src/levels/line-manager';
 import { LOSSES_AHEAD_SHARE, lossesAhead } from '../../src/levels/org';
 import { beginQuarter as beginVpQuarter, endQuarter as endVpQuarter } from '../../src/levels/vp';
 import { attritionRiskOf, chanceOver, TUNING as SIM, type SimState } from '../../src/sim';
@@ -28,7 +29,11 @@ describe('losses ahead', () => {
     expect(share).toBeGreaterThanOrEqual(LOSSES_AHEAD_SHARE);
     expect(expected).toBeGreaterThanOrEqual(1);
     const ahead = lossesAhead(sim, level.groupIds, 13);
-    expect(ahead.find((x) => x.id === g)).toEqual({ id: g, name: sim.teams[g]!.name, count: expected });
+    // with no motivation, it is motivation, not strain, that drives the risk
+    expect(ahead.find((x) => x.id === g)).toEqual({ id: g, name: sim.teams[g]!.name, count: expected, cause: 'motivation' });
+    const strained = structuredClone(sim);
+    Object.assign(strained.teams[g]!.aggregate!, { motivation: 70, stress: 100, attritionRisk: attritionRiskOf(70, 100) });
+    expect(lossesAhead(strained, [g], 13)[0]?.cause).toBe('stress');
     // A calm unit is not named.
     const calm = structuredClone(sim);
     Object.assign(calm.teams[other]!.aggregate!, { motivation: 80, stress: 20, attritionRisk: attritionRiskOf(80, 20) });
@@ -52,5 +57,24 @@ describe('losses ahead', () => {
     const r = endVpQuarter(beginVpQuarter(level, sim), unhappy(sim, g));
     if (!r.ok) throw new Error(r.error);
     expect(r.recap.changes.lossesAhead.map((x) => x.id)).toContain(g);
+  });
+});
+
+describe('organization-scale project names', () => {
+  // @spec DIR-NAME-001, VP-NAME-001
+  it('names the groups’ and divisions’ projects from their own list, apart from the first team’s, with no team name in it', () => {
+    const { level, sim } = director(2);
+    const groupProjects = Object.values(sim.projects).filter((p) => p.status === 'active' && level.groupIds.slice(1).includes(p.teamId));
+    expect(groupProjects.length).toBeGreaterThan(0);
+    for (const p of groupProjects) expect(NAMES.programmes.some((n) => p.name === n || p.name.startsWith(`${n} `))).toBe(true);
+    for (const n of NAMES.programmes) {
+      expect(NAMES.projects).not.toContain(n);
+      for (const t of NAMES.teams) expect(n.toLowerCase()).not.toContain(t.toLowerCase());
+    }
+    const offers = beginDirectorQuarter(level, sim).moments.find((m) => m.kind === 'bets')?.offers ?? [];
+    for (const o of offers) expect(NAMES.programmes.some((n) => o.name === n || o.name.startsWith(`${n} `))).toBe(true);
+    const v = vp(2);
+    const divisionProjects = Object.values(v.sim.projects).filter((p) => p.status === 'active' && v.level.divisionIds.slice(1).includes(p.teamId));
+    for (const p of divisionProjects) expect(NAMES.programmes.some((n) => p.name === n || p.name.startsWith(`${n} `))).toBe(true);
   });
 });

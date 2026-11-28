@@ -38,7 +38,7 @@ describe('the VP’s handover', () => {
     expect(text(root, '[data-part=question]')).toMatch(/who leads your organization now\?/i);
     expect($$(root, '[data-handover]').map((b) => b.dataset.handover)).toEqual(run.handoverChoices!.map((c) => c.id));
     expect(text(root, '[data-handover=hire]')).toMatch(/capable director you don.t know yet/i);
-    expect(text(root, '[data-part=trade]')).toMatch(/^Your groups become one division under whoever you choose\. Your other senior managers stay in it, and from now on you see them, and their people, in the division’s numbers\..*trust they.ve built.*unsettles the division/i);
+    expect(text(root, '[data-part=trade]')).toMatch(/^Your groups become one division under whoever you choose\. Your other senior managers stay in it, and from now on you see them, and their people, in the division’s numbers\. Two more divisions join you, each led by a director you haven’t met\..*trust they.ve built.*unsettles the division/i);
   });
 });
 

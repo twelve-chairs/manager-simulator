@@ -470,6 +470,7 @@ describe('the quarterly review', () => {
       expect(credited.sim.people[id]!.history.at(-1)!.note).toBe('Was credited by name at the quarterly review');
     }
     expect(credited.sim.player.reputation).toBe(Math.min(100, sim.player.reputation + T.review.creditReputation));
+    for (const id of leads) expect(credited.reaction).toContain(sim.people[id]!.name);
     const claimed = choose(level, sim, 'review', 'claim');
     for (const id of leads) expect(motivation(claimed.sim, id)).toBe(Math.max(0, motivation(sim, id) - T.review.claimMotivation));
     expect(claimed.sim.player.reputation).toBe(Math.min(100, sim.player.reputation + T.review.winsReputation));

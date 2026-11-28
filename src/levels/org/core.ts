@@ -120,12 +120,14 @@ export const LOSSES_AHEAD_SHARE = 0.04;
  * people talking about leaving.
  */
 // @spec DIR-RECAP-005, VP-RECAP-004
-export function lossesAhead(sim: SimState, unitIds: string[], weeks: number): { id: string; name: string; count: number }[] {
+export function lossesAhead(sim: SimState, unitIds: string[], weeks: number): { id: string; name: string; count: number; cause: 'motivation' | 'stress' }[] {
   return unitIds.flatMap((id) => {
     const a = sim.teams[id]?.aggregate;
     if (!a) return [];
     const share = chanceOver((a.attritionRisk / 100) * SIM.aggregateAttritionPerWeek, weeks);
     const count = Math.round(a.headcount * share);
-    return share >= LOSSES_AHEAD_SHARE && count >= 1 ? [{ id, name: sim.teams[id]!.name, count }] : [];
+    // What drives the risk most: low motivation or high stress (SIM's attrition risk weighs the first twice the second).
+    const cause = (100 - a.motivation) / 2 >= a.stress / 4 ? ('motivation' as const) : ('stress' as const);
+    return share >= LOSSES_AHEAD_SHARE && count >= 1 ? [{ id, name: sim.teams[id]!.name, count, cause }] : [];
   });
 }

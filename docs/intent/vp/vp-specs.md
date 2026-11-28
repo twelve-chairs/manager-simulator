@@ -6,6 +6,7 @@ The bands a value is shown in are the line manager level's five bands of a 0–1
 
 ## Handover
 
+- [x] **VP-NAME-001**: The VP level shall name the divisions' projects and the company priority from the list of organization-scale project names, under LINE-ORG-002's rules.
 - [x] **VP-HAND-001**: When a director review promotes the player, the VP level shall offer a handover choice of who leads the player's organization: each active senior manager leading one of the player's groups, shown with their management skill, trust in the player and want, or an outside hire.
 - [x] **VP-HAND-002**: When the player chooses one of their senior managers, the VP level shall make them the division's director, keeping their management skill, trust and want, and form the division around the group they led.
 - [x] **VP-HAND-003**: When the player chooses an outside hire, the VP level shall add a director with management skill in the *capable* band, trust of 50 and a want drawn from the level's generator, and raise the division's stress by a tuned amount after the fold.
@@ -114,7 +115,7 @@ The bands a value is shown in are the line manager level's five bands of a 0–1
 ## Recap
 
 - [x] **VP-RECAP-001**: When a quarter ends, the VP level shall return a recap of what changed (each director whose band changed or who gained a memory note other than from a habit, a new survey's results, heads who left or joined, heads cut, the company priority's progress, landing or failure, and changes in the CEO's and peers' trust) and of the routine (what each habit did, and each goal's progress).
-- [x] **VP-RECAP-004**: When a quarter ends, the VP level's recap shall report each division expected to lose at least `LOSSES_AHEAD_SHARE` of its heads, and at least one head, over the next quarter at its attrition risk as it stands then, with that number rounded.
+- [x] **VP-RECAP-004**: When a quarter ends, the VP level's recap shall report each division expected to lose at least `LOSSES_AHEAD_SHARE` of its heads, and at least one head, over the next quarter at its attrition risk as it stands then, with that number rounded, and whether low motivation or high stress adds more to that risk.
 - [x] **VP-RECAP-003**: When asked after an advance which of the function's divisions lost heads in the quarter just played, the VP level shall report each division whose headcount fell while the simulation advanced, with its name, how many heads it lost, and how many of them were rated meets or better.
 - [x] **VP-RECAP-002**: When asked after an advance which directors quit in the quarter just played, the VP level shall report each director of its divisions who quit that quarter, with the weeks their motivation had been below the low line and their stress above the high line, whether their trust band was guarded or below, and the note of their most recent remembered history entry, if any.
 

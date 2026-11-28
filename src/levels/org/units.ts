@@ -92,7 +92,8 @@ export function addUnit(level: Counters, start: SimState, ids: { unit: string; p
   ).state;
   for (let j = 0; j < 2; j++) {
     const projectId = nextId(level, 'project', ids.project, sim.projects);
-    const projectName = unusedName(level, NAMES.projects, projectNames(sim));
+    // @spec DIR-NAME-001, VP-NAME-001
+    const projectName = unusedName(level, NAMES.programmes, projectNames(sim));
     const weeks = randomInt(level, shape.projectDeadline);
     const project: NewProject = { id: projectId, name: projectName, teamId: id, scope: weeks * randomInt(level, shape.projectScopePerWeek), deadlineWeek: sim.week + weeks, risk: randomInt(level, [10, 70]), techDebt: randomInt(level, [10, 50]) };
     sim = must(applyEffects(sim, [{ type: 'startProject', project, cause }]), 'handover: effects').state;

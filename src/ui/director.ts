@@ -283,7 +283,7 @@ export const directorRenderer: LevelRenderer = {
   handover: {
     question: () => 'Who leads your group now?',
     hire: 'An outside hire: a capable senior manager you don’t know yet',
-    trade: 'Your teams become one group under whoever you choose. Your other managers stay in it, and from now on you see them, and their engineers, in the group’s numbers. One of your managers brings the trust they’ve built with you. An outside hire is capable, but a stranger in charge unsettles the group at first.',
+    trade: 'Your teams become one group under whoever you choose. Your other managers stay in it, and from now on you see them, and their engineers, in the group’s numbers. Two more groups join you, each led by a senior manager you haven’t met. One of your managers brings the trust they’ve built with you. An outside hire is capable, but a stranger in charge unsettles the group at first.',
   },
   stayed: {
     outcome: 'This was your last review as a director. Three years in, the promotion never came.',

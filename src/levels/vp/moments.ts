@@ -193,7 +193,7 @@ function choosePriority({ s, sim0, choiceId, log }: Ctx): Handled {
   const scope = weeks * randomInt(s, t.scopePerWeek);
   const stake = randomInt(s, t.stake);
   const projectId = nextId(s, 'project', 'pp', sim0.projects);
-  const effects: Effect[] = [{ type: 'startProject', project: { id: projectId, name: unusedName(s, NAMES.projects, projectNames(sim0)), teamId: g, scope, risk: 30, techDebt: 20, deadlineWeek: sim0.week + weeks }, cause: { kind: 'action', actionId: 'vp.priority' } }];
+  const effects: Effect[] = [{ type: 'startProject', project: { id: projectId, name: unusedName(s, NAMES.programmes, projectNames(sim0)), teamId: g, scope, risk: 30, techDebt: 20, deadlineWeek: sim0.week + weeks }, cause: { kind: 'action', actionId: 'vp.priority' } }];
   if (one) effects.push(value('team', g, 'stress', t.oneStress, 'vp.priority'));
   const sim = apply(sim0, effects, log);
   s.priority = { projectId, divisionId: g, stake, week: sim0.week, spreadSlow: one ? 0 : Math.round((scope / weeks) * T.weeksPerQuarter * t.spreadShare) };

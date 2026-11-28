@@ -13,6 +13,13 @@ export const NAMES = {
     'Data export', 'Rate limiter', 'Settings redesign', 'Notification service', 'Report builder',
     'Feature flags', 'Inventory sync',
   ],
+  /** Organization-scale work, for the projects, bets and priorities of groups and divisions. */
+  programmes: [
+    'Ledger consolidation', 'Identity overhaul', 'Data residency', 'Partner API', 'Edge caching', 'Fraud signals',
+    'Pricing engine', 'Offline mode', 'Warehouse routing', 'Accessibility audit', 'Observability stack',
+    'Subscription billing', 'Recommendation engine', 'Single sign-on', 'Event streaming', 'Localization',
+    'Cost reporting', 'Storage tiering', 'Mobile wallet', 'Merchant portal',
+  ],
   /** Fictional customer companies, for customer requests. */
   customers: [
     'Halden Freight', 'Corvel Health', 'Brightmoor Retail', 'Ostrava Bank', 'Pellucid Media', 'Tamsin Travel',

@@ -60,7 +60,8 @@ function betOffers(level: DirectorState, sim: SimState): BetOffer[] {
   const b = T.bets;
   return Array.from({ length: randomInt(level, b.offers) }, () => ({
     id: `bo${++level.counters.bet}`,
-    name: unusedName(level, NAMES.projects, Object.values(sim.projects).map((p) => p.name)),
+    // @spec DIR-NAME-001
+    name: unusedName(level, NAMES.programmes, Object.values(sim.projects).map((p) => p.name)),
     ...(() => {
       const deadlineWeeks = randomInt(level, b.deadline);
       return { deadlineWeeks, scope: deadlineWeeks * randomInt(level, b.scopePerWeek) };
@@ -485,7 +486,9 @@ function chooseReview({ s, sim0, choiceId, log }: Ctx): Handled {
   const leads = s.groupIds.map((g) => leaderOf(sim0, g)).filter((id): id is string => id !== null);
   if (choiceId === 'credit') {
     const sim = apply(sim0, [...leads.map((id) => value('person', id, 'motivation', r.creditMotivation, 'director.review', 'Was credited by name at the quarterly review')), player('reputation', r.creditReputation, 'director.review')], log);
-    return { ok: true, sim, reaction: 'Your executive hears whose quarter it was, and so do they.' };
+    const names = leads.map((id) => name(sim0, id));
+    const who = names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : (names[0] ?? 'Your senior managers');
+    return { ok: true, sim, reaction: `Your executive hears whose quarter it was. ${who} hear it too, and it lifts them.` };
   }
   if (choiceId === 'claim') {
     const sim = apply(sim0, [player('reputation', r.winsReputation, 'director.review'), ...leads.map((id) => value('person', id, 'motivation', -r.claimMotivation, 'director.review', 'Heard you present their quarter as your own'))], log);
