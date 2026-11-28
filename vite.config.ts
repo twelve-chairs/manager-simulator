@@ -4,6 +4,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig, type Plugin } from 'vite';
 import { compileSituations } from './scripts/compile-situations.ts';
+import { compareCodeUnits } from './src/sim/core.ts';
 import { buildVersion, git } from './scripts/version.ts';
 
 /** Where situation files live; the build test points this elsewhere to check that invalid content fails the build. */
@@ -31,7 +32,7 @@ function situations(): Plugin {
     },
     load(id) {
       if (id !== `\0${VIRTUAL}`) return undefined;
-      const paths = readdirSync(SITUATIONS_DIR).filter((f) => f.endsWith('.md')).sort().map((f) => join(SITUATIONS_DIR, f));
+      const paths = readdirSync(SITUATIONS_DIR).filter((f) => f.endsWith('.md')).sort(compareCodeUnits).map((f) => join(SITUATIONS_DIR, f));
       for (const path of paths) this.addWatchFile(path);
       const result = compileSituations(paths.map((path) => ({ path, text: readFileSync(path, 'utf8') })));
       if (!result.ok) throw new Error(`invalid situations:\n${result.errors.map((e) => e.path + ': ' + e.message).join('\n')}`);

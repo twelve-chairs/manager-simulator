@@ -3,6 +3,7 @@ import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseDocument, visit } from 'yaml';
 import { validateBundle, type Situation } from '../src/situations/index.ts';
+import { compareCodeUnits } from '../src/sim/core.ts';
 
 export interface SourceFile {
   path: string;
@@ -75,7 +76,8 @@ export function compileSituations(files: SourceFile[]): CompileResult {
 export function compileDirectory(dir: string, out: string): CompileResult {
   const files = readdirSync(dir)
     .filter((name) => name.endsWith('.md'))
-    .sort()
+    // Code-unit order, the same on every machine, as the game orders ids.
+    .sort(compareCodeUnits)
     .map((name) => ({ path: join(dir, name), text: readFileSync(join(dir, name), 'utf8') }));
   const result = compileSituations(files);
   if (result.ok) writeFileSync(out, `${JSON.stringify(result.bundle, null, 2)}\n`);
