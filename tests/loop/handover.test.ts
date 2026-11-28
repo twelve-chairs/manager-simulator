@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { lineManagerLevel } from '../../src/levels/line-manager';
 import { seniorManagerLevel } from '../../src/levels/senior-manager';
-import { apply, newRun, replay, weeksToReview, type Dependencies, type Run } from '../../src/loop';
+import { apply, newRun, PROMOTION_RECOVERY, replay, weeksToReview, type Dependencies, type Run } from '../../src/loop';
 import { plain } from '../situations/fixtures';
 import { CONTENT, endWeeks, step, stubReview } from './fixtures';
 
@@ -51,6 +51,19 @@ describe('promotion below the top level', () => {
     expect(run.towardPromotion).toBeNull();
     // replaying the commands, handover included, gives the same run
     expect(replay(3, SENIOR_CONTENT, both(), run.commands)).toEqual(run);
+  });
+
+  // @spec LOOP-HAND-005
+  it('gives back a little energy on promotion, never below no stress at all', () => {
+    const handOver = (stress: number) => {
+      const before = structuredClone(promoted(3));
+      before.sim.player.stress = stress;
+      const r = apply(before, { kind: 'handover', choice: 'hire' }, SENIOR_CONTENT, both('continue'));
+      expect(r.ok).toBe(true);
+      return r.run.sim.player.stress;
+    };
+    expect(handOver(80)).toBe(80 - PROMOTION_RECOVERY);
+    expect(handOver(5)).toBe(0);
   });
 
   // @spec LOOP-HAND-004

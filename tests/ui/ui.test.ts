@@ -922,7 +922,7 @@ describe('review and end', () => {
     expect($$(root, '[data-measure] [data-field=target]')).toHaveLength(0);
   });
 
-  // @spec UI-REVIEW-001, UI-REVIEW-002, UI-REVIEW-003, UI-REVIEW-004
+  // @spec UI-REVIEW-001, UI-REVIEW-002, UI-REVIEW-003, UI-REVIEW-004, REVIEW-STAND-005
   it('says in words where the player stands, with the score and its rating band in small print', () => {
     const r = structuredClone(endWeeks(run(), 13));
     const shown = (standing: NonNullable<typeof r.review>['standing']) => {
@@ -936,6 +936,8 @@ describe('review and end', () => {
       plan: null,
       score: 'score 0.50, from −1 to 1; exceeds runs from 0.45 to 0.65',
     });
+    // the measures nearest a step better, by name
+    expect(shown({ marginUp: 'outstanding', nearestUp: ['reputation'], promotion: { kind: 'oneMore', reviewsLeft: 2 } }).margins[0]).toMatch(/^One measure a step better would have made it outstanding; the nearest were .+\.$/);
     expect(shown({ promotion: { kind: 'twoInARow', reviewsLeft: 2 } }).promotion).toBe('Promotion takes two reviews in a row rated exceeds or better, and two are left at this level.');
     expect(shown({ promotion: { kind: 'oneMore', reviewsLeft: 1 } }).promotion).toBe("One more review rated exceeds or better and you'll be promoted. It's your last review at this level.");
     expect(shown({ promotion: { kind: 'notOpenYet', reviews: 2 } }).promotion).toBe('Promotion opens in 2 reviews, then takes two in a row rated exceeds or better.');

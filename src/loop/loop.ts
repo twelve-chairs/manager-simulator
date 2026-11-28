@@ -1,4 +1,4 @@
-import { advance } from '../sim';
+import { advance, applyEffects } from '../sim';
 import { createEngine, debriefsSince, resolveChoice, selectSituations, type DebriefRecord, type Situation, type Timing } from '../situations';
 import type { AnyLevel, ApplyResult, Command, Dependencies, Run, WeekMoment } from './types';
 
@@ -145,8 +145,11 @@ function acknowledge(run: Run, level: AnyLevel, content: Situation[], deps: Depe
   return { ok: true };
 }
 
+/** How much of the player's stress a promotion takes off: a new job's first weeks are a fresh start, if a small one. */
+export const PROMOTION_RECOVERY = 15;
+
 /** Hands the run to the next level: it takes the run over with the player's choice and begins its first turn. */
-// @spec LOOP-HAND-001, LOOP-HAND-002, LOOP-HAND-004, LOOP-REV-006
+// @spec LOOP-HAND-001, LOOP-HAND-002, LOOP-HAND-004, LOOP-HAND-005, LOOP-REV-006
 function handOver(run: Run, level: AnyLevel, content: Situation[], deps: Dependencies, choice: unknown): Outcome {
   const next = deps.levels[deps.levels.indexOf(level) + 1];
   if (!next?.takeOver) return { ok: false, error: 'there is no level to hand the run over to' };
@@ -156,7 +159,9 @@ function handOver(run: Run, level: AnyLevel, content: Situation[], deps: Depende
   run.earlierLevels = [...run.earlierLevels, { levelId: run.levelId, level: run.level, sim: run.sim, endWeek: run.sim.week }];
   run.levelId = next.params.id;
   run.levelStartWeek = run.sim.week;
-  run.sim = taken.sim;
+  // A promotion gives back a little energy.
+  const recovered = applyEffects(taken.sim, [{ type: 'value', target: { kind: 'player' }, field: 'stress', amount: -Math.min(PROMOTION_RECOVERY, taken.sim.player.stress), cause: { kind: 'rule', ruleId: 'loop.promotion' } }]);
+  run.sim = recovered.ok ? recovered.state : taken.sim;
   run.level = taken.level;
   run.handoverChoices = null;
   // A new level's promotion starts over.

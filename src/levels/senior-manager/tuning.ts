@@ -71,6 +71,9 @@ export const SENIOR_TUNING = {
   /** Reputation it costs instead when the problem was the manager's own to settle. */
   escalateNeedless: 6,
   coachFix: 8,
+  /** Trust a strong manager loses when coached on a friction they could settle alone, and a capable one gains when it is left with them. */
+  overCoachTrust: 3,
+  leaveTrust: 3,
   coachEnergy: 1,
   coachGrowth: 3,
   /** Staffing: the stress a moved head relieves and adds, and the trust a now-busy giving manager loses. */
@@ -105,7 +108,7 @@ export const SENIOR_TUNING = {
   ownProjectDeclineMotivation: 5,
   /** Approvals: the motivation an unearned promotion costs the team, the trust asking for evidence and refusing cost, and the weeks between a team's proposals. */
   approvalDip: 5,
-  evidenceTrust: 2,
+  evidenceTrust: 5,
   /** Trust a strict manager gains when the player approves their case without asking for the evidence. */
   approveTrust: 3,
   refuseTrust: 4,

@@ -83,7 +83,7 @@ export const seniorContrarian: SeniorStrategy = {
 
 /** Sound practice at the senior manager: the rules in the balance design. */
 // @spec BAL-SENIOR-008
-function soundChoice(_seen: SeniorSeen, m: SeniorMoment): string {
+function soundChoice(seen: SeniorSeen, m: SeniorMoment): string {
   if (m.source === 'situation') return better(m);
   if (overCurve(m)) return 'trim';
   if (m.kind === 'calibration') return settleOnEvidence(m);
@@ -92,6 +92,11 @@ function soundChoice(_seen: SeniorSeen, m: SeniorMoment): string {
   // A slipping project due too soon for coaching to pull back: step in.
   const left = /, in (\d+) weeks?\.$|, this week\.$/.exec(m.text);
   if (m.kind === 'escalation' && left && Number(left[1] ?? 0) <= SENIOR_TUNING.urgentWeeks) return 'stepIn';
+  // Sign a careful rater's request; ask a generous one for the evidence.
+  if (m.kind === 'approval') return /rates generously/.test(m.text) ? 'evidence' : 'approve';
+  // Leave a friction with a strong manager; coach the rest.
+  const lead = seen.view.managers.find((x) => x.teamId === m.teamId);
+  if (m.kind === 'surfaced' && lead && lead.skill >= 3) return 'letThem';
   return prefer(m, ['coach', 'move', 'agree', 'give', 'evidence', 'promoteFromTeam', 'letGo', 'keep', 'prepare']);
 }
 

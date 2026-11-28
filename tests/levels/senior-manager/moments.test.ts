@@ -498,6 +498,26 @@ describe('a month’s moments', () => {
     expect(b[0]!.teamId).not.toBe(a.teamId);
   });
 
+  // @spec SENIOR-MOMENT-027
+  it('says in each approval how its manager rates, and asking a careful one for the evidence costs more of their trust', () => {
+    const { level, sim } = calm(7);
+    const t = level.teamIds[1]!;
+    const m = leader(sim, t);
+    const who = sim.people[m]!.name;
+    const rated = edit(sim, (s) => {
+      const r = s.teams[t]!.aggregate!.ratings;
+      r.unrated -= 1;
+      r.exceeds += 1;
+    });
+    const at = (leniency: number) => beginMonth({ ...level, leniency: { ...level.leniency, [m]: leniency } }, rated);
+    expect(find(at(2), 'approval').text).toContain(` Other managers say ${who} rates generously.`);
+    const careful = at(0);
+    expect(find(careful, 'approval').text).toContain(` ${who} is known for rating carefully.`);
+    const asked = answer(careful, rated, find(careful, 'approval'), 'evidence');
+    expect(asked.sim.people[m]!.trust).toBe(Math.max(0, rated.people[m]!.trust - T.evidenceTrust));
+    expect(T.evidenceTrust).toBeGreaterThan(T.approveTrust);
+  });
+
   // @spec SENIOR-MOMENT-020
   it('recalls in a manager’s next approval how the evidence went last time', () => {
     const { level, sim } = calm(7);
@@ -767,6 +787,22 @@ describe('skip-level problems that stay settled', () => {
     expect(theirs.moment.choices.map((c) => c.id)).toContain('escalate');
     expect(theirs.r.sim.player.reputation).toBe(Math.max(0, theirs.state.player.reputation - T.escalateNeedless));
     expect(theirs.r.reaction).toMatch(/was .+'s to fix/);
+  });
+
+  // @spec SENIOR-HABIT-014
+  it('costs a strong manager’s trust to coach them on what they could settle, and earns a capable one’s to leave it with them', () => {
+    const coached = answerFriction(4, false, 70, 'coach');
+    expect(coached.r.sim.people[coached.m]!.skill).toBe(coached.state.people[coached.m]!.skill);
+    expect(coached.r.sim.people[coached.m]!.trust).toBe(Math.max(0, coached.state.people[coached.m]!.trust - T.overCoachTrust));
+    expect(coached.r.sim.teams[coached.t]!.aggregate!.stress).toBeLessThan(coached.state.teams[coached.t]!.aggregate!.stress);
+    expect(coached.r.reaction).toMatch(/had it in hand already/);
+    const left = answerFriction(4, false, 45, 'letThem');
+    expect(left.r.sim.people[left.m]!.trust).toBeGreaterThan(left.state.people[left.m]!.trust);
+    expect(left.r.reaction).toMatch(/trusted them to/);
+    // a developing manager coached still grows, at no cost in trust
+    const growing = answerFriction(4, false, 30, 'coach');
+    expect(growing.r.sim.people[growing.m]!.skill).toBeGreaterThan(30);
+    expect(growing.r.sim.people[growing.m]!.trust).toBe(growing.state.people[growing.m]!.trust);
   });
 
   // @spec SENIOR-HABIT-008, SENIOR-HABIT-012

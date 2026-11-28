@@ -321,7 +321,9 @@ function approvalDrafts(s: SeniorState, sim: SimState): Draft[] {
     const who = managerName(s, sim, t);
     const held = s.evidenceHeld?.[m];
     const lastTime = evidenceRecall(who, held);
-    drafts.push({ kind: 'approval', teamId: t, detail, title: `${who} asks for an approval`, text: `${who} wants to ${what}, and needs your sign-off.${lastTime}`, choices: CHOICES.approval, commit: () => (s.lastApproval[t] = sim.week) });
+    // @spec SENIOR-MOMENT-027
+    const habit = (s.leniency[m] ?? 0) > 0 ? ` Other managers say ${who} rates generously.` : ` ${who} is known for rating carefully.`;
+    drafts.push({ kind: 'approval', teamId: t, detail, title: `${who} asks for an approval`, text: `${who} wants to ${what}, and needs your sign-off.${habit}${lastTime}`, choices: CHOICES.approval, commit: () => (s.lastApproval[t] = sim.week) });
     // @spec SENIOR-MOMENT-021
     // One a month across the group: the other teams' requests wait for a later month.
     break;
@@ -516,6 +518,12 @@ function pickTrouble(c: Pick): Picked {
   const above = c.moment.kind === 'surfaced' && aboveManager(c.moment.issue);
   if (choiceId === 'coach') {
     effects.push(player('stress', T.coachEnergy, 'senior.coach'));
+    // @spec SENIOR-HABIT-014
+    // A strong manager coached on what they could settle alone learns nothing from it, and hears that you don't trust them to.
+    if (m && skill >= 3 && !above && c.moment.kind === 'surfaced') {
+      effects.push(person(m, 'trust', -T.overCoachTrust, 'senior.coach'), team(t, 'stress', -T.coachFix, 'senior.coach'));
+      return { reaction: `You talk it through with ${who}, who had it in hand already. It holds, but they wonder why you didn't leave it with them.` };
+    }
     if (m) effects.push(person(m, 'skill', T.coachGrowth, 'senior.coach'));
     if (above) return { reaction: `You talk it through with ${who}. They see it, but it isn't theirs to fix, and it's still there.` };
     if (skill < 1) return { reaction: `You talk it through with ${who}. They learn something, but the problem is still there.` };
@@ -525,6 +533,11 @@ function pickTrouble(c: Pick): Picked {
   if (above) return { reaction: `You leave it with ${who}. It isn't theirs to fix, and nothing changes.` };
   if (skill < 2) return { reaction: `You leave it with ${who}. Nothing much changes.` };
   effects.push(team(t, 'stress', -T.coachFix, 'senior.letThem'));
+  // @spec SENIOR-HABIT-014
+  if (m && c.moment.kind === 'surfaced') {
+    effects.push(person(m, 'trust', T.leaveTrust, 'senior.letThem'));
+    return { reaction: `${who} handles it without you, and notices you trusted them to.` };
+  }
   return { reaction: `${who} handles it without you.` };
 }
 

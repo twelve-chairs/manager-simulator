@@ -53,7 +53,7 @@ A level's moment can have a further step: when the level still reports it open a
 
 **Review.** A review has been conducted; its result waits for the player. The only command is **acknowledge**, which applies the result: continue with the next week, promote, or end the run as managed out.
 
-**Handover.** A promotion has been acknowledged below the highest level, and the next level is taking the run over. The next level offers its handover choices (for the senior manager, who leads the player's old team). The only command is **hand over**, with one of the choices: the next level takes the run over from the level below, the run's level becomes the next level and its level start week the current week, and its first turn begins. A choice the next level rejects is an error, and the run is unchanged.
+**Handover.** A promotion has been acknowledged below the highest level, and the next level is taking the run over. The next level offers its handover choices (for the senior manager, who leads the player's old team). The only command is **hand over**, with one of the choices: the next level takes the run over from the level below, the run's level becomes the next level and its level start week the current week, the player's stress falls a little (a new job's first weeks are a small fresh start, so a player who arrives exhausted is not exhausted for the whole level, while energy spent still carries over), and its first turn begins. A choice the next level rejects is an error, and the run is unchanged.
 
 **Ended.** No command is allowed.
 

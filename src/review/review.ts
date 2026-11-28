@@ -34,7 +34,26 @@ function margins(measures: ScoredMeasure[], rating: Rating, ceiling: Rating | un
   const cap = (r: Rating) => (ceiling !== undefined && rank(r) > rank(ceiling) ? ceiling : r);
   const up = !capped && measures.some((m) => m.verdict !== 'above') ? ratingFor((sum + 1) / n) : rating;
   const down = measures.some((m) => m.verdict !== 'below') ? cap(ratingFor((sum - 1) / n)) : rating;
-  return { ...(rank(up) > rank(rating) && { marginUp: up }), ...(rank(down) < rank(rating) && { marginDown: down }) };
+  return { ...(rank(up) > rank(rating) && { marginUp: up, nearestUp: nearestUp(measures) }), ...(rank(down) < rank(rating) && { marginDown: down }) };
+}
+
+/**
+ * The measures nearest to a verdict a step better, most first: each measure not already above target, by how far it sits
+ * from that step as a share of its tolerance, ties in the order scored.
+ */
+// @spec REVIEW-STAND-005
+function nearestUp(measures: ScoredMeasure[]): string[] {
+  const distance = (m: ScoredMeasure) => {
+    const gap = m.better === 'higher' ? m.value - m.target : m.target - m.value;
+    const step = m.verdict === 'below' ? -m.tolerance - gap : m.tolerance - gap;
+    return step / Math.max(m.tolerance, 1e-9);
+  };
+  return measures
+    .map((m, i) => ({ m, i }))
+    .filter(({ m }) => m.verdict !== 'above')
+    .sort((a, b) => distance(a.m) - distance(b.m) || a.i - b.i)
+    .slice(0, 2)
+    .map(({ m }) => m.id);
 }
 
 /** What the next reviews can do toward promotion. */

@@ -44,6 +44,8 @@ export type TowardPromotion =
 export interface Standing {
   /** The rating one measure a verdict better would have earned, when it is a higher one. */
   marginUp?: Rating;
+  /** With a margin up: the ids of up to two measures nearest a verdict a step better, nearest first. */
+  nearestUp?: string[];
   /** The rating one measure a verdict worse would have given, when it is a lower one. */
   marginDown?: Rating;
   promotion: TowardPromotion;

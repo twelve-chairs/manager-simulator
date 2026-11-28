@@ -213,7 +213,7 @@ function standingLines(s: Standing, name: (id: string) => string, lever: (id: st
     return what ? [h('li', { 'data-lever': id }, `${name(id)}: ${what}.`)] : [];
   });
   return [
-    s.marginUp ? h('p', { class: 'margin', 'data-field': 'margin' }, `One measure a step better would have made it ${s.marginUp}.`) : null,
+    s.marginUp ? h('p', { class: 'margin', 'data-field': 'margin' }, `One measure a step better would have made it ${s.marginUp}${s.nearestUp?.length ? `; the nearest were ${listed(s.nearestUp.map(name))}` : ''}.`) : null,
     s.marginDown ? h('p', { class: 'margin', 'data-field': 'margin' }, `One measure a step worse would have made it ${s.marginDown}.`) : null,
     toward ? h('p', { class: 'standing', 'data-field': 'promotion' }, toward) : null,
     held ? h('p', { class: 'standing', 'data-field': 'held-back' }, held) : null,

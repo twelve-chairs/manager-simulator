@@ -196,6 +196,19 @@ describe('standing', () => {
     expect(capped.standing.marginDown).toBeUndefined();
   });
 
+  // @spec REVIEW-STAND-005
+  it('names the two measures nearest a step better when one would have moved the rating up', () => {
+    const near = review(neutral(), assessment(EXCEEDS));
+    // m2 is at target, ten short of above; the reputation measure is at target too, but scored after it
+    expect(near.standing.nearestUp).toEqual(['m2', 'reputation']);
+    const close = review(neutral(), { ...assessment(EXCEEDS), measures: [measure(70, { id: 'a' }), measure(70, { id: 'b' }), measure(70, { id: 'c' }), measure(39, { id: 'd' })] });
+    expect(close.rating).toBe('meets');
+    // d, below target, is one point from on target: nearer a step better than the reputation measure, at target
+    expect(close.standing.nearestUp).toEqual(['d', 'reputation']);
+    const steady = review(neutral(), assessment(['above', 'at', 'at', 'at', 'at', 'at', 'at', 'at', 'at']));
+    expect(steady.standing.nearestUp).toBeUndefined();
+  });
+
   // @spec REVIEW-STAND-002
   it('says what the next reviews can do toward promotion', () => {
     const toward = (sim: SimState, a: Assessment) => review(sim, a).standing.promotion;
