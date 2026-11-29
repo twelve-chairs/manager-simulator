@@ -271,7 +271,10 @@ function moment(ctx: ScreenContext, momentId: string): MomentDetails | undefined
   // New work names a team in each choice that gives it: the skill beside it is that team's manager's, and none beside the rest.
   if (m.kind === 'newWork') {
     const of = (teamId: string | undefined) => v.managers.find((x) => x.teamId === teamId);
-    const target = (id: string) => (id === 'give' || id === 'giveAlways' ? m.teamId : id.startsWith('giveTo:') ? id.slice('giveTo:'.length) : undefined);
+    const target = (id: string): string | undefined => {
+      if (id === 'give' || id === 'giveAlways') return m.teamId;
+      return id.startsWith('giveTo:') ? id.slice('giveTo:'.length) : undefined;
+    };
     return { title: m.title, text: m.text, choices: m.choices.map((c) => ({ ...c, note: note(of(target(c.id))) })) };
   }
   return { title: m.title, text: m.text, choices: m.choices.map((c) => ({ ...c, note: note(manager) })) };
