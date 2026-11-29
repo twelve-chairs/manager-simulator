@@ -103,6 +103,8 @@ export interface VpState {
   habits: VpHabits;
   /** People whose want a moment has revealed. */
   learnedWants: Record<string, true>;
+  /** The names of the units the player led at earlier levels, which a unit added later never takes. */
+  pastNames?: string[];
   /** The last engagement survey. */
   survey: VpSurvey;
   /** The year's headcount, once annual planning has set it. */

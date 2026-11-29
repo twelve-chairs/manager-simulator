@@ -72,6 +72,20 @@ describe('the handover to VP', () => {
     }
   });
 
+  // @spec VP-HAND-005, VP-VIS-001
+  it('names the added divisions unlike any group or team the player led, and keeps the wants the player learned', () => {
+    for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
+      const d = promotedDirector(seed);
+      const led = [...(d.level.pastNames ?? []), ...d.level.groupIds.map((g) => d.sim.teams[g]!.name)];
+      const chosen = leaderOf(d.sim, d.level.groupIds[0]!)!;
+      const known = leaderOf(d.sim, d.level.groupIds[1]!)!;
+      const r = takeOver({ ...d.level, learnedWants: { [known]: true } }, d.sim, chosen);
+      if (!r.ok) throw new Error(r.error);
+      for (const g of r.level.divisionIds.slice(1)) expect(led).not.toContain(r.sim.teams[g]!.name);
+      expect(r.level.learnedWants).toMatchObject({ [known]: true, [chosen]: true });
+    }
+  });
+
   // @spec VP-HAND-005, VP-ORG-001, VP-ORG-002
   it('adds two divisions with directors and division-sized projects, and the CEO and two peers outside', () => {
     const d = promotedDirector(7);

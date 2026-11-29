@@ -79,7 +79,7 @@ function soundChoice(seen: DirectorSeen, m: DirectorMomentSeen): string {
     const low = [...seen.view.seniorManagers].filter((x) => offered.has(x.id)).sort((a, b) => a.motivation - b.motivation || (a.id < b.id ? -1 : 1))[0];
     if (low) return `credit:${low.id}`;
   }
-  return prefer(m, ['spread', 'coach', 'straight', 'promote', 'letGo', 'splitPromote', 'merge', 'keep']);
+  return prefer(m, ['spread', 'coach', 'straight', 'plain', 'promote', 'letGo', 'splitPromote', 'merge', 'keep']);
 }
 
 /** Whether a goal about a peer's trust is not met yet, as the view shows its progress. */

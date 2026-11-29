@@ -76,14 +76,14 @@ export interface UnitShape {
 
 type Counters = Rng & { counters: { team: number; project: number } };
 
-/** Adds a generated unit with its leader and two projects sized for it. */
-export function addUnit(level: Counters, start: SimState, ids: { unit: string; project: string }, leader: NewPerson, shape: UnitShape, cause: Cause): { sim: SimState; unitId: string } {
+/** Adds a generated unit with its leader and two projects sized for it, named unlike every unit now and every name in `pastNames`. */
+export function addUnit(level: Counters, start: SimState, ids: { unit: string; project: string }, leader: NewPerson, shape: UnitShape, cause: Cause, pastNames: readonly string[] = []): { sim: SimState; unitId: string } {
   const id = nextId(level, 'team', ids.unit, start.teams);
   let sim = must(
     addTeam(start, {
       team: {
         id,
-        name: unusedName(level, NAMES.teams, teamNames(start)),
+        name: unusedName(level, NAMES.teams, [...teamNames(start), ...pastNames]),
         aggregate: { headcount: randomInt(level, shape.size), skill: randomInt(level, shape.skill), motivation: randomInt(level, shape.motivation), stress: randomInt(level, shape.stress) },
       },
       manager: leader,

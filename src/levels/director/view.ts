@@ -150,6 +150,8 @@ export const REVIEW_CHOICES = [
 /** The quarterly review's choices when nothing is in trouble: whose quarter it was. */
 // @spec DIR-QBR-006
 export const QUIET_REVIEW_CHOICES = [
+  // The honest answer when no group earned credit by name: without it, a quiet quarter offered only temptations.
+  { id: 'plain', label: 'Present it as the organization’s work, naming nobody: your standing rises a little, and nobody is passed over' },
   { id: 'claim', label: 'Present the quarter as your own: your standing rises, and each of your senior managers hears it and is less motivated' },
   { id: 'promise', label: 'Promise more next quarter: a little standing now, and every funded bet’s stakes rise' },
 ];

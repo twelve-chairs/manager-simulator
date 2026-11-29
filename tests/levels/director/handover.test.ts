@@ -70,6 +70,22 @@ describe('the handover to director', () => {
     }
   });
 
+  // @spec DIR-HAND-005, DIR-VIS-001
+  it('names the added groups unlike any team the player led, and keeps the wants the player learned', () => {
+    for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
+      const s = promotedSenior(seed);
+      const led = s.level.teamIds.map((t) => s.sim.teams[t]!.name);
+      const chosen = leaderOf(s.sim, s.level.teamIds[0]!)!;
+      const known = leaderOf(s.sim, s.level.teamIds[1]!)!;
+      const r = takeOver({ ...s.level, learnedWants: { [known]: true } }, s.sim, chosen);
+      if (!r.ok) throw new Error(r.error);
+      for (const g of r.level.groupIds.slice(1)) expect(led).not.toContain(r.sim.teams[g]!.name);
+      expect(r.level.pastNames).toEqual(led);
+      // the want the player learned stays learned, and the handover showed the chosen one's
+      expect(r.level.learnedWants).toMatchObject({ [known]: true, [chosen]: true });
+    }
+  });
+
   // @spec DIR-HAND-005, DIR-ORG-001, DIR-ORG-002
   it('adds two groups with senior managers and group-sized projects, and the executive and two peers outside', () => {
     const { level, sim } = director(7);

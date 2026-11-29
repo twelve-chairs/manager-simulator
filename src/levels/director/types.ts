@@ -106,6 +106,8 @@ export interface DirectorState {
   habits: DirectorHabits;
   /** People whose want a staff meeting or a moment has revealed. */
   learnedWants: Record<string, true>;
+  /** The names of the units the player led at earlier levels, which a unit added later never takes, so an old name always means the old unit. */
+  pastNames?: string[];
   /** The last engagement survey. */
   survey: Survey;
   /** The group the listening tour visited, and the quarter it shows that group as it is. */

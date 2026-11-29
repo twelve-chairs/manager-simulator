@@ -63,7 +63,7 @@ export const DIRECTOR_TUNING = {
    * crediting one senior manager earns them and costs each of the others, the reputation it earns, and each one's motivation
    * taking the credit costs.
    */
-  review: { straightTrust: 4, troubleReputation: 2, winsReputation: 4, caughtTrust: 10, caughtReputation: 8, promiseReputation: 3, creditMotivation: 9, creditOthers: 2, creditReputation: 1, claimMotivation: 3 },
+  review: { straightTrust: 4, troubleReputation: 2, winsReputation: 4, caughtTrust: 10, caughtReputation: 8, promiseReputation: 3, creditMotivation: 9, creditOthers: 2, creditReputation: 1, claimMotivation: 3, plainReputation: 1 },
   /** Peers: the stress agreeing costs a group, trust agreeing earns, trust at which negotiating works and what it moves, trust refusing costs, and the trust below which a peer goes to the executive and what that costs. */
   // A peer asks at most every other quarter, so each ask moves trust enough to matter on its own.
   peer: { askStress: 6, agreeTrust: 14, negotiateAt: 50, negotiateTrust: 10, refuseTrust: 14, escalateBelow: 30, escalateTrust: 6 },

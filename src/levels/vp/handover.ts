@@ -81,6 +81,9 @@ export function takeOver(director: DirectorState, directorSim: SimState, choice:
   if (choice !== 'hire' && !leads.includes(choice)) return { ok: false, error: `${choice || 'nobody'} cannot lead the organization: choose one of its senior managers or an outside hire` };
 
   const level = emptyState(director, directorSim.week);
+  // What the player learned their senior managers want stays learned, and the handover showed the chosen one's.
+  level.learnedWants = { ...director.learnedWants, ...(choice !== 'hire' && { [choice]: true as const }) };
+  level.pastNames = [...new Set([...(director.pastNames ?? []), ...director.groupIds.map((g) => directorSim.teams[g]!.name)])];
   const hire = (sim: SimState) => generateDirector(level, sim, { skill: randomInt(level, [40, 59]), trust: 50 });
   let { sim, unitId } = foldUnits(directorSim, director.groupIds, choice, hire, HANDOVER);
   if (choice === 'hire') {
@@ -90,7 +93,7 @@ export function takeOver(director: DirectorState, directorSim: SimState, choice:
   level.divisionIds.push(unitId);
 
   for (let i = 0; i < 2; i++) {
-    const added = addUnit(level, sim, { unit: 'dv', project: 'dp' }, generateDirector(level, sim), T.division, HANDOVER);
+    const added = addUnit(level, sim, { unit: 'dv', project: 'dp' }, generateDirector(level, sim), T.division, HANDOVER, level.pastNames);
     sim = added.sim;
     level.divisionIds.push(added.unitId);
   }

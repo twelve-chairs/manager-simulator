@@ -548,6 +548,10 @@ function chooseReview({ s, sim0, choiceId, log }: Ctx): Handled {
     ], log);
     return { ok: true, sim, reaction: `Your executive hears whose quarter it was. ${name(sim0, credited)} hears it too, and it lifts them; the others notice it wasn't them.` };
   }
+  if (choiceId === 'plain') {
+    const sim = apply(sim0, [player('reputation', r.plainReputation, 'director.review')], log);
+    return { ok: true, sim, reaction: 'Your executive hears a quarter that went to plan. Nobody in the room is singled out.' };
+  }
   if (choiceId === 'claim') {
     const sim = apply(sim0, [player('reputation', r.winsReputation, 'director.review'), ...leads.map((id) => value('person', id, 'motivation', -r.claimMotivation, 'director.review', 'Heard you present their quarter as your own'))], log);
     return { ok: true, sim, reaction: 'The room likes the quarter you describe. Word of how you told it gets back to your senior managers.' };

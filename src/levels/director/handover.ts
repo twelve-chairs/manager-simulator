@@ -66,7 +66,9 @@ export function takeOver(senior: SeniorState, seniorSim: SimState, choice: strin
     peerIds: [],
     leniency: {},
     habits: { ...DEFAULT_DIRECTOR_HABITS },
-    learnedWants: {},
+    // What the player learned their managers want stays learned, and the handover showed the chosen one's.
+    learnedWants: { ...senior.learnedWants, ...(choice !== 'hire' && { [choice]: true as const }) },
+    pastNames: senior.teamIds.map((t) => seniorSim.teams[t]!.name),
     survey: { quarter: 1, groups: {} },
     visited: null,
     bets: [],
@@ -103,7 +105,7 @@ export function takeOver(senior: SeniorState, seniorSim: SimState, choice: strin
 
   const shape = { size: T.groupSize, skill: T.groupSkill, motivation: T.groupMotivation, stress: T.groupStress, projectDeadline: T.groupProjectDeadline, projectScopePerWeek: T.groupProjectScopePerWeek };
   for (let i = 0; i < 2; i++) {
-    const added = addUnit(level, sim, { unit: 'g', project: 'gp' }, generateSeniorManager(level, sim), shape, HANDOVER);
+    const added = addUnit(level, sim, { unit: 'g', project: 'gp' }, generateSeniorManager(level, sim), shape, HANDOVER, level.pastNames);
     sim = added.sim;
     level.groupIds.push(added.unitId);
   }

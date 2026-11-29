@@ -517,15 +517,15 @@ describe('the quarterly review', () => {
     const { level: l0, sim } = begun();
     // @spec DIR-QBR-009
     // nobody earned it: no credit to give
-    expect(directorView(l0, sim).moments.find((x) => x.kind === 'review')!.choices.map((c) => c.id)).toEqual(['claim', 'promise']);
+    expect(directorView(l0, sim).moments.find((x) => x.kind === 'review')!.choices.map((c) => c.id)).toEqual(['plain', 'claim', 'promise']);
     const level = earnedAll(l0, sim);
     const quiet = directorView(level, sim).moments.find((x) => x.kind === 'review')!;
     const leads = level.groupIds.map((g) => leaderOf(sim, g)!);
-    expect(quiet.choices.map((c) => c.id)).toEqual([...leads.map((id) => `credit:${id}`), 'claim', 'promise']);
+    expect(quiet.choices.map((c) => c.id)).toEqual([...leads.map((id) => `credit:${id}`), 'plain', 'claim', 'promise']);
     expect(quiet.choices[0]!.label).toMatch(new RegExp(`^Credit ${sim.people[leads[0]!]!.name}’s group by name for shipping .+ \\(not credited yet\\): .*much more motivated, the other senior managers feel passed over a little, and your own standing rises a little$`));
     // holding up under strain earns it too
     const strained = fx(sim, [{ type: 'value', target: { kind: 'team', id: l0.groupIds[1]! }, field: 'stress', amount: 100 }]);
-    expect(reviewChoicesFor(l0, strained).map((c) => c.id)).toEqual([`credit:${leaderOf(sim, l0.groupIds[1]!)}`, 'claim', 'promise']);
+    expect(reviewChoicesFor(l0, strained).map((c) => c.id)).toEqual([`credit:${leaderOf(sim, l0.groupIds[1]!)}`, 'plain', 'claim', 'promise']);
     expect(reviewChoicesFor(l0, strained)[0]!.label).toContain('for holding up under strain');
     expect(quiet.choices.find((c) => c.id === 'claim')!.label).toMatch(/standing rises.*less motivated/);
     expect(chooseDirector(level, sim, quiet.id, 'straight').ok).toBe(false);
@@ -565,6 +565,10 @@ describe('the quarterly review', () => {
     }
     expect(credited.sim.player.reputation).toBe(Math.min(100, sim.player.reputation + T.review.creditReputation));
     expect(credited.reaction).toContain(sim.people[first]!.name);
+    // @spec DIR-QBR-010
+    const plain = choose(level, sim, 'review', 'plain');
+    for (const id of leads) expect(motivation(plain.sim, id)).toBe(motivation(sim, id));
+    expect(plain.sim.player.reputation).toBe(Math.min(100, sim.player.reputation + T.review.plainReputation));
     const claimed = choose(level, sim, 'review', 'claim');
     for (const id of leads) expect(motivation(claimed.sim, id)).toBe(Math.max(0, motivation(sim, id) - T.review.claimMotivation));
     expect(claimed.sim.player.reputation).toBe(Math.min(100, sim.player.reputation + T.review.winsReputation));
