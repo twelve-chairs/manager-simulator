@@ -36,6 +36,8 @@ describe('the handover screen', () => {
     }
     expect(text(root, '[data-handover=hire]')).toMatch(/capable manager you don.t know yet/i);
     expect(text(root, '[data-part=trade]')).toMatch(/an engineer short.*outside hire keeps every engineer.*unsettles the team/i);
+    // the skill a lead from the team starts at, in the words the managers panel then shows
+    expect(text(root, '[data-part=trade]')).toMatch(new RegExp(`managing at ${BAND_WORDS.skill[0]}, or at ${BAND_WORDS.skill[1]} if they trust you and want to grow`));
   });
 
   // @spec UI-HAND-002
@@ -295,6 +297,28 @@ describe('the senior manager renderer', () => {
     const details = seniorManagerRenderer.moment({ view } as never, e.id)!;
     const m = view.managers.find((x) => x.id === e.managerIds[0])!;
     for (const c of details.choices) expect(c.note).toBe(`manages: ${BAND_WORDS.skill[m.skill]}`);
+  });
+
+  // @spec UI-SENIOR-006
+  it('shows beside each choice of new work the skill of the manager whose team it goes to, and none beside the rest', () => {
+    const run = senior(8);
+    const l = level(run);
+    const quiet = structuredClone(run.sim);
+    // a team with no project, and no other team with room, so no staffing request takes the month's everyday moment
+    const idle = l.teamIds[2]!;
+    for (const p of Object.values(quiet.projects)) if (p.teamId === idle) p.status = 'cancelled';
+    for (const t of l.teamIds) quiet.teams[t]!.aggregate!.stress = t === idle ? 30 : 45;
+    const begun = beginMonth(l, quiet);
+    const view = seniorView(begun, quiet);
+    const w = view.moments.find((m) => m.kind === 'newWork');
+    expect(w).toBeDefined();
+    const details = seniorManagerRenderer.moment({ view } as never, w!.id)!;
+    const skillOf = (teamId: string) => `manages: ${BAND_WORDS.skill[view.managers.find((x) => x.teamId === teamId)!.skill]}`;
+    for (const c of details.choices) {
+      if (c.id === 'give' || c.id === 'giveAlways') expect(c.note).toBe(skillOf(w!.teamId!));
+      else if (c.id.startsWith('giveTo:')) expect(c.note).toBe(skillOf(c.id.slice('giveTo:'.length)));
+      else expect(c.note).toBeUndefined();
+    }
   });
 
   // @spec UI-SENIOR-007

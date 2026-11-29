@@ -186,7 +186,7 @@ function towardPromotionLine(p: TowardPromotion): string | null {
 
 /** What each kind of handover choice costs the team the player leaves as a line manager. */
 const HANDOVER_TRADE =
-  'Someone from the team leaves it an engineer short, and starts out learning the job unless they trust you and want to grow. An outside hire keeps every engineer, but a stranger in charge unsettles the team at first.';
+  'Someone from the team leaves it an engineer short, and starts out managing at learning, or at developing if they trust you and want to grow. An outside hire keeps every engineer, but a stranger in charge unsettles the team at first.';
 
 const PLAN_NEXT = {
   coaching: 'One more review rated partial or below puts you on an improvement plan.',

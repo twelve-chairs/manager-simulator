@@ -1,7 +1,7 @@
 import { draftObject } from './drafts';
 import { restlessSign, stayChoices } from './org';
 import { headcountWords, moverInto } from './chips';
-import { SENIOR_TUNING, headsLostLastMonth, quitLastMonth, shippedLastMonth, type CalibrationEntry, type SeniorRecap, type SeniorState, type SeniorView } from '../levels/senior-manager';
+import { SENIOR_TUNING, headsLostLastMonth, quitLastMonth, shippedLastMonth, type CalibrationEntry, type ManagerView, type SeniorRecap, type SeniorState, type SeniorView } from '../levels/senior-manager';
 import type { Run } from '../loop';
 import { RATINGS, type Rating } from '../sim';
 import { bandWord } from './bands';
@@ -266,7 +266,14 @@ function moment(ctx: ScreenContext, momentId: string): MomentDetails | undefined
   const manager = m.managerIds.length === 1 ? v.managers.find((x) => x.id === m.managerIds[0]) : undefined;
   // @spec UI-PROMISE-005
   if (m.kind === 'stay') return { title: m.title, text: m.text, choices: stayChoices(ctx, m.managerIds[0], m.choices, (k) => PROMISE_KEEPS[k]) };
-  return { title: m.title, text: m.text, choices: m.choices.map((c) => ({ ...c, note: manager ? `manages: ${bandWord('skill', manager.skill)}` : undefined })) };
+  const note = (x: ManagerView | undefined) => (x ? `manages: ${bandWord('skill', x.skill)}` : undefined);
+  // New work names a team in each choice that gives it: the skill beside it is that team's manager's, and none beside the rest.
+  if (m.kind === 'newWork') {
+    const of = (teamId: string | undefined) => v.managers.find((x) => x.teamId === teamId);
+    const target = (id: string) => (id === 'give' || id === 'giveAlways' ? m.teamId : id.startsWith('giveTo:') ? id.slice('giveTo:'.length) : undefined);
+    return { title: m.title, text: m.text, choices: m.choices.map((c) => ({ ...c, note: note(of(target(c.id))) })) };
+  }
+  return { title: m.title, text: m.text, choices: m.choices.map((c) => ({ ...c, note: note(manager) })) };
 }
 
 function managerChips(a: SeniorView, b: SeniorView, rose: (personId: string) => boolean, out: Chip[]) {
