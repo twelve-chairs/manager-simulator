@@ -151,7 +151,12 @@ export function withUsualAnswers<L extends { usual?: UsualState; moments: Card[]
         const m = level.moments.find((x) => x.id === vm.id);
         if (!m || !config.cards[m.kind]) return vm;
         const made = offerable(level, sim, m);
-        const choices = made ? vm.choices.flatMap((c) => (c.id === made.id ? [c, { id: c.id + FROM_NOW_ON, label: `${c.label}, and the same from now on` }] : [c])) : vm.choices;
+        // The words first, then what it costs, so "from now on" reads with the answer rather than after its price.
+        const fromNowOn = (label: string) => {
+          const at = label.indexOf(':');
+          return at < 0 ? `${label}, and the same from now on` : `${label.slice(0, at)}, and the same from now on${label.slice(at)}`;
+        };
+        const choices = made ? vm.choices.flatMap((c) => (c.id === made.id ? [c, { id: c.id + FROM_NOW_ON, label: fromNowOn(c.label) }] : [c])) : vm.choices;
         const cost = st.cost[m.kind];
         return { ...vm, choices, text: cost ? `${vm.text} ${cost}` : vm.text };
       });

@@ -15,6 +15,7 @@ export const VP_HELP_TOPICS = [
   { id: 'planning', title: 'Planning and priorities', text: 'Each year the leadership team divides one budget; each half your CEO names what the company needs from your function. What you ask for, and whether you carry it, is remembered.' },
   { id: 'energy', title: 'Energy', text: 'Your energy falls with what you take on yourself. Two quarters in a row at the edge and you burn out.' },
   { id: 'reviews', title: 'Reviews', text: 'Every two quarters your CEO reviews you: the company’s priorities, delivery, retention, your divisions’ health and the leadership team’s confidence in you. From your third review on, two of your reviews in a row rated exceeds or better get you promoted. After three years without one, the run ends.' },
+  { id: 'usual', title: 'Usual answers', text: 'Give a leadership dispute the same answer twice running, and it offers to make that answer your usual one. A usual answer is given for you at the quarter’s end and listed in the recap, until it costs you something you can see; then the card comes back to you. Your habits lists your usual answers, and you can drop any of them there.' },
 ] as const;
 
 const PANEL_HELP = {

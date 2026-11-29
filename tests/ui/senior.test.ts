@@ -539,7 +539,7 @@ describe('help and words', () => {
   // @spec UI-HELP-001
   it('shows the senior manager’s How to play topics', () => {
     const { root } = makeApp({ run: senior(14), deps: both() });
-    expect(SENIOR_HELP_TOPICS.map((t) => t.title)).toEqual(['How to play', 'Managers', "What you're told", 'Calibration', 'Energy', 'Reviews']);
+    expect(SENIOR_HELP_TOPICS.map((t) => t.title)).toEqual(['How to play', 'Managers', "What you're told", 'Calibration', 'Energy', 'Reviews', 'Usual answers']);
     expect($$(root, '[data-scene] [data-panel=help] [data-topic]').map((t) => t.dataset.topic)).toEqual(SENIOR_HELP_TOPICS.map((t) => t.id));
   });
 
