@@ -1,6 +1,7 @@
 import { band } from '../line-manager';
 import type { SimState } from '../../sim';
 import { leadOf } from './core';
+import { SENIOR_TUNING } from './tuning';
 import type { SeniorGoal, SeniorState } from './types';
 
 const PERIOD = 24;
@@ -30,9 +31,13 @@ type GoalStatus = { text: string; progress: string; achieved: boolean };
 
 const people = (n: number) => `${n} ${n === 1 ? 'person' : 'people'}`;
 
+/** The most regretted losses the goal allows: what the review's retention measure holds on target, so one loss never counts twice. */
+export const goalRegrettedMost = () => SENIOR_TUNING.review.regrettedAttrition.target + SENIOR_TUNING.review.regrettedAttrition.tolerance;
+
 function regrettedStatus(goal: SeniorGoal, level: SeniorState): GoalStatus {
   const left = level.regretted.filter((r) => r.week >= goal.week).reduce((n, r) => n + r.count, 0);
-  return { text: 'Keep everyone you would want to keep', progress: left ? `${people(left)} you'd have kept left this period` : 'Nobody you would keep has left this period', achieved: left === 0 };
+  const most = goalRegrettedMost();
+  return { text: `Lose no more than ${most === 1 ? 'one' : most} of the people you would want to keep`, progress: left ? `${people(left)} you'd have kept left this period` : 'Nobody you would keep has left this period', achieved: left <= most };
 }
 
 function unstrainStatus(goal: SeniorGoal, sim: SimState): GoalStatus {

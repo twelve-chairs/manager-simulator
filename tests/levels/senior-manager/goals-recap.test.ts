@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { assessSenior, beginMonth, chooseSenior, endMonth, seniorView, takeOver, type SeniorState } from '../../../src/levels/senior-manager';
 import type { SimState } from '../../../src/sim';
 import { EVERYDAY_ISSUES } from '../../../src/levels/senior-manager/moments';
+import { goalRegrettedMost } from '../../../src/levels/senior-manager/goals';
 import { promotedLine, senior } from './fixtures';
 
 const edit = (sim: SimState, change: (s: SimState) => void) => {
@@ -54,6 +55,12 @@ describe('the period’s goals', () => {
     const goals = assessSenior(level, at).measures.filter((m) => m.id.startsWith('goal:'));
     expect(goals.map((m) => m.id)).toEqual(level.goals.map((g) => `goal:${g.id}`));
     for (const m of goals) expect([0, 1]).toContain(m.value);
+    // @spec SENIOR-GOAL-001: the keep-people goal allows what the retention measure holds on target, and no more
+    const keep = { ...level, goals: [{ id: 'gk', kind: 'zeroRegretted' as const, week: level.startWeek }] };
+    const lost = (n: number) => ({ ...keep, regretted: n ? [{ week: level.startWeek + 4, count: n }] : [] });
+    const scored = (n: number) => assessSenior(lost(n) as SeniorState, at).measures.find((m) => m.id === 'goal:gk')!.value;
+    expect([0, goalRegrettedMost(), goalRegrettedMost() + 1].map(scored)).toEqual([1, 1, 0]);
+    expect(seniorView(lost(0) as SeniorState, at).goals[0]!.text).toBe('Lose no more than one of the people you would want to keep');
   });
 });
 

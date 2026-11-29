@@ -92,7 +92,7 @@ A manager rated low on what their team delivered and how it fared under them, fo
 
 ## The Period's Goals
 
-At the start of each review period, the player's manager sets two or three goals for it, drawn from the group's state: grow a named manager by a band, keep regretted attrition at zero, ship a named project by its deadline, bring a team out of the strained band. Their progress shows all period, and they are scored at the review as extra measures.
+At the start of each review period, the player's manager sets two or three goals for it, drawn from the group's state: grow a named manager by a band, lose no more of the people the player would keep than the review's retention measure allows on target, ship a named project by its deadline, bring a team out of the strained band. Their progress shows all period, and they are scored at the review as extra measures.
 
 ## The Recap
 
