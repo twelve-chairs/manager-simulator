@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
 import { betterByTitle } from '../harness';
-import { AI_TUNING, addReading, askInterview, decide, interviewDue, interviewMessage, reachedBy, scriptQuestions, systemPrompt, type AiClient, type Interview, type Persona, type Promotion, type Step } from './core';
+import { AI_TUNING, addReading, askInterview, decide, interviewDue, interviewMessage, reachedBy, scriptQuestions, systemPrompt, type AiClient, type Interview, type Persona, type InterviewWhen, type Promotion, type Step } from './core';
 import { act, moveOn, readPage } from './page';
 
 export interface AiRun {
@@ -17,8 +17,8 @@ export interface AiRun {
  * request, and the interview after each promotion's first turns at the new level and at the end. Stops at the run's
  * end, after the interview following the promotion `until` asks for, or at the decision limit.
  */
-// @spec PLAY-AI-002, PLAY-AI-004, PLAY-AI-005, PLAY-AI-006, PLAY-AI-008, PLAY-AI-010
-export async function playAi(page: Page, client: AiClient, options: { persona: Persona; until: 'promotion' | 'director' | 'end'; maxDecisions: number; decisionModel?: string }): Promise<AiRun> {
+// @spec PLAY-AI-002, PLAY-AI-004, PLAY-AI-005, PLAY-AI-006, PLAY-AI-008, PLAY-AI-010, PLAY-AI-014
+export async function playAi(page: Page, client: AiClient, options: { persona: Persona; until: 'promotion' | 'director' | 'end'; maxDecisions: number; decisionModel?: string; interview?: InterviewWhen }): Promise<AiRun> {
   const system = systemPrompt(options.persona);
   const questions = scriptQuestions(readFileSync(new URL('../HUMAN.md', import.meta.url), 'utf8'));
   const better = betterByTitle();
@@ -43,7 +43,8 @@ export async function playAi(page: Page, client: AiClient, options: { persona: P
     const latest = promotions.at(-1);
     if (!latest || !interviewDue(latest, turn)) return false;
     latest.interviewed = true;
-    await interview(`after the ${ORDINAL[promotions.length - 1] ?? 'last'} promotion and ${AI_TUNING.turnsAfterPromotion} turns at the new level`);
+    // @spec PLAY-AI-014
+    if (options.interview !== 'end') await interview(`after the ${ORDINAL[promotions.length - 1] ?? 'last'} promotion and ${AI_TUNING.turnsAfterPromotion} turns at the new level`);
     if (options.until === 'promotion') return promotions.length >= 1;
     return options.until === 'director' && /director/i.test(latest.title);
   };
@@ -88,6 +89,6 @@ export async function playAi(page: Page, client: AiClient, options: { persona: P
     const error = (e instanceof Error ? e.message : String(e)).split('\n')[0]!;
     return { reached: `${reached} (stopped by an error: ${error})`, steps, interviews, error };
   }
-  if (stopped !== 'reached') await interview('at the end of the run');
+  if (stopped !== 'reached' || options.interview === 'end') await interview('at the end of the run');
   return { reached, steps, interviews };
 }

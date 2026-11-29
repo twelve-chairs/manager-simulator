@@ -109,3 +109,24 @@ test('the AI playtester moves heads in a senior manager calibration, with a fake
   expect(run.steps.filter((s) => s.note), 'every fake reply was valid').toEqual([]);
   expect(problems).toEqual([]);
 });
+
+// @spec PLAY-AI-014
+test('the AI playtester interviewed at the end only stops where it was asked, and is interviewed once, there', async ({ page }) => {
+  test.setTimeout(10 * 60_000);
+  let carried = false;
+  for (let seed = 101; seed <= 140; seed++) {
+    await startSeeded(page, seed);
+    const s = await play(page, { strategy: 'sound', seed, maxWeeks: 200, until: 'directorHandover' });
+    if (s.seen.directorHandover) {
+      carried = true;
+      break;
+    }
+  }
+  expect(carried, 'a scripted run reached the director').toBe(true);
+  const client = fakeClient();
+  const run = await playAi(page, client, { persona: 'new-manager', until: 'director', maxDecisions: 60, interview: 'end' });
+  expect(run.reached).toMatch(/^promoted to director$/i);
+  expect(run.interviews.map((i) => i.when)).toEqual(['at the end of the run']);
+  expect(client.asked.filter((m) => m.includes('The facilitator asks you'))).toHaveLength(1);
+  expect(client.asked.find((m) => m.includes('The facilitator asks you'))).toMatch(/You were promoted[\s\S]*director/i);
+});

@@ -50,6 +50,8 @@ export const AI_TUNING = {
   /** The reply allowance, in tokens, of a request, and of an interview asked again after a reply that could not be read. */
   replyTokens: 16000,
   interviewRetryTokens: 32000,
+  /** Runs played at once when a batch names several seeds (AI_WORKERS). */
+  workers: 3,
 } as const;
 
 /** What the playtester replies to a decision. Every field is always present, so the schema is strict. */
@@ -321,13 +323,20 @@ export interface RunInfo {
   reached: string;
   requests: number;
   tokens: { input: number; output: number; cacheRead: number; cacheWrite: number };
+  /** The batch the run was played in, so the batch summary can gather it. */
+  batch?: string;
+}
+
+/** The decisions a report calls notable: confused or surprised, against the better choice, or with a note. */
+export function notableSteps(steps: Step[]): Step[] {
+  return steps.filter((s) => (s.reply && s.reply.feeling !== 'clear') || (s.better && s.action.kind === 'choose' && s.action.choiceId !== s.better) || s.note);
 }
 
 /** The report: the run, the interviews, then the notable moments. */
 // @spec PLAY-AI-007
 export function renderReport(info: RunInfo, interviews: { when: string; interview: Interview }[], steps: Step[]): string {
   const t = info.tokens;
-  const notable = steps.filter((s) => (s.reply && s.reply.feeling !== 'clear') || (s.better && s.action.kind === 'choose' && s.action.choiceId !== s.better) || s.note);
+  const notable = notableSteps(steps);
   const lines = [
     `# AI playtest: ${info.persona}, seed ${info.seed}`,
     '',
@@ -365,20 +374,58 @@ export function hasCredentials(env: Record<string, string | undefined>, profileE
 export const NO_CREDENTIALS =
   'The AI playtester needs Anthropic credentials and found none. Sign in with `ant auth login`, or export ANTHROPIC_API_KEY, then run `npm run playtest:ai` again. Nothing was sent.';
 
+/** When a run is interviewed: after each promotion's first turns and at the end, or at the end only. */
+export type InterviewWhen = 'each' | 'end';
+
+export interface RunOptions {
+  persona: Persona;
+  /** The seeds to play, each as a run of its own. */
+  seeds: number[];
+  until: 'promotion' | 'director' | 'end';
+  maxDecisions: number;
+  decisionModel: string;
+  interview: InterviewWhen;
+}
+
+/** The seeds a list such as `137-140,150` names, in order, each once. */
+// @spec PLAY-AI-013
+export function parseSeeds(list: string): number[] {
+  const seeds: number[] = [];
+  for (const part of list.split(',').map((x) => x.trim())) {
+    const range = /^(\d+)-(\d+)$/.exec(part);
+    const [from, to] = range ? [Number(range[1]), Number(range[2])] : [Number(part), Number(part)];
+    if (!part || !Number.isSafeInteger(from) || !Number.isSafeInteger(to) || to < from || to - from > 200) throw new Error(`AI_SEEDS must list whole seeds and ranges, such as 137-140,150 (not "${part}")`);
+    for (let n = from; n <= to; n++) if (!seeds.includes(n)) seeds.push(n);
+  }
+  return seeds;
+}
+
 /** The run's options, from the environment, checked. */
-// @spec PLAY-AI-008
-export function runOptions(env: Record<string, string | undefined>): { persona: Persona; seed: number; until: 'promotion' | 'director' | 'end'; maxDecisions: number; decisionModel: string } {
+// @spec PLAY-AI-008, PLAY-AI-013, PLAY-AI-014
+export function runOptions(env: Record<string, string | undefined>): RunOptions {
   const persona = (env.AI_PERSONA ?? 'new-manager') as Persona;
   if (!Object.hasOwn(PERSONAS, persona)) throw new Error(`AI_PERSONA must be one of ${Object.keys(PERSONAS).join(', ')}`);
   const until = (env.AI_UNTIL ?? 'promotion') as 'promotion' | 'director' | 'end';
   if (!['promotion', 'director', 'end'].includes(until)) throw new Error('AI_UNTIL must be promotion, director or end');
+  if (env.AI_SEED && env.AI_SEEDS) throw new Error('Name the seeds with AI_SEED or AI_SEEDS, not both');
   const seed = env.AI_SEED ? Number(env.AI_SEED) : 101;
   if (!Number.isInteger(seed) || seed < 0) throw new Error('AI_SEED must be a whole number');
+  const seeds = env.AI_SEEDS ? parseSeeds(env.AI_SEEDS) : [seed];
   const maxDecisions = env.AI_MAX_DECISIONS ? Number(env.AI_MAX_DECISIONS) : AI_TUNING.maxDecisions[until];
   if (!Number.isInteger(maxDecisions) || maxDecisions < 1) throw new Error('AI_MAX_DECISIONS must be a whole number of at least 1');
   const model = env.AI_MODEL ?? 'opus';
   if (!Object.hasOwn(AI_TUNING.models, model)) throw new Error(`AI_MODEL must be one of ${Object.keys(AI_TUNING.models).join(', ')}`);
-  return { persona, seed, until, maxDecisions, decisionModel: AI_TUNING.models[model as keyof typeof AI_TUNING.models] };
+  const interview = (env.AI_INTERVIEW ?? (seeds.length > 1 ? 'end' : 'each')) as InterviewWhen;
+  if (interview !== 'each' && interview !== 'end') throw new Error('AI_INTERVIEW must be each or end');
+  return { persona, seeds, until, maxDecisions, decisionModel: AI_TUNING.models[model as keyof typeof AI_TUNING.models], interview };
+}
+
+/** How many runs a batch plays at once (AI_WORKERS), checked. */
+// @spec PLAY-AI-013
+export function aiWorkers(env: Record<string, string | undefined>): number {
+  const n = env.AI_WORKERS ? Number(env.AI_WORKERS) : AI_TUNING.workers;
+  if (!Number.isInteger(n) || n < 1 || n > 8) throw new Error('AI_WORKERS must be a whole number from 1 to 8');
+  return n;
 }
 
 /** What the playtester asks Claude with: one request, a structured reply, or null when refused or unparseable. */
@@ -428,4 +475,48 @@ export async function decide(client: AiClient, system: string, screen: Screen, n
   }
   const fallback: Action = screen.canWait ? { kind: 'wait' } : { kind: 'choose', choiceId: screen.choices[0]!.id };
   return { reply: null, action: fallback, habits: [], notebook, note: 'no valid reply after two tries' };
+}
+
+/** One run of a batch, as its transcript keeps it. */
+export interface BatchRun {
+  /** The report's file name. */
+  report: string;
+  info: RunInfo;
+  steps: Step[];
+  interviews: { when: string; interview: Interview }[];
+}
+
+/** The batch summary: a row per seed, the batch's totals, then each interview question with every seed's answer. */
+// @spec PLAY-AI-015
+export function renderBatchSummary(batch: string, runs: BatchRun[]): string {
+  const sorted = [...runs].sort((a, b) => a.info.seed - b.info.seed);
+  const tokens = (r: BatchRun) => r.info.tokens.input + r.info.tokens.cacheRead + r.info.tokens.cacheWrite;
+  const lines = [
+    `# AI playtest batch ${batch}`,
+    '',
+    `${sorted.length} seeds, ${sorted[0]?.info.model ?? ''}.`,
+    '',
+    '| Seed | How far it got | Decisions | Requests | Tokens in / out | Notable | Report |',
+    '|---|---|---|---|---|---|---|',
+    ...sorted.map((r) => `| ${r.info.seed} | ${r.info.reached.replace(/\|/g, '/')} | ${r.steps.length} | ${r.info.requests} | ${tokens(r)} / ${r.info.tokens.output} | ${notableSteps(r.steps).length} | ${r.report} |`),
+    '',
+    `**Total:** ${sorted.reduce((n, r) => n + r.info.requests, 0)} requests, ${sorted.reduce((n, r) => n + tokens(r), 0)} input and ${sorted.reduce((n, r) => n + r.info.tokens.output, 0)} output tokens.`,
+    '',
+    '> The players were language models, not people: set their answers beside human sessions, not in place of them.',
+  ];
+  // Every question in the order first asked, with each seed's answer beneath, so an answer that recurs reads as one.
+  const questions = new Map<string, string[]>();
+  for (const r of sorted) {
+    for (const { when, interview } of r.interviews) {
+      const at = when === 'at the end of the run' ? '' : ` (${when})`;
+      for (const a of interview.answers) {
+        const list = questions.get(a.heading) ?? [];
+        list.push(`- **Seed ${r.info.seed}**${at}: ${a.answer.replace(/\n+/g, ' ')}`);
+        questions.set(a.heading, list);
+      }
+    }
+  }
+  lines.push('', '## Answers by question');
+  for (const [heading, answers] of questions) lines.push('', `### ${heading}`, '', ...answers);
+  return lines.join('\n') + '\n';
 }

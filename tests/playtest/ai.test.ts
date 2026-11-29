@@ -17,6 +17,9 @@ import {
   keepNotebook,
   renderReport,
   runOptions,
+  parseSeeds,
+  aiWorkers,
+  renderBatchSummary,
   scriptQuestions,
   systemPrompt,
   type AiClient,
@@ -236,8 +239,36 @@ describe('the AI playtester', () => {
 
   // @spec PLAY-AI-008
   it('plays one persona to the first promotion by default, and takes options for the rest', () => {
-    expect(runOptions({})).toEqual({ persona: 'new-manager', seed: 101, until: 'promotion', maxDecisions: AI_TUNING.maxDecisions.promotion, decisionModel: AI_TUNING.models.opus });
-    expect(runOptions({ AI_PERSONA: 'sceptic', AI_SEED: '7', AI_UNTIL: 'director', AI_MAX_DECISIONS: '50', AI_MODEL: 'sonnet' })).toEqual({ persona: 'sceptic', seed: 7, until: 'director', maxDecisions: 50, decisionModel: AI_TUNING.models.sonnet });
-    for (const bad of [{ AI_PERSONA: 'robot' }, { AI_UNTIL: 'forever' }, { AI_SEED: '-1' }, { AI_MAX_DECISIONS: '0' }, { AI_MODEL: 'gpt' }]) expect(() => runOptions(bad)).toThrow();
+    expect(runOptions({})).toEqual({ persona: 'new-manager', seeds: [101], until: 'promotion', maxDecisions: AI_TUNING.maxDecisions.promotion, decisionModel: AI_TUNING.models.opus, interview: 'each' });
+    expect(runOptions({ AI_PERSONA: 'sceptic', AI_SEED: '7', AI_UNTIL: 'director', AI_MAX_DECISIONS: '50', AI_MODEL: 'sonnet' })).toEqual({ persona: 'sceptic', seeds: [7], until: 'director', maxDecisions: 50, decisionModel: AI_TUNING.models.sonnet, interview: 'each' });
+    for (const bad of [{ AI_PERSONA: 'robot' }, { AI_UNTIL: 'forever' }, { AI_SEED: '-1' }, { AI_MAX_DECISIONS: '0' }, { AI_MODEL: 'gpt' }, { AI_INTERVIEW: 'never' }]) expect(() => runOptions(bad)).toThrow();
+  });
+
+  // @spec PLAY-AI-013, PLAY-AI-014
+  it('plays several seeds, a few at once, interviewing each at the end unless asked otherwise', () => {
+    expect(parseSeeds('137-140,150, 139')).toEqual([137, 138, 139, 140, 150]);
+    for (const bad of ['', '137-', 'a', '140-137', '1.5', '1-500']) expect(() => parseSeeds(bad)).toThrow(/AI_SEEDS/);
+    expect(runOptions({ AI_SEEDS: '137-139' })).toMatchObject({ seeds: [137, 138, 139], interview: 'end' });
+    expect(runOptions({ AI_SEEDS: '137-139', AI_INTERVIEW: 'each' }).interview).toBe('each');
+    expect(runOptions({ AI_SEED: '7', AI_INTERVIEW: 'end' }).interview).toBe('end');
+    expect(() => runOptions({ AI_SEED: '7', AI_SEEDS: '8' })).toThrow(/not both/);
+    expect(aiWorkers({})).toBe(AI_TUNING.workers);
+    expect(aiWorkers({ AI_WORKERS: '5' })).toBe(5);
+    for (const bad of ['0', '9', 'two']) expect(() => aiWorkers({ AI_WORKERS: bad })).toThrow(/AI_WORKERS/);
+  });
+
+  // @spec PLAY-AI-015
+  it('summarizes a batch: a row per seed, the totals, then every seed\'s answer under each question', () => {
+    const info = (seed: number, reached: string) => ({ version: 'v1', persona: 'new-manager' as const, seed, model: 'sonnet for decisions', reached, requests: 10, tokens: { input: 100, output: 20, cacheRead: 50, cacheWrite: 5 }, batch: 'b1' });
+    const interview = (answer: string) => [{ when: 'at the end of the run', interview: { answers: [{ heading: 'What was the most tedious?', answer }] } }];
+    const confused: Step = { n: 1, turn: 'Week 1', title: 'Scope creep', screen: '', reply: { thinkAloud: 'Huh?', feeling: 'confused', action: { kind: 'choose', choice: '1', place: [], fund: [], calibrate: [] }, habits: [], notebook: '' }, action: { kind: 'choose', choiceId: 'say-yes' } };
+    const summary = renderBatchSummary('b1', [
+      { report: 'r-138.md', info: info(138, 'promoted to VP'), steps: [], interviews: interview('Night pages | again.') },
+      { report: 'r-137.md', info: info(137, 'line manager'), steps: [confused], interviews: interview('Design reviews.\n\nEvery week.') },
+    ]);
+    expect(summary).toMatch(/^# AI playtest batch b1/);
+    expect(summary.indexOf('| 137 | line manager | 1 | 10 | 155 / 20 | 1 | r-137.md |')).toBeLessThan(summary.indexOf('| 138 | promoted to VP | 0 | 10 | 155 / 20 | 0 | r-138.md |'));
+    expect(summary).toContain('**Total:** 20 requests, 310 input and 40 output tokens.');
+    expect(summary).toMatch(/### What was the most tedious\?\n\n- \*\*Seed 137\*\*: Design reviews\. Every week\.\n- \*\*Seed 138\*\*: Night pages \| again\./);
   });
 });
