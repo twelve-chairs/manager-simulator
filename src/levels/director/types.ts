@@ -1,4 +1,4 @@
-import type { RatingCounts, SurveyEntry } from '../org';
+import type { RatingCounts, SurveyEntry, UsualState } from '../org';
 
 export type { RatingCounts, SurveyEntry };
 
@@ -91,6 +91,8 @@ export interface QuarterStart {
 }
 
 export interface DirectorState {
+  /** The player's usual answers to the level's recurring cards. */
+  usual?: UsualState;
   /** The level's own generator, apart from the simulation's and the situation engine's. */
   rngState: number;
   /** The game week the level began; its quarters and reviews count from here. */

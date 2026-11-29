@@ -10,6 +10,7 @@ import { endQuarter } from './quarter';
 import { VP_LEVEL, afterAdvanceVp, assessVp, vpScorecard } from './review';
 import type { VpMoment, VpState } from './types';
 import { vpView } from './view';
+import { withUsualAnswers } from '../org/usual';
 
 /** Whether a moment can still be answered: what it is about is still there for its choices to act on. */
 function answerable(level: VpState, sim: SimState, m: VpMoment): boolean {
@@ -30,7 +31,7 @@ function answerable(level: VpState, sim: SimState, m: VpMoment): boolean {
 
 /** The VP level as the turn loop sees it. */
 // @spec VP-CONTRACT-001, VP-STATE-001, VP-VIS-005, VP-GOAL-002
-export const vpLevel: CareerLevel<VpState> = {
+const vpQuarters: CareerLevel<VpState> = {
   params: VP_LEVEL,
   start() {
     throw new Error('the VP level is reached by promotion, not started');
@@ -52,3 +53,9 @@ export const vpLevel: CareerLevel<VpState> = {
   handoverChoices: (previous, sim) => handoverChoices(previous as DirectorState, sim),
   takeOver: (previous, sim, choice) => takeOver(previous as DirectorState, sim, choice),
 };
+
+/** The VP level with a usual answer for leadership disputes, whichever peer they are with. */
+// @spec VP-USUAL-001
+export const vpLevel: CareerLevel<VpState> = withUsualAnswers(vpQuarters, {
+  cards: { dispute: { name: 'Leadership disputes', answers: { company: 'Settle it on what the company needs', function: 'Side with your function', trade: 'Broker a trade' } } },
+});

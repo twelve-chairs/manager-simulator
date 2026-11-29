@@ -50,6 +50,10 @@ The level then converts the run as the director level's handover does, one step 
 | **Your first team** | Your function (default); the leadership team | With the function first, the directors' trust rises each quarter and the peers' trust falls, and annual planning gives the function a little more. With the leadership team first, the peers' and the CEO's trust rise each quarter, the directors' trust falls a little, and leadership disputes settle more easily. |
 | **How you lead your directors** | Set direction and step back (default); review their plans closely | Stepping back lets a director whose skill is at least *developing* grow each quarter, and leaves a struggling one's division to drift as their skill allows. Close review speeds the company priority's project and lifts a struggling director's division toward what a capable director would sustain, at a cost in energy and in every director's trust. |
 
+### Usual answers
+
+A leadership dispute takes a usual answer as the senior manager's recurring cards do (see the senior manager level's *Usual answers*), given at the quarter's end, whichever peer it is with.
+
 ## How Directors Shape Their Divisions
 
 As at the director level: each quarter, the level moves each division's motivation and stress toward what its director's management skill can sustain, with magnitudes scaled to a division, and each director's motivation by whether the quarter served their want (growth and autonomy by being given room, recognition by putting the function first or by an all-hands that speaks about the function's work, stability by a division out of the strained band); each division's ratings are calibrated by its director before each review, without a scene, toward what it delivered and shifted up by the director's leniency; and the engagement survey is taken at the start of the level and in the last quarter before each review.

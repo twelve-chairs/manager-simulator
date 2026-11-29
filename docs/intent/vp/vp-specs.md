@@ -80,6 +80,7 @@ The bands a value is shown in are the line manager level's five bands of a 0–1
 - [x] **VP-LT-004**: When the VP level produces a leadership dispute, it shall name a peer other than the last dispute's while another active peer is there, and take its subject in turn from the level's list of dispute subjects.
 - [x] **VP-LT-002**: When the player settles it on what the company needs, the VP level shall raise the CEO's trust by a tuned amount and lower the named peer's trust by a smaller tuned amount; when the player sides with the function, it shall raise each director's trust by a tuned amount and lower each peer's trust by a tuned amount; when the player brokers a trade, it shall raise the named peer's trust by a tuned amount if their trust is at least a tuned level, or with the leadership team first, and lower it otherwise, at a tuned energy cost.
 - [x] **VP-LT-003**: When a leadership dispute is presented, its choices shall say who each answer wins over and who it costs: settling on what the company needs wins the CEO and costs the named peer, siding with the function wins the directors and costs the peers, and a trade works only with a peer who trusts the player; and each reaction shall say whose trust it cost, naming the peer.
+- [x] **VP-USUAL-001**: The VP level shall keep usual answers for leadership disputes as the senior manager level does (SENIOR-USUAL-001 to SENIOR-USUAL-005), whichever peer the dispute is with, giving it at the quarter's end.
 
 ## Cuts
 

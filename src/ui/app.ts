@@ -834,12 +834,16 @@ export function createApp(root: HTMLElement, options: AppOptions) {
     const outcome = (m: WeekMoment) => (m.status === 'answered' ? (m.text ?? '') : (MOMENT_OUTCOMES[m.status] ?? ''));
     const part = renderer.recap(run, run.lastWeek.recap);
     const promises = promisesPart(run, renderer);
+    // @spec UI-USUAL-002
+    // Cards answered as usual are what the player's habit did, so they are something that changed too.
+    const usual = (run.lastWeek.recap as { usual?: string[] } | null)?.usual ?? [];
+    const usualPart = usual.length ? h('div', { 'data-part': 'recap-usual' }, h('h3', {}, 'Done as usual'), h('ul', {}, usual.map((line) => h('li', {}, line)))) : null;
     // A promise kept or broken is something that changed, so the turn is not quiet.
-    const changes = promises.answered ? [part.changes].flat(3).filter((c) => !(c instanceof HTMLElement && c.dataset.part === 'recap-quiet')) : part.changes;
+    const changes = promises.answered || usual.length ? [part.changes].flat(3).filter((c) => !(c instanceof HTMLElement && c.dataset.part === 'recap-quiet')) : part.changes;
     return h(
       'div',
       { 'data-part': 'recap', class: 'recap' },
-      h('div', { 'data-part': 'recap-changes' }, changes, promises.part),
+      h('div', { 'data-part': 'recap-changes' }, changes, usualPart, promises.part),
       h(
         'details',
         {

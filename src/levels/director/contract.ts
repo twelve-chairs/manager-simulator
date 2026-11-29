@@ -7,7 +7,8 @@ import { beginQuarter, chooseDirector } from './moments';
 import { endQuarter, setDirectorHabit } from './quarter';
 import { DIRECTOR_LEVEL, afterAdvanceDirector, assessDirector, directorScorecard } from './review';
 import type { DirectorMoment, DirectorState } from './types';
-import { directorView } from './view';
+import { directorView, reviewChoices } from './view';
+import { withUsualAnswers } from '../org/usual';
 
 /** Whether a moment can still be answered: what it is about is still there for its choices to act on. */
 function answerable(level: DirectorState, sim: SimState, m: DirectorMoment): boolean {
@@ -32,7 +33,7 @@ function answerable(level: DirectorState, sim: SimState, m: DirectorMoment): boo
 
 /** The director level as the turn loop sees it. */
 // @spec DIR-CONTRACT-001, DIR-STATE-001
-export const directorLevel: CareerLevel<DirectorState> = {
+const directorQuarters: CareerLevel<DirectorState> = {
   params: DIRECTOR_LEVEL,
   start() {
     throw new Error('the director level is reached by promotion, not started');
@@ -54,3 +55,10 @@ export const directorLevel: CareerLevel<DirectorState> = {
   handoverChoices: (previous, sim) => handoverChoices(previous as SeniorState, sim),
   takeOver: (previous, sim, choice) => takeOver(previous as SeniorState, sim, choice),
 };
+
+/** The director level with a usual answer for the quarterly review, offered only while the review offers it. */
+// @spec DIR-USUAL-001
+export const directorLevel: CareerLevel<DirectorState> = withUsualAnswers(directorQuarters, {
+  cards: { review: { name: 'The quarterly review' } },
+  offered: (level, sim, m) => (m.kind === 'review' ? reviewChoices(level, sim) : m.choices),
+});

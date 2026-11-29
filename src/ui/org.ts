@@ -2,6 +2,7 @@ import { headcountWords, moverInto } from './chips';
 import { bandWord } from './bands';
 import { h, type Child } from './dom';
 import type { Chip, ScreenContext } from './app';
+import type { UsualView } from '../levels/org/usual';
 
 /**
  * Pieces the renderers of the levels that run an organization of aggregate units share: the director's groups and the
@@ -33,6 +34,19 @@ export function habitControls(ctx: ScreenContext, defs: HabitDefs, values: Recor
 }
 
 /** The habits panel, folded, its open state kept in the drafts. */
+/** The player's usual answers, each with a button to answer that kind of card each time again; none when there are none. */
+// @spec UI-USUAL-001
+export function usualAnswers(ctx: ScreenContext): Child {
+  const usual = (ctx.view as { usual?: UsualView[] }).usual ?? [];
+  if (!usual.length) return null;
+  return h('div', { 'data-part': 'usual' },
+    h('h3', {}, 'Your usual answers'),
+    h('ul', {}, usual.map((u) => h('li', { 'data-usual': u.kind },
+      `${u.card}: ${u.answer}. `,
+      h('button', { 'data-action': 'ask-each-time', onClick: () => ctx.send({ kind: 'plan', command: { kind: 'askEachTime', card: u.kind } }, `usual:${u.kind}`, { keepFocus: false }) }, 'Ask me each time'),
+      ctx.errorFor(`usual:${u.kind}`)))));
+}
+
 export function habitsPanel(ctx: ScreenContext, help: string, controls: Child): Child {
   return h(
     'details',
@@ -40,6 +54,7 @@ export function habitsPanel(ctx: ScreenContext, help: string, controls: Child): 
     h('summary', {}, 'Your habits'),
     h('p', { 'data-part': 'help', class: 'help' }, help),
     controls,
+    usualAnswers(ctx),
   );
 }
 

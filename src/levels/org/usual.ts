@@ -1,0 +1,159 @@
+import type { CareerLevel } from '../../loop/types';
+import type { ChangeLogEntry, SimState } from '../../sim';
+import { band } from '../line-manager';
+
+/** The suffix of a choice that gives an answer and makes it the player's usual answer for that kind of card. */
+export const FROM_NOW_ON = ':usual';
+
+/** What a level remembers about the player's answers to its recurring cards. */
+export interface UsualState {
+  /** For each kind of card, the answer the player gave it last and how many times running. */
+  streak: Record<string, { choiceId: string; count: number }>;
+  /** For each kind of card with a usual answer: the answer, in words for the habits panel and the recap. */
+  usual: Record<string, { choiceId: string; words: string }>;
+  /** For each kind of card whose usual answer went badly: what to say the next time it comes. */
+  cost: Record<string, string>;
+}
+
+/** A usual answer as the player's view lists it. */
+export interface UsualView {
+  kind: string;
+  card: string;
+  answer: string;
+}
+
+/** The plan command that drops a usual answer, so the card comes to the player again. */
+export interface AskEachTime {
+  kind: 'askEachTime';
+  card: string;
+}
+
+type Choice = { id: string; label: string };
+type Card = { id: string; kind: string; status: string; title: string; text: string; choices: Choice[] };
+
+/** The recurring cards a level lets the player answer as usual. */
+export interface UsualCards<L> {
+  /** For each kind of card: what the habits panel calls it, and the words for an answer whose label names a person. */
+  cards: Record<string, { name: string; answers?: Record<string, string> }>;
+  /** The choices a card offers now, where the level works them out as it shows them. */
+  offered?(level: L, sim: SimState, moment: Card): Choice[];
+}
+
+const empty = (): UsualState => ({ streak: {}, usual: {}, cost: {} });
+
+/** An answer in words: the label up to its first colon, where the label goes on to say what it costs. */
+const wordsOf = (label: string) => label.split(':')[0]!.trim();
+
+/** The first band the player sees that a usual answer lowered, in words; none when nothing fell. */
+function whatFell(log: ChangeLogEntry[], sim: SimState): string | undefined {
+  for (const e of log) {
+    if (typeof e.before !== 'number' || typeof e.after !== 'number') continue;
+    const fell = band(e.after) < band(e.before);
+    const rose = band(e.after) > band(e.before);
+    const t = e.target;
+    if (t.kind === 'player' && e.field === 'reputation' && fell) return 'cost you standing';
+    if (t.kind === 'player' && e.field === 'stress' && rose) return 'cost you energy';
+    if (t.kind === 'person' && fell && (e.field === 'trust' || e.field === 'motivation')) {
+      const who = sim.people[t.id]?.name ?? 'someone';
+      return e.field === 'trust' ? `cost you ${who}'s trust` : `left ${who} less motivated`;
+    }
+    if (t.kind === 'team' && e.field === 'motivation' && fell) return `left ${sim.teams[t.id]?.name ?? 'a team'} less motivated`;
+  }
+  return undefined;
+}
+
+/**
+ * Lets the player make an answer they gave a recurring card twice running their usual answer: the card is then
+ * answered for them at the turn's end, until the answer lowers a band they see or they ask to answer it each time.
+ */
+// @spec SENIOR-USUAL-001, SENIOR-USUAL-002, SENIOR-USUAL-003, SENIOR-USUAL-004, SENIOR-USUAL-005
+export function withUsualAnswers<L extends { usual?: UsualState; moments: Card[] }>(inner: CareerLevel<L>, config: UsualCards<L>): CareerLevel<L> {
+  const stateOf = (level: L): UsualState => level.usual ?? empty();
+  const offered = (level: L, sim: SimState, m: Card) => config.offered?.(level, sim, m) ?? m.choices;
+  /** The usual answer a card is answered with now: it is open, of a kind with a usual answer, and offers it. */
+  const usualFor = (level: L, sim: SimState, m: Card) => {
+    const u = config.cards[m.kind] && m.status === 'open' ? stateOf(level).usual[m.kind] : undefined;
+    return u && offered(level, sim, m).some((c) => c.id === u.choiceId) ? u.choiceId : undefined;
+  };
+  /** The answer a card offers to make usual: the one the player gave its kind the last two times, if it offers it. */
+  const offerable = (level: L, sim: SimState, m: Card) => {
+    const st = stateOf(level);
+    const s = st.streak[m.kind];
+    if (!config.cards[m.kind] || st.usual[m.kind] || !s || s.count < 2) return undefined;
+    return offered(level, sim, m).find((c) => c.id === s.choiceId);
+  };
+  const withState = (level: L, st: UsualState): L => ({ ...level, usual: st });
+
+  return {
+    ...inner,
+    moments: (level, sim) => inner.moments(level, sim).filter((ref) => {
+      const m = level.moments.find((x) => x.id === ref.id);
+      return !m || !usualFor(level, sim, m);
+    }),
+    plan(level, sim, command) {
+      const c = command as Partial<AskEachTime> | null;
+      if (typeof c !== 'object' || c === null || c.kind !== 'askEachTime') return inner.plan(level, sim, command);
+      const st = structuredClone(stateOf(level));
+      if (typeof c.card !== 'string' || !st.usual[c.card]) return { ok: false, error: `no usual answer for ${String(c.card)}` };
+      delete st.usual[c.card];
+      delete st.streak[c.card];
+      return { ok: true, level: withState(level, st) };
+    },
+    choose(level, sim, momentId, choiceId) {
+      const m = level.moments.find((x) => x.id === momentId);
+      const usual = typeof choiceId === 'string' && choiceId.endsWith(FROM_NOW_ON);
+      const base = usual ? choiceId.slice(0, -FROM_NOW_ON.length) : choiceId;
+      const made = usual && m ? offerable(level, sim, m) : undefined;
+      if (usual && made?.id !== base) return { ok: false, error: `${choiceId} is not on offer` };
+      const r = inner.choose(level, sim, momentId, base);
+      if (!r.ok || !m || !config.cards[m.kind]) return r;
+      const st = structuredClone(stateOf(r.level));
+      const last = st.streak[m.kind];
+      st.streak[m.kind] = { choiceId: base, count: last?.choiceId === base ? last.count + 1 : 1 };
+      delete st.cost[m.kind];
+      if (made) st.usual[m.kind] = { choiceId: base, words: config.cards[m.kind]!.answers?.[base] ?? wordsOf(made.label) };
+      return { ...r, level: withState(r.level, st) };
+    },
+    endWeek(level, sim0) {
+      let l = level;
+      let sim = sim0;
+      const log: ChangeLogEntry[] = [];
+      const done: string[] = [];
+      const open = new Set(inner.moments(level, sim0).filter((x) => x.open).map((x) => x.id));
+      for (const m of level.moments) {
+        const choiceId = usualFor(l, sim, m);
+        if (!choiceId || !open.has(m.id)) continue;
+        const r = inner.choose(l, sim, m.id, choiceId);
+        if (!r.ok) continue;
+        const st = structuredClone(stateOf(r.level));
+        const fell = whatFell(r.log, r.sim);
+        if (fell) {
+          st.cost[m.kind] = `Last time your usual answer, ${st.usual[m.kind]!.words.toLowerCase()}, ${fell}. It's your call again.`;
+          delete st.usual[m.kind];
+          delete st.streak[m.kind];
+        }
+        l = withState(r.level, st);
+        sim = r.sim;
+        log.push(...r.log);
+        done.push(`${m.title}: ${r.reaction}`);
+      }
+      const e = inner.endWeek(l, sim);
+      if (!e.ok) return e;
+      return { ...e, log: [...log, ...e.log], recap: done.length ? { ...(e.recap as object), usual: done } : e.recap };
+    },
+    view(level, sim) {
+      const v = inner.view(level, sim) as { moments?: Card[] };
+      const st = stateOf(level);
+      const moments = v.moments?.map((vm) => {
+        const m = level.moments.find((x) => x.id === vm.id);
+        if (!m || !config.cards[m.kind]) return vm;
+        const made = offerable(level, sim, m);
+        const choices = made ? vm.choices.flatMap((c) => (c.id === made.id ? [c, { id: c.id + FROM_NOW_ON, label: `${c.label}, and the same from now on` }] : [c])) : vm.choices;
+        const cost = st.cost[m.kind];
+        return { ...vm, choices, text: cost ? `${vm.text} ${cost}` : vm.text };
+      });
+      const usual: UsualView[] = Object.entries(st.usual).map(([kind, u]) => ({ kind, card: config.cards[kind]?.name ?? kind, answer: u.words }));
+      return { ...v, ...(moments && { moments }), usual };
+    },
+  };
+}

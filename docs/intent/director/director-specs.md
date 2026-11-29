@@ -92,6 +92,7 @@ The bands a value is shown in are the line manager level's five bands of a 0–1
 - [x] **DIR-QBR-002**: When the player tells it straight, the director level shall raise the executive's trust by a tuned amount and lower the player's reputation by a tuned amount for each project or bet in trouble.
 - [x] **DIR-QBR-003**: When the player leads with the wins, the director level shall raise the player's reputation by a tuned amount and record each project or bet in trouble as left out; when the next quarter ends with a left-out project or bet still in trouble or failed, it shall lower the executive's trust and the player's reputation by tuned amounts larger than telling it straight would have cost, and clear it.
 - [x] **DIR-QBR-004**: When the player promises more, the director level shall raise the player's reputation by a tuned amount and multiply the stakes of every funded bet by a tuned factor.
+- [x] **DIR-USUAL-001**: The director level shall keep usual answers for the quarterly review as the senior manager level does (SENIOR-USUAL-001 to SENIOR-USUAL-005), offering one only while the review offers that answer, and giving it at the quarter's end.
 
 ## Peers
 

@@ -1,5 +1,5 @@
 import { draftObject } from './drafts';
-import { dueWords, restlessSign, stayChoices } from './org';
+import { dueWords, restlessSign, stayChoices, usualAnswers } from './org';
 import { headcountWords, moverInto } from './chips';
 import { SENIOR_TUNING, headsLostLastMonth, quitLastMonth, shippedLastMonth, type CalibrationEntry, type ManagerView, type SeniorRecap, type SeniorState, type SeniorView } from '../levels/senior-manager';
 import type { Run } from '../loop';
@@ -121,6 +121,7 @@ function panels(ctx: ScreenContext): Child {
       h('summary', {}, 'Your habits'),
       h('p', { 'data-part': 'help', class: 'help' }, PANEL_HELP.habits),
       habitControls(ctx, false),
+      usualAnswers(ctx),
     ),
   ];
 }

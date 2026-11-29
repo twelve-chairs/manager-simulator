@@ -54,6 +54,10 @@ The level then converts the run: the player's teams are folded into one group le
 | **Staff meeting** | Weekly (default); fortnightly | As 1:1s are at the earlier levels, for the senior managers together: builds trust and reveals each one's want; weekly costs more energy. |
 | **Listening tour** | None (default); quarterly | Each quarter, the player spends time inside one group, rotating through them: shows its current health and surfaces one problem its senior manager hasn't raised. Costs energy. |
 
+### Usual answers
+
+The quarterly review takes a usual answer as the senior manager's recurring cards do (see the senior manager level's *Usual answers*), given at the quarter's end. A review whose choices change with the quarter (something in trouble, a group that earned credit) offers the usual answer only when it is on offer, and is the player's to answer otherwise.
+
 ## How Senior Managers Shape Their Groups
 
 Each quarter, the level moves each group's motivation and stress toward what its senior manager's management skill can sustain, as the second level does for teams, with magnitudes scaled to a quarter. Moments the player handles by coaching raise a senior manager's skill; taking a decision out of their hands solves it and teaches them nothing.

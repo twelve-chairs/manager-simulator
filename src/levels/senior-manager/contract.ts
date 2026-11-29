@@ -9,6 +9,7 @@ import { beginMonth, chooseSenior } from './moments';
 import { SENIOR_LEVEL, afterAdvanceSenior, assessSenior, seniorScorecard } from './review';
 import type { SeniorState } from './types';
 import { seniorView } from './view';
+import { withUsualAnswers } from '../org/usual';
 
 type Choose = ReturnType<CareerLevel<SeniorState>['choose']>;
 
@@ -71,7 +72,7 @@ function settle(level: SeniorState, sim: SimState, momentId: string, json: strin
 
 /** The senior manager level as the turn loop sees it. */
 // @spec SENIOR-CONTRACT-001
-export const seniorManagerLevel: CareerLevel<SeniorState> = {
+const seniorMonths: CareerLevel<SeniorState> = {
   params: SENIOR_LEVEL,
   start() {
     throw new Error('the senior manager level is reached by promotion, not started');
@@ -98,3 +99,9 @@ export const seniorManagerLevel: CareerLevel<SeniorState> = {
   handoverChoices: (previous, sim) => handoverChoices(previous as LineState, sim),
   takeOver: (previous, sim, choice) => takeOver(previous as LineState, sim, choice),
 };
+
+/** The senior manager level with usual answers for its recurring cards. */
+// @spec SENIOR-USUAL-001, SENIOR-USUAL-002
+export const seniorManagerLevel: CareerLevel<SeniorState> = withUsualAnswers(seniorMonths, {
+  cards: { approval: { name: 'Approval requests' }, calibrationPrep: { name: 'Ratings being drafted' } },
+});

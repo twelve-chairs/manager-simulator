@@ -1,3 +1,4 @@
+import type { UsualState } from '../org/usual';
 /** How closely the player manages one of their managers. */
 export type Oversight = 'handsOff' | 'coaching' | 'close';
 
@@ -104,6 +105,8 @@ export interface SeniorMoment {
 }
 
 export interface SeniorState {
+  /** The player's usual answers to the level's recurring cards. */
+  usual?: UsualState;
   /** The level's own generator, apart from the simulation's and the situation engine's. */
   rngState: number;
   /** The game week the level began; its months and reviews count from here. */

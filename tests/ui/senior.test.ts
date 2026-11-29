@@ -510,6 +510,31 @@ describe('the day strip in a month', () => {
   });
 });
 
+describe('usual answers on screen', () => {
+  // @spec UI-USUAL-001
+  it('lists the usual answers in the habits panel, each with a button to be asked each time again', () => {
+    const run = structuredClone(endWeeks(senior(14), 1, both('continue')));
+    (run.level as SeniorState).usual = { streak: {}, usual: { calibrationPrep: { choiceId: 'prepare', words: 'Meet them first' } }, cost: {} };
+    const { root, app } = makeApp({ run, deps: both('continue') });
+    expect(text(root, '[data-panel=habits] [data-part=usual] h3')).toBe('Your usual answers');
+    expect(text(root, '[data-usual=calibrationPrep]')).toBe('Ratings being drafted: Meet them first. Ask me each time');
+    click(root, '[data-usual=calibrationPrep] [data-action=ask-each-time]');
+    const state = app.state();
+    expect(state.screen === 'run' && (state.run.level as SeniorState).usual?.usual).toEqual({});
+    expect(root.querySelector('[data-panel=habits] [data-part=usual]')).toBeNull();
+  });
+
+  // @spec UI-USUAL-002
+  it('shows the cards answered as usual in the recap under Done as usual, and the recap is not quiet', () => {
+    const run = structuredClone(endWeeks(senior(14), 1, both('continue')));
+    run.lastWeek!.recap = { ...(run.lastWeek!.recap as object), usual: ['Ratings are being drafted: You sit down with each of them.'] };
+    const { root } = makeApp({ run, deps: both('continue') });
+    expect(text(root, '[data-part=recap-usual] h3')).toBe('Done as usual');
+    expect(text(root, '[data-part=recap-usual] li')).toBe('Ratings are being drafted: You sit down with each of them.');
+    expect(root.querySelector('[data-part=recap-quiet]')).toBeNull();
+  });
+});
+
 describe('help and words', () => {
   // @spec UI-HELP-001
   it('shows the senior manager’s How to play topics', () => {

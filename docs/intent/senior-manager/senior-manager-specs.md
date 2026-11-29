@@ -45,6 +45,14 @@ The bands a value is shown in are the line manager level's five bands of a 0–1
 - [x] **SENIOR-HABIT-014**: When the player answers a problem skip-level listening surfaced that its manager can settle, the senior manager level shall, for coaching a manager whose management skill is *strong* or better, ease the team's stress as coaching does, grow none of the manager's skill and lower their trust by `overCoachTrust`; and for leaving it with a manager whose management skill is at least *capable*, raise their trust by `leaveTrust`; each with a reaction saying so.
 - [x] **SENIOR-HABIT-012**: When the player coaches a manager through, or leaves with them, a surfaced friction beyond what that manager can settle alone, the senior manager level shall not ease the team's stress, and its reaction shall say the problem is not the manager's to fix; coaching shall still cost its energy and grow the manager's skill.
 
+### Usual answers
+
+- [x] **SENIOR-USUAL-001**: When an approval request or ratings being drafted comes offering the answer the player gave that kind of card the last two times it came, and the player has no usual answer for it, the senior manager level shall offer beside that answer the same answer "and the same from now on", which answers the card with it and makes it the player's usual answer for that kind of card.
+- [x] **SENIOR-USUAL-002**: While the player has a usual answer for a kind of card, when that card comes offering it, the senior manager level shall not show the card, and at the month's end shall answer it with the usual answer, with every effect that answer has when chosen, and report the card's title and the answer's reaction in the recap.
+- [x] **SENIOR-USUAL-003**: When a usual answer given at the month's end lowers a band the player sees (a person's trust or motivation, a team's motivation, the player's reputation, or the player's energy), the senior manager level shall drop that usual answer, and the next time that kind of card comes it shall say "Last time your usual answer, {answer}, {what fell}. It's your call again." until the player answers it.
+- [x] **SENIOR-USUAL-004**: When the player asks to answer a kind of card each time, the senior manager level shall drop its usual answer; if the request names a kind with no usual answer, the level shall reject it with an error and leave its state unchanged.
+- [x] **SENIOR-USUAL-005**: When the player's view is requested, the senior manager level shall list each usual answer with the kind of card and the answer in words.
+
 ## Teams under their managers
 
 - [x] **SENIOR-DRIFT-001**: When a month ends, the senior manager level shall move each team's motivation and stress a tuned share of the way toward the levels its manager's management skill sustains, and further when the player's oversight of that manager is hands-off and their skill is below the *capable* band.
