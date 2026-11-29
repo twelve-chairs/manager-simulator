@@ -361,6 +361,16 @@ describe('the senior manager renderer', () => {
     expect(text(root, '[data-part=recap-whole-week] summary')).toBe('The whole month');
   });
 
+  // @spec UI-PROMISE-002
+  it('says what a broken stay promise held on, so the player can trace what broke it', () => {
+    const later = structuredClone(endWeeks(senior(10), 1, both('continue')));
+    const m = Object.values(later.sim.people).find((p) => p.status === 'active' && p.role === 'manager' && p.teamId)!;
+    m.history.push({ week: later.sim.week - 12, cause: { kind: 'rule', ruleId: 't' }, note: 'Was promised a call of their own to make' });
+    m.restlessSince = later.sim.week - 2;
+    const { root } = makeApp({ run: later, deps: both('continue') });
+    expect(text(root, '[data-promise=broken]')).toBe(`Broken: a call of their own to make, to ${m.name}, who is restless again. It held only while you leave them hands-off in oversight.`);
+  });
+
   // @spec UI-SENIOR-015
   it('recaps what a skip-level raised that never became a moment, and marks what the rule for new work gave', () => {
     const run = senior(10);

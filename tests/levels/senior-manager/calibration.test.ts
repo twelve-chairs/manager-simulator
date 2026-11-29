@@ -92,9 +92,10 @@ describe('calibration', () => {
   });
 
   // @spec SENIOR-CAL-010
-  it('says what letting the room trim costs, and that the curve’s own cut isn’t marked down', () => {
+  it('says what letting the room trim costs, and leaves how calibration is scored to the player', () => {
     const trim = CURVE_CHOICES.find((c) => c.id === 'trim')!;
-    expect(trim.label).toMatch(/^Let the room trim to the curve: the teams that lose top ratings lose some motivation, and their managers some trust; your calibration isn’t marked down for what the curve forced$/);
+    expect(trim.label).toBe('Let the room trim to the curve: the teams that lose top ratings lose some motivation, and their managers some trust');
+    expect(trim.label).not.toMatch(/marked down/);
   });
 
   // @spec SENIOR-CAL-001

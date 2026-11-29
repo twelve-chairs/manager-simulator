@@ -96,7 +96,7 @@ export function curveOf(level: SeniorState, sim: SimState, shortfall: number = T
 
 /** What letting the room trim costs, and what it doesn't. */
 // @spec SENIOR-CAL-010
-const TRIM_LABEL = 'Let the room trim to the curve: the teams that lose top ratings lose some motivation, and their managers some trust; your calibration isn’t marked down for what the curve forced';
+const TRIM_LABEL = 'Let the room trim to the curve: the teams that lose top ratings lose some motivation, and their managers some trust';
 
 /** The choices once calibration is settled over the curve. */
 export const CURVE_CHOICES = [

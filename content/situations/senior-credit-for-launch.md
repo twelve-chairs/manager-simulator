@@ -23,6 +23,9 @@ roles:
         - { value: project.team, is: { value: team.id } }
         - { value: project.status, is: active }
         - { value: project.progressShare, atLeast: 80 }
+        # "going well": not behind or overdue, or the thanks would be for work in trouble
+        - { value: project.behind, is: false }
+        - { value: project.overdue, is: false }
 choices:
   - id: name-team
     label: Name {manager} and {team}

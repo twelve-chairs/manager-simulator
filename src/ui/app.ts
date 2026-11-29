@@ -279,7 +279,11 @@ function promisesPart(run: Run, renderer: LevelRenderer): { part: Child; answere
   const weeks = (n: number) => `${n} ${n === 1 ? 'week' : 'weeks'}`;
   const items = [
     ...p.kept.map((x) => h('li', { 'data-promise': 'kept', 'data-person': x.personId }, `Kept: ${x.promise}, to ${x.name}.`)),
-    ...p.broken.map((x) => h('li', { 'data-promise': 'broken', 'data-person': x.personId }, `Broken: ${x.promise}, to ${x.name}${x.restless ? ', who is restless again' : ''}.`)),
+    // A stay promise broken by their turning restless says what kept it, so the player can trace what changed.
+    ...p.broken.map((x) => {
+      const keeps = x.restless ? renderer.promiseKeeps?.(x.kindId) : undefined;
+      return h('li', { 'data-promise': 'broken', 'data-person': x.personId }, `Broken: ${x.promise}, to ${x.name}${x.restless ? ', who is restless again' : ''}.${keeps ? ` It held only while ${keeps}.` : ''}`);
+    }),
     // @spec UI-PROMISE-004
     ...p.open.map((x) => {
       const keeps = renderer.promiseKeeps?.(x.kindId);
