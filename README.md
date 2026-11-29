@@ -14,6 +14,7 @@ A game about the career of a software engineering manager, where the people reme
 [![Quality gate](https://sonarcloud.io/api/project_badges/measure?project=twelve-chairs_manager-simulator&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=twelve-chairs_manager-simulator)
 [![Security rating](https://sonarcloud.io/api/project_badges/measure?project=twelve-chairs_manager-simulator&metric=security_rating)](https://sonarcloud.io/summary/new_code?id=twelve-chairs_manager-simulator)
 [![Reliability rating](https://sonarcloud.io/api/project_badges/measure?project=twelve-chairs_manager-simulator&metric=reliability_rating)](https://sonarcloud.io/summary/new_code?id=twelve-chairs_manager-simulator)
+[![Coverage](https://sonarcloud.io/api/project_badges/measure?project=twelve-chairs_manager-simulator&metric=coverage)](https://sonarcloud.io/component_measures?id=twelve-chairs_manager-simulator&metric=coverage)
 
 </div>
 

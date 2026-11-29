@@ -157,7 +157,7 @@ grep -rnE 'localhost|127\.0\.0\.1|DEBUG|cheat' dist
 ## 8. SonarQube Cloud
 
 SonarQube Cloud analyses `main` as project `twelve-chairs_manager-simulator`;
-the README shows its quality gate, security and reliability badges. Read it
+the README shows its quality gate, security, reliability and coverage badges. Read it
 through the `sonarqube` MCP tools (`mcp__sonarqube__*`); if they are not
 connected, record "not checked: SonarQube tools unavailable" and say how to
 connect them (`/sonar-integrate`).
