@@ -72,10 +72,10 @@ function emptyState(director: DirectorState, week: number): VpState {
 
 /**
  * Takes a promoted director run over at the VP level: the player's groups become one division under the chosen director,
- * two more divisions join, the CEO and two peer VPs arrive, and the player's standing carries over. The director level's
- * executive and peers stay in the state, out of the function's view.
+ * two more divisions join, the CEO and two peer VPs arrive in place of the director's executive and peers, and the
+ * player's standing carries over.
  */
-// @spec VP-HAND-002, VP-HAND-003, VP-HAND-004, VP-HAND-005, VP-HAND-006, VP-HAND-007, VP-STATE-001
+// @spec VP-HAND-002, VP-HAND-003, VP-HAND-004, VP-HAND-005, VP-HAND-006, VP-HAND-007, VP-HAND-008, VP-STATE-001
 export function takeOver(director: DirectorState, directorSim: SimState, choice: string): Result {
   const leads = seniorManagersOf(director, directorSim);
   if (choice !== 'hire' && !leads.includes(choice)) return { ok: false, error: `${choice || 'nobody'} cannot lead the organization: choose one of its senior managers or an outside hire` };
@@ -98,6 +98,9 @@ export function takeOver(director: DirectorState, directorSim: SimState, choice:
     level.divisionIds.push(added.unitId);
   }
 
+  // The director's executive and peers move on: left active, a situation casting an executive or a peer could cast them.
+  const old = [director.executiveId, ...director.peerIds].filter((id) => sim.people[id]?.status === 'active');
+  if (old.length) sim = must(applyEffects(sim, old.map((personId) => ({ type: 'remove' as const, personId, reason: 'transferred' as const, cause: HANDOVER }))), 'handover: the director’s executive and peers move on').state;
   const ceo = generateOutsider(level, sim, 'executive');
   sim = must(addOutsider(sim, ceo, HANDOVER), 'handover: adding the CEO').state;
   level.ceoId = ceo.id;

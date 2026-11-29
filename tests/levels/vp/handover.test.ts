@@ -140,6 +140,16 @@ describe('the handover to VP', () => {
     }
   });
 
+  // @spec VP-HAND-008
+  it('sends the director’s executive and peers off as transferred, leaving only the CEO and the peer VPs outside the organization', () => {
+    const d = promotedDirector(2);
+    const r = takeOver(d.level, d.sim, 'hire');
+    if (!r.ok) throw new Error(r.error);
+    for (const id of [d.level.executiveId, ...d.level.peerIds]) expect(r.sim.people[id], id).toMatchObject({ status: 'departed', departure: { reason: 'transferred' } });
+    const outside = Object.values(r.sim.people).filter((p) => p.status === 'active' && p.teamId === null).map((p) => p.id);
+    expect(outside.sort()).toEqual([r.level.ceoId, ...r.level.peerIds].sort());
+  });
+
   // @spec VP-HAND-007
   it('rejects a choice that is neither one of the senior managers nor an outside hire, changing nothing', () => {
     const d = promotedDirector(2);
