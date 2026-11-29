@@ -153,7 +153,12 @@ describe('a month’s moments', () => {
     // and an escalation about a project behind names it, with its progress and deadline
     const slipping = behind.moments.filter((m) => m.kind === 'escalation').find((m) => / is slipping: /.test(m.text))!;
     const p = Object.values(later.projects).find((x) => slipping.text.includes(`${x.name} is slipping`))!;
-    expect(slipping.text).toContain(`${p.name} is slipping: ${p.progress} of ${p.scope} done, due week ${p.deadlineWeek + 1}, in ${p.deadlineWeek - later.week} weeks.`);
+    // the deadline in months, the level's turns, counted from 1 at its start as the header counts them
+    const month = (w: number) => Math.floor((w - level.startWeek) / SENIOR_TUNING.weeksPerMonth) + 1;
+    const left = month(p.deadlineWeek) - month(later.week);
+    const when = left <= 0 ? 'this month' : left === 1 ? 'next month' : `in ${left} months`;
+    expect(slipping.text).toContain(`${p.name} is slipping: ${p.progress} of ${p.scope} done, due month ${month(p.deadlineWeek)}, ${when}.`);
+    expect(slipping.text).not.toMatch(/due week/);
     expect(slipping.projectId).toBe(p.id);
   });
 

@@ -1,6 +1,7 @@
 import { NAMES } from '../line-manager';
 import { PERSONALITIES } from '../../personalities';
 import { nextRandom, teamSummary, type Cause, type NewPerson, type SimState, type TeamAggregate, type Want } from '../../sim';
+import { SENIOR_TUNING } from './tuning';
 import type { SeniorState } from './types';
 
 export const WANTS: readonly Want[] = ['growth', 'recognition', 'stability', 'autonomy'];
@@ -57,3 +58,6 @@ export function generateManager(level: SeniorState, sim: SimState, overrides: Pa
     ...overrides,
   };
 }
+
+/** The month a game week falls in, counted from 1 at the level's start, as the header counts months. */
+export const monthNumber = (level: Pick<SeniorState, 'startWeek'>, week: number) => Math.floor((week - level.startWeek) / SENIOR_TUNING.weeksPerMonth) + 1;

@@ -1,7 +1,7 @@
 import { NAMES, band } from '../line-manager';
 import { STRESS_WORDS } from '../line-manager/goals';
 import { addTeam, applyEffects, behindScheduleProjects, type ChangeLogEntry, type Effect, type SimState } from '../../sim';
-import { generateManager, leadOf, nextId, randomInt, rule, unusedName } from './core';
+import { generateManager, leadOf, monthNumber, nextId, randomInt, rule, unusedName } from './core';
 import { restlessLeaders, stayAnswer, stayDraft } from '../org';
 import { acceptRemaining, calibrationEntries, curveOf, overCurveLine, settleCurve } from './calibration';
 import { snapshotMonth } from './recap';
@@ -284,20 +284,20 @@ function hearIssue(s: SeniorState, sim: SimState, t: string, issue: { key: strin
 }
 
 /** Why a team's manager escalates: strain, people about to leave, or a project slipping; none when nothing is wrong. */
-function escalationReason(sim: SimState, t: string, behind: ReadonlySet<string>): { why: string; projectId?: string } | undefined {
+function escalationReason(s: SeniorState, sim: SimState, t: string, behind: ReadonlySet<string>): { why: string; projectId?: string } | undefined {
   const a = sim.teams[t]!.aggregate!;
   if (band(a.stress) >= 3) return { why: 'their team is stretched thin' };
   if (band(a.attritionRisk) >= 3) return { why: 'they think people are about to leave' };
   const slipping = activeProjects(sim, t).find((p) => behind.has(p.id));
   if (!slipping) return undefined;
-  const left = slipping.deadlineWeek - sim.week;
-  return { why: `${slipping.name} is slipping: ${slipping.progress} of ${slipping.scope} done, due week ${slipping.deadlineWeek + 1}, ${weeksLeft(left)}`, projectId: slipping.id };
+  const due = monthNumber(s, slipping.deadlineWeek);
+  return { why: `${slipping.name} is slipping: ${slipping.progress} of ${slipping.scope} done, due month ${due}, ${monthsLeft(due - monthNumber(s, sim.week))}`, projectId: slipping.id };
 }
 
-/** How long until a deadline, in words. */
-function weeksLeft(n: number): string {
-  if (n <= 0) return 'this week';
-  return n === 1 ? 'in 1 week' : `in ${n} weeks`;
+/** How long until a deadline, in months, the level's turns. */
+function monthsLeft(n: number): string {
+  if (n <= 0) return 'this month';
+  return n === 1 ? 'next month' : `in ${n} months`;
 }
 
 /** Escalations from teams under strain, at risk of losing people, or with a project behind; then a staffing request from the most strained team while another is calm. */
@@ -306,7 +306,7 @@ function escalationDrafts(s: SeniorState, sim: SimState, surfaced: ReadonlySet<s
   // @spec SENIOR-MOMENT-028
   // Only a team with a manager can ask: a leaderless team's strain comes to the player as the manager it needs.
   for (const t of s.teamIds.filter((x) => !surfaced.has(x) && leadOf(s, sim, x))) {
-    const reason = escalationReason(sim, t, behind);
+    const reason = escalationReason(s, sim, t, behind);
     if (reason) drafts.push({ kind: 'escalation', teamId: t, ...(reason.projectId && { projectId: reason.projectId }), title: `${managerName(s, sim, t)} needs help`, text: `${managerName(s, sim, t)} comes to you: ${reason.why}.`, choices: CHOICES.escalation });
   }
   const health = (t: string) => sim.teams[t]!.aggregate!;

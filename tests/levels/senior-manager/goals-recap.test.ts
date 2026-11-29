@@ -46,6 +46,9 @@ describe('the period’s goals', () => {
     }
     // the keep-people goal counts this period, so it reads beside a review of the last one
     for (const g of view.goals.filter((x) => x.text.includes("would want to keep"))) expect(g.progress).toMatch(/this period$/);
+    // a goal to ship names its deadline as the month it falls in, as the header counts months
+    const ship = { ...level, goals: [{ id: 'g-ship', kind: 'shipProject', projectId: Object.values(sim.projects).find((p) => p.status === 'active')!.id, deadlineWeek: level.startWeek + 9, week: level.startWeek }] } satisfies typeof level;
+    expect(seniorView(ship, sim).goals[0]!.text).toMatch(/ by month 3$/);
   });
 
   // @spec SENIOR-GOAL-003

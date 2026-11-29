@@ -106,7 +106,8 @@ describe('the VP’s week screen', () => {
     for (let i = 0; i < 10 && !/company priority/i.test(text(root, '[data-scene] [data-part=heading]')); i++) click(root, '[data-action=wait]');
     click(root, '[data-choice^="one:"]');
     expect(text(root, '[data-panel=plan] [data-field=heads]')).toMatch(/^0 of \d+ new heads have arrived/);
-    expect(text(root, '[data-panel=plan] [data-field=priority]')).toMatch(/done, due week \d+/);
+    // @spec UI-WEEK-016
+    expect(text(root, '[data-panel=plan] [data-field=priority]')).toMatch(/done, due quarter \d+ · /);
     expect(text(root, '[data-panel=plan] [data-field=stake]')).toMatch(/stake/);
   });
 

@@ -45,10 +45,20 @@ export function habitsPanel(ctx: ScreenContext, help: string, controls: Child): 
 
 export type ProjectLine = { id: string; name: string; progress: number; scope: number; deadlineWeek: number; schedule: ScheduleWord };
 
-export const projectLine = (p: ProjectLine) =>
+/** Weeks in each of the upper levels' turns. */
+const TURN_WEEKS = { month: 4, quarter: 13 } as const;
+
+/** A deadline as the turn its week falls in, counted from 1 at the level's start as the header counts turns. */
+// @spec UI-WEEK-016
+export function dueWords(levelStartWeek: number, turn: keyof typeof TURN_WEEKS, deadlineWeek: number): string {
+  const n = Math.floor((deadlineWeek - levelStartWeek) / TURN_WEEKS[turn]) + 1;
+  return n >= 1 ? `due ${turn} ${n}` : 'due before this job began';
+}
+
+export const projectLine = (p: ProjectLine, due: (deadlineWeek: number) => string) =>
   h('p', { 'data-project': p.id, class: 'project' },
     h('span', { 'data-field': 'name' }, p.name), ': ',
-    h('span', { 'data-field': 'progress' }, `${p.progress} / ${p.scope}`), ' done, due week ', h('span', { 'data-field': 'deadline' }, p.deadlineWeek + 1),
+    h('span', { 'data-field': 'progress' }, `${p.progress} / ${p.scope}`), ' done, ', h('span', { 'data-field': 'deadline' }, due(p.deadlineWeek)),
     ' · ', h('span', { 'data-field': 'schedule' }, SCHEDULE_WORDS[p.schedule]));
 
 export interface UnitCard {
@@ -63,7 +73,7 @@ export interface UnitCard {
 }
 
 /** A unit as its card shows it: name, headcount, mood in words with where it comes from, and its projects. */
-export function unitCard(u: UnitCard, kind: 'group' | 'division', leaderless: string, source: string): Child {
+export function unitCard(u: UnitCard, kind: 'group' | 'division', leaderless: string, source: string, due: (deadlineWeek: number) => string): Child {
   return h(
     'div',
     { [`data-${kind}`]: u.id, ...(u.leaderId ? {} : { 'data-leaderless': true }), class: 'team-card' },
@@ -75,7 +85,7 @@ export function unitCard(u: UnitCard, kind: 'group' | 'division', leaderless: st
       ' and ', h('strong', { 'data-field': 'stress' }, bandWord('stress', u.stress)),
       ' · risk of losing people ', h('span', { 'data-field': 'attrition' }, bandWord('risk', u.attritionRisk))),
     h('p', { class: 'source' }, h('small', { 'data-field': 'source' }, source)),
-    u.projects.map(projectLine),
+    u.projects.map((p) => projectLine(p, due)),
   );
 }
 

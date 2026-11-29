@@ -1,5 +1,5 @@
 import { draftObject } from './drafts';
-import { restlessSign, stayChoices } from './org';
+import { dueWords, restlessSign, stayChoices } from './org';
 import { headcountWords, moverInto } from './chips';
 import { SENIOR_TUNING, headsLostLastMonth, quitLastMonth, shippedLastMonth, type CalibrationEntry, type ManagerView, type SeniorRecap, type SeniorState, type SeniorView } from '../levels/senior-manager';
 import type { Run } from '../loop';
@@ -90,7 +90,7 @@ function panels(ctx: ScreenContext): Child {
       t.projects.map((p) =>
         h('p', { 'data-project': p.id, class: 'project' },
           h('span', { 'data-field': 'name' }, p.name), ': ',
-          h('span', { 'data-field': 'progress' }, `${p.progress} / ${p.scope}`), ' done, due week ', h('span', { 'data-field': 'deadline' }, p.deadlineWeek + 1),
+          h('span', { 'data-field': 'progress' }, `${p.progress} / ${p.scope}`), ' done, ', h('span', { 'data-field': 'deadline' }, dueWords(ctx.run.levelStartWeek, 'month', p.deadlineWeek)),
           ' · ', h('span', { 'data-field': 'schedule' }, SCHEDULE_WORDS[p.schedule])),
       ),
     );

@@ -2,7 +2,7 @@ import { headsLostLastQuarter, lossTrendLastQuarter, quitLastQuarter, type VpRec
 import type { Run } from '../loop';
 import { bandWord } from './bands';
 import { h, type Child } from './dom';
-import { SCHEDULE_WORDS, careerLines, habitControls as habitControlsOf, habitsPanel, headcountChips, leaderCard, leaderChips, leaderLine, outsiderCard, playerChips, recapPart, sharedMeasureValue, stayChoices, trustChips, unitCard } from './org';
+import { SCHEDULE_WORDS, careerLines, dueWords, habitControls as habitControlsOf, habitsPanel, headcountChips, leaderCard, leaderChips, leaderLine, outsiderCard, playerChips, recapPart, sharedMeasureValue, stayChoices, trustChips, unitCard } from './org';
 import { headsChangeLine, headsLostLine, lossesAheadLine, lossTrendLine, quitLine, shareWord } from './text';
 import type { Chip, LevelRenderer, MomentDetails, ScreenContext } from './app';
 
@@ -38,7 +38,7 @@ const habitControls = (ctx: ScreenContext, withHelp: boolean): Child => habitCon
 
 /** The year's heads and the company priority. */
 // @spec UI-VP-004
-function plan(v: VpView): Child {
+function plan(v: VpView, due: (deadlineWeek: number) => string): Child {
   const p = v.plan;
   const division = new Map(v.divisions.map((d) => [d.id, d.name]));
   const heads = p.given === null ? 'The year is not planned yet.' : `${p.arrived} of ${p.given} new heads have arrived.`;
@@ -51,7 +51,7 @@ function plan(v: VpView): Child {
     h('p', { 'data-field': 'heads' }, heads),
     pr
       ? h('article', { 'data-priority': pr.projectId, class: 'project' },
-          h('p', { 'data-field': 'priority' }, h('strong', {}, pr.name), ` · ${division.get(pr.divisionId) ?? 'a division'} · ${pr.progress} / ${pr.scope} done, due week ${pr.deadlineWeek + 1} · ${SCHEDULE_WORDS[pr.schedule]}`),
+          h('p', { 'data-field': 'priority' }, h('strong', {}, pr.name), ` · ${division.get(pr.divisionId) ?? 'a division'} · ${pr.progress} / ${pr.scope} done, ${due(pr.deadlineWeek)} · ${SCHEDULE_WORDS[pr.schedule]}`),
           h('p', {}, h('small', { 'data-field': 'stake' }, stakeWords(pr.stake))))
       : h('p', { 'data-field': 'priority', class: 'quiet' }, 'No company priority is set.'),
   );
@@ -61,8 +61,9 @@ function plan(v: VpView): Child {
 // @spec UI-VP-002, UI-VP-003, UI-VP-004, UI-VP-005
 function panels(ctx: ScreenContext): Child {
   const v = viewOf(ctx);
+  const due = (deadlineWeek: number) => dueWords(ctx.run.levelStartWeek, 'quarter', deadlineWeek);
   const leads = new Map(v.directors.map((m) => [m.id, m]));
-  const division = (d: VpView['divisions'][number]) => unitCard({ ...d, leaderId: d.directorId }, 'division', 'No director yet', `at the survey in quarter ${d.quarter}`);
+  const division = (d: VpView['divisions'][number]) => unitCard({ ...d, leaderId: d.directorId }, 'division', 'No director yet', `at the survey in quarter ${d.quarter}`, due);
   return [
     h(
       'section',
@@ -81,7 +82,7 @@ function panels(ctx: ScreenContext): Child {
       h('p', { 'data-part': 'help', class: 'help' }, PANEL_HELP.leadership),
       v.leadership.map((u) => outsiderCard(u, { executive: 'your CEO', peer: 'a peer VP' })),
     ),
-    plan(v),
+    plan(v, due),
     habitsPanel(ctx, PANEL_HELP.habits, habitControls(ctx, false)),
   ];
 }

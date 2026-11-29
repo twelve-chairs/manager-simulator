@@ -7,7 +7,7 @@ import { BAND_WORDS } from '../../src/ui/bands';
 import { SENIOR_HELP_TOPICS, seniorManagerRenderer } from '../../src/ui/senior-manager';
 import { endWeeks, step, stubReview } from '../loop/fixtures';
 import { OVER_CURVE_NEXT, curveGap } from '../../src/ui/senior-manager';
-import { leaderCard, stayChoices } from '../../src/ui/org';
+import { dueWords, leaderCard, stayChoices } from '../../src/ui/org';
 import { $, $$, CONTENT, click, makeApp, select, text } from './fixtures';
 
 const both = (outcome: 'promote' | 'continue' | 'stayed' = 'promote'): Dependencies => ({ levels: [lineManagerLevel, seniorManagerLevel], review: stubReview(outcome).review });
@@ -480,6 +480,20 @@ describe('months on screen', () => {
     const reviewed = endWeeks(later, 5, both('continue'));
     expect(reviewed.phase).toBe('review');
     expect(text(makeApp({ run: reviewed, deps: both('continue') }).root, '[data-part=heading]')).toBe('Month 6 review');
+  });
+
+  // @spec UI-WEEK-016
+  it('gives a project’s deadline as the month or quarter it falls in, as the header counts turns', () => {
+    expect(dueWords(40, 'month', 40)).toBe('due month 1');
+    expect(dueWords(40, 'month', 43)).toBe('due month 1');
+    expect(dueWords(40, 'month', 44)).toBe('due month 2');
+    expect(dueWords(100, 'quarter', 125)).toBe('due quarter 2');
+    expect(dueWords(100, 'quarter', 99)).toBe('due before this job began');
+    const run = senior(13);
+    const { root } = makeApp({ run, deps: both('continue') });
+    const p = Object.values(run.sim.projects).find((x) => x.status === 'active')!;
+    expect(text(root, `[data-project="${p.id}"] [data-field=deadline]`)).toBe(dueWords(run.levelStartWeek, 'month', p.deadlineWeek));
+    expect(text(root, '[data-panel]')).not.toMatch(/due week/);
   });
 });
 

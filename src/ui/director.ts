@@ -5,7 +5,7 @@ import { band } from '../levels/line-manager';
 import { bandWord } from './bands';
 import { h, type Child } from './dom';
 import { headsChangeLine, headsLostLine, lossesAheadLine, lossTrendLine, placedLine, quitLine, shareWord } from './text';
-import { SCHEDULE_WORDS, careerLines, habitControls as habitControlsOf, habitsPanel, headcountChips, leaderCard, leaderChips, leaderLine, outsiderCard, playerChips, plural, recapPart, sharedMeasureValue, stayChoices, trustChips, unitCard } from './org';
+import { SCHEDULE_WORDS, careerLines, dueWords, habitControls as habitControlsOf, habitsPanel, headcountChips, leaderCard, leaderChips, leaderLine, outsiderCard, playerChips, plural, recapPart, sharedMeasureValue, stayChoices, trustChips, unitCard } from './org';
 import type { Chip, LevelRenderer, MomentDetails, ScreenContext } from './app';
 
 /** The director's How to play topics. */
@@ -47,9 +47,10 @@ const habitControls = (ctx: ScreenContext, withHelp: boolean): Child => habitCon
 // @spec UI-DIR-002, UI-DIR-003, UI-DIR-004, UI-DIR-005, UI-DIR-006
 function panels(ctx: ScreenContext): Child {
   const v = viewOf(ctx);
+  const due = (deadlineWeek: number) => dueWords(ctx.run.levelStartWeek, 'quarter', deadlineWeek);
   const leads = new Map(v.seniorManagers.map((m) => [m.id, m]));
   const groupNames = new Map(v.groups.map((g) => [g.id, g.name]));
-  const group = (g: DirectorView['groups'][number]) => unitCard({ ...g, leaderId: g.seniorManagerId }, 'group', 'No senior manager yet', g.seen === 'tour' ? 'as you saw it' : `at the survey in quarter ${g.quarter}`);
+  const group = (g: DirectorView['groups'][number]) => unitCard({ ...g, leaderId: g.seniorManagerId }, 'group', 'No senior manager yet', g.seen === 'tour' ? 'as you saw it' : `at the survey in quarter ${g.quarter}`, due);
   return [
     h(
       'section',
@@ -80,7 +81,7 @@ function panels(ctx: ScreenContext): Child {
               // @spec UI-DIR-018
               b.done
                 ? h('p', {}, h('span', { 'data-field': 'group' }, groupNames.get(b.groupId) ?? 'a group'), ' · ', h('span', { 'data-field': 'schedule' }, 'Done ahead of its deadline: it lands when the quarter ends.'))
-                : h('p', {}, h('span', { 'data-field': 'group' }, groupNames.get(b.groupId) ?? 'a group'), ' · ', h('span', { 'data-field': 'progress' }, `${b.progress} / ${b.scope}`), ' done, due week ', h('span', { 'data-field': 'deadline' }, b.deadlineWeek + 1),
+                : h('p', {}, h('span', { 'data-field': 'group' }, groupNames.get(b.groupId) ?? 'a group'), ' · ', h('span', { 'data-field': 'progress' }, `${b.progress} / ${b.scope}`), ' done, ', h('span', { 'data-field': 'deadline' }, due(b.deadlineWeek)),
                   ' · ', h('span', { 'data-field': 'schedule' }, SCHEDULE_WORDS[b.schedule])),
               h('p', {}, h('small', { 'data-field': 'stakes' }, stakes(b.landing, b.failing)))))
         : h('p', { class: 'quiet' }, 'No bet is funded.'),

@@ -63,6 +63,8 @@ describe('the director’s week screen', () => {
     expect($$(root, '[data-scene] [data-habit]')).toHaveLength(3);
     expect(text(root, '[data-action=start-week]')).toBe('Start quarter 1');
     expect(text(root, '.week-number')).toMatch(/^Quarter 1 · review in 2 quarters/);
+    // deadlines in quarters, the level's turns
+    expect(text(root, '[data-group] [data-field=deadline]')).toMatch(/^due (quarter \d+|before this job began)$/);
   });
 
   // @spec UI-QUIT-002

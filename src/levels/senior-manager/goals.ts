@@ -1,6 +1,6 @@
 import { band } from '../line-manager';
 import type { SimState } from '../../sim';
-import { leadOf } from './core';
+import { leadOf, monthNumber } from './core';
 import { SENIOR_TUNING } from './tuning';
 import type { SeniorGoal, SeniorState } from './types';
 
@@ -49,7 +49,8 @@ function shipStatus(goal: SeniorGoal, level: SeniorState, sim: SimState): GoalSt
   const p = sim.projects[goal.projectId!]!;
   const shipped = p.status === 'completed';
   const done = shipped && (level.completions[p.id] ?? Infinity) <= goal.deadlineWeek!;
-  return { text: `Ship ${p.name} by week ${goal.deadlineWeek! + 1}`, progress: shipped ? 'Shipped' : `${p.progress} / ${p.scope} done`, achieved: done };
+  // @spec SENIOR-GOAL-002
+  return { text: `Ship ${p.name} by month ${monthNumber(level, goal.deadlineWeek!)}`, progress: shipped ? 'Shipped' : `${p.progress} / ${p.scope} done`, achieved: done };
 }
 
 function growStatus(goal: SeniorGoal, sim: SimState): GoalStatus {
