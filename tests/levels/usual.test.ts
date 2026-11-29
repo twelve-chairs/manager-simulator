@@ -121,6 +121,10 @@ describe('usual answers', () => {
     expect(level.moments(level.beginWeek(asked, sim), sim)).toHaveLength(1);
     expect(level.plan(asked, sim, { kind: 'askEachTime', card: 'ask' })).toMatchObject({ ok: false });
     expect(level.plan(l, sim, { kind: 'askEachTime', card: 'nothing' })).toMatchObject({ ok: false });
+    // from a tampered save: names every object has, and a card that is not text
+    for (const card of ['__proto__', 'toString', 'constructor']) expect(level.plan(l, sim, { kind: 'askEachTime', card })).toMatchObject({ ok: false });
+    expect(level.plan(l, sim, JSON.parse('{"kind":"askEachTime","card":{"toString":1}}'))).toMatchObject({ ok: false });
+    expect(level.plan(l, sim, { kind: 'askEachTime' })).toMatchObject({ ok: false });
     // other commands are the level's own
     expect(level.plan(l, sim, { kind: 'habit' })).toEqual({ ok: false, error: 'no habits' });
   });

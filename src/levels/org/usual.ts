@@ -94,7 +94,10 @@ export function withUsualAnswers<L extends { usual?: UsualState; moments: Card[]
       const c = command as Partial<AskEachTime> | null;
       if (typeof c !== 'object' || c === null || c.kind !== 'askEachTime') return inner.plan(level, sim, command);
       const st = structuredClone(stateOf(level));
-      if (typeof c.card !== 'string' || !st.usual[c.card]) return { ok: false, error: `no usual answer for ${String(c.card)}` };
+      // The command comes from a save that may be tampered with: only the level's own usual answers count, never a
+      // property every object has (`toString`, `__proto__`), and a card that is not text is not named in the error.
+      if (typeof c.card !== 'string') return { ok: false, error: 'the card to ask about each time must be named' };
+      if (!Object.hasOwn(st.usual, c.card)) return { ok: false, error: `no usual answer for ${c.card}` };
       delete st.usual[c.card];
       delete st.streak[c.card];
       return { ok: true, level: withState(level, st) };
