@@ -125,8 +125,15 @@ export function habitEffects(s: LineState, sim: SimState): { effects: Effect[]; 
     recap.push(`You coached ${nameOf(sim, id)}.`);
   }
 
-  // @spec LINE-HABIT-020
-  const resting = breatherOf(s, sim);
+  // @spec LINE-HABIT-020, LINE-HABIT-022
+  let resting = breatherOf(s, sim);
+  // Rested, as the week begins: the breather frees itself, so it lasts until it has done its work and no longer.
+  const began = resting ? (s.weekStart.week === sim.week ? s.weekStart.people[resting]?.stress : undefined) ?? sim.people[resting]!.stress : undefined;
+  if (resting && began !== undefined && band(began) <= 1) {
+    recap.push(`${nameOf(sim, resting)} is rested, their stress ${STRESS_WORDS[band(began)]}, so the breather is free for someone else.`);
+    s.habits.breather = NOBODY.breather;
+    resting = undefined;
+  }
   if (resting) {
     const breather = action(HABIT_CAUSE.breather);
     effects.push(personEffect(resting, 'stress', -t.breatherRecovery, breather, { note: 'A breather' }));

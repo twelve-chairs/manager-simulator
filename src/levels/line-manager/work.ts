@@ -1,6 +1,6 @@
 import type { ChangeLogEntry, Effect, SimState } from '../../sim';
 import { band, playerEffect, personEffect, projectEffect, random, randomInt, rule, subjectValid, teamEngineers, teamProjects } from './core';
-import { ACCEPT_INTAKE, DELEGATE, HABIT_CAUSE, LINE_TUNING, PAY_DOWN, ROLL_BACK, WORK_KINDS } from './tuning';
+import { ACCEPT_INTAKE, DELEGATE, HABIT_CAUSE, INTERVIEW, LINE_TUNING, ON_CALL, PAY_DOWN, ROLL_BACK, WORK_KINDS } from './tuning';
 import type { LevelProgressCause, LineState, MomentChoice, StressCause, WorkItem, WorkKind } from './types';
 
 const EXPIRED_RULE = 'line-manager.work-expired';
@@ -26,6 +26,9 @@ const STRESS_CAUSES: Record<string, StressCause> = {
   [DELEGATE]: 'work',
   [ACCEPT_INTAKE]: 'newWork',
   [ROLL_BACK]: 'rollBack',
+  // A night page answered as a moment is a night page as much as the rota's, and an interview is work asked of them.
+  [ON_CALL]: 'nightPages',
+  [INTERVIEW]: 'interviewing',
 };
 
 /**

@@ -77,7 +77,7 @@ export interface Vacancy {
 
 /** The level's own choices and work that change a project's progress. */
 /** The level's own causes of an engineer's stress, named in the recap. */
-export type StressCause = 'approvals' | 'nightPages' | 'work' | 'newWork' | 'rollBack' | 'coaching';
+export type StressCause = 'approvals' | 'nightPages' | 'work' | 'newWork' | 'rollBack' | 'coaching' | 'interviewing';
 
 export type LevelProgressCause = 'payDown' | 'rollBack' | 'approvals';
 /** What moves a project's progress in a week: the level's choices, the week's situations, a setback and the team's work. */

@@ -348,6 +348,21 @@ describe('ceremonies and growth focus', () => {
     expect(onCallEngineer(habit(level, s, 'breather', a), s)).not.toBe(a);
   });
 
+  // @spec LINE-HABIT-022
+  it('frees the breather once its engineer is rested, saying so, and gives them no breather that week', () => {
+    const { level, sim } = quietRun(1);
+    const a = engineers(sim)[0]!;
+    const s = patch(sim, (st) => (st.people[a]!.stress = 30));
+    const ended = end(habit(level, s, 'breather', a), s);
+    expect(ended.level.habits.breather).toBe('nobody');
+    expect(ended.recap.habits.some((l) => /is rested, their stress steady, so the breather is free for someone else\./.test(l))).toBe(true);
+    expect(ended.recap.habits.some((l) => l.includes('had a breather'))).toBe(false);
+    expect(ended.sim.people[a]!.history.some((h) => h.note === 'A breather')).toBe(false);
+    // still busy, it stays
+    const busy = patch(sim, (st) => (st.people[a]!.stress = 50));
+    expect(end(habit(level, busy, 'breather', a), busy).level.habits.breather).toBe(a);
+  });
+
   // @spec LINE-HABIT-021
   it('says in the recap how a breather is going: a few weeks to show, then the weeks running and how their stress moved', () => {
     const { level, sim } = quietRun(1);

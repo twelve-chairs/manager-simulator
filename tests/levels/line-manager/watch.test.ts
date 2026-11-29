@@ -328,5 +328,13 @@ describe('a watch line that comes back', () => {
     expect(resting.text).not.toContain(HINT);
     // not for a motivation warning
     expect(played(level, sim, (s) => over(s, a, 3, 'motivation')).watch!.text).not.toContain(HINT);
+    // while someone else has it, whom it is with, rather than a nudge to move it
+    const b = engineers(sim).find((x) => x !== a)!;
+    const elsewhere = played({ ...level, habits: { ...level.habits, breather: b } }, sim, (s) => {
+      over(s, a, 3);
+      s.people[b]!.stress = 70;
+    }).watch!;
+    expect(elsewhere.text).toMatch(/looks worn through/);
+    expect(elsewhere.text.endsWith(`The breather is with ${sim.people[b]!.name} until they're rested.`)).toBe(true);
   });
 });

@@ -421,6 +421,22 @@ describe('recap', () => {
   });
 
   // @spec LINE-RECAP-002
+  it('names a night page backed up as a moment as the cause of a stress band that rose', () => {
+    const q = quietRun(1);
+    const p = projects(q.sim)[0]!;
+    const { level: paged } = withItem(q.level, { kind: 'onCall', subject: { kind: 'project', id: p }, size: 8, difficulty: 90, lastWeek: q.sim.week });
+    const s = patch(q.sim, (st) => {
+      for (const id of engineers(st)) st.people[id]!.stress = 39.5;
+    });
+    // as the game begins a week, so the recap knows each engineer's stress as it began
+    const begun = beginWeek(paged, s);
+    const m = begun.moments.find((x) => x.kind === 'onCall')!;
+    const chosen = choose(begun, s, m.id, 'backUp');
+    const entry = end(chosen.level, chosen.sim).recap.people.find((x) => x.changes.some((c) => c.startsWith('more stressed')))!;
+    expect(entry.changes).toContain('more stressed (night pages)');
+  });
+
+  // @spec LINE-RECAP-002
   it('reports an engineer whose skill grew a band this week', () => {
     const q = quietRun(1);
     const [a] = engineers(q.sim) as [string];

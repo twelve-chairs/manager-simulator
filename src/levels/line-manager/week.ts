@@ -36,6 +36,7 @@ export const STRESS_CAUSE_WORDS: Record<StressCause, string> = {
   newWork: 'new work',
   rollBack: 'a rollback',
   coaching: 'coaching',
+  interviewing: 'interviewing',
 };
 
 /** "more stressed", with up to two of the week's own causes, largest first. */

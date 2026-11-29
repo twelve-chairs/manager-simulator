@@ -1,5 +1,6 @@
 import { TUNING, behindScheduleProjects, compareCodeUnits, overdueProjects, type SimState, type Want } from '../../sim';
 import { band, teamEngineers, teamProjects } from './core';
+import { breatherOf } from './habits';
 import { LEVEL } from './start';
 import { LINE_TUNING } from './tuning';
 import { STRESS_CAUSE_WORDS } from './week';
@@ -196,9 +197,16 @@ function habitSentence(level: LineState, subject: string, cause: WatchCause | un
   return ` The ${habit} habit has added to their load in ${weeks} of the last ${LINE_TUNING.watchWeeks} weeks.`;
 }
 
-/** The lever for someone's stress the player may not know: a breather, unless they already have it. */
+/**
+ * The lever for someone's stress the player may not know: a breather, unless they already have it; and while someone
+ * else has it, whom it is with, so the warning doesn't send it from one engineer to the next before it has done its work.
+ */
 // @spec LINE-RECAP-011
-const breatherHint = (level: LineState, subject: string) => (level.habits.breather === subject ? '' : ' A breather would take them off night pages and routine work for a while.');
+const breatherHint = (level: LineState, sim: SimState, subject: string) => {
+  const resting = breatherOf(level, sim);
+  if (resting === subject) return '';
+  return resting ? ` The breather is with ${sim.people[resting]!.name} until they're rested.` : ' A breather would take them off night pages and routine work for a while.';
+};
 
 /** A restless engineer in words: how soon they may leave, and what would keep them, or that the player doesn't know. */
 // @spec LINE-RECAP-010
@@ -218,11 +226,11 @@ function textOf(level: LineState, sim: SimState, w: Candidate): string {
   const habitLine = habitSentence(level, w.subject, w.cause);
   if (w.kind === 'over') {
     return w.line === 'stress'
-      ? `${name} looks worn through: ${weeksWord(w.weeks!)} over the line${because}.${habitLine} Every week like this makes leaving likelier.${breatherHint(level, w.subject)}`
+      ? `${name} looks worn through: ${weeksWord(w.weeks!)} over the line${because}.${habitLine} Every week like this makes leaving likelier.${breatherHint(level, sim, w.subject)}`
       : `${name} has gone flat: ${weeksWord(w.weeks!)} of low motivation${because}. Every week like this makes leaving likelier.`;
   }
-  if (w.kind === 'approaching') return `${name} is close to strained${because}.${habitLine}${breatherHint(level, w.subject)}`;
-  return w.line === 'stress' ? `${name} is getting stretched thin${because}.${habitLine}${breatherHint(level, w.subject)}` : `${name} seems to be losing interest${because}.`;
+  if (w.kind === 'approaching') return `${name} is close to strained${because}.${habitLine}${breatherHint(level, sim, w.subject)}`;
+  return w.line === 'stress' ? `${name} is getting stretched thin${because}.${habitLine}${breatherHint(level, sim, w.subject)}` : `${name} seems to be losing interest${because}.`;
 }
 
 /**
