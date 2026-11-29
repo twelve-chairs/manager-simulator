@@ -79,6 +79,19 @@ describe('goals', () => {
     for (const m of goals) expect([0, 1]).toContain(m.value);
   });
 
+  // @spec DIR-GOAL-002
+  it('says a bet done before its quarter ends lands then, not that it has not landed', () => {
+    const { level, sim } = director(3);
+    const p = Object.values(sim.projects).find((x) => x.status === 'active' && level.groupIds.includes(x.teamId))!;
+    const goal = { id: 'b', kind: 'landBet' as const, week: sim.week, projectId: p.id };
+    const at = (status: 'active' | 'completed' | 'cancelled') => ({ ...sim, projects: { ...sim.projects, [p.id]: { ...p, status } } });
+    expect(goalStatus(goal, level, at('active')).progress).toBe(`${p.progress} / ${p.scope} done`);
+    expect(goalStatus(goal, level, at('completed'))).toMatchObject({ progress: 'Done: it lands when the quarter ends', achieved: false });
+    expect(goalStatus({ ...goal }, { ...level, betResults: [{ projectId: p.id, landed: true, week: sim.week }] }, at('completed'))).toMatchObject({ progress: 'Landed', achieved: true });
+    expect(goalStatus(goal, { ...level, betResults: [{ projectId: p.id, landed: false, week: sim.week }] }, at('completed')).progress).toBe('Not landed');
+    expect(goalStatus(goal, level, at('cancelled')).progress).toBe('Not landed');
+  });
+
   // @spec DIR-GOAL-001
   it('keeps a peer’s trust goal by their trust band', () => {
     const { level, sim } = director(3);

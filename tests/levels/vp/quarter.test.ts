@@ -12,6 +12,7 @@ import {
   beginQuarter,
   chooseVp,
   endQuarter,
+  goalStatus,
   makeCut,
   plannedHeads,
   quitLastQuarter,
@@ -610,6 +611,19 @@ describe('goals, the scorecard and reviews', () => {
     for (const g of view.goals.filter((x) => x.text.includes("would want to keep"))) expect(g.progress).toMatch(/this period$/);
     const measures = assessVp(begun, sim).measures.map((m) => m.id);
     for (const g of begun.goals) expect(measures).toContain(`goal:${g.id}`);
+  });
+
+  // @spec VP-GOAL-002
+  it('says a company priority done by its deadline lands when the quarter ends, not that it is unset', () => {
+    const { level, sim } = vp(10);
+    const p = Object.values(sim.projects).find((x) => x.status === 'active')!;
+    const set = { ...level, priority: { projectId: p.id, divisionId: p.teamId, stake: 5, week: sim.week, spreadSlow: 0 } };
+    const goal = { id: 'g', kind: 'landPriority' as const, week: sim.week };
+    const done = (week: number) => ({ ...sim, projects: { ...sim.projects, [p.id]: { ...p, status: 'completed' as const } } , week });
+    expect(goalStatus(goal, { ...set, completions: { ...set.completions, [p.id]: p.deadlineWeek } }, done(p.deadlineWeek))).toMatchObject({ progress: 'Done: it lands when the quarter ends', achieved: false });
+    // done after its deadline, it will not land
+    expect(goalStatus(goal, { ...set, completions: { ...set.completions, [p.id]: p.deadlineWeek + 1 } }, done(p.deadlineWeek + 1)).progress).not.toMatch(/lands when/);
+    expect(goalStatus(goal, set, sim).progress).toBe(`${p.progress} / ${p.scope} done`);
   });
 
   // @spec VP-END-001, VP-END-002, VP-END-003

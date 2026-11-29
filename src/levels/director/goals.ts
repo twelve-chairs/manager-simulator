@@ -53,7 +53,12 @@ function betStatus(goal: DirectorGoal, level: DirectorState, sim: SimState): Goa
   const landed = level.betResults.some((r) => r.projectId === goal.projectId && r.landed);
   const text = `Land ${p?.name ?? 'the bet'}`;
   if (landed) return { text, progress: 'Landed', achieved: true };
-  return { text, progress: p?.status === 'active' ? `${p.progress} / ${p.scope} done` : 'Not landed', achieved: false };
+  if (p?.status === 'active') return { text, progress: `${p.progress} / ${p.scope} done`, achieved: false };
+  // @spec DIR-GOAL-002
+  // A bet lands when its quarter ends (DIR-BET-003): done before then, it has not failed, and the bets panel says the same.
+  const failed = level.betResults.some((r) => r.projectId === goal.projectId && !r.landed);
+  if (p?.status === 'completed' && !failed) return { text, progress: 'Done: it lands when the quarter ends', achieved: false };
+  return { text, progress: 'Not landed', achieved: false };
 }
 
 /**
