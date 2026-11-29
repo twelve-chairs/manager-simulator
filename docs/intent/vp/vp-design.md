@@ -30,7 +30,7 @@ Outside the function are three people the simulation core holds with no team: th
 
 A run reaches this level when a director review promotes the player. Before the level begins, the player chooses **who leads their organization now**: each of their senior managers, shown with their management skill, trust in the player and want, or an outside hire.
 
-- The handover screen says where the others go: the groups become one division under whoever is chosen, and the other senior managers stay in it, seen from now on, with their people, in the division's numbers; the two divisions that join are led by directors new to the player.
+- The handover screen says where the others go: the groups become one division under whoever is chosen, and the other senior managers stay in it, seen from now on, with their people, in the division's numbers; the two divisions that join are led by directors new to the player. It also says the division keeps the name of the group its lead ran (the player's own group's, under an outside hire), as the director's handover says of the group.
 - A senior manager chosen becomes the division's director. Their management skill, trust and want carry over, and the division forms around the group they led.
 - An outside hire starts as a *capable* director with neutral trust, leading the division formed around the first group, whose senior manager joins it as one of its people; the division's stress rises for a quarter as it adjusts.
 

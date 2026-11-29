@@ -201,7 +201,7 @@ export const vpRenderer: LevelRenderer = {
   handover: {
     question: () => 'Who leads your organization now?',
     hire: 'An outside hire: a capable director you don’t know yet',
-    trade: 'Your groups become one division under whoever you choose. Your other senior managers stay in it, and from now on you see them, and their people, in the division’s numbers. Two more divisions join you, each led by a director you haven’t met. One of your senior managers brings the trust they’ve built with you. An outside hire is capable, but a stranger in charge unsettles the division at first.',
+    trade: 'Your groups become one division under whoever you choose. Your other senior managers stay in it, and from now on you see them, and their people, in the division’s numbers. Two more divisions join you, each led by a director you haven’t met. Your division keeps the name of the group its lead ran, or of your own group under an outside hire. One of your senior managers brings the trust they’ve built with you. An outside hire is capable, but a stranger in charge unsettles the division at first.',
   },
   stayed: {
     outcome: 'This was your last review as a VP. Three years in, the promotion never came.',

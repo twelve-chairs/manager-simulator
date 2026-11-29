@@ -50,7 +50,7 @@ describe('the director’s handover', () => {
     const first = run.handoverChoices![0]!;
     expect(text($(root, `[data-handover="${first.id}"]`), '[data-field=skill]')).toBe(BAND_WORDS.skill[Math.min(4, Math.floor(first.skill! / 20))]);
     expect(text(root, '[data-handover=hire]')).toMatch(/capable senior manager you don.t know yet/i);
-    expect(text(root, '[data-part=trade]')).toMatch(/^Your teams become one group under whoever you choose\. Your other managers stay in it, and from now on you see them, and their engineers, in the group’s numbers\. Two more groups join you, each led by a senior manager you haven’t met\..*trust they.ve built.*unsettles the group/i);
+    expect(text(root, '[data-part=trade]')).toMatch(/^Your teams become one group under whoever you choose\. Your other managers stay in it, and from now on you see them, and their engineers, in the group’s numbers\. Two more groups join you, each led by a senior manager you haven’t met\. Your group keeps the name of the team its lead ran, or of your first team under an outside hire\..*trust they.ve built.*unsettles the group/i);
   });
 });
 

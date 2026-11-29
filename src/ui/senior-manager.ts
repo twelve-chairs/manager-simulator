@@ -268,7 +268,7 @@ function moment(ctx: ScreenContext, momentId: string): MomentDetails | undefined
   const manager = m.managerIds.length === 1 ? v.managers.find((x) => x.id === m.managerIds[0]) : undefined;
   // @spec UI-PROMISE-005
   if (m.kind === 'stay') return { title: m.title, text: m.text, choices: stayChoices(ctx, m.managerIds[0], m.choices, (k) => PROMISE_KEEPS[k]) };
-  const note = (x: ManagerView | undefined) => (x ? `manages: ${bandWord('skill', x.skill)}` : undefined);
+  const note = (x: ManagerView | undefined) => (x ? `${x.name} manages at ${bandWord('skill', x.skill)}` : undefined);
   // New work names a team in each choice that gives it: the skill beside it is that team's manager's, and none beside the rest.
   if (m.kind === 'newWork') {
     const of = (teamId: string | undefined) => v.managers.find((x) => x.teamId === teamId);

@@ -48,7 +48,7 @@ describe('the VP’s handover', () => {
     const seen = makeApp({ run: learned, deps: all() }).root;
     expect(text(seen, `[data-handover=${first!.id}] [data-field=want]`)).toBe(learned.sim.people[first!.id]!.want);
     if (second) expect(seen.querySelector(`[data-handover=${second.id}] [data-field=want]`)).toBeNull();
-    expect(text(root, '[data-part=trade]')).toMatch(/^Your groups become one division under whoever you choose\. Your other senior managers stay in it, and from now on you see them, and their people, in the division’s numbers\. Two more divisions join you, each led by a director you haven’t met\..*trust they.ve built.*unsettles the division/i);
+    expect(text(root, '[data-part=trade]')).toMatch(/^Your groups become one division under whoever you choose\. Your other senior managers stay in it, and from now on you see them, and their people, in the division’s numbers\. Two more divisions join you, each led by a director you haven’t met\. Your division keeps the name of the group its lead ran, or of your own group under an outside hire\..*trust they.ve built.*unsettles the division/i);
   });
 });
 

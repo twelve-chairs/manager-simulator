@@ -296,7 +296,7 @@ describe('the senior manager renderer', () => {
     const e = view.moments.find((m) => m.kind === 'escalation')!;
     const details = seniorManagerRenderer.moment({ view } as never, e.id)!;
     const m = view.managers.find((x) => x.id === e.managerIds[0])!;
-    for (const c of details.choices) expect(c.note).toBe(`manages: ${BAND_WORDS.skill[m.skill]}`);
+    for (const c of details.choices) expect(c.note).toBe(`${m.name} manages at ${BAND_WORDS.skill[m.skill]}`);
   });
 
   // @spec UI-SENIOR-006
@@ -313,7 +313,10 @@ describe('the senior manager renderer', () => {
     const w = view.moments.find((m) => m.kind === 'newWork');
     expect(w).toBeDefined();
     const details = seniorManagerRenderer.moment({ view } as never, w!.id)!;
-    const skillOf = (teamId: string) => `manages: ${BAND_WORDS.skill[view.managers.find((x) => x.teamId === teamId)!.skill]}`;
+    const skillOf = (teamId: string) => {
+      const x = view.managers.find((y) => y.teamId === teamId)!;
+      return `${x.name} manages at ${BAND_WORDS.skill[x.skill]}`;
+    };
     for (const c of details.choices) {
       if (c.id === 'give' || c.id === 'giveAlways') expect(c.note).toBe(skillOf(w!.teamId!));
       else if (c.id.startsWith('giveTo:')) expect(c.note).toBe(skillOf(c.id.slice('giveTo:'.length)));
