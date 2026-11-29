@@ -37,12 +37,15 @@ const begun = (seed = 2) => {
 const find = (level: DirectorState, kind: DirectorMoment['kind']) => level.moments.find((m) => m.kind === kind)!;
 const choose = (level: DirectorState, sim: SimState, kind: DirectorMoment['kind'], choice: string) => ok(chooseDirector(level, sim, find(level, kind).id, choice));
 const trust = (sim: SimState, id: string) => sim.people[id]!.trust;
-/** Every group shipped a project this quarter, so each senior manager can be credited (DIR-QBR-009). */
+/**
+ * Every group shipped a project in the quarter just played, so each senior manager can be credited (DIR-QBR-009): a
+ * completion is stamped, as the level stamps it after the simulation advances, with the start of that quarter.
+ */
 const earnedAll = (level: DirectorState, sim: SimState): DirectorState => {
   const completions = { ...level.completions };
   for (const g of level.groupIds) {
     const p = Object.values(sim.projects).find((x) => x.teamId === g);
-    if (p) completions[p.id] = sim.week;
+    if (p) completions[p.id] = sim.week - T.weeksPerQuarter;
   }
   return { ...level, completions };
 };
@@ -536,6 +539,30 @@ describe('the quarterly review', () => {
   });
 
   // @spec DIR-QBR-008
+  // @spec DIR-QBR-009
+  it('credits at the next review what a group shipped, or the bet it landed, in the quarter the simulation just played', () => {
+    const { level: l6, sim: s6 } = begun(6);
+    const offer = find(l6, 'bets');
+    const raw = ok(chooseDirector(l6, s6, offer.id, `fund:${JSON.stringify({ [offer.offers![0]!.id]: l6.groupIds[1] })}`));
+    const f = { ...raw, level: { ...raw.level, moments: [] } };
+    const bet = f.level.bets[0]!;
+    const plain = Object.values(f.sim.projects).find((x) => x.status === 'active' && x.teamId === f.level.groupIds[0] && x.id !== bet.projectId)!;
+    // the turn ends, the simulation plays the quarter: the bet's project and one other ship, and the rest stay on schedule
+    const ended = ok(endQuarter(f.level, f.sim));
+    const next = structuredClone(at(ended.sim, ended.sim.week + T.weeksPerQuarter));
+    for (const q of Object.values(next.projects)) if (q.status === 'active') q.progress = Math.max(q.progress, q.scope - 1);
+    for (const id of [bet.projectId, plain.id]) next.projects[id] = { ...next.projects[id]!, progress: next.projects[id]!.scope, status: 'completed' };
+    const advanced = afterAdvanceDirector(ended.level, next).level;
+    const shown = beginQuarter(advanced, next);
+    const choices = reviewChoicesFor(shown, next);
+    const credit = (g: string) => choices.find((c) => c.id === `credit:${leaderOf(next, g)}`)?.label;
+    expect(credit(f.level.groupIds[0]!)).toContain(`for shipping ${plain.name}`);
+    expect(credit(bet.groupId)).toContain(`for landing ${next.projects[bet.projectId]!.name}`);
+    // and a quarter later, with nothing new shipped, the credit for that work has passed
+    const later = afterAdvanceDirector(ok(endQuarter(shown, next)).level, at(next, next.week + T.weeksPerQuarter)).level;
+    expect(reviewChoicesFor(later, at(next, next.week + T.weeksPerQuarter)).filter((c) => c.id.startsWith('credit:') && /shipping|landing/.test(c.label))).toEqual([]);
+  });
+
   it('says on each credit choice when that senior manager was last credited', () => {
     const { level: l0, sim } = begun();
     const level = earnedAll(l0, sim);

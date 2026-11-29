@@ -167,13 +167,18 @@ export function troubledProjects(level: DirectorState, sim: SimState): string[] 
 export function reviewChoices(level: DirectorState, sim: SimState): { id: string; label: string }[] {
   if (troubledProjects(level, sim).length) return REVIEW_CHOICES;
   // @spec DIR-QBR-009
-  // Credit follows the work: only a group that earned it this quarter can be named.
+  // Credit follows the work: only a group that earned it in the quarter just played can be named. The review comes
+  // before this quarter's work, and a completion is stamped with the start of the quarter it shipped in, so what a
+  // group shipped since the last review is stamped with the quarter before this one. A bet is settled only at the
+  // turn's end, after the review, so a shipped project that is still a bet, finished by its deadline, is a bet landed.
   const since = sim.week - (sim.week - level.startWeek) % T.weeksPerQuarter;
   const earned = (g: string): string | null => {
-    const shipped = Object.entries(level.completions).find(([id, week]) => week >= since && sim.projects[id]?.teamId === g);
-    if (shipped) return `for shipping ${sim.projects[shipped[0]]!.name}`;
-    const landed = level.betResults.find((r) => r.landed && r.week >= since && sim.projects[r.projectId]?.teamId === g);
-    if (landed) return `for landing ${sim.projects[landed.projectId]!.name}`;
+    const shipped = Object.entries(level.completions).find(([id, week]) => week >= since - T.weeksPerQuarter && week < since && sim.projects[id]?.teamId === g);
+    if (shipped) {
+      const [id, week] = shipped;
+      const bet = level.bets.some((b) => b.projectId === id) && week <= sim.projects[id]!.deadlineWeek;
+      return `for ${bet ? 'landing' : 'shipping'} ${sim.projects[id]!.name}`;
+    }
     const a = sim.teams[g]?.aggregate;
     return a && band(a.stress) >= 3 ? 'for holding up under strain' : null;
   };
