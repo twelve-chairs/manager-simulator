@@ -152,7 +152,7 @@ Each level has its own How to play topics and panel help lines; the senior manag
 | Topic | Text |
 |---|---|
 | How to play | Each week is a handful of moments, Monday to Friday. Pick what you do in each one, or let it wait. Your habits handle the routine, and a recap ends the week. |
-| Moments | Choices take effect at once. Doing something yourself costs energy; giving it to someone costs them, and goes well if it's within their skill. What you let wait may come back, or cause trouble. |
+| Moments | Choices take effect at once. Doing something yourself costs energy; giving it to someone costs them, and goes well if it's within their skill. A card names up to two people: the least stressed who can do it, and the least stressed it would stretch. What you let wait may come back, or cause trouble. |
 | Habits | Habits are how you run the team every week: who takes night pages, how often you hold 1:1s, who signs routine approvals, how much ceremony there is, and whose growth you focus on. Change them any time. |
 | Your people | Everyone has a personality and remembers what happened between you. 1:1s build trust and reveal what each person wants; people whose wants go unserved lose motivation, and unhappy people leave. |
 | Energy | Your energy falls with the work you take on and recovers in quiet weeks, fastest in a week you take nothing on yourself. Push it to the edge for four weeks in a row and you burn out. |
