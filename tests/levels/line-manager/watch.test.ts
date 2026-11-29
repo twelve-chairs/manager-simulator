@@ -127,6 +127,27 @@ describe('the watch line', () => {
     expect(played(level, wasOver, (s) => (s.people[a!]!.stress = 70)).watch).toBeUndefined();
   });
 
+  // @spec LINE-RECAP-007, LINE-RECAP-008
+  it('then an engineer whose stress came within a few points of that band, before they reach it', () => {
+    const { level, sim } = calm();
+    const [a, b] = engineers(sim);
+    const from = LINE_TUNING.bandEdges[2]! - LINE_TUNING.approachStressPoints;
+    const w = played(level, sim, (s) => (s.people[a!]!.stress = from)).watch!;
+    expect(w).toMatchObject({ kind: 'approaching', subject: a, line: 'stress' });
+    expect(w.text).toMatch(new RegExp(`^${sim.people[a!]!.name} is close to strained\\.`));
+    // not short of it, and the nearing warning comes first for one already in the band
+    expect(played(level, sim, (s) => (s.people[a!]!.stress = from - 1)).watch).toBeUndefined();
+    expect(played(level, sim, (s) => {
+      s.people[a!]!.stress = from;
+      s.people[b!]!.stress = 65;
+    }).watch).toMatchObject({ kind: 'nearing', subject: b });
+    // already close when the week began: not again until it has stayed there watchWeeks weeks
+    let r = { level, sim: patch(sim, (s) => (s.people[a!]!.stress = from + 1)) };
+    const seen = [];
+    for (let i = 0; i < LINE_TUNING.watchWeeks; i++) seen.push((r = played(r.level, r.sim)).watch?.kind);
+    expect(seen).toEqual([...Array(LINE_TUNING.watchWeeks - 1).fill(undefined), 'approaching']);
+  });
+
   // @spec LINE-RECAP-007
   it('warns again about an engineer who has stayed in that band for watchWeeks weeks, and not before', () => {
     const { level, sim } = calm();

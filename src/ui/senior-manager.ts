@@ -1,7 +1,7 @@
 import { draftObject } from './drafts';
 import { restlessSign, stayChoices } from './org';
 import { headcountWords, moverInto } from './chips';
-import { headsLostLastMonth, quitLastMonth, shippedLastMonth, type CalibrationEntry, type SeniorRecap, type SeniorState, type SeniorView } from '../levels/senior-manager';
+import { SENIOR_TUNING, headsLostLastMonth, quitLastMonth, shippedLastMonth, type CalibrationEntry, type SeniorRecap, type SeniorState, type SeniorView } from '../levels/senior-manager';
 import type { Run } from '../loop';
 import { RATINGS, type Rating } from '../sim';
 import { bandWord } from './bands';
@@ -201,7 +201,7 @@ function calibration(ctx: ScreenContext, moment: SeniorView['moments'][number]):
       ? h(
           'p',
           { 'data-part': 'curve', class: held > moment.curve ? 'over' : undefined },
-          h('span', { 'data-field': 'curve-words' }, `As the moves stand, your teams hold ${curveGap(held, moment.curve)}. Set to what they delivered, they would hold ${curveGap(deliveredTop, moment.curve, true)}.`),
+          h('span', { 'data-field': 'curve-words' }, `As the moves stand, your teams hold ${curveGap(held, moment.curve)}. Set to what they delivered, they would hold ${curveGap(deliveredTop, moment.curve, true)}.${held > moment.curve ? OVER_CURVE_NEXT : ''}`),
           ' ',
           h('small', {},
             '(top ratings, exceeds and outstanding: ',
@@ -377,6 +377,9 @@ const PROMISE_KEEPS: Record<string, string> = {
   "stay:stability": "their team stays below strained",
 };
 
+/** Said while the moves stand over the curve, so the player knows an exception comes after settling, not on this screen. */
+export const OVER_CURVE_NEXT = ' Settle over it, and you can then argue for an exception or let the room trim to the curve.';
+
 const MEASURE_LEVERS: Record<string, string> = {
   completedOnTime: "teams deliver what they can carry: give new work to a team with room, and answer a manager who escalates a slipping project",
   onScheduleShare: "teams deliver what they can carry: give new work to a team with room, and answer a manager who escalates a slipping project",
@@ -402,8 +405,10 @@ function measureValue(_view: unknown, id: string, value: number): string | undef
     case 'calibrationQuality':
       if (value >= 0.95) return 'fair';
       return value >= 0.7 ? 'mostly fair' : 'lenient';
+    // Said against the target, so a little growth well short of it doesn't read as enough.
     case 'managerGrowth':
-      return value > 0 ? 'they grew' : 'no growth';
+      if (value >= SENIOR_TUNING.review.managerGrowth.target - SENIOR_TUNING.review.managerGrowth.tolerance) return 'they grew';
+      return value > 0 ? 'they grew a little' : 'no growth';
     case 'motivation':
     case 'stress':
     case 'reputation':

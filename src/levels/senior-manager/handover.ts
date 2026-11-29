@@ -70,7 +70,7 @@ export function takeOver(line: LineState, lineSim: SimState, choice: string): Re
     regretted: [],
     headsLost: [],
     completions: {},
-    periodStart: { week: lineSim.week, skill: 0, health: {} },
+    periodStart: { week: lineSim.week, skills: {}, health: {} },
     moments: [],
     lastApproval: {},
     settledDisputes: [],

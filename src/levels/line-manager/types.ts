@@ -167,7 +167,7 @@ export interface LineState {
 }
 
 /** The kinds of watch line, most pressing first. */
-export const WATCH_KINDS = ['edge', 'restless', 'over', 'nearing', 'project'] as const;
+export const WATCH_KINDS = ['edge', 'restless', 'over', 'nearing', 'approaching', 'project'] as const;
 export type WatchKind = (typeof WATCH_KINDS)[number];
 
 /** Why an engineer is over or nearing a line, when the level can name it. */

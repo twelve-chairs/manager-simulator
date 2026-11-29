@@ -57,11 +57,12 @@ export const ReplySchema = z.object({
   thinkAloud: z.string().describe('What you are thinking, in one to four sentences, as a player thinking aloud.'),
   feeling: z.enum(['clear', 'unsure', 'confused', 'surprised']).describe('How clear this screen and its choices were to you.'),
   action: z.object({
-    kind: z.enum(['choose', 'wait', 'place', 'fund', 'calibrate']),
+    // Later levels' actions are described as such, so a player who never meets them isn't left wondering where they are.
+    kind: z.enum(['choose', 'wait', 'place', 'fund', 'calibrate']).describe('What you do: choose a choice, or wait; place, fund and calibrate only where the screen offers them.'),
     choice: z.string().describe('For choose: the handle of the choice, as in `2`. Otherwise an empty string.'),
-    place: z.array(z.object({ target: z.string(), count: z.number().int() })).describe('For place: where each head goes, by the target\'s handle (`T1`). Otherwise empty.'),
-    fund: z.array(z.object({ bet: z.string(), group: z.string() })).describe('For fund: each bet funded (`B1`) and the group to carry it (`G1`). Otherwise empty.'),
-    calibrate: z.array(z.object({ move: z.string(), count: z.number().int() })).describe('For calibrate: each move (`M1`) and how many heads to move that way, then settle. Empty settles as proposed. Otherwise empty.'),
+    place: z.array(z.object({ target: z.string(), count: z.number().int() })).describe('For place, only on a screen that shows heads to place: where each head goes, by the target\'s handle (`T1`). Otherwise empty.'),
+    fund: z.array(z.object({ bet: z.string(), group: z.string() })).describe('For fund, only on a screen that shows bets to fund: each bet funded (`B1`) and the group to carry it (`G1`). Otherwise empty.'),
+    calibrate: z.array(z.object({ move: z.string(), count: z.number().int() })).describe('For calibrate, only on a screen that shows moves: each move (`M1`) and how many heads to move that way, then settle. Empty settles as proposed. Otherwise empty.'),
   }),
   habits: z.array(z.object({ habit: z.string(), value: z.string() })).describe('Habit changes to make before acting, if any, by the habit\'s handle (`H1`) and the setting\'s (`2`). Usually empty.'),
   notebook: z.string().describe('Your notebook, rewritten: what you have learned about the game, what you suspect, what you would do differently. Under 300 words.'),

@@ -9,10 +9,15 @@ roles:
   - name: manager
     kind: person
     # Only from a manager the player watches, and once: hearing it again, or while leaving them alone, reads as the game forgetting.
+    # Under coaching, only from one who wants autonomy: coaching serves a manager who wants growth, so they don't call it hovering.
     where:
       all:
         - { value: manager.role, is: manager }
-        - { value: manager.oversight, in: [close, coaching] }
+        - any:
+            - { value: manager.oversight, is: close }
+            - all:
+                - { value: manager.oversight, is: coaching }
+                - { value: manager.want, is: autonomy }
         - { history: manager, situation: senior-upward-feedback, is: 0 }
 choices:
   - id: thank-and-change

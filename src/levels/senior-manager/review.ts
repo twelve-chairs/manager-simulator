@@ -40,11 +40,11 @@ const REGRETTED: (keyof RatingCounts)[] = ['meets', 'exceeds', 'outstanding'];
 /** The managers leading the group's teams now. */
 const managersOf = (level: SeniorState, sim: SimState) => level.teamIds.flatMap((t) => managerOf(sim, t) ?? []);
 
-/** The managers' average skill and each team's health bands, as a review period starts. */
+/** Each manager's skill and each team's health bands, as a review period starts. */
 export function periodSnapshot(level: SeniorState, sim: SimState): SeniorState['periodStart'] {
   return {
     week: sim.week,
-    skill: average(managersOf(level, sim).map((m) => sim.people[m]!.skill)),
+    skills: Object.fromEntries(managersOf(level, sim).map((m) => [m, sim.people[m]!.skill])),
     health: Object.fromEntries(level.teamIds.map((t) => [t, { motivation: band(sim.teams[t]!.aggregate!.motivation), stress: band(sim.teams[t]!.aggregate!.stress) }])),
   };
 }
@@ -129,6 +129,24 @@ export function afterAdvanceSenior(level: SeniorState, sim: SimState): { level: 
 
 const inPeriod = (when: number, week: number) => when >= week - PERIOD && when < week;
 
+/** The highest management skill there is: a manager there has no room left to grow. */
+const SKILL_CEILING = 100;
+
+/**
+ * How much the managers grew over the period: each manager who led a team at its start and still does, by how much
+ * their skill rose, with the part of the review's target the ceiling left them no room for counted as grown, so growing
+ * a manager to the top is not later marked down; averaged, and 0 when no manager led a team throughout.
+ */
+function managerGrowth(level: SeniorState, sim: SimState): number {
+  const target = T.review.managerGrowth.target;
+  const grown = managersOf(level, sim).flatMap((m) => {
+    const start = level.periodStart.skills[m];
+    if (start === undefined) return [];
+    return [sim.people[m]!.skill - start + Math.max(0, target - (SKILL_CEILING - start))];
+  });
+  return average(grown);
+}
+
 export interface SeniorScorecard {
   delivery: { completedOnTime: number; onScheduleShare: number | null };
   retention: { regretted: number };
@@ -156,7 +174,7 @@ export function seniorScorecard(level: SeniorState, sim: SimState): SeniorScorec
     retention: { regretted: level.regretted.filter((r) => inPeriod(r.week, week)).reduce((n, r) => n + r.count, 0) },
     health: { motivation: average(teams.map((a) => a.motivation)), stress: average(teams.map((a) => a.stress)) },
     growth: {
-      skillChange: average(managersOf(level, sim).map((m) => sim.people[m]!.skill)) - level.periodStart.skill,
+      skillChange: managerGrowth(level, sim),
       healthHeld: level.teamIds.length ? held / level.teamIds.length : 1,
     },
     calibration: (() => {

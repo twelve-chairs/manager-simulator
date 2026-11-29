@@ -32,13 +32,23 @@ function margins(measures: ScoredMeasure[], rating: Rating, ceiling: Rating | un
   const sum = measures.reduce((s, m) => s + POINTS[m.verdict], 0);
   const n = measures.length;
   const cap = (r: Rating) => (ceiling !== undefined && rank(r) > rank(ceiling) ? ceiling : r);
-  const up = !capped && measures.some((m) => m.verdict !== 'above') ? ratingFor((sum + 1) / n) : rating;
+  const up = !capped && measures.some(canStepUp) ? ratingFor((sum + 1) / n) : rating;
   const down = measures.some((m) => m.verdict !== 'below') ? cap(ratingFor((sum - 1) / n)) : rating;
   return { ...(rank(up) > rank(rating) && { marginUp: up, nearestUp: nearestUp(measures) }), ...(rank(down) < rank(rating) && { marginDown: down }) };
 }
 
 /**
- * The measures nearest to a verdict a step better, most first: each measure not already above target, by how far it sits
+ * Whether a measure could score a verdict better: not already above target, and not at target with its best value still
+ * at target, where naming it would send the player after a step it cannot take.
+ */
+function canStepUp(m: ScoredMeasure): boolean {
+  if (m.verdict === 'above') return false;
+  if (m.verdict === 'below' || m.best === undefined) return true;
+  return m.better === 'higher' ? m.best > m.target + m.tolerance : m.best < m.target - m.tolerance;
+}
+
+/**
+ * The measures nearest to a verdict a step better, most first: each measure that could score one, by how far it sits
  * from that step as a share of its tolerance, ties in the order scored.
  */
 // @spec REVIEW-STAND-005
@@ -50,7 +60,7 @@ function nearestUp(measures: ScoredMeasure[]): string[] {
   };
   return measures
     .map((m, i) => ({ m, i }))
-    .filter(({ m }) => m.verdict !== 'above')
+    .filter(({ m }) => canStepUp(m))
     .sort((a, b) => distance(a.m) - distance(b.m) || a.i - b.i)
     .slice(0, 2)
     .map(({ m }) => m.id);

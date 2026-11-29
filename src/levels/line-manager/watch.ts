@@ -106,6 +106,24 @@ function nearingCandidates(level: LineState, sim: SimState, people: string[]): C
   return out;
 }
 
+/** Where the stress band that holds the high stress line begins, and where the warning that someone is close to it begins. */
+const strainedFrom = () => LINE_TUNING.bandEdges[band(TUNING.highStressLine) - 1]!;
+const approachingStress = (stress: number) => stress < strainedFrom() && stress >= strainedFrom() - LINE_TUNING.approachStressPoints;
+
+/**
+ * Engineers whose stress is close to the band that holds the high stress line, so the player can ease it before the
+ * nearing warning: moved within reach of it this week, or stayed there for `watchWeeks` weeks.
+ */
+function approachingCandidates(level: LineState, sim: SimState, people: string[]): Candidate[] {
+  const start = level.weekStart.week === sim.week - LEVEL.weeksPerStep ? level.weekStart.people : {};
+  return people.flatMap((id) => {
+    const was = start[id];
+    if (!was || !approachingStress(sim.people[id]!.stress)) return [];
+    if (was.stress >= strainedFrom() - LINE_TUNING.approachStressPoints && !stayed(level, id, (x) => approachingStress(x.stress))) return [];
+    return [{ kind: 'approaching' as const, subject: id, line: 'stress' as const, ...withCause(causeOf(level, sim, id, 'stress')) }];
+  });
+}
+
 /** Projects: overdue, then behind schedule, then due soon at a pace that will not finish them; soonest deadline first. */
 function projectCandidates(level: LineState, sim: SimState): Candidate[] {
   const mine = new Set(teamProjects(level, sim));
@@ -119,7 +137,7 @@ function projectCandidates(level: LineState, sim: SimState): Candidate[] {
 /** Every warning that holds, in the order the watch line weighs them. */
 function candidates(level: LineState, sim: SimState): Candidate[] {
   const people = teamEngineers(level, sim);
-  return [...edgeCandidates(level, sim), ...restlessCandidates(sim, people), ...overCandidates(level, sim, people), ...nearingCandidates(level, sim, people), ...projectCandidates(level, sim)];
+  return [...edgeCandidates(level, sim), ...restlessCandidates(sim, people), ...overCandidates(level, sim, people), ...nearingCandidates(level, sim, people), ...approachingCandidates(level, sim, people), ...projectCandidates(level, sim)];
 }
 
 const withCause = (cause: WatchCause | undefined) => (cause ? { cause } : {});
@@ -203,6 +221,7 @@ function textOf(level: LineState, sim: SimState, w: Candidate): string {
       ? `${name} looks worn through: ${weeksWord(w.weeks!)} over the line${because}.${habitLine} Every week like this makes leaving likelier.${breatherHint(level, w.subject)}`
       : `${name} has gone flat: ${weeksWord(w.weeks!)} of low motivation${because}. Every week like this makes leaving likelier.`;
   }
+  if (w.kind === 'approaching') return `${name} is close to strained${because}.${habitLine}${breatherHint(level, w.subject)}`;
   return w.line === 'stress' ? `${name} is getting stretched thin${because}.${habitLine}${breatherHint(level, w.subject)}` : `${name} seems to be losing interest${because}.`;
 }
 

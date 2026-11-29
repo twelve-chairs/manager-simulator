@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SENIOR_LEVEL, afterAdvanceSenior, assessSenior, reviewDue, seniorScorecard, type SeniorState } from '../../../src/levels/senior-manager';
+import { SENIOR_LEVEL, SENIOR_TUNING, afterAdvanceSenior, assessSenior, reviewDue, seniorScorecard, type SeniorState } from '../../../src/levels/senior-manager';
 import type { SimState } from '../../../src/sim';
 import { senior } from './fixtures';
 
@@ -53,6 +53,20 @@ describe('the senior manager’s reviews', () => {
     expect(card.growth.skillChange).toBeCloseTo(10);
     expect(card.growth.healthHeld).toBeGreaterThanOrEqual(0);
     expect(card.growth.healthHeld).toBeLessThanOrEqual(1);
+    // a manager with no room left to grow counts the part of the target the ceiling took as grown; one who joined since counts for nothing
+    const [first, second] = level.teamIds.map((id) => (grown.teams[id]!.leader as { id: string }).id);
+    const topped = structuredClone(after);
+    topped.periodStart.skills = { [first!]: 96, [second!]: 50 };
+    const atTop = edit(grown, (s) => {
+      s.people[first!]!.skill = 100;
+      s.people[second!]!.skill = 50;
+    });
+    const target = SENIOR_TUNING.review.managerGrowth.target;
+    expect(seniorScorecard(topped, atTop).growth.skillChange).toBeCloseTo((4 + (target - 4) + 0) / 2);
+    topped.periodStart.skills = { [first!]: 96 };
+    expect(seniorScorecard(topped, atTop).growth.skillChange).toBeCloseTo(target);
+    topped.periodStart.skills = {};
+    expect(seniorScorecard(topped, atTop).growth.skillChange).toBe(0);
     const ids = assessSenior(after, grown).measures.map((m) => m.id);
     expect(ids).toEqual(expect.arrayContaining(['completedOnTime', 'onScheduleShare', 'regrettedAttrition', 'motivation', 'stress', 'managerGrowth', 'healthHeld']));
   });

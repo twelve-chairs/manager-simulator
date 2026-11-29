@@ -62,6 +62,8 @@ export const LINE_TUNING = {
   callbackWeeks: 8,
   /** How far ahead the recap's watch line looks for a deadline, and how many weeks back it reads a cause or a project's pace. */
   watchWeeks: 4,
+  /** Points of stress below the band that holds the high stress line within which the watch line warns that someone is close to it. */
+  approachStressPoints: 8,
   /** The same engineer asked again: how many weeks back their design reviews or customer requests count, how many before another wears on them, and the stress it adds. */
   repeat: { weeks: 8, count: 2, stress: 5 },
   work: {
@@ -101,7 +103,7 @@ export const LINE_TUNING = {
   review: {
     completedOnTime: { target: 0, tolerance: 0 },
     onScheduleShare: { target: 0.75, tolerance: 0.15 },
-    regrettedQuits: { target: 0, tolerance: 0 },
+    regrettedQuits: { target: 0, tolerance: 0, best: 0 },
     motivation: { target: 65, tolerance: 10 },
     stress: { target: 35, tolerance: 10 },
     oneOnOneShare: { target: 0.9, tolerance: 0.08 },

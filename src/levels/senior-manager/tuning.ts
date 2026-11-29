@@ -161,12 +161,12 @@ export const SENIOR_TUNING = {
   review: {
     completedOnTime: { target: 4, tolerance: 1 },
     onScheduleShare: { target: 0.85, tolerance: 0.1 },
-    regrettedAttrition: { target: 0, tolerance: 1 },
+    regrettedAttrition: { target: 0, tolerance: 1, best: 0 },
     motivation: { target: 70, tolerance: 5 },
     stress: { target: 15, tolerance: 8 },
     managerGrowth: { target: 10, tolerance: 4 },
     healthHeld: { target: 0.67, tolerance: 0.2 },
-    calibrationQuality: { target: 0.9, tolerance: 0.1 },
+    calibrationQuality: { target: 0.9, tolerance: 0.1, best: 1 },
     goal: { target: 0.5, tolerance: 0.4 },
   },
 };

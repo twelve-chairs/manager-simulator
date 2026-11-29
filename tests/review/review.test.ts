@@ -207,6 +207,11 @@ describe('standing', () => {
     expect(close.standing.nearestUp).toEqual(['d', 'reputation']);
     const steady = review(neutral(), assessment(['above', 'at', 'at', 'at', 'at', 'at', 'at', 'at', 'at']));
     expect(steady.standing.nearestUp).toBeUndefined();
+    // a measure at target whose best value is still at target cannot step up, so it is never named
+    const capped = review(neutral(), { ...assessment(EXCEEDS), measures: [measure(70, { id: 'a' }), measure(70, { id: 'b' }), measure(60, { id: 'full', best: 60 }), measure(50, { id: 'room', best: 61 })] });
+    expect(capped.standing.nearestUp).toEqual(['room', 'reputation']);
+    const none = review(neutral(), { ...assessment(EXCEEDS), measures: [measure(0, { id: 'losses', better: 'lower', target: 0, tolerance: 1, best: 0 })] });
+    expect(none.standing.nearestUp).not.toContain('losses');
   });
 
   // @spec REVIEW-STAND-002

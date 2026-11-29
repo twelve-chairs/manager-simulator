@@ -1,12 +1,12 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest';
 import { lineManagerLevel } from '../../src/levels/line-manager';
-import { CURVE_CHOICES, beginMonth, endMonth, seniorManagerLevel, seniorView, type SeniorState } from '../../src/levels/senior-manager';
+import { CURVE_CHOICES, SENIOR_TUNING, beginMonth, endMonth, seniorManagerLevel, seniorView, type SeniorState } from '../../src/levels/senior-manager';
 import { newRun, type Dependencies, type Run } from '../../src/loop';
 import { BAND_WORDS } from '../../src/ui/bands';
 import { SENIOR_HELP_TOPICS, seniorManagerRenderer } from '../../src/ui/senior-manager';
 import { endWeeks, step, stubReview } from '../loop/fixtures';
-import { curveGap } from '../../src/ui/senior-manager';
+import { OVER_CURVE_NEXT, curveGap } from '../../src/ui/senior-manager';
 import { leaderCard, stayChoices } from '../../src/ui/org';
 import { $, $$, CONTENT, click, makeApp, select, text } from './fixtures';
 
@@ -141,7 +141,18 @@ describe('the senior manager’s week screen', () => {
     expect(text(root, '[data-part=curve] [data-curve-room]')).toBe(String(moment.curve));
     expect(text(root, '[data-part=curve] [data-curve-held]')).toBe(String(proposedTop));
     // @spec UI-SENIOR-013: the gap in words first, the counts in small print
-    expect(text(root, '[data-part=curve]')).toMatch(/^As the moves stand, your teams hold (\w+ (more|fewer) top ratings? than the curve allows|exactly as many top ratings as the curve allows)\. Set to what they delivered, they would hold .+ (than it allows|as it allows)\. \(top ratings, exceeds and outstanding: /);
+    expect(text(root, '[data-part=curve]')).toMatch(/^As the moves stand, your teams hold (\w+ (more|fewer) top ratings? than the curve allows|exactly as many top ratings as the curve allows)\. Set to what they delivered, they would hold .+ (than it allows|as it allows)\.( Settle over it, and you can then argue for an exception or let the room trim to the curve\.)? \(top ratings, exceeds and outstanding: /);
+    // where the exception is chosen, said only while the moves stand over the curve
+    const withCurve = (curve: number) => {
+      const r = structuredClone(run);
+      level(r).moments.find((m) => m.id === calibrationId)!.curve = curve;
+      const shown = makeApp({ run: r, deps: both('continue') }).root;
+      if (scene(shown) === 'recap') click(shown, '[data-action=close-recap]');
+      if (scene(shown) === 'opening') click(shown, '[data-action=start-week]');
+      return text(shown, '[data-part=curve]');
+    };
+    expect(withCurve(proposedTop - 1)).toContain(OVER_CURVE_NEXT.trim());
+    expect(withCurve(proposedTop)).not.toContain('Settle over it');
     // who can bear a cut: each team's size and risk of losing people, and what a cut costs
     for (const t of level(run).teamIds) {
       const tv = seniorView(level(run), run.sim).teams.find((x) => x.id === t)!;
@@ -411,6 +422,9 @@ describe('the senior manager renderer', () => {
     const view = seniorView(level(run), run.sim);
     const names = ['completedOnTime', 'onScheduleShare', 'regrettedAttrition', 'motivation', 'stress', 'managerGrowth', 'healthHeld', 'calibrationQuality', 'reputation'].map((id) => seniorManagerRenderer.measureName(view, id));
     expect(names).toEqual(['Projects shipped on time', 'Projects on schedule', "People you'd have kept who left", 'Team motivation', 'Team stress', 'How much your managers grew', 'Teams that held up', 'Calibration quality', 'Your reputation']);
+    // growth in words, against its target's range
+    const { target, tolerance } = SENIOR_TUNING.review.managerGrowth;
+    expect([target - tolerance, target - tolerance - 0.5, 0].map((v) => seniorManagerRenderer.measureValue(view, 'managerGrowth', v))).toEqual(['they grew', 'they grew a little', 'no growth']);
     const stayed: Run = { ...run, phase: 'ended', ending: 'stayed' };
     expect(text(makeApp({ run: stayed, deps: both() }).root, '[data-field=ending]')).toBe('You stayed a senior manager. Three years went by without the promotion.');
   });

@@ -9,6 +9,8 @@ export interface Measure {
   /** How far from the target still counts as at target, edges included. */
   tolerance: number;
   better: 'higher' | 'lower';
+  /** The best value the measure can take, where it has one: a share's 1, a count of losses' 0. */
+  best?: number;
 }
 
 export type Verdict = 'below' | 'at' | 'above';

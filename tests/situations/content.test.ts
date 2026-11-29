@@ -106,7 +106,7 @@ describe('content compiler', () => {
   });
 
   // @spec SIT-COND-019
-  it('tells a manager’s feedback that the player hovers only while the player watches them, and once', () => {
+  it('tells a manager’s feedback that the player hovers only while the player watches them, under coaching only when they want autonomy, and once', () => {
     const dir = mkdtempSync(join(tmpdir(), 'situations-'));
     const result = compileDirectory(join(import.meta.dirname, '../../content/situations'), join(dir, 'bundle.json'));
     if (!result.ok) throw new Error('content does not compile');
@@ -116,10 +116,16 @@ describe('content compiler', () => {
     const id = Object.keys(sim.people)[0]!;
     const asManager = structuredClone(sim);
     asManager.people[id]!.role = 'manager';
+    asManager.people[id]!.want = 'autonomy';
+    // coaching serves a manager who wants growth, so they don't call it hovering
+    const wantsGrowth = structuredClone(asManager);
+    wantsGrowth.people[id]!.want = 'growth';
     const holds = (s: typeof sim, oversight?: string) => evaluateCondition(where, { sim: s, engine: createEngine(1), bindings: { manager: id }, kinds: { manager: 'person' }, ...(oversight && { oversight: { [id]: oversight } }) });
     expect(holds(asManager, 'close')).toBe(true);
     expect(holds(asManager, 'coaching')).toBe(true);
     expect(holds(asManager, 'handsOff')).toBe(false);
+    expect(holds(wantsGrowth, 'coaching')).toBe(false);
+    expect(holds(wantsGrowth, 'close')).toBe(true);
     expect(holds(asManager)).toBe(false);
     // once they have given it, never again
     const told = structuredClone(asManager);

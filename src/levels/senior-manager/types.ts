@@ -155,7 +155,8 @@ export interface SeniorState {
   /** Per project id: the week it was completed. */
   completions: Record<string, number>;
   /** The review period's start: when, the managers' average skill, and each team's health bands. */
-  periodStart: { week: number; skill: number; health: Record<string, { motivation: number; stress: number }> };
+  /** As the review period started: the week, each manager's management skill, and each team's health bands. */
+  periodStart: { week: number; skills: Record<string, number>; health: Record<string, { motivation: number; stress: number }> };
   /** The month's moments, in the order they play. */
   moments: SeniorMoment[];
   /** Per team id: the week its manager last asked for an approval. */
