@@ -125,7 +125,7 @@ export function takeOver(line: LineState, lineSim: SimState, choice: string): Re
       {
         team: {
           id,
-          name: unusedName(level, NAMES.teams, Object.values(sim.teams).map((t) => t.name)),
+          name: unusedName(level, NAMES.units, Object.values(sim.teams).map((t) => t.name)),
           aggregate: {
             headcount: randomInt(level, SENIOR_TUNING.teamSize[0], SENIOR_TUNING.teamSize[1]),
             skill: randomInt(level, 35, 75),

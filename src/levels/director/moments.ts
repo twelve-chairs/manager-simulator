@@ -370,7 +370,7 @@ function split(s: DirectorState, sim0: SimState, groupId: string, promote: boole
   const a = sim0.teams[groupId]!.aggregate!;
   const id = nextId(s, 'team', 'g', sim0.teams);
   const manager = promote ? generateSeniorManager(s, sim0, { skill: randomInt(s, T.newSenior.promotedSkill), trust: T.newSenior.promotedTrust }) : undefined;
-  const added = addTeam(sim0, { team: { id, name: unusedName(s, NAMES.teams, Object.values(sim0.teams).map((t) => t.name)), aggregate: { headcount: 0, skill: a.skill, motivation: a.motivation, stress: a.stress } }, ...(manager && { manager }) }, cause);
+  const added = addTeam(sim0, { team: { id, name: unusedName(s, NAMES.units, Object.values(sim0.teams).map((t) => t.name)), aggregate: { headcount: 0, skill: a.skill, motivation: a.motivation, stress: a.stress } }, ...(manager && { manager }) }, cause);
   if (!added.ok) throw new Error(`split: ${added.error}`);
   log.push(...added.log);
   let sim = added.state;

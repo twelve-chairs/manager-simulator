@@ -83,7 +83,7 @@ export function addUnit(level: Counters, start: SimState, ids: { unit: string; p
     addTeam(start, {
       team: {
         id,
-        name: unusedName(level, NAMES.teams, [...teamNames(start), ...pastNames]),
+        name: unusedName(level, NAMES.units, [...teamNames(start), ...pastNames]),
         aggregate: { headcount: randomInt(level, shape.size), skill: randomInt(level, shape.skill), motivation: randomInt(level, shape.motivation), stress: randomInt(level, shape.stress) },
       },
       manager: leader,

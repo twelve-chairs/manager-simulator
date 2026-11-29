@@ -472,7 +472,7 @@ function addFourthTeam(s: SeniorState, sim: SimState, manager: ReturnType<typeof
     {
       team: {
         id,
-        name: unusedName(s, NAMES.teams, Object.values(sim.teams).map((t) => t.name)),
+        name: unusedName(s, NAMES.units, Object.values(sim.teams).map((t) => t.name)),
         aggregate: { headcount: randomInt(s, T.teamSize[0], T.teamSize[1]), skill: randomInt(s, 35, 70), motivation: randomInt(s, 45, 70), stress: randomInt(s, 25, 50) },
       },
       manager,

@@ -16,6 +16,7 @@ The bands a value is shown in are the line manager level's five bands of a 0–1
 ## Organization
 
 - [x] **SENIOR-ORG-001**: The senior manager level shall give each generated manager a name, personality, want, management skill, motivation, stress and trust drawn from the level's generator, and a leniency from 0 to 2 rating steps.
+- [x] **SENIOR-ORG-003**: The senior manager, director and VP levels shall name each team, group or division they add from the list of unit names, the first team's names and more, unlike any unit in the run now or earlier, and add a number to a listed name ("Search 2") only once every listed name is taken.
 - [x] **SENIOR-ORG-002**: The senior manager level shall give each team in the player's group at most one manager, and shall treat a team whose manager has left as leaderless until a new manager is set.
 
 ## Visibility

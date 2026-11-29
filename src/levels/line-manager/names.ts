@@ -8,6 +8,12 @@ export const NAMES = {
     'Yusuf Marsh', 'Zofia Ibarra',
   ],
   teams: ['Checkout', 'Search', 'Payments', 'Onboarding', 'Platform'],
+  /** Names for the teams, groups and divisions the upper levels add: the first team's, and enough more that a run
+   * reaching VP, which never reuses a name it has had, names them all without numbering. */
+  units: [
+    'Checkout', 'Search', 'Payments', 'Onboarding', 'Platform',
+    'Identity', 'Growth', 'Messaging', 'Analytics', 'Mobile', 'Developer tools', 'Fulfilment', 'Marketplace', 'Storage', 'Trust and safety',
+  ],
   projects: [
     'Cart rewrite', 'Ranking model', 'Billing migration', 'Mobile login', 'Audit trail',
     'Data export', 'Rate limiter', 'Settings redesign', 'Notification service', 'Report builder',
