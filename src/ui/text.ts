@@ -72,9 +72,10 @@ export function placedLine(x: { name: string; count: number; behind: number; pro
 
 /** A unit expected to lose people next quarter, as its leader would say it. */
 // @spec UI-QUIT-003
-export function lossesAheadLine(x: { name: string; count: number; cause?: 'motivation' | 'stress' }): string {
+export function lossesAheadLine(x: { name: string; count: number; cause?: 'motivation' | 'stress'; because?: string[] }): string {
   const why = x.cause === 'stress' ? ' Mostly it’s the strain.' : x.cause === 'motivation' ? ' Mostly it’s motivation, not workload.' : '';
-  return `${x.name}: people are talking about leaving. At this rate, about ${x.count} go next quarter.${why}`;
+  const from = x.because?.length ? ` Most of it came from ${x.because.join(' and ')}.` : '';
+  return `${x.name}: people are talking about leaving. At this rate, about ${x.count} go next quarter.${why}${from}`;
 }
 
 export function headsLostLine(x: { name: string; count: number; regretted: number }): string {

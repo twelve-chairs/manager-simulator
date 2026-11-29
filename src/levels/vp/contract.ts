@@ -11,6 +11,7 @@ import { VP_LEVEL, afterAdvanceVp, assessVp, vpScorecard } from './review';
 import type { VpMoment, VpState } from './types';
 import { vpView } from './view';
 import { withUsualAnswers } from '../org/usual';
+import { withCauses } from '../org/causes';
 
 /** Whether a moment can still be answered: what it is about is still there for its choices to act on. */
 function answerable(level: VpState, sim: SimState, m: VpMoment): boolean {
@@ -56,6 +57,25 @@ const vpQuarters: CareerLevel<VpState> = {
 
 /** The VP level with a usual answer for leadership disputes, whichever peer they are with. */
 // @spec VP-USUAL-001
-export const vpLevel: CareerLevel<VpState> = withUsualAnswers(vpQuarters, {
+/** What the recap names as pushing a division toward losing people, by the action or rule that moved it. */
+const VP_CAUSES: Record<string, string> = {
+  'vp.drift': 'how its director runs it',
+  'vp.calibration': 'how calibration went',
+  'vp.headcount': 'new heads settling in',
+  'vp.cuts': 'the cuts',
+  'vp.priority': 'carrying the company priority',
+  'vp.allHands': 'the all-hands',
+  'vp.planning': 'annual planning',
+  'vp.directors': 'how closely you review its director',
+  'vp.firstTeam': 'which team you put first',
+  'vp.dispute': 'leadership disputes',
+  'vp.odds': 'directors at odds',
+  'vp.newDirector': 'a new director',
+  'vp.directorRating': 'its director’s rating',
+  'vp.stay': 'a stay conversation',
+  'vp.finalEvaluation': 'a final evaluation',
+};
+
+export const vpLevel: CareerLevel<VpState> = withUsualAnswers(withCauses(vpQuarters, { units: (l) => l.divisionIds, words: VP_CAUSES }), {
   cards: { dispute: { name: 'Leadership disputes', answers: { company: 'Settle it on what the company needs', function: 'Side with your function', trade: 'Broker a trade' } } },
 });

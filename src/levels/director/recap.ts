@@ -28,7 +28,7 @@ export interface DirectorRecap {
     bets: string[];
     upward: { id: string; name: string; change: string }[];
     /** Groups expected to lose people next quarter if their risk stays where it is. */
-    lossesAhead: { id: string; name: string; count: number; cause: 'motivation' | 'stress' }[];
+    lossesAhead: { id: string; name: string; count: number; cause: 'motivation' | 'stress'; because?: string[] }[];
     /** Heads placed this quarter, by group, with how its projects stand now. */
     placed?: { groupId: string; name: string; count: number; behind: number; projects: number }[];
     /** Frictions the quarter's listening tour raised that never became moments, and whether the senior manager had them in hand. */

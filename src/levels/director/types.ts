@@ -1,4 +1,4 @@
-import type { RatingCounts, SurveyEntry, UsualState } from '../org';
+import type { Moved, RatingCounts, SurveyEntry, UsualState } from '../org';
 
 export type { RatingCounts, SurveyEntry };
 
@@ -91,6 +91,8 @@ export interface QuarterStart {
 }
 
 export interface DirectorState {
+  /** What moved each unit's motivation and stress since the last recap, by cause. */
+  moved?: Moved;
   /** The player's usual answers to the level's recurring cards. */
   usual?: UsualState;
   /** The level's own generator, apart from the simulation's and the situation engine's. */

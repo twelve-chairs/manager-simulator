@@ -27,7 +27,7 @@ export interface VpRecap {
     priority: string[];
     leadership: { id: string; name: string; change: string }[];
     /** Divisions expected to lose people next quarter if their risk stays where it is. */
-    lossesAhead: { id: string; name: string; count: number; cause: 'motivation' | 'stress' }[];
+    lossesAhead: { id: string; name: string; count: number; cause: 'motivation' | 'stress'; because?: string[] }[];
     /** What has become of someone from the player's first team. */
     firstTeam?: string;
   };

@@ -272,7 +272,7 @@ describe('the director’s recap, review and end', () => {
   it('names the groups that may lose people under Who may leave, counting as a change', () => {
     const r = director(6);
     const empty = { seniorManagers: [], survey: null, heads: [], moved: [], bets: [], upward: [] };
-    const render = (lossesAhead: { id: string; name: string; count: number; cause?: 'motivation' | 'stress' }[]) => {
+    const render = (lossesAhead: { id: string; name: string; count: number; cause?: 'motivation' | 'stress'; because?: string[] }[]) => {
       const box = document.createElement('div');
       for (const c of [directorRenderer.recap(r, { changes: { ...empty, lossesAhead }, routine: { habits: [], goals: [] } }).changes].flat(3)) if (c instanceof Node) box.append(c);
       return box;
@@ -280,6 +280,9 @@ describe('the director’s recap, review and end', () => {
     const warned = render([{ id: 'g1', name: 'Payments', count: 3 }]);
     expect(text(warned, '[data-part=recap-ahead] li')).toBe('Payments: people are talking about leaving. At this rate, about 3 go next quarter.');
     expect(text(render([{ id: 'g1', name: 'Payments', count: 3, cause: 'motivation' }]), '[data-part=recap-ahead] li')).toBe('Payments: people are talking about leaving. At this rate, about 3 go next quarter. Mostly it’s motivation, not workload.');
+    // what the level names as having caused it
+    expect(text(render([{ id: 'g1', name: 'Payments', count: 3, cause: 'stress', because: ['the bets it carries', 'new heads settling in'] }]), '[data-part=recap-ahead] li')).toBe('Payments: people are talking about leaving. At this rate, about 3 go next quarter. Mostly it’s the strain. Most of it came from the bets it carries and new heads settling in.');
+    expect(text(render([{ id: 'g1', name: 'Payments', count: 3, cause: 'motivation', because: ['how calibration went'] }]), '[data-part=recap-ahead] li')).toMatch(/ Most of it came from how calibration went\.$/);
     expect(text(render([{ id: 'g1', name: 'Payments', count: 3, cause: 'stress' }]), '[data-part=recap-ahead] li')).toMatch(/Mostly it’s the strain\.$/);
     expect(warned.querySelector('[data-part=recap-quiet]')).toBeNull();
     expect(render([]).querySelector('[data-part=recap-ahead] li')).toBeNull();

@@ -9,6 +9,7 @@ import { DIRECTOR_LEVEL, afterAdvanceDirector, assessDirector, directorScorecard
 import type { DirectorMoment, DirectorState } from './types';
 import { directorView, reviewChoices } from './view';
 import { withUsualAnswers } from '../org/usual';
+import { withCauses } from '../org/causes';
 
 /** Whether a moment can still be answered: what it is about is still there for its choices to act on. */
 function answerable(level: DirectorState, sim: SimState, m: DirectorMoment): boolean {
@@ -58,7 +59,26 @@ const directorQuarters: CareerLevel<DirectorState> = {
 
 /** The director level with a usual answer for the quarterly review, offered only while the review offers it. */
 // @spec DIR-USUAL-001
-export const directorLevel: CareerLevel<DirectorState> = withUsualAnswers(directorQuarters, {
+/** What the recap names as pushing a group toward losing people, by the action or rule that moved it. */
+const DIRECTOR_CAUSES: Record<string, string> = {
+  'director.drift': 'how its senior manager runs it',
+  'director.calibration': 'how calibration went',
+  'director.headcount': 'new heads settling in',
+  'director.bets': 'the bets it carries',
+  'director.trouble': 'how you answered its trouble',
+  'director.peer': 'what you agreed with peers',
+  'director.time': 'where your time went',
+  'director.review': 'how you presented the quarter',
+  'director.orgDesign': 'the reorganization',
+  'director.newSenior': 'a new senior manager',
+  'director.staffMeeting': 'your staff meetings',
+  'director.listeningTour': 'your listening tour',
+  'director.seniorRating': 'its senior manager’s rating',
+  'director.stay': 'a stay conversation',
+  'director.finalEvaluation': 'a final evaluation',
+};
+
+export const directorLevel: CareerLevel<DirectorState> = withUsualAnswers(withCauses(directorQuarters, { units: (l) => l.groupIds, words: DIRECTOR_CAUSES }), {
   cards: { review: { name: 'The quarterly review' } },
   offered: (level, sim, m) => (m.kind === 'review' ? reviewChoices(level, sim) : m.choices),
 });
