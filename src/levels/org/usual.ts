@@ -5,6 +5,9 @@ import { band } from '../line-manager';
 /** The suffix of a choice that gives an answer and makes it the player's usual answer for that kind of card. */
 export const FROM_NOW_ON = ':usual';
 
+/** What an offer to make an answer usual says it does, after the answer and its cost. */
+export const FROM_NOW_ON_DOES = 'It is answered for you after that, and comes back to you if it costs you something you can see; drop it any time under your habits.';
+
 /** What a level remembers about the player's answers to its recurring cards. */
 export interface UsualState {
   /** For each kind of card, the answer the player gave it last and how many times running. */
@@ -156,10 +159,12 @@ export function withUsualAnswers<L extends { usual?: UsualState; moments: Card[]
         const m = level.moments.find((x) => x.id === vm.id);
         if (!m || !config.cards[m.kind]) return vm;
         const made = offerable(level, sim, m);
-        // The words first, then what it costs, so "from now on" reads with the answer rather than after its price.
+        // The words first, then what it costs, so "from now on" reads with the answer rather than after its price; then
+        // what "from now on" does, since an offer whose effect a player cannot see reads as a trap.
         const fromNowOn = (label: string) => {
           const at = label.indexOf(':');
-          return at < 0 ? `${label}, and the same from now on` : `${label.slice(0, at)}, and the same from now on${label.slice(at)}`;
+          const offer = at < 0 ? `${label}, and the same from now on` : `${label.slice(0, at)}, and the same from now on${label.slice(at)}`;
+          return `${offer}${/[.!?]$/.test(offer) ? '' : '.'} ${FROM_NOW_ON_DOES}`;
         };
         const choices = made ? vm.choices.flatMap((c) => (c.id === made.id ? [c, { id: c.id + FROM_NOW_ON, label: fromNowOn(c.label) }] : [c])) : vm.choices;
         const cost = st.cost[m.kind];

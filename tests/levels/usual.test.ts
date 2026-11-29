@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FROM_NOW_ON, withUsualAnswers, type UsualState } from '../../src/levels/org/usual';
+import { FROM_NOW_ON, FROM_NOW_ON_DOES, withUsualAnswers, type UsualState } from '../../src/levels/org/usual';
 import type { CareerLevel } from '../../src/loop/types';
 import type { ChangeLogEntry, SimState } from '../../src/sim';
 import { seniorManagerLevel, type SeniorMoment } from '../../src/levels/senior-manager';
@@ -64,10 +64,10 @@ describe('usual answers', () => {
     const twice = turn(turn(start, 'yes').level, 'yes').level;
     const b = level.beginWeek(twice, sim);
     expect(view(b).moments[0]!.choices.map((c) => c.id)).toEqual(['yes', `yes${FROM_NOW_ON}`, 'no']);
-    expect(view(b).moments[0]!.choices[1]!.label).toBe('Say yes, and the same from now on: it costs nothing');
+    expect(view(b).moments[0]!.choices[1]!.label).toBe(`Say yes, and the same from now on: it costs nothing. ${FROM_NOW_ON_DOES}`);
     // an answer that says no cost reads the same, with nothing after it
     const noes = level.beginWeek(turn(turn(start, 'no').level, 'no').level, sim);
-    expect(view(noes).moments[0]!.choices.at(-1)!.label).toBe('Say no, and the same from now on');
+    expect(view(noes).moments[0]!.choices.at(-1)!.label).toBe(`Say no, and the same from now on. ${FROM_NOW_ON_DOES}`);
     // not after one, nor after two different answers
     expect(view(level.beginWeek(turn(start, 'yes').level, sim)).moments[0]!.choices).toHaveLength(2);
     expect(view(level.beginWeek(turn(turn(start, 'yes').level, 'no').level, sim)).moments[0]!.choices).toHaveLength(2);
