@@ -8,7 +8,8 @@ export const FROM_NOW_ON = ':usual';
 /** What a level remembers about the player's answers to its recurring cards. */
 export interface UsualState {
   /** For each kind of card, the answer the player gave it last and how many times running. */
-  streak: Record<string, { choiceId: string; count: number }>;
+  /** Declined: the player was offered to make it usual and gave it without, so this run of answers offers no more. */
+  streak: Record<string, { choiceId: string; count: number; declined?: boolean }>;
   /** For each kind of card with a usual answer: the answer, in words for the habits panel and the recap. */
   usual: Record<string, { choiceId: string; words: string }>;
   /** For each kind of card whose usual answer went badly: what to say the next time it comes. */
@@ -79,7 +80,7 @@ export function withUsualAnswers<L extends { usual?: UsualState; moments: Card[]
   const offerable = (level: L, sim: SimState, m: Card) => {
     const st = stateOf(level);
     const s = st.streak[m.kind];
-    if (!config.cards[m.kind] || st.usual[m.kind] || !s || s.count < 2) return undefined;
+    if (!config.cards[m.kind] || st.usual[m.kind] || !s || s.count < 2 || s.declined) return undefined;
     return offered(level, sim, m).find((c) => c.id === s.choiceId);
   };
   const withState = (level: L, st: UsualState): L => ({ ...level, usual: st });
@@ -110,9 +111,13 @@ export function withUsualAnswers<L extends { usual?: UsualState; moments: Card[]
       if (usual && made?.id !== base) return { ok: false, error: `${choiceId} is not on offer` };
       const r = inner.choose(level, sim, momentId, base);
       if (!r.ok || !m || !config.cards[m.kind]) return r;
+      // Whether the card offered to make this answer usual, before the answer is counted.
+      const offeredUsual = offerable(level, sim, m);
       const st = structuredClone(stateOf(r.level));
       const last = st.streak[m.kind];
-      st.streak[m.kind] = { choiceId: base, count: last?.choiceId === base ? last.count + 1 : 1 };
+      const same = last?.choiceId === base;
+      const declined = (same && last.declined) || (!usual && offeredUsual?.id === base);
+      st.streak[m.kind] = { choiceId: base, count: same ? last.count + 1 : 1, ...(declined && { declined: true }) };
       delete st.cost[m.kind];
       if (made) st.usual[m.kind] = { choiceId: base, words: config.cards[m.kind]!.answers?.[base] ?? wordsOf(made.label) };
       return { ...r, level: withState(r.level, st) };

@@ -71,6 +71,12 @@ describe('usual answers', () => {
     // not after one, nor after two different answers
     expect(view(level.beginWeek(turn(start, 'yes').level, sim)).moments[0]!.choices).toHaveLength(2);
     expect(view(level.beginWeek(turn(turn(start, 'yes').level, 'no').level, sim)).moments[0]!.choices).toHaveLength(2);
+    // turned down, by giving the answer without it, it is not offered again until a new run of answers
+    const declined = turn(twice, 'yes').level;
+    expect(view(level.beginWeek(declined, sim)).moments[0]!.choices).toHaveLength(2);
+    expect(view(level.beginWeek(turn(declined, 'yes').level, sim)).moments[0]!.choices).toHaveLength(2);
+    const anew = turn(turn(turn(declined, 'no').level, 'yes').level, 'yes').level;
+    expect(view(level.beginWeek(anew, sim)).moments[0]!.choices.map((c) => c.id)).toContain(`yes${FROM_NOW_ON}`);
     // nor an answer that was not offered
     expect(level.choose(b, sim, b.moments[0]!.id, `no${FROM_NOW_ON}`)).toMatchObject({ ok: false });
     const made = ok(level.choose(b, sim, b.moments[0]!.id, `yes${FROM_NOW_ON}`));
