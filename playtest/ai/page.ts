@@ -139,6 +139,10 @@ async function moveHeads(page: Page, move: string, count: number) {
  */
 async function calibrate(page: Page, moves: Record<string, number>, then?: string) {
   const delivered = (move: string) => move.endsWith(':delivered');
+  // The counts are folded until a player opens them; a fold stays open across the redraw each move makes.
+  // Each click takes a fold out of the closed ones, so the first closed one is always the next to open.
+  const closed = page.locator('details[data-fold]:not([open]) > summary');
+  for (let left = await closed.count(); left > 0; left--) await closed.first().click();
   if (moves['all:delivered']) await page.locator('[data-action=set-all-delivered]').click();
   for (const move of Object.keys(moves).filter((m) => delivered(m) && m !== 'all:delivered')) await page.locator(`[data-set-delivered="${move.slice(0, -':delivered'.length)}"]`).click();
   for (const [move, count] of Object.entries(moves)) if (!delivered(move)) await moveHeads(page, move, count);

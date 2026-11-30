@@ -8,7 +8,7 @@ import { BAND_WORDS, bandWord } from '../../src/ui/bands';
 import { DIRECTOR_HELP_TOPICS, creditLine, directorRenderer } from '../../src/ui/director';
 import { endWeeks, step, stubReview } from '../loop/fixtures';
 import { $, $$, CONTENT, click, makeApp, select, text } from './fixtures';
-import { lossTrendLine, placedLine } from '../../src/ui/text';
+import { lastPlacedLine, lossTrendLine, placedLine } from '../../src/ui/text';
 
 describe('director chips', () => {
   // @spec UI-WEEK-019
@@ -153,6 +153,22 @@ describe('the director’s scenes', () => {
     expect(['reaction', 'moment']).toContain(scene(root));
     const last = after.screen === 'run' ? after.run.commands.at(-1) : undefined;
     expect(last).toMatchObject({ kind: 'answer', choiceId: expect.stringMatching(/^place:/) });
+  });
+
+  // @spec UI-DIR-021
+  it('says above the steppers what the last heads did, group by group', () => {
+    const run = director(4);
+    const l = run.level as DirectorState;
+    const g = l.groupIds[0]!;
+    l.lastPlacement = { week: run.sim.week - 26, groups: [{ groupId: g, count: 5, behind: 2 }] };
+    l.headsLost = [{ week: run.sim.week - 13, groupId: g, count: 2, regretted: 1, cause: 'motivation' }];
+    const { root } = makeApp({ run, deps: all() });
+    toMoment(root, 'headcount');
+    expect(text(root, '[data-part=last-placed] li')).toMatch(new RegExp(`^${run.sim.teams[g]!.name} took 5: 2 of its projects were behind then, .+ now\\. It has shipped .+\\. 2 people have left it since\\.$`));
+    const at = { name: 'Core', count: 1, behindThen: 1, behindNow: 0, shipped: ['Atlas', 'Cart'], lost: 1 };
+    expect(lastPlacedLine(at)).toBe('Core took 1: 1 of its projects was behind then, none now. It has shipped Atlas and Cart. 1 person has left it since.');
+    expect(lastPlacedLine({ ...at, behindThen: 0, behindNow: 3, shipped: [], lost: 0 })).toBe('Core took 1: none of its projects were behind then, 3 now. It has shipped nothing since.');
+    expect(lastPlacedLine({ ...at, behindThen: 0, shipped: ['Atlas'], lost: 0 })).toBe('Core took 1: its projects were on schedule then, and are now. It has shipped Atlas.');
   });
 
   // @spec UI-DIR-008

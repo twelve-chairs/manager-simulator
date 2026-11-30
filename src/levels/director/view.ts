@@ -101,6 +101,17 @@ export function betQuarters(level: DirectorState, sim: SimState, offers: readonl
   return Object.fromEntries(offers.map((o) => [o.id, quarter > 0 ? Math.max(0.5, Math.round((o.scope / quarter) * 2) / 2) : 0.5]));
 }
 
+/** What came of the heads a group took at the last placement. */
+export interface LastPlaced {
+  groupId: string;
+  name: string;
+  count: number;
+  behindThen: number;
+  behindNow: number;
+  shipped: string[];
+  lost: number;
+}
+
 export interface DirectorMomentView {
   id: string;
   kind: DirectorMoment['kind'];
@@ -110,6 +121,8 @@ export interface DirectorMomentView {
   groupId?: string;
   personId?: string;
   heads?: number;
+  /** For headcount: what came of the last placement, group by group. */
+  lastPlaced?: LastPlaced[];
   offers?: BetOffer[];
   /** For strategy bets: how each group could carry each offer. */
   fit?: Record<string, Record<string, BetFit>>;
@@ -160,6 +173,28 @@ export const QUIET_REVIEW_CHOICES = [
 export function troubledProjects(level: DirectorState, sim: SimState): string[] {
   const troubled = new Set([...overdueProjects(sim), ...behindScheduleProjects(sim)].map((p) => p.id));
   return Object.values(sim.projects).filter((p) => p.status === 'active' && level.groupIds.includes(p.teamId) && troubled.has(p.id)).map((p) => p.id);
+}
+
+/** How many of a group's active projects are behind schedule or overdue. */
+export function behindIn(sim: SimState, g: string): number {
+  const troubled = new Set([...overdueProjects(sim), ...behindScheduleProjects(sim)].map((p) => p.id));
+  return Object.values(sim.projects).filter((p) => p.status === 'active' && p.teamId === g && troubled.has(p.id)).length;
+}
+
+/** What came of the last headcount placement, once a later quarter plans heads again. */
+// @spec DIR-HEAD-008
+export function lastPlaced(level: DirectorState, sim: SimState): LastPlaced[] {
+  const last = level.lastPlacement;
+  if (!last || last.week >= sim.week) return [];
+  return last.groups.filter((x) => level.groupIds.includes(x.groupId) && sim.teams[x.groupId]).map((x) => ({
+    groupId: x.groupId,
+    name: sim.teams[x.groupId]!.name,
+    count: x.count,
+    behindThen: x.behind,
+    behindNow: behindIn(sim, x.groupId),
+    shipped: Object.entries(level.completions).filter(([id, week]) => week >= last.week && sim.projects[id]?.teamId === x.groupId).map(([id]) => sim.projects[id]!.name),
+    lost: level.headsLost.filter((l) => l.groupId === x.groupId && l.week >= last.week).reduce((n, l) => n + l.count, 0),
+  }));
 }
 
 /** The senior managers whose group earned credit in the quarter just played, and why. */
@@ -267,6 +302,7 @@ export function directorView(level: DirectorState, sim: SimState): DirectorView 
     ...(m.groupId && { groupId: m.groupId }),
     ...(m.personId && { personId: m.personId }),
     ...(m.heads !== undefined && { heads: m.heads }),
+    ...(m.kind === 'headcount' && { lastPlaced: lastPlaced(level, sim) }),
     ...(m.offers && { offers: m.offers, fit: betFit(level, sim, m.offers), quarters: betQuarters(level, sim, m.offers) }),
   }));
   const named = (ids: string[]) => ids.map((id) => sim.people[id]?.name ?? id);

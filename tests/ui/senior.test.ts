@@ -6,7 +6,7 @@ import { newRun, type Dependencies, type Run } from '../../src/loop';
 import { BAND_WORDS } from '../../src/ui/bands';
 import { SENIOR_HELP_TOPICS, seniorManagerRenderer } from '../../src/ui/senior-manager';
 import { endWeeks, step, stubReview } from '../loop/fixtures';
-import { OVER_CURVE_NEXT, curveGap } from '../../src/ui/senior-manager';
+import { OVER_CURVE_NEXT, curveGap, holdBack, proposesLine } from '../../src/ui/senior-manager';
 import { dueWords, leaderCard, stayChoices } from '../../src/ui/org';
 import { $, $$, CONTENT, click, makeApp, select, text } from './fixtures';
 
@@ -140,10 +140,12 @@ describe('the senior manager’s week screen', () => {
     const moment = level(run).moments.find((m) => m.kind === 'calibration')!;
     const topOf = (c: { exceeds: number; outstanding: number }) => c.exceeds + c.outstanding;
     const proposedTop = moment.calibration!.reduce((n, c) => n + topOf(c.proposed), 0);
-    expect(text(root, '[data-part=curve] [data-curve-room]')).toBe(String(moment.curve));
-    expect(text(root, '[data-part=curve] [data-curve-held]')).toBe(String(proposedTop));
+    expect(text(root, '[data-part=counts] [data-curve-room]')).toBe(String(moment.curve));
+    expect(text(root, '[data-part=counts] [data-curve-held]')).toBe(String(proposedTop));
     // @spec UI-SENIOR-013: the gap in words first, the counts in small print
-    expect(text(root, '[data-part=curve]')).toMatch(/^As the moves stand, your teams hold (\w+ (more|fewer) top ratings? than the curve allows|exactly as many top ratings as the curve allows)\. Set to what they delivered, they would hold .+ (than it allows|as it allows)\.( Settle over it, and choose here whether to argue for an exception or let the room trim to the curve\.)? \(top ratings, exceeds and outstanding: /);
+    expect(text(root, '[data-part=curve]')).toMatch(/^As the moves stand, your teams hold (\w+ (more|fewer) top ratings? than the curve allows|exactly as many top ratings as the curve allows)\. Set to what they delivered, they would hold .+ (than it allows|as it allows)\.( Settle over it, and choose here whether to argue for an exception or let the room trim to the curve\.)?$/);
+    expect(text(root, '[data-fold=counts] summary')).toBe('The counts');
+    expect(text(root, '[data-part=counts]')).toMatch(/^Top ratings, exceeds and outstanding: /);
     // where the exception is chosen, said only while the moves stand over the curve
     const withCurve = (curve: number) => {
       const r = structuredClone(run);
@@ -163,7 +165,28 @@ describe('the senior manager’s week screen', () => {
     expect(text(root, '[data-part=cut-cost]')).toMatch(/more on a small team/);
     // and beside what the teams would hold set to what they delivered
     const deliveredTop = moment.calibration!.reduce((n, c) => n + topOf(c.delivered), 0);
-    expect(text(root, '[data-part=curve] [data-curve-delivered]')).toBe(String(deliveredTop));
+    expect(text(root, '[data-part=counts] [data-curve-delivered]')).toBe(String(deliveredTop));
+    // whose proposal it is comes first, against what the team earned, with the counts folded and one control for the cut
+    const manager = seniorView(level(run), run.sim).managers.find((x) => x.id === entry.managerId)!;
+    const teamName = run.sim.teams[teams[0]!]!.name;
+    expect(text(first, '[data-field=proposes]')).toBe(proposesLine(manager.name, teamName, topOf(entry.proposed), topOf(entry.delivered), topOf(entry.proposed)));
+    const ratings = () => $(root, `[data-calibration="${teams[0]}"] details`) as HTMLDetailsElement;
+    expect(ratings().open).toBe(false);
+    const holds = moment.calibration!.find((c) => topOf(c.proposed) > 0)!;
+    const heldApp = makeApp({ run, deps: both('continue') });
+    if (scene(heldApp.root) === 'recap') click(heldApp.root, '[data-action=close-recap]');
+    if (scene(heldApp.root) === 'opening') click(heldApp.root, '[data-action=start-week]');
+    const open = $(heldApp.root, `[data-calibration="${holds.teamId}"] details`) as HTMLDetailsElement;
+    open.open = true;
+    open.dispatchEvent(new Event('toggle'));
+    click(heldApp.root, `[data-hold-back="${holds.teamId}"]`);
+    expect(text(heldApp.root, `[data-calibration="${holds.teamId}"] [data-proposed=meets]`)).toBe(String(holds.proposed.meets + 1));
+    expect(text(heldApp.root, `[data-calibration="${holds.teamId}"] [data-field=proposes]`)).toContain('As the moves stand, it holds ');
+    expect(($(heldApp.root, `[data-calibration="${holds.teamId}"] details`) as HTMLDetailsElement).open).toBe(true);
+    click(heldApp.root, '[data-action=settle]');
+    const heldState = heldApp.app.state();
+    expect(heldState.screen === 'run' && (heldState.run.level as SeniorState).moments.find((m) => m.id === calibrationId)!.calibration!.find((c) => c.teamId === holds.teamId)).toBeTruthy();
+    expect(heldState.screen === 'run' && heldState.run.commands.length).toBe(run.commands.length + 1);
     const top = (['outstanding', 'exceeds', 'meets', 'partial'] as const).find((r) => entry.proposed[r] > 0)!;
     const lower = { outstanding: 'exceeds', exceeds: 'meets', meets: 'partial', partial: 'below' }[top];
     // no move is offered out of an empty rating
@@ -172,7 +195,7 @@ describe('the senior manager’s week screen', () => {
     // the move redraws the page, so the team's table is found again
     expect(text(root, `[data-calibration="${teams[0]}"] [data-proposed=${lower}]`)).toBe(String(entry.proposed[lower as 'meets'] + 1));
     // a head moved out of the top ratings shows in the curve at once
-    expect(text(root, '[data-part=curve] [data-curve-held]')).toBe(String(proposedTop - (top === 'exceeds' ? 1 : 0)));
+    expect(text(root, '[data-part=counts] [data-curve-held]')).toBe(String(proposedTop - (top === 'exceeds' ? 1 : 0)));
     // one move per team undoes its manager's inflation: the proposal set to what the team delivered
     click(root, `[data-set-delivered="${teams[1]}"]`);
     const second = moment.calibration![1]!;
@@ -187,7 +210,7 @@ describe('the senior manager’s week screen', () => {
     if (scene(again) === 'recap') click(again, '[data-action=close-recap]');
     if (scene(again) === 'opening') click(again, '[data-action=start-week]');
     click(again, '[data-action=set-all-delivered]');
-    expect(text(again, '[data-part=curve] [data-curve-held]')).toBe(String(deliveredTop));
+    expect(text(again, '[data-part=counts] [data-curve-held]')).toBe(String(deliveredTop));
     for (const c of moment.calibration!) for (const r of ['below', 'partial', 'meets', 'exceeds', 'outstanding'] as const) expect(text(again, `[data-calibration="${c.teamId}"] [data-proposed=${r}]`)).toBe(String(c.delivered[r]));
   });
 });
@@ -223,6 +246,25 @@ describe('the curve in words', () => {
     expect(curveGap(30, 11)).toBe('19 more top ratings than the curve allows');
     expect(curveGap(12, 11, true)).toBe('one more than it allows');
     expect(curveGap(11, 11, true)).toBe('exactly as many as it allows');
+  });
+});
+
+describe('a team’s calibration in a sentence', () => {
+  // @spec UI-SENIOR-005
+  it('says whose proposal it is against what the team earned, and what it holds once moved', () => {
+    expect(proposesLine('Nadia', 'Platform', 5, 3, 5)).toBe('Nadia proposes five top ratings; Platform earned three.');
+    expect(proposesLine('Nadia', 'Platform', 1, 1, 0)).toBe('Nadia proposes one top rating; Platform earned that many. As the moves stand, it holds none.');
+    expect(proposesLine(undefined, 'Search', 12, 0, 12)).toBe('The proposal is 12 top ratings; Search earned none.');
+  });
+});
+
+describe('holding one top rating back', () => {
+  // @spec UI-SENIOR-005
+  it('takes one head to meets a rating at a time, as calibration accepts moves, from exceeds first', () => {
+    const cut = { from: 'exceeds', to: 'meets', count: 1 };
+    expect(holdBack({ exceeds: 2, outstanding: 1 })).toEqual([cut]);
+    expect(holdBack({ exceeds: 0, outstanding: 1 })).toEqual([{ from: 'outstanding', to: 'exceeds', count: 1 }, cut]);
+    expect(holdBack({ exceeds: 0, outstanding: 0 })).toEqual([]);
   });
 });
 

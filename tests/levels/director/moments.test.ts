@@ -5,6 +5,7 @@ import {
   beginQuarter,
   chooseDirector,
   directorView,
+  lastPlaced,
   reviewChoices as reviewChoicesFor,
   endQuarter,
   DIRECTOR_ISSUES,
@@ -307,6 +308,26 @@ describe('a quarter’s moments', () => {
     const told = ok(chooseDirector(spread.level, spread.sim, find(level, 'review').id, `credit:${leaderOf(sim, level.groupIds[0]!)}`));
     const answered = ok(endQuarter(told.level, told.sim));
     expect(trust(answered.sim, level.executiveId) - trust(r.sim, level.executiveId)).toBe(given * T.head.heldTrust);
+  });
+
+  // @spec DIR-HEAD-008
+  it('reports at the next headcount what the last placement did, for each group that took heads', () => {
+    const { level, sim } = begun();
+    const [g1, g2] = level.groupIds as [string, string];
+    const placed = choose(level, sim, 'headcount', `place:${JSON.stringify({ [g1]: 2 })}`);
+    expect(placed.level.lastPlacement).toMatchObject({ week: sim.week, groups: [{ groupId: g1, count: 2 }] });
+    // nothing to report in the quarter it was placed
+    expect(lastPlaced(placed.level, placed.sim)).toEqual([]);
+    const p = Object.values(sim.projects).find((x) => x.teamId === g1)!;
+    const later = at(placed.sim, sim.week + 26);
+    const l: DirectorState = { ...placed.level, completions: { [p.id]: sim.week + 13 }, headsLost: [{ week: sim.week, groupId: g1, count: 1, regretted: 0, cause: 'stress' }, { week: sim.week, groupId: g2, count: 4, regretted: 0, cause: 'stress' }] };
+    const before = Object.values(placed.sim.projects).filter((x) => x.teamId === g1 && x.status === 'active').length;
+    const r = lastPlaced(l, later);
+    expect(r).toMatchObject([{ groupId: g1, name: sim.teams[g1]!.name, count: 2, shipped: [p.name], lost: 1 }]);
+    expect(r[0]!.behindNow).toBeLessThanOrEqual(before);
+    // a placement held back entirely leaves the last one standing; a group gone from the organization is left out
+    expect(choose(level, sim, 'headcount', 'hold').level.lastPlacement).toBeUndefined();
+    expect(lastPlaced({ ...l, groupIds: [g2] }, later)).toEqual([]);
   });
 
   // @spec DIR-MOMENT-012

@@ -178,6 +178,8 @@ export interface DirectorState {
   headsPlaced?: Record<string, number>;
   /** Heads placed in a group, by the week they were placed, for the recap. */
   placements?: { week: number; groupId: string; count: number }[];
+  /** The latest headcount placement: the week, and per group the heads it took and its projects behind then. */
+  lastPlacement?: { week: number; groups: { groupId: string; count: number; behind: number }[] };
   letGo: string[];
   counters: { person: number; team: number; project: number; moment: number; goal: number; bet: number };
 }

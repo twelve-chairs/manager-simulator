@@ -17,7 +17,7 @@ import { finalEvaluation, newLeader, placeMoments, restlessLeaders, stayAnswer, 
 import { quartersPlayed, remember } from './review';
 import { setGoals } from './goals';
 import { snapshotQuarter } from './recap';
-import { REVIEW_CHOICES, creditsEarned, holdsReview, reviewChoices, reviewText, seenMood } from './view';
+import { REVIEW_CHOICES, behindIn, creditsEarned, holdsReview, reviewChoices, reviewText, seenMood } from './view';
 import { DIRECTOR_TUNING as T } from './tuning';
 import type { Bet, BetOffer, DirectorMoment, DirectorState } from './types';
 
@@ -299,6 +299,7 @@ function placementEffects(s: DirectorState, sim: SimState, key: string, n: numbe
 function place(s: DirectorState, sim: SimState, m: DirectorMoment, plan: Record<string, unknown>, log: ChangeLogEntry[]): Result<{ sim: SimState }> {
   const given = m.heads ?? 0;
   let placed = 0;
+  const took: Record<string, number> = {};
   const effects: Effect[] = [];
   for (const [key, n] of Object.entries(plan)) {
     if (typeof n !== 'number' || !Number.isInteger(n) || n < 0) return { ok: false, error: `${key}: a count must be a whole number, not ${String(n)}` };
@@ -314,8 +315,11 @@ function place(s: DirectorState, sim: SimState, m: DirectorMoment, plan: Record<
     if (g && (n as number) > 0) {
       s.headsPlaced = { ...s.headsPlaced, [g]: sim.week };
       s.placements = [...(s.placements ?? []).filter((x) => x.week >= sim.week - T.weeksPerQuarter), { week: sim.week, groupId: g, count: n as number }];
+      took[g] = (took[g] ?? 0) + (n as number);
     }
   }
+  // @spec DIR-HEAD-008
+  if (placed > 0) s.lastPlacement = { week: sim.week, groups: Object.entries(took).map(([groupId, count]) => ({ groupId, count, behind: behindIn(sim, groupId) })) };
   if (placed < given) effects.push(value('person', s.executiveId, 'trust', -(given - placed) * T.head.heldTrust, 'director.headcount'));
   return { ok: true, sim: apply(sim, effects, log) };
 }

@@ -5,7 +5,7 @@ import type { Run } from '../loop';
 import { band } from '../levels/line-manager';
 import { bandWord } from './bands';
 import { h, type Child } from './dom';
-import { headsChangeLine, headsLostLine, lossesAheadLine, lossTrendLine, placedLine, quitLine, shareWord } from './text';
+import { headsChangeLine, headsLostLine, lossesAheadLine, lastPlacedLine, lossTrendLine, placedLine, quitLine, shareWord } from './text';
 import { SCHEDULE_WORDS, careerLines, dueWords, habitControls as habitControlsOf, habitsPanel, headcountChips, leaderCard, leaderChips, leaderLine, outsiderCard, playerChips, plural, recapPart, sharedMeasureValue, stayChoices, trustChips, unitCard , orgLastTurn } from './org';
 import type { Chip, LevelRenderer, MomentDetails, ScreenContext } from './app';
 
@@ -119,6 +119,7 @@ function headcount(ctx: ScreenContext, m: DirectorView['moments'][number]): Chil
     'div',
     { 'data-detail': 'headcount', class: 'placement' },
     h('p', {}, 'Heads given: ', h('strong', { 'data-field': 'heads-given' }, given), ' · still to place: ', h('strong', { 'data-field': 'heads-left' }, given - placed)),
+    m.lastPlaced?.length ? [h('h3', {}, 'What the last heads did'), h('ul', { 'data-part': 'last-placed' }, m.lastPlaced.map((x) => h('li', { 'data-group': x.groupId }, lastPlacedLine(x))))] : null,
     h('ul', {}, v.groups.map((g) => row(`group:${g.id}`, `${g.name}: ${bandWord('stress', g.stress)}, ${plural(g.projects.length, 'project', 'projects')}`, 'group')), v.bets.filter((b) => !b.done).map((b) => row(`bet:${b.projectId}`, `Behind ${b.name}`))),
     h('button', {
       'data-action': 'place-heads',

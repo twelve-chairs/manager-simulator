@@ -71,6 +71,16 @@ export function placedLine(x: { name: string; count: number; behind: number; pro
   return `${x.name} took ${heads}: settling in adds to its stress at first, and its projects move faster for them.${stand}`;
 }
 
+/** What came of the heads a group took at the last placement. */
+// @spec UI-DIR-021
+export function lastPlacedLine(x: { name: string; count: number; behindThen: number; behindNow: number; shipped: string[]; lost: number }): string {
+  const none = x.behindThen === 0 && x.behindNow === 0;
+  const stand = none ? 'its projects were on schedule then, and are now' : `${x.behindThen || 'none'} of its projects ${x.behindThen === 1 ? 'was' : 'were'} behind then, ${x.behindNow || 'none'} now`;
+  const list = x.shipped.length < 2 ? x.shipped.join('') : `${x.shipped.slice(0, -1).join(', ')} and ${x.shipped.at(-1)}`;
+  const left = x.lost === 0 ? '' : ` ${x.lost} ${x.lost === 1 ? 'person has' : 'people have'} left it since.`;
+  return `${x.name} took ${x.count}: ${stand}. It has shipped ${list || 'nothing since'}.${left}`;
+}
+
 /** A unit expected to lose people next quarter, as its leader would say it. */
 // @spec UI-QUIT-003
 export function lossesAheadLine(x: { name: string; count: number; cause?: 'motivation' | 'stress'; because?: string[] }): string {

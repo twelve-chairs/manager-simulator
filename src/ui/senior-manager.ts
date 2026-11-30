@@ -165,6 +165,21 @@ export function curveGap(held: number, room: number, again = false): string {
   return again ? `${inWords(n)} ${more} than it allows` : `${inWords(n)} ${more} top rating${n === 1 ? '' : 's'} than the curve allows`;
 }
 
+/** A team's calibration in a sentence: whose proposal it is, and how its top ratings stand against what the team earned. */
+// @spec UI-SENIOR-005
+export function proposesLine(manager: string | undefined, team: string, proposed: number, earned: number, held: number): string {
+  const tops = `${inWords(proposed)} top rating${proposed === 1 ? '' : 's'}`;
+  return `${manager ? `${manager} proposes ${tops}` : `The proposal is ${tops}`}; ${team} earned ${earned === proposed ? 'that many' : earned === 0 ? 'none' : inWords(earned)}.${held === proposed ? '' : ` As the moves stand, it holds ${held === 0 ? 'none' : inWords(held)}.`}`;
+}
+
+/** The moves, a rating at a time, that take one head out of the top ratings to meets: from exceeds first. */
+// @spec UI-SENIOR-005
+export function holdBack(shown: Pick<Record<Rating, number>, 'exceeds' | 'outstanding'>): { from: Rating; to: Rating; count: number }[] {
+  const down = [{ from: 'outstanding', to: 'exceeds', count: 1 }, { from: 'exceeds', to: 'meets', count: 1 }] as const;
+  if (shown.exceeds > 0) return down.slice(1);
+  return shown.outstanding > 0 ? [...down] : [];
+}
+
 /** Calibration: each team's proposal, with the player's moves so far, beside what it delivered, and the group's curve. */
 // @spec UI-SENIOR-005, UI-SENIOR-011
 function calibration(ctx: ScreenContext, moment: SeniorView['moments'][number]): Child {
@@ -179,6 +194,9 @@ function calibration(ctx: ScreenContext, moment: SeniorView['moments'][number]):
     ctx.drafts.set(key, { moves: JSON.stringify(moves) });
     ctx.refresh();
   };
+  // A fold keeps what the player opened across the redraw each move makes.
+  const fold = (id: string, summary: string, body: Child) =>
+    h('details', { 'data-fold': id, class: 'fold', open: ctx.drafts.get(`fold:${moment.id}:${id}`)?.open === 'true', onToggle: (e: Event) => ctx.drafts.set(`fold:${moment.id}:${id}`, { open: String((e.target as HTMLDetailsElement).open) }) }, h('summary', {}, summary), body);
   const names = new Map(v.teams.map((t) => [t.id, t.name]));
   const teamOf = new Map(v.teams.map((t) => [t.id, t]));
   const shownOf = (entry: CalibrationEntry) => {
@@ -204,16 +222,17 @@ function calibration(ctx: ScreenContext, moment: SeniorView['moments'][number]):
           'p',
           { 'data-part': 'curve', class: held > moment.curve ? 'over' : undefined },
           h('span', { 'data-field': 'curve-words' }, `As the moves stand, your teams hold ${curveGap(held, moment.curve)}. Set to what they delivered, they would hold ${curveGap(deliveredTop, moment.curve, true)}.${held > moment.curve ? OVER_CURVE_NEXT : ''}`),
-          ' ',
-          h('small', {},
-            '(top ratings, exceeds and outstanding: ',
-            h('strong', { 'data-curve-held': '' }, String(held)),
-            ' as the moves stand, of ',
-            h('strong', { 'data-curve-room': '' }, String(moment.curve)),
-            ' the curve allows; ',
-            h('strong', { 'data-curve-delivered': '' }, String(deliveredTop)),
-            ' set to what they delivered)'),
         )
+      : null,
+    moment.curve !== undefined
+      ? fold('counts', 'The counts', h('p', { 'data-part': 'counts' },
+          'Top ratings, exceeds and outstanding: ',
+          h('strong', { 'data-curve-held': '' }, String(held)),
+          ' as the moves stand, of ',
+          h('strong', { 'data-curve-room': '' }, String(moment.curve)),
+          ' the curve allows; ',
+          h('strong', { 'data-curve-delivered': '' }, String(deliveredTop)),
+          ' set to what they delivered.'))
       : null,
     h('p', { 'data-part': 'cut-cost', class: 'help' }, 'A head rated below what it delivered costs its team motivation, more on a small team, and its manager trust. A team already likely to lose people can least afford it.'),
     h('button', { 'data-action': 'set-all-delivered', onClick: setAllDelivered }, 'Set every team to what it delivered'),
@@ -225,17 +244,28 @@ function calibration(ctx: ScreenContext, moment: SeniorView['moments'][number]):
         moves[entry.teamId] = teamMoves;
         save();
       };
+      const team = teamOf.get(entry.teamId);
+      const manager = v.managers.find((x) => x.id === entry.managerId);
+      const back = holdBack(shown);
+      const hold = () => {
+        moves[entry.teamId] = [...(moves[entry.teamId] ?? []), ...back];
+        save();
+      };
       return h(
         'div',
         { 'data-calibration': entry.teamId, class: 'calibration' },
         h('h3', {}, names.get(entry.teamId) ?? entry.teamId),
+        // Whose proposal it is, against what the team earned, before any count.
+        h('p', { 'data-field': 'proposes' }, proposesLine(manager?.name, names.get(entry.teamId) ?? entry.teamId, entry.proposed.exceeds + entry.proposed.outstanding, entry.delivered.exceeds + entry.delivered.outstanding, shown.exceeds + shown.outstanding)),
         // Who can bear a cut: the team's size and its risk of losing people, as its panel shows it.
-        teamOf.get(entry.teamId)
-          ? h('p', { 'data-field': 'bears' }, `${teamOf.get(entry.teamId)!.headcount} people · risk of losing people ${bandWord('risk', teamOf.get(entry.teamId)!.attritionRisk)}`)
+        team
+          ? h('p', { 'data-field': 'bears' }, `${team.headcount} people · risk of losing people ${bandWord('risk', team.attritionRisk)}`)
           : null,
+        // The cut itself, in one move: one earned top rating fewer here.
+        back.length ? h('button', { 'data-hold-back': entry.teamId, onClick: hold }, 'Hold one top rating back') : null,
         // One move undoes the manager's inflation, at the same cost as moving each head.
         h('button', { 'data-set-delivered': entry.teamId, onClick: () => { moves[entry.teamId] = movesToDelivered(entry.proposed, entry.delivered); save(); } }, 'Set to what it delivered'),
-        h(
+        fold(`ratings:${entry.teamId}`, 'Every rating, head by head', h(
           'table',
           {},
           h('tr', {}, h('th', {}, 'Rating'), h('th', {}, 'Proposed'), h('th', {}, 'Delivered'), h('th', {}, 'Move a head')),
@@ -251,7 +281,7 @@ function calibration(ctx: ScreenContext, moment: SeniorView['moments'][number]):
                 shown[r] > 0 && i < RATINGS.length - 1 ? h('button', { 'data-move': `${entry.teamId}:${r}:${RATINGS[i + 1]}`, onClick: move(r, RATINGS[i + 1]!) }, `Up to ${RATINGS[i + 1]}`) : null),
             ),
           ),
-        ),
+        )),
       );
     }),
     settleButtons(ctx, moment, moves, moment.curve !== undefined && held > moment.curve),
