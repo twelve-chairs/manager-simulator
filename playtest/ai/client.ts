@@ -22,6 +22,7 @@ export function anthropicClient(): AiClient & { usage: Usage } {
     usage,
     async ask<T>(system: string, user: string, schema: z.ZodType<T>, effort: 'medium' | 'high', model: string, maxTokens: number = AI_TUNING.replyTokens): Promise<T | null> {
       usage.requests += 1;
+      delete self.lastError;
       let response;
       try {
         response = await client.beta.messages.parse({
@@ -39,6 +40,8 @@ export function anthropicClient(): AiClient & { usage: Usage } {
         // the API itself (credits, a failed connection after its retries) still ends the run.
         if (error instanceof Anthropic.APIError) throw error;
         self.lastFailure = 'not in the reply format';
+        // What the parser said, so an unreadable interview can be told apart from one cut off mid-reply.
+        self.lastError = String(error instanceof Error ? error.message : error).split('\n')[0]!.slice(0, 200);
         return null;
       }
       const u = response.usage;

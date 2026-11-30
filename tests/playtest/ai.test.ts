@@ -141,6 +141,8 @@ describe('the AI playtester', () => {
     const missing = checkReply(over, reply({}, { kind: 'calibrate', choice: '', calibrate: [] }));
     expect(missing.ok).toBe(false);
     if (!missing.ok) expect(missing.reason).toContain('S1, S2');
+    // named as a choice, a way to settle settles that way with no heads moved
+    expect(checkReply(over, reply({}, { kind: 'choose', choice: 'S1', calibrate: [] }))).toMatchObject({ ok: true, action: { kind: 'calibrate', calibrate: {}, settle: 'argue' } });
     const bets = moment({ funding: { offers: [{ id: 'bo1', label: 'A' }, { id: 'bo2', label: 'B' }, { id: 'bo3', label: 'C' }], groups: [{ id: 'g1', label: 'P' }] } });
     expect(checkReply(bets, reply({}, { kind: 'fund', choice: '', fund: [{ bet: 'B1', group: 'G1' }] }))).toMatchObject({ ok: true, action: { kind: 'fund', fund: { bo1: 'g1' } } });
     expect(checkReply(bets, reply({}, { kind: 'fund', choice: '', fund: [{ bet: 'B1', group: 'G1' }, { bet: 'B2', group: 'G1' }, { bet: 'B3', group: 'G1' }] })).ok).toBe(false);
@@ -204,6 +206,9 @@ describe('the AI playtester', () => {
     // with the reason the client gave for each reply
     const failing: AiClient = { async ask() { failing.lastFailure = 'cut off'; return null; } };
     expect((await askInterview(failing, 'system', 'questions')).answers[0]!.answer).toBe('The interview reply could not be read (cut off, then cut off).');
+    // and what the parser said, when it threw
+    const unparsed: AiClient = { async ask() { unparsed.lastFailure = 'not in the reply format'; unparsed.lastError = 'Unexpected end of JSON input'; return null; } };
+    expect((await askInterview(unparsed, 'system', 'questions')).answers[0]!.answer).toBe('The interview reply could not be read (not in the reply format: Unexpected end of JSON input, then not in the reply format: Unexpected end of JSON input).');
   });
 
   // @spec PLAY-AI-012

@@ -129,6 +129,10 @@ function checkHabits(h: Handles, changes: Reply['habits']): Checked<HabitChange[
 }
 
 function checkChoose(_screen: Screen, h: Handles, a: ReplyAction): Checked<Action> {
+  // A way to settle named as a choice settles that way, as the screen's own button would with no heads moved.
+  // @spec PLAY-AI-016
+  const settle = h.settles.find((x) => x.handle === a.choice);
+  if (settle) return { ok: true, value: { kind: 'calibrate', calibrate: {}, settle: settle.item.id } };
   const choice = h.choices.find((x) => x.handle === a.choice);
   if (!choice) return refuse(`There is no choice "${a.choice}". The choices are: ${listed(h.choices)}.`);
   return { ok: true, value: { kind: 'choose', choiceId: choice.item.id } };
@@ -442,6 +446,8 @@ export interface AiClient {
   ask<T>(system: string, user: string, schema: z.ZodType<T>, effort: 'medium' | 'high', model: string, maxTokens?: number): Promise<T | null>;
   /** Why the last reply that came back null could not be read, when the client knows. */
   lastFailure?: 'refused' | 'cut off' | 'not in the reply format';
+  /** The first line of the error the last reply could not be parsed with, when there was one. */
+  lastError?: string;
 }
 
 /** The interview: asked once, and once more with a larger reply allowance when the first reply cannot be read. */
@@ -449,11 +455,13 @@ export interface AiClient {
 export async function askInterview(client: AiClient, system: string, message: string): Promise<Interview> {
   const first = await client.ask(system, message, InterviewSchema, 'high', AI_TUNING.model);
   if (first) return first;
-  const why = [client.lastFailure];
+  // @spec PLAY-AI-011
+  const reason = () => client.lastFailure && (client.lastError ? `${client.lastFailure}: ${client.lastError}` : client.lastFailure);
+  const why = [reason()];
   // A larger allowance, in case the reply was cut off at the end of a long run with many thoughts to draw on.
   const again = await client.ask(system, message, InterviewSchema, 'high', AI_TUNING.model, AI_TUNING.interviewRetryTokens);
   if (again) return again;
-  why.push(client.lastFailure);
+  why.push(reason());
   const reasons = why.every(Boolean) ? ` (${why.join(', then ')})` : '';
   return { answers: [{ heading: '(no answer)', answer: `The interview reply could not be read${reasons}.` }] };
 }
