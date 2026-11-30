@@ -40,6 +40,8 @@ export interface VpMoment {
   planned?: number;
   /** Cuts: the heads the company asks the function to lose. */
   heads?: number;
+  /** The company priority: what the CEO names, drawn as the moment is made, so its card can say what it is. */
+  priority?: { name: string; weeks: number; scope: number; stake: number };
 }
 
 /** The year's headcount: how many heads the leadership team gave the function, and how many arrive each quarter. */

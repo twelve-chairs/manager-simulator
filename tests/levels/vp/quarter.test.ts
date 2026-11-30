@@ -201,6 +201,18 @@ describe('the company priority', () => {
     expect(spread.level.priority!.spreadSlow).toBeGreaterThan(0);
   });
 
+  // @spec VP-PRIO-001
+  it('names the priority and when it is due on its card, and starts that same project when placed', () => {
+    const { level, sim, m } = priority(5);
+    expect(m.priority).toBeDefined();
+    expect(m.text).toContain(`: ${m.priority!.name}, due by the end of quarter `);
+    expect(m.text).toMatch(/Landing it on time raises your standing and your CEO's trust; missing it costs both\.$/);
+    const one = ok(chooseVp(level, sim, m.id, `one:${level.divisionIds[0]}`));
+    const p = one.sim.projects[one.level.priority!.projectId]!;
+    expect(p).toMatchObject({ name: m.priority!.name, scope: m.priority!.scope, deadlineWeek: sim.week + m.priority!.weeks });
+    expect(one.level.priority!.stake).toBe(m.priority!.stake);
+  });
+
   // @spec VP-PRIO-002
   it('spreads the priority onto the calmest division even when no division has a director', () => {
     const { level, sim, m } = priority(5);

@@ -79,7 +79,13 @@ function laterDrafts(s: VpState, sim: SimState): Draft[] {
   if (opensHalf(s, sim) && !s.priority) {
     const divisions = led(s, sim);
     const choices = [...divisions.map((g) => ({ id: `one:${g}`, label: `Put ${divisionName(sim, g)} on it` })), ...CHOICES.priority];
-    drafts.push({ kind: 'priority', title: 'The company priority', text: 'Your CEO names what the company needs from your function this half.', choices });
+    // @spec VP-PRIO-001
+    // Named as the moment is made, so the card says what the CEO asks for and by when before the player places it.
+    const t = T.priority;
+    const weeks = randomInt(s, t.deadline);
+    const priority = { name: unusedName(s, NAMES.programmes, projectNames(sim)), weeks, scope: weeks * randomInt(s, t.scopePerWeek), stake: randomInt(s, t.stake) };
+    const due = quarterOf(s, { ...sim, week: sim.week + weeks });
+    drafts.push({ kind: 'priority', priority, title: 'The company priority', text: `Your CEO names what the company needs from your function this half: ${priority.name}, due by the end of quarter ${due}. Landing it on time raises your standing and your CEO's trust; missing it costs both.`, choices });
   }
   // @spec VP-CUT-001
   if (!s.cut.asked && quarterOf(s, sim) >= T.cuts.fromQuarter && random(s) < T.cuts.chance) {
@@ -192,7 +198,7 @@ function choosePlanning({ s, sim0, m, choiceId, log }: Ctx): Handled {
 
 /** Starts the half's company priority on one division or spread across them, or pushes back. */
 // @spec VP-PRIO-002, VP-PRIO-003
-function choosePriority({ s, sim0, choiceId, log }: Ctx): Handled {
+function choosePriority({ s, sim0, m, choiceId, log }: Ctx): Handled {
   const t = T.priority;
   if (choiceId === 'push') {
     const strained = s.divisionIds.some((g) => sim0.teams[g] && band(sim0.teams[g].aggregate!.stress) >= 3);
@@ -204,11 +210,14 @@ function choosePriority({ s, sim0, choiceId, log }: Ctx): Handled {
   const divisions = s.divisionIds.filter((x) => sim0.teams[x]);
   const g = one ?? [...divisions].sort((x, y) => sim0.teams[x]!.aggregate!.stress - sim0.teams[y]!.aggregate!.stress)[0];
   if (!g || !divisions.includes(g)) return { ok: false, error: `${String(g)} is not one of your divisions` };
-  const weeks = randomInt(s, t.deadline);
-  const scope = weeks * randomInt(s, t.scopePerWeek);
-  const stake = randomInt(s, t.stake);
+  // A moment made before the priority was named on its card draws it now, as it always did.
+  const named = m.priority ?? (() => {
+    const weeks = randomInt(s, t.deadline);
+    return { name: unusedName(s, NAMES.programmes, projectNames(sim0)), weeks, scope: weeks * randomInt(s, t.scopePerWeek), stake: randomInt(s, t.stake) };
+  })();
+  const { weeks, scope, stake } = named;
   const projectId = nextId(s, 'project', 'pp', sim0.projects);
-  const effects: Effect[] = [{ type: 'startProject', project: { id: projectId, name: unusedName(s, NAMES.programmes, projectNames(sim0)), teamId: g, scope, risk: 30, techDebt: 20, deadlineWeek: sim0.week + weeks }, cause: { kind: 'action', actionId: 'vp.priority' } }];
+  const effects: Effect[] = [{ type: 'startProject', project: { id: projectId, name: named.name, teamId: g, scope, risk: 30, techDebt: 20, deadlineWeek: sim0.week + weeks }, cause: { kind: 'action', actionId: 'vp.priority' } }];
   if (one) effects.push(value('team', g, 'stress', t.oneStress, 'vp.priority'));
   const sim = apply(sim0, effects, log);
   s.priority = { projectId, divisionId: g, stake, week: sim0.week, spreadSlow: one ? 0 : Math.round((scope / weeks) * T.weeksPerQuarter * t.spreadShare) };
