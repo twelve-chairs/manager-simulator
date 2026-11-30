@@ -1,8 +1,9 @@
-import type { Effect, SimState } from '../../sim';
+import { compareCodeUnits, type Effect, type SimState } from '../../sim';
 import { action, band, isEngineer, listOf, nameOf, personEffect, playerEffect, projectEffect, teamEngineers, teamProjects } from './core';
 import { STRESS_WORDS } from './goals';
 import { HABIT_CAUSE, LINE_TUNING } from './tuning';
-import type { HabitId, Habits, LevelResult, LineState } from './types';
+import { STRESS_CAUSE_WORDS } from './week';
+import type { HabitId, Habits, LevelResult, LineState, StressCause } from './types';
 
 const OPTIONS: Record<HabitId, readonly string[] | 'engineer'> = {
   nightPages: ['rotation', 'me', 'seniors', 'backup'],
@@ -69,7 +70,22 @@ function breatherLine(s: LineState, sim: SimState, id: string): string {
   let moved = `Their stress is still ${now}, as it was when it began.`;
   if (band(stress) < band(from.stress)) moved = `Their stress has eased from ${was} to ${now}.`;
   else if (band(stress) > band(from.stress)) moved = `Their stress has risen from ${was} to ${now} even so.`;
-  return `${head}, ${sim.week - from.week + 1} weeks running: ${body} ${moved}`;
+  return `${head}, ${sim.week - from.week + 1} weeks running: ${body} ${moved}${breatherPace(s, sim, id, from)}`;
+}
+
+/** How long a breather has to go at its pace so far, or that something adds as much as it takes off, and what. */
+// @spec LINE-HABIT-021
+function breatherPace(s: LineState, sim: SimState, id: string, from: { week: number; stress: number }): string {
+  const stress = sim.people[id]!.stress;
+  const perWeek = (from.stress - stress) / (sim.week - from.week);
+  if (perWeek > 0) {
+    const left = Math.max(1, Math.ceil((stress - LINE_TUNING.bandEdges[1]! + 1) / perWeek));
+    return ` At this pace, about ${left} more ${left === 1 ? 'week' : 'weeks'} until they’re rested.`;
+  }
+  const totals: Partial<Record<StressCause, number>> = {};
+  for (const w of s.recentWeeks) if (w.week >= from.week) for (const [c, n] of Object.entries(w.stress[id] ?? {})) totals[c as StressCause] = (totals[c as StressCause] ?? 0) + n;
+  const [top] = Object.entries(totals).filter(([, n]) => n > 0).sort(([a, x], [b, y]) => y - x || compareCodeUnits(a, b));
+  return ` Other things are adding as much as the breather takes off${top ? `, mostly ${STRESS_CAUSE_WORDS[top[0] as StressCause]}` : ''}.`;
 }
 
 /** The engineer the breather habit names, while they are on the team. */

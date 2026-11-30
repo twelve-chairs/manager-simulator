@@ -601,6 +601,15 @@ describe('a month’s moments', () => {
     };
     expect(textAfter(0)).toContain(`Last time you asked ${who} for the evidence, they had the case ready, and took being asked as doubt.`);
     expect(textAfter(2)).toContain(`Last time you asked ${who} for the evidence, the case wasn't there.`);
+    // @spec SENIOR-MOMENT-032
+    // a generous manager caught without a case brings one from then on: backing it is earned, and asking again reads as doubt
+    expect(textAfter(2)).toContain(' This time they bring the case with them: a half-year rated exceeds');
+    expect(textAfter(0)).not.toContain('bring the case with them');
+    const caught = beginMonth({ ...level, leniency: { ...level.leniency, [m]: 2 }, bringsCase: { [m]: true } }, rated);
+    const backed = answer(caught, rated, find(caught, 'approval'), 'approve');
+    expect(backed.level.weakCases ?? []).toEqual([]);
+    expect(backed.sim.people[m]!.trust).toBe(Math.min(100, rated.people[m]!.trust + T.approveTrust));
+    expect(answer(caught, rated, find(caught, 'approval'), 'evidence').sim.people[m]!.trust).toBe(Math.max(0, rated.people[m]!.trust - T.carefulEvidenceTrust));
     // a first request says nothing of a last time
     expect(find(beginMonth(level, rated), 'approval').text).not.toMatch(/Last time/);
   });

@@ -64,9 +64,9 @@ export const DIRECTOR_TUNING = {
    * taking the credit costs.
    */
   review: { straightTrust: 4, troubleReputation: 2, winsReputation: 4, caughtTrust: 10, caughtReputation: 8, promiseReputation: 3, creditMotivation: 9, creditGroupMotivation: 4, creditOthers: 2, creditReputation: 1, claimMotivation: 3, plainReputation: 1 },
-  /** Peers: the stress agreeing costs a group, trust agreeing earns, trust at which negotiating works and what it moves, trust refusing costs, and the trust below which a peer goes to the executive and what that costs. */
+  /** Peers: the stress agreeing costs a group, and a trade, trust agreeing earns, trust at which negotiating works and what it moves, trust refusing costs, and the trust below which a peer goes to the executive and what that costs. */
   // A peer asks at most every other quarter, so each ask moves trust enough to matter on its own.
-  peer: { askStress: 6, agreeTrust: 14, negotiateAt: 50, negotiateTrust: 10, refuseTrust: 14, escalateBelow: 30, escalateTrust: 6 },
+  peer: { askStress: 6, tradeStress: 3, agreeTrust: 14, negotiateAt: 50, negotiateTrust: 10, refuseTrust: 14, escalateBelow: 30, escalateTrust: 6 },
   /** A group in trouble: what coaching fixes and grows, and what deciding fixes and costs. */
   trouble: { coachFix: 8, coachGrowth: 3, decideFix: 15, decideEnergy: 6, decideTrust: 5 },
   /** Org design: group sizes above which a split is offered and below which a merge is. */

@@ -378,12 +378,18 @@ describe('ceremonies and growth focus', () => {
     w = nextWeek(l, s);
     expect(line(w)).toMatch(/2 weeks running/);
     expect(line(w)).toMatch(/still strained/);
+    expect(line(w)).toMatch(/Other things are adding as much as the breather takes off\.$/);
+    // with one of the level's own causes behind it, named
+    const paged = nextWeek({ ...l, recentWeeks: [{ ...l.recentWeeks.at(-1)!, week: s.week - 1, stress: { [a]: { nightPages: 6, coaching: 2 } } }] }, s);
+    expect(line(paged)).toMatch(/takes off, mostly night pages\.$/);
     // a week later, eased into busy
     l = w.level;
     s = patch(w.sim, (st) => (st.people[a]!.stress = 50));
     w = nextWeek(l, s);
     expect(line(w)).toMatch(/3 weeks running/);
     expect(line(w)).toMatch(/eased from strained to busy/);
+    // twenty points in two weeks: eleven more to steady
+    expect(line(w)).toMatch(/At this pace, about 2 more weeks until they’re rested\.$/);
     // moved to someone else, it starts over
     const b = engineers(sim)[1]!;
     const moved = nextWeek(habit(w.level, w.sim, 'breather', b), w.sim);

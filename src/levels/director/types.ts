@@ -174,6 +174,9 @@ export interface DirectorState {
   joined: string[];
   /** The week a peer last asked for something, so asks come at most every other quarter. */
   lastPeerAsk?: number;
+  /** The peer and group of the last ask, and how many asks there have been. */
+  lastAsk?: { peerId: string; groupId: string };
+  peerAsks?: number;
   /** The week each group last received heads, so its people don't say headcount never arrived. */
   headsPlaced?: Record<string, number>;
   /** Heads placed in a group, by the week they were placed, for the recap. */

@@ -173,6 +173,8 @@ export interface SeniorState {
   newWorkTaken?: boolean;
   /** The week the player last set expectations with the managers before a calibration. */
   calibrationPrepared?: number;
+  /** Managers once asked for a case they didn't have, who bring one with them since. */
+  bringsCase?: Record<string, true>;
   /** The player met the managers before the last calibration asked about, so they meet them again without being asked. */
   prepStands?: boolean;
   /** Whether this month ends with that meeting. */

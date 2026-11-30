@@ -31,7 +31,7 @@ const CHOICES: Record<Exclude<DirectorMoment['kind'], 'stay'> | 'orgSplit', { id
   bets: [{ id: 'none', label: 'Fund none of them' }],
   surfaced: [{ id: 'coach', label: 'Coach them through it' }, { id: 'decide', label: 'Take the decision yourself' }, { id: 'replace', label: 'Replace them' }],
   trouble: [{ id: 'coach', label: 'Coach them through it' }, { id: 'decide', label: 'Take the decision yourself' }, { id: 'replace', label: 'Replace them' }],
-  peerAsk: [{ id: 'agree', label: 'Agree: one of your groups gets busier, and it earns more of their trust than a trade' }, { id: 'negotiate', label: 'Negotiate a trade: it works only with a peer who trusts you' }, { id: 'refuse', label: 'Refuse: it costs their trust' }],
+  peerAsk: [{ id: 'agree', label: 'Agree: one of your groups gets busier, and it earns more of their trust than a trade' }, { id: 'negotiate', label: 'Negotiate a trade: the group takes on part of it, and it works only with a peer who trusts you' }, { id: 'refuse', label: 'Refuse: it costs their trust' }],
   orgDesign: [{ id: 'merge', label: 'Merge it into another group' }, { id: 'leave', label: 'Leave it as it is' }],
   orgSplit: [{ id: 'splitPromote', label: 'Split it, promoting one of its managers to lead the new group' }, { id: 'splitHire', label: 'Split it, hiring a senior manager for the new group' }, { id: 'leave', label: 'Leave it as it is' }],
   review: REVIEW_CHOICES,
@@ -208,14 +208,29 @@ function betsListeningAndTrouble(s: DirectorState, sim: SimState): Draft[] {
   return drafts;
 }
 
+/** What a peer asks of a group, in turn. */
+const PEER_ASKS = [
+  'to move a dependency up its list',
+  'to lend its on-call people for a launch weekend',
+  'to keep an old interface running two quarters longer than planned',
+  'to take over a service nobody on their side understands any more',
+  'to review every change their new team makes for a quarter',
+  'to move its release out of the week their biggest customer goes live',
+];
+
 /** A peer's ask, at most every other quarter so it stays a moment rather than a fixture. */
 function peerAskDrafts(s: DirectorState, sim: SimState): Draft[] {
   const peers = s.peerIds.filter((id) => sim.people[id]?.status === 'active');
   const askedLately = s.lastPeerAsk !== undefined && sim.week - s.lastPeerAsk <= T.weeksPerQuarter;
   if (!peers.length || askedLately) return [];
-  const peer = pick(s, peers);
-  const g = [...s.groupIds].filter((x) => sim.teams[x]).sort((x, y) => sim.teams[x]!.aggregate!.stress - sim.teams[y]!.aggregate!.stress)[0];
-  return g ? [{ kind: 'peerAsk', personId: peer, groupId: g, title: `${name(sim, peer)} needs something`, text: `${name(sim, peer)} needs ${groupName(sim, g)} to move a dependency up its list.`, choices: CHOICES.peerAsk }] : [];
+  // @spec DIR-PEER-004
+  const others = peers.filter((id) => id !== s.lastAsk?.peerId);
+  const peer = pick(s, others.length ? others : peers);
+  const groups = s.groupIds.filter((x) => sim.teams[x]).sort((x, y) => sim.teams[x]!.aggregate!.stress - sim.teams[y]!.aggregate!.stress || (x < y ? -1 : 1));
+  const g = groups.find((x) => x !== s.lastAsk?.groupId) ?? groups[0];
+  if (!g) return [];
+  const subject = PEER_ASKS[(s.peerAsks ?? 0) % PEER_ASKS.length]!;
+  return [{ kind: 'peerAsk', personId: peer, groupId: g, title: `${name(sim, peer)} needs something`, text: `${name(sim, peer)} needs ${groupName(sim, g)} ${subject}.`, choices: CHOICES.peerAsk }];
 }
 
 /** Groups grown too large for one senior manager, or shrunk too small to carry one. */
@@ -256,7 +271,12 @@ export function beginQuarter(level: DirectorState, sim: SimState): DirectorState
   const room = Math.max(0, T.momentCap - first.length - 1);
   const rest = optional.slice(0, room);
   // Only an ask the player is shown counts toward the next one's wait.
-  if (rest.some((d) => d.kind === 'peerAsk')) s.lastPeerAsk = sim.week;
+  const ask = rest.find((d) => d.kind === 'peerAsk');
+  if (ask) {
+    s.lastPeerAsk = sim.week;
+    s.lastAsk = { peerId: ask.personId!, groupId: ask.groupId! };
+    s.peerAsks = (s.peerAsks ?? 0) + 1;
+  }
   // Final evaluations, new senior managers and headcount fill the quarter's first week; the rest spread through it.
   s.moments = placeMoments(first, rest, review).map((d) => ({ ...d, id: `dm${++s.counters.moment}`, status: 'open' }));
   s.quarterStart = snapshotQuarter(s, sim);
@@ -528,8 +548,9 @@ function choosePeerAsk({ sim0, m, choiceId, log }: Ctx): Handled {
   // @spec DIR-PEER-003
   if (choiceId === 'negotiate') {
     const trusted = sim0.people[peer]!.trust >= p.negotiateAt;
-    const sim = apply(sim0, [value('person', peer, 'trust', trusted ? p.negotiateTrust : -p.negotiateTrust, 'director.peer')], log);
-    return { ok: true, sim, reaction: trusted ? 'You trade what each of you can give.' : `${name(sim0, peer)} doesn't trust you enough to trade, and hears it as a no.` };
+    const part = trusted && m.groupId ? [value('team', m.groupId, 'stress', p.tradeStress, 'director.peer')] : [];
+    const sim = apply(sim0, [value('person', peer, 'trust', trusted ? p.negotiateTrust : -p.negotiateTrust, 'director.peer'), ...part], log);
+    return { ok: true, sim, reaction: trusted ? `You trade what each of you can give. ${groupName(sim0, m.groupId!)} takes on part of it.` : `${name(sim0, peer)} doesn't trust you enough to trade, and hears it as a no.` };
   }
   const sim = apply(sim0, [value('person', peer, 'trust', -p.refuseTrust, 'director.peer')], log);
   return { ok: true, sim, reaction: choiceId === 'refuse' ? `${name(sim0, peer)} takes the no, and remembers it.` : `You trade what each of you can give.` };

@@ -367,7 +367,8 @@ function approvalDrafts(s: SeniorState, sim: SimState): Draft[] {
     // @spec SENIOR-MOMENT-020
     const who = managerName(s, sim, t);
     const held = s.evidenceHeld?.[m];
-    const lastTime = evidenceRecall(who, held);
+    // @spec SENIOR-MOMENT-032
+    const lastTime = evidenceRecall(who, held) + (s.bringsCase?.[m] ? ` This time they bring the case with them: ${evidenceFor(detail)}.` : '');
     drafts.push({ kind: 'approval', teamId: t, detail, title: `${who} asks for an approval`, text: `${who} wants to ${what}, and needs your sign-off.${lastTime}`, choices: CHOICES.approval, commit: () => (s.lastApproval[t] = sim.week) });
     // @spec SENIOR-MOMENT-021
     // One a month across the group: the other teams' requests wait for a later month.
@@ -632,7 +633,8 @@ function pickApproval({ s, sim, moment, choiceId, effects, t, m, who }: Pick): P
     if (moment.detail === 'promote') effects.push({ type: 'reRate', teamId: t, from: 'exceeds', to: 'outstanding', count: 1, cause: { kind: 'action', actionId: 'senior.approval' }, historyNote: 'Was promoted' });
     else effects.push(team(t, 'headcount', -1, 'senior.approval'));
   };
-  const lenient = m ? (s.leniency[m] ?? 0) > 0 : false;
+  // @spec SENIOR-MOMENT-032
+  const lenient = m ? (s.leniency[m] ?? 0) > 0 && !s.bringsCase?.[m] : false;
   // @spec SENIOR-RECAP-005
   const later = (text: string) => (s.followUps = [...(s.followUps ?? []).filter((f) => f.week >= sim.week), { week: sim.week + T.weeksPerMonth, text }]);
   const what = moment.detail === 'promote' ? 'promotion' : 'exit';
@@ -653,6 +655,9 @@ function pickApproval({ s, sim, moment, choiceId, effects, t, m, who }: Pick): P
   return askForEvidence({ s, sim, moment, choiceId, effects, t, m, who }, { lenient, what, later, apply });
 }
 
+/** The case behind an approval that holds up. */
+const evidenceFor = (detail: string | undefined) => (detail === 'promote' ? 'a half-year rated exceeds, and a design the team still builds on' : "two low ratings in a row, and a plan that was followed but didn't take");
+
 /** Asking for the evidence: a strict manager has the case and it goes ahead; a lenient one's doesn't. */
 function askForEvidence(
   { s, moment, effects, m, who }: Pick,
@@ -662,6 +667,7 @@ function askForEvidence(
     // @spec SENIOR-MOMENT-008
     effects.push(person(m, 'trust', -(lenient ? T.evidenceTrust : T.carefulEvidenceTrust), 'senior.approval'));
     s.evidenceHeld = { ...s.evidenceHeld, [m]: !lenient };
+    if (lenient) s.bringsCase = { ...s.bringsCase, [m]: true };
   }
   if (lenient) {
     later(`The ${what} ${who} asked for didn't go ahead: the case wasn't there yet.`);
@@ -669,8 +675,7 @@ function askForEvidence(
   }
   later(`${who} had the case for the ${what} all along; being asked for it cost a little of their trust in you.`);
   apply();
-  const evidence = moment.detail === 'promote' ? 'a half-year rated exceeds, and a design the team still builds on' : "two low ratings in a row, and a plan that was followed but didn't take";
-  return { reaction: `${who} brings the evidence: ${evidence}. It holds up, and you sign it.` };
+  return { reaction: `${who} brings the evidence: ${evidenceFor(moment.detail)}. It holds up, and you sign it.` };
 }
 
 /**

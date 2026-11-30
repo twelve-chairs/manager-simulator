@@ -164,10 +164,11 @@ describe('the director’s scenes', () => {
     l.headsLost = [{ week: run.sim.week - 13, groupId: g, count: 2, regretted: 1, cause: 'motivation' }];
     const { root } = makeApp({ run, deps: all() });
     toMoment(root, 'headcount');
-    expect(text(root, '[data-part=last-placed] li')).toMatch(new RegExp(`^${run.sim.teams[g]!.name} took 5: 2 of its projects were behind then, .+ now\\. It has shipped .+\\. 2 people have left it since\\.$`));
+    expect(text(root, '[data-part=last-placed] li')).toMatch(new RegExp(`^${run.sim.teams[g]!.name} took 5: 2 of its projects were behind then, .+ now\\. It has shipped .+\\. 2 people have left it since, mostly over motivation, which more heads don’t lift\\.$`));
     const at = { name: 'Core', count: 1, behindThen: 1, behindNow: 0, shipped: ['Atlas', 'Cart'], lost: 1 };
     expect(lastPlacedLine(at)).toBe('Core took 1: 1 of its projects was behind then, none now. It has shipped Atlas and Cart. 1 person has left it since.');
     expect(lastPlacedLine({ ...at, behindThen: 0, behindNow: 3, shipped: [], lost: 0 })).toBe('Core took 1: none of its projects were behind then, 3 now. It has shipped nothing since.');
+    expect(lastPlacedLine({ ...at, cause: 'stress' })).toMatch(/1 person has left it since, mostly over the strain\.$/);
     expect(lastPlacedLine({ ...at, behindThen: 0, shipped: ['Atlas'], lost: 0 })).toBe('Core took 1: its projects were on schedule then, and are now. It has shipped Atlas.');
   });
 

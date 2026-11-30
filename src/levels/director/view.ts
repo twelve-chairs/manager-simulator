@@ -1,5 +1,5 @@
 import { LINE_TUNING, band } from '../line-manager';
-import { behindScheduleProjects, byId, outputFactor, overdueProjects, scheduleOf, TUNING as SIM, type Rating, type Schedule, type SimState } from '../../sim';
+import { behindScheduleProjects, byId, outputFactor, overdueProjects, scheduleOf, TUNING as SIM, type Rating, type Schedule, type SimState, type AttritionDriver } from '../../sim';
 import { memoryOf } from '../org';
 import { leaderOf, quarterOf } from './core';
 import { goalStatus } from './goals';
@@ -110,6 +110,8 @@ export interface LastPlaced {
   behindNow: number;
   shipped: string[];
   lost: number;
+  /** What drove most of those losses; none when nobody left. */
+  cause?: AttritionDriver;
 }
 
 export interface DirectorMomentView {
@@ -186,15 +188,20 @@ export function behindIn(sim: SimState, g: string): number {
 export function lastPlaced(level: DirectorState, sim: SimState): LastPlaced[] {
   const last = level.lastPlacement;
   if (!last || last.week >= sim.week) return [];
-  return last.groups.filter((x) => level.groupIds.includes(x.groupId) && sim.teams[x.groupId]).map((x) => ({
+  return last.groups.filter((x) => level.groupIds.includes(x.groupId) && sim.teams[x.groupId]).map((x) => {
+    const left = level.headsLost.filter((l) => l.groupId === x.groupId && l.week >= last.week);
+    const over = (cause: AttritionDriver) => left.filter((l) => l.cause === cause).reduce((n, l) => n + l.count, 0);
+    return {
     groupId: x.groupId,
     name: sim.teams[x.groupId]!.name,
     count: x.count,
     behindThen: x.behind,
     behindNow: behindIn(sim, x.groupId),
     shipped: Object.entries(level.completions).filter(([id, week]) => week >= last.week && sim.projects[id]?.teamId === x.groupId).map(([id]) => sim.projects[id]!.name),
-    lost: level.headsLost.filter((l) => l.groupId === x.groupId && l.week >= last.week).reduce((n, l) => n + l.count, 0),
-  }));
+    lost: left.reduce((n, l) => n + l.count, 0),
+    ...(left.length && { cause: over('motivation') >= over('stress') ? ('motivation' as const) : ('stress' as const) }),
+    };
+  });
 }
 
 /** The senior managers whose group earned credit in the quarter just played, and why. */

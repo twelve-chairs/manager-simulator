@@ -323,7 +323,7 @@ describe('a quarter’s moments', () => {
     const l: DirectorState = { ...placed.level, completions: { [p.id]: sim.week + 13 }, headsLost: [{ week: sim.week, groupId: g1, count: 1, regretted: 0, cause: 'stress' }, { week: sim.week, groupId: g2, count: 4, regretted: 0, cause: 'stress' }] };
     const before = Object.values(placed.sim.projects).filter((x) => x.teamId === g1 && x.status === 'active').length;
     const r = lastPlaced(l, later);
-    expect(r).toMatchObject([{ groupId: g1, name: sim.teams[g1]!.name, count: 2, shipped: [p.name], lost: 1 }]);
+    expect(r).toMatchObject([{ groupId: g1, name: sim.teams[g1]!.name, count: 2, shipped: [p.name], lost: 1, cause: 'stress' }]);
     expect(r[0]!.behindNow).toBeLessThanOrEqual(before);
     // a placement held back entirely leaves the last one standing; a group gone from the organization is left out
     expect(choose(level, sim, 'headcount', 'hold').level.lastPlacement).toBeUndefined();
@@ -722,20 +722,45 @@ describe('peers', () => {
     expect(trust(ok(chooseDirector(level, sim, m.id, 'refuse')).sim, peer)).toBe(Math.max(0, trust(sim, peer) - T.peer.refuseTrust));
     const warm = fx(sim, [{ type: 'value', target: { kind: 'person', id: peer }, field: 'trust', amount: 100 }]);
     const cold = fx(sim, [{ type: 'value', target: { kind: 'person', id: peer }, field: 'trust', amount: -100 }]);
-    expect(trust(ok(chooseDirector(level, warm, m.id, 'negotiate')).sim, peer)).toBe(100);
+    const traded = ok(chooseDirector(level, warm, m.id, 'negotiate')).sim;
+    expect(trust(traded, peer)).toBe(100);
+    expect(traded.teams[m.groupId!]!.aggregate!.stress).toBe(Math.min(100, sim.teams[m.groupId!]!.aggregate!.stress + T.peer.tradeStress));
+    expect(T.peer.tradeStress).toBeLessThan(T.peer.askStress);
+    expect(ok(chooseDirector(level, cold, m.id, 'negotiate')).sim.teams[m.groupId!]!.aggregate!.stress).toBe(sim.teams[m.groupId!]!.aggregate!.stress);
     expect(trust(ok(chooseDirector(level, cold, m.id, 'negotiate')).sim, peer)).toBe(0);
+  });
+
+  // @spec DIR-PEER-004
+  it('asks from another peer, of another group, about another thing each time', () => {
+    const d = director(3);
+    let level = d.level;
+    let last: { peer?: string; group?: string } = {};
+    const subjects = new Set<string>();
+    let asks = 0;
+    for (let q = 0; q < 30 && asks < 5; q++) {
+      const now = { ...structuredClone(d.sim), week: d.sim.week + q * T.weeksPerQuarter };
+      level = beginQuarter({ ...level, moments: [] }, now);
+      const m = level.moments.find((x) => x.kind === 'peerAsk');
+      if (!m) continue;
+      asks++;
+      if (asks > 1) expect([m.personId === last.peer, m.groupId === last.group]).toEqual([false, false]);
+      last = { peer: m.personId!, group: m.groupId! };
+      subjects.add(m.text.split(d.sim.teams[m.groupId!]!.name)[1]!);
+    }
+    expect(asks).toBe(5);
+    expect(subjects.size).toBe(5);
   });
 
   // @spec DIR-PEER-003
   it('says a trade needs the peer’s trust, and when it falls through for lack of it', () => {
     const { level, sim, m } = asked();
     const peer = m.personId!;
-    expect(m.choices.find((c) => c.id === 'negotiate')!.label).toMatch(/only with a peer who trusts you/);
+    expect(m.choices.find((c) => c.id === 'negotiate')!.label).toMatch(/takes on part of it, and it works only with a peer who trusts you/);
     expect(m.choices.find((c) => c.id === 'agree')!.label).toMatch(/gets busier.*more of their trust than a trade/);
     expect(m.choices.find((c) => c.id === 'refuse')!.label).toMatch(/costs their trust/);
     const warm = fx(sim, [{ type: 'value', target: { kind: 'person', id: peer }, field: 'trust', amount: 100 }]);
     const cold = fx(sim, [{ type: 'value', target: { kind: 'person', id: peer }, field: 'trust', amount: -100 }]);
-    expect(ok(chooseDirector(level, warm, m.id, 'negotiate')).reaction).toBe('You trade what each of you can give.');
+    expect(ok(chooseDirector(level, warm, m.id, 'negotiate')).reaction).toBe(`You trade what each of you can give. ${sim.teams[m.groupId!]!.name} takes on part of it.`);
     expect(ok(chooseDirector(level, cold, m.id, 'negotiate')).reaction).toBe(`${sim.people[peer]!.name} doesn't trust you enough to trade, and hears it as a no.`);
   });
 
