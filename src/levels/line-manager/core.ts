@@ -120,6 +120,10 @@ export const personEffect = (id: string, field: string, amount: number, cause: C
   ...(extra.serves && { wantTags: { serves: extra.serves } }),
   ...(extra.note && { historyNote: extra.note }),
 });
+/** The wants being given a piece of work serves: the one who meets a customer is recognized by it. */
+// @spec LINE-INBOX-005
+export const workServes = (kind: string): Want[] => (kind === 'customerRequest' ? ['growth', 'autonomy', 'recognition'] : ['growth', 'autonomy']);
+
 export const projectEffect = (id: string, field: string, amount: number, cause: Cause): Effect => ({ type: 'value', target: { kind: 'project', id }, field, amount, cause });
 export const playerEffect = (field: string, amount: number, cause: Cause): Effect => ({ type: 'value', target: { kind: 'player' }, field, amount, cause });
 

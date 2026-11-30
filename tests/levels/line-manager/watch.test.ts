@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { LINE_TUNING, afterAdvance, watchLastWeek, type LineState } from '../../../src/levels/line-manager';
+import { LINE_TUNING, WANT_LEVERS, afterAdvance, watchLastWeek, type LineState } from '../../../src/levels/line-manager';
 import { behindScheduleProjects, type SimState } from '../../../src/sim';
 import { engineers, patch, projects, quietRun } from './fixtures';
 
@@ -84,7 +84,8 @@ describe('the watch line', () => {
     const known = { ...level, learnedWants: { ...level.learnedWants, [a!]: { want: p.want, week: 0 } } };
     const words = { growth: 'a chance to grow', recognition: 'recognition for their work', stability: 'a steady week', autonomy: 'room to work their own way' }[p.want];
     const last = played(known, sim, (s) => (s.people[a!]!.restlessSince = s.week - 4)).watch!;
-    expect(last.text).toBe(`${p.name} is restless and may leave within 1 week, unless they get ${words}.`);
+    // @spec LINE-RECAP-012
+    expect(last.text).toBe(`${p.name} is restless and may leave within 1 week, unless they get ${words}. ${WANT_LEVERS[p.want]}`);
   });
 
   // @spec LINE-RECAP-007
@@ -244,7 +245,10 @@ describe('what the watch line says about an engineer', () => {
       s.people[a!]!.wantServedWeek = s.week - 10;
     };
     const learned = { ...level, learnedWants: { [a!]: { want, week: 0 } } };
-    expect(played(learned, sim, unserved).watch).toMatchObject({ line: 'motivation', cause: { kind: 'want', want, weeks: 10 } });
+    const named = played(learned, sim, unserved).watch!;
+    expect(named).toMatchObject({ line: 'motivation', cause: { kind: 'want', want, weeks: 10 } });
+    // @spec LINE-RECAP-012
+    expect(named.text.endsWith(` ${WANT_LEVERS[want]}`)).toBe(true);
     // not learned, or learned and since changed
     expect(played(level, sim, unserved).watch).toMatchObject({ cause: { kind: 'unknownWant' } });
     const other = want === 'growth' ? 'stability' : 'growth';

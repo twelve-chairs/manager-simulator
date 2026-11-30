@@ -17,6 +17,15 @@ const WANT_WORDS: Record<Want, string> = {
   autonomy: 'room to work their own way',
 };
 
+/** What serves each want, among what the player does every week. */
+// @spec LINE-RECAP-012
+export const WANT_LEVERS: Readonly<Record<Want, string>> = {
+  growth: 'The growth focus, or work you give them, is a chance to grow.',
+  recognition: 'A customer request you give them, an interview to sit in on, or credit by name is recognition.',
+  stability: 'Full ceremonies give them a steady week, every week.',
+  autonomy: 'Work you give them, or approvals they sign, is room to work their own way.',
+};
+
 const weeksWord = (n: number) => (n === 1 ? '1 week' : `${n} weeks`);
 
 /** The habits behind the level's own stress causes, as the habits panel names them. */
@@ -212,7 +221,7 @@ const breatherHint = (level: LineState, sim: SimState, subject: string) => {
 // @spec LINE-RECAP-010
 function restlessText(level: LineState, sim: SimState, w: Candidate, name: string): string {
   const p = sim.people[w.subject]!;
-  const keep = level.learnedWants[w.subject]?.want === p.want ? `, unless they get ${WANT_WORDS[p.want]}.` : `, and you don't know what they want.`;
+  const keep = level.learnedWants[w.subject]?.want === p.want ? `, unless they get ${WANT_WORDS[p.want]}. ${WANT_LEVERS[p.want]}` : `, and you don't know what they want.`;
   return `${name} is restless and may leave within ${weeksWord(w.weeksLeft!)}${keep}`;
 }
 
@@ -224,13 +233,14 @@ function textOf(level: LineState, sim: SimState, w: Candidate): string {
   if (w.kind === 'restless') return restlessText(level, sim, w, name);
   const because = causeClause(w.cause);
   const habitLine = habitSentence(level, w.subject, w.cause);
+  const lever = w.cause?.kind === 'want' ? ` ${WANT_LEVERS[w.cause.want]}` : '';
   if (w.kind === 'over') {
     return w.line === 'stress'
       ? `${name} looks worn through: ${weeksWord(w.weeks!)} over the line${because}.${habitLine} Every week like this makes leaving likelier.${breatherHint(level, sim, w.subject)}`
-      : `${name} has gone flat: ${weeksWord(w.weeks!)} of low motivation${because}. Every week like this makes leaving likelier.`;
+      : `${name} has gone flat: ${weeksWord(w.weeks!)} of low motivation${because}. Every week like this makes leaving likelier.${lever}`;
   }
   if (w.kind === 'approaching') return `${name} is close to strained${because}.${habitLine}${breatherHint(level, sim, w.subject)}`;
-  return w.line === 'stress' ? `${name} is getting stretched thin${because}.${habitLine}${breatherHint(level, sim, w.subject)}` : `${name} seems to be losing interest${because}.`;
+  return w.line === 'stress' ? `${name} is getting stretched thin${because}.${habitLine}${breatherHint(level, sim, w.subject)}` : `${name} seems to be losing interest${because}.${lever}`;
 }
 
 /**

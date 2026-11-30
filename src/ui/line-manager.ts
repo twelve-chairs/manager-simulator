@@ -30,7 +30,7 @@ const HABITS: Record<HabitId, { label: string; what: string; options: Record<str
   approvals: { label: 'Routine approvals', what: 'Who signs off releases, access and expenses. Those beyond them come to you.', options: { me: 'You' } },
   ceremonies: {
     label: 'Ceremonies',
-    what: 'Stand-ups, planning and retros: steadiness for the team, time for you.',
+    what: 'Stand-ups, planning and retros: in full they give a steady week to those who want one; light gives you time back, and projects drift a little.',
     options: { full: 'Full', light: 'Light' },
   },
   growth: { label: 'Growth focus', what: 'One engineer you coach each week.', options: { nobody: 'Nobody' } },

@@ -1,6 +1,6 @@
 import { callBack } from './callbacks';
 import { applyEffects, behindScheduleProjects, overdueProjects, type Effect, type Rating, type SimState } from '../../sim';
-import { RATING_WORDS, action, band, calmRisk, generatePerson, generateProject, isEngineer, peopleNames, personEffect, playerEffect, projectEffect, projectNames, subjectValid, teamEngineers, teamProjects } from './core';
+import { RATING_WORDS, action, band, calmRisk, generatePerson, generateProject, isEngineer, peopleNames, personEffect, playerEffect, projectEffect, projectNames, subjectValid, teamEngineers, teamProjects, workServes } from './core';
 import { breatherOf } from './habits';
 import { reaction } from './reactions';
 import { ACCEPT_INTAKE, CHECK_IN, DECLINE_INTAKE, DELEGATE, DO_IT_YOURSELF, FINAL_EVALUATION, INTERVIEW, LINE_TUNING, MOMENT_KINDS, ON_CALL, PAY_DOWN, ROLL_BACK, SMALLER_CHANGE } from './tuning';
@@ -403,7 +403,7 @@ const pickGive: WorkPick = ({ s, sim, choiceId, effects }, item, thing) => {
   // @spec LINE-WORK-019
   // Asked again and again, the work wears on them instead of growing them.
   const repeated = repeatAsks(sim, id, item) > 0;
-  effects.push(personEffect(id, 'stress', LINE_TUNING.work.delegateStress + (repeated ? LINE_TUNING.repeat.stress : 0), action(DELEGATE), { ...(!repeated && { serves: ['growth', 'autonomy'] }), note: `Took on a ${thing}` }));
+  effects.push(personEffect(id, 'stress', LINE_TUNING.work.delegateStress + (repeated ? LINE_TUNING.repeat.stress : 0), action(DELEGATE), { ...(!repeated && { serves: workServes(item.kind) }), note: `Took on a ${thing}` }));
   if (stretch) effects.push(personEffect(id, 'skill', LINE_TUNING.work.stretchSkill, action(DELEGATE)), ...consequence(item, LINE_TUNING.reducedConsequence, FELL_SHORT));
   return said(reaction(stretch ? 'stretch' : 'give', thing, sim.people[id]), id);
 };

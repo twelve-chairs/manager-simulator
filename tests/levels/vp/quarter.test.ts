@@ -285,6 +285,12 @@ describe('the leadership team and the directors', () => {
     }
     expect(found).toBeGreaterThanOrEqual(3);
     expect(texts.size).toBe(found);
+    // @spec VP-LT-001
+    // and never in two quarters running
+    for (let q = 0; q < 12; q++) {
+      const at = { ...structuredClone(sim), week: sim.week + q * T.weeksPerQuarter };
+      expect(beginQuarter({ ...level, moments: [], lastDispute: at.week - T.weeksPerQuarter, rngState: q + 1 }, at).moments.some((m) => m.kind === 'dispute')).toBe(false);
+    }
   });
 
   // @spec VP-LT-001, VP-LT-002
@@ -312,7 +318,7 @@ describe('the leadership team and the directors', () => {
     const who = sim.people[peer]!.name;
     const drafted = (() => {
       for (let seed = 0; seed < 60; seed++) {
-        const begun = beginQuarter({ ...level, rngState: seed + 1, lastDispute: -1 }, sim);
+        const begun = beginQuarter({ ...level, rngState: seed + 1, lastDispute: null }, sim);
         const d = begun.moments.find((m) => m.kind === 'dispute');
         if (d) return d;
       }

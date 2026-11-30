@@ -29,7 +29,7 @@ const CHOICES: Record<Exclude<DirectorMoment['kind'], 'stay'> | 'orgSplit', { id
   newSenior: [{ id: 'promote', label: 'Promote one of the group’s managers' }, { id: 'hire', label: 'Hire from outside' }],
   headcount: [{ id: 'spread', label: 'Spread them across the groups' }, { id: 'neediest', label: 'Give them all to the most stretched group' }, { id: 'hold', label: 'Hold them back' }],
   bets: [{ id: 'none', label: 'Fund none of them' }],
-  surfaced: [{ id: 'coach', label: 'Coach them through it' }, { id: 'decide', label: 'Take the decision yourself' }, { id: 'replace', label: 'Replace them' }],
+  surfaced: [{ id: 'coach', label: 'Coach them through it' }, { id: 'decide', label: 'Take it on yourself, up to your executive if it sits above them: it gets settled, at a cost in your energy and some of their trust' }, { id: 'replace', label: 'Replace them' }],
   trouble: [{ id: 'coach', label: 'Coach them through it' }, { id: 'decide', label: 'Take the decision yourself' }, { id: 'replace', label: 'Replace them' }],
   peerAsk: [{ id: 'agree', label: 'Agree: one of your groups gets busier, and it earns more of their trust than a trade' }, { id: 'negotiate', label: 'Negotiate a trade: the group takes on part of it, and it works only with a peer who trusts you' }, { id: 'refuse', label: 'Refuse: it costs their trust' }],
   orgDesign: [{ id: 'merge', label: 'Merge it into another group' }, { id: 'leave', label: 'Leave it as it is' }],

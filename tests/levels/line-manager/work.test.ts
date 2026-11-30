@@ -532,6 +532,17 @@ describe('the same engineer asked again', () => {
     expect(give(again.level, again.id).label).toMatch(new RegExp(`^Give it to .+: their third design review in ${R.weeks} weeks, and it wears on them more than it grows them$`));
   });
 
+  // @spec LINE-INBOX-005
+  it('serves a want for recognition when the player gives someone a customer request, and not a design review', () => {
+    for (const [kind, served] of [['customerRequest', true], ['designReview', false]] as const) {
+      const one = oneOf(kind, 50, 'w7', 95);
+      const c = give(one.level, one.id);
+      const who = c.id.slice('give:'.length);
+      const wants = patch(one.sim, (s) => Object.assign(s.people[who]!, { want: 'recognition', wantServedWeek: -5 }));
+      expect(choose(one.level, wants, momentFor(one.level, one.id).id, c.id).sim.people[who]!.wantServedWeek === wants.week).toBe(served);
+    }
+  });
+
   // @spec LINE-WORK-019
   it('raises their stress more, and serves no want, when they are asked again', () => {
     const W = LINE_TUNING.work;

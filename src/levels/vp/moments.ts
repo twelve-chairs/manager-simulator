@@ -97,7 +97,7 @@ function laterDrafts(s: VpState, sim: SimState): Draft[] {
   }
   // @spec VP-LT-001
   const peers = s.peerIds.filter((id) => sim.people[id]?.status === 'active');
-  if (peers.length && s.lastDispute !== sim.week && random(s) < T.dispute.chance) {
+  if (peers.length && (s.lastDispute === null || sim.week - s.lastDispute > T.weeksPerQuarter) && random(s) < T.dispute.chance) {
     // @spec VP-LT-004
     // Not the same peer twice running while another is there to disagree, and the subject moves on each time.
     const others = peers.filter((id) => id !== s.lastDisputePeer);

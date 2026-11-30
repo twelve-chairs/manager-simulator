@@ -3,7 +3,7 @@ id: team-event
 title: The team event budget
 levels: [line-manager]
 priority: normal
-cooldownWeeks: 26
+cooldownWeeks: 104
 when:
   count:
     kind: project
