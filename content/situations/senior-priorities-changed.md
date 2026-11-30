@@ -3,7 +3,7 @@ id: senior-priorities-changed
 title: Priorities changed
 levels: [senior-manager]
 priority: normal
-cooldownWeeks: 52
+cooldownWeeks: 156
 waitDebrief: "A change of plan that reaches a team through rumour arrives with the worst explanation attached."
 roles:
   - name: manager

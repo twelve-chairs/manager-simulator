@@ -3,7 +3,7 @@ id: director-belonging-survey
 title: A belonging survey surprise
 levels: [director]
 priority: normal
-cooldownWeeks: 104
+cooldownWeeks: 156
 waitDebrief: "Survey results that go unanswered tell people the survey was the point, not them."
 roles:
   - name: lead

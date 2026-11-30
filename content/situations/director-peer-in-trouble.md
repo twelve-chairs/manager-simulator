@@ -3,7 +3,7 @@ id: director-peer-in-trouble
 title: A peer in trouble
 levels: [director]
 priority: normal
-cooldownWeeks: 104
+cooldownWeeks: 156
 waitDebrief: "A peer in trouble you didn't answer will remember who did."
 roles:
   - name: peer

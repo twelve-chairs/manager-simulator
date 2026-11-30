@@ -3,7 +3,7 @@ id: senior-one-promotion-slot
 title: One promotion slot
 levels: [senior-manager]
 priority: normal
-cooldownWeeks: 48
+cooldownWeeks: 156
 waitDebrief: "When there's one slot and two candidates, saying nothing is still a decision, and both of them notice."
 when: { value: review.weeksAway, atMost: 8 }
 roles:

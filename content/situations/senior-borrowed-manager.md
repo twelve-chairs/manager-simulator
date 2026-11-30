@@ -3,7 +3,7 @@ id: senior-borrowed-manager
 title: A manager on loan
 levels: [senior-manager]
 priority: normal
-cooldownWeeks: 52
+cooldownWeeks: 156
 waitDebrief: "A request to lend someone out that nobody answers is a no, and the other organization remembers it as one."
 roles:
   - name: manager

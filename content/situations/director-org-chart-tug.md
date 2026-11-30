@@ -3,7 +3,7 @@ id: director-org-chart-tug
 title: Two senior managers, one org chart
 levels: [director]
 priority: normal
-cooldownWeeks: 104
+cooldownWeeks: 156
 waitDebrief: "A dispute over the org chart left open keeps two senior managers lobbying you instead of leading."
 roles:
   - name: lead

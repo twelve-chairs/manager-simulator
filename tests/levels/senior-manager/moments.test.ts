@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { realContent } from '../../balance/harness';
 import { SENIOR_TUNING, beginMonth, chooseSenior, endMonth, seniorManagerLevel, monthOf, seniorView, type SeniorMoment, type SeniorRecap, type SeniorState } from '../../../src/levels/senior-manager';
 import type { SimState } from '../../../src/sim';
 import { EVERYDAY_ISSUES } from '../../../src/levels/senior-manager/moments';
@@ -664,6 +665,11 @@ describe('a month’s moments', () => {
     const r = answer(l, rated, find(l, 'approval'), 'approve');
     expect(r.sim.people[id]!.performance).toBe('outstanding');
     expect(r.sim.people[id]!.history.at(-1)!.note).toBe('Was promoted');
+  });
+
+  // @spec SENIOR-MOMENT-033
+  it('brings each senior manager situation back no sooner than three years on', () => {
+    for (const x of realContent().filter((y) => y.levels.includes('senior-manager'))) expect(x.once === true || (x.cooldownWeeks ?? 0) >= 156, x.id).toBe(true);
   });
 
   // @spec SENIOR-MOMENT-029

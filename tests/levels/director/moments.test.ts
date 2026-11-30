@@ -331,8 +331,8 @@ describe('a quarter’s moments', () => {
   });
 
   // @spec DIR-MOMENT-012
-  it('brings each director situation back no sooner than two years on', () => {
-    for (const s of realContent().filter((x) => x.levels.includes('director'))) expect(s.once === true || (s.cooldownWeeks ?? 0) >= 104, s.id).toBe(true);
+  it('brings each director situation back no sooner than three years on', () => {
+    for (const s of realContent().filter((x) => x.levels.includes('director'))) expect(s.once === true || (s.cooldownWeeks ?? 0) >= 156, s.id).toBe(true);
   });
 
   // @spec DIR-MOMENT-007

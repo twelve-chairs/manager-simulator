@@ -3,7 +3,7 @@ id: senior-below-the-bar
 title: Below the bar
 levels: [senior-manager]
 priority: normal
-cooldownWeeks: 52
+cooldownWeeks: 156
 waitDebrief: "A hiring decision left with a stretched manager gets made by how tired they are, not by the bar."
 roles:
   - name: manager

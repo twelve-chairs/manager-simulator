@@ -3,7 +3,7 @@ id: director-specialty-group
 title: The specialty group asks for time
 levels: [director]
 priority: normal
-cooldownWeeks: 104
+cooldownWeeks: 156
 waitDebrief: "A group of people who want to make the organization better, left without an answer, usually stops asking."
 roles:
   - name: lead

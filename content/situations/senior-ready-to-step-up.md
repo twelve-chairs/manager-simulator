@@ -3,7 +3,7 @@ id: senior-ready-to-step-up
 title: Ready to step up?
 levels: [senior-manager]
 priority: normal
-cooldownWeeks: 52
+cooldownWeeks: 156
 waitDebrief: "A manager who asks what it takes to grow and hears nothing assumes the answer is no."
 roles:
   - name: manager

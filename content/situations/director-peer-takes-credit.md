@@ -3,7 +3,7 @@ id: director-peer-takes-credit
 title: A peer takes credit
 levels: [director]
 priority: normal
-cooldownWeeks: 104
+cooldownWeeks: 156
 waitDebrief: "Credit you let go without a word is credit your senior manager's group learns not to expect."
 roles:
   - name: peer

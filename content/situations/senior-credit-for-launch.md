@@ -3,7 +3,7 @@ id: senior-credit-for-launch
 title: Credit at the all-hands
 levels: [senior-manager]
 priority: normal
-cooldownWeeks: 52
+cooldownWeeks: 156
 waitDebrief: "Saying nothing when you're thanked for someone else's work is the same as accepting it."
 roles:
   - name: manager

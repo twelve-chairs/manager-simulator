@@ -3,7 +3,7 @@ id: senior-internal-poach
 title: Internal poaching
 levels: [senior-manager]
 priority: normal
-cooldownWeeks: 52
+cooldownWeeks: 156
 waitDebrief: "Two managers pulling at one engineer will settle it themselves if you don't, usually badly for the engineer."
 roles:
   - name: manager

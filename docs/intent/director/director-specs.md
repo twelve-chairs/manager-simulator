@@ -64,7 +64,7 @@ The bands a value is shown in are the line manager level's five bands of a 0–1
 - [x] **DIR-MOMENT-016**: When the player answers a problem the listening tour surfaced, the director level shall record it for the group as settled when the answer settled it (taking the decision yourself; replacing the senior manager; or coaching a senior manager whose management skill is at least *capable* through a friction they can settle) and as unsettled otherwise.
 - [x] **DIR-MOMENT-011**: When the player answers a problem the listening tour surfaced, the director level shall apply it as a group in trouble's answer, except that coaching the senior manager through a friction beyond what they can settle alone shall not ease the group's stress, still raising their skill as coaching does, and its reaction shall say the problem was not theirs to fix.
 - [x] **DIR-MOMENT-007**: The situation content tagged for the director level shall contain no effect that lowers an aggregate team's headcount.
-- [x] **DIR-MOMENT-012**: Each situation tagged for the director level shall be marked `once` or have a `cooldownWeeks` of at least 104, so that none comes back more than twice in the level's three years.
+- [x] **DIR-MOMENT-012**: Each situation tagged for the director level shall be marked `once` or have a `cooldownWeeks` of at least 156, so that none comes twice in the level's three years.
 
 ## Headcount
 

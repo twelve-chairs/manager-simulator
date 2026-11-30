@@ -3,7 +3,7 @@ id: senior-upward-feedback
 title: You hover
 levels: [senior-manager]
 priority: normal
-cooldownWeeks: 52
+cooldownWeeks: 156
 waitDebrief: "Feedback a manager gave you that you never answered tells them not to give it again."
 roles:
   - name: manager

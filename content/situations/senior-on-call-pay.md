@@ -3,7 +3,7 @@ id: senior-on-call-pay
 title: Paid for the pager
 levels: [senior-manager]
 priority: normal
-cooldownWeeks: 52
+cooldownWeeks: 156
 waitDebrief: "A question about pay that nobody answers gets answered by the engineers themselves, usually by leaving."
 roles:
   - name: manager

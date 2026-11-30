@@ -3,7 +3,7 @@ id: senior-clash-in-public
 title: A clash in public
 levels: [senior-manager]
 priority: normal
-cooldownWeeks: 52
+cooldownWeeks: 156
 waitDebrief: "A public argument between two managers that nobody addresses becomes the way arguments happen."
 roles:
   - name: manager

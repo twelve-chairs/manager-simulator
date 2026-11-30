@@ -3,7 +3,7 @@ id: senior-skipped-one-on-ones
 title: Skipped 1:1s
 levels: [senior-manager]
 priority: normal
-cooldownWeeks: 52
+cooldownWeeks: 156
 waitDebrief: "A new manager who stops meeting their people one to one is often too busy doing the job they used to have."
 roles:
   - name: manager

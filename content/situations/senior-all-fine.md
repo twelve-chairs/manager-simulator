@@ -3,7 +3,7 @@ id: senior-all-fine
 title: All fine
 levels: [senior-manager]
 priority: normal
-cooldownWeeks: 52
+cooldownWeeks: 156
 waitDebrief: "When a manager says everything is fine three months running, the question is whether they would tell you if it weren't."
 roles:
   - name: manager

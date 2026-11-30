@@ -3,7 +3,7 @@ id: vp-board-demo
 title: A demo for the board
 levels: [vp]
 priority: normal
-cooldownWeeks: 104
+cooldownWeeks: 156
 waitDebrief: "A demo nobody prepared for still happens; the board just sees whatever the division had to hand that morning."
 roles:
   - name: ceo
