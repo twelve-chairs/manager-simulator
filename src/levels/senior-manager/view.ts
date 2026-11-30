@@ -1,5 +1,6 @@
 import { LINE_TUNING, band } from '../line-manager';
 import { behindScheduleProjects, byId, overdueProjects, scheduleOf, type HistoryEntry, type Person, type Rating, type SimState } from '../../sim';
+import { curveChoicesFor } from './calibration';
 import { leadOf } from './core';
 import { goalStatus } from './goals';
 import { SENIOR_TUNING } from './tuning';
@@ -48,6 +49,8 @@ export interface MomentView {
   calibration?: CalibrationEntry[];
   curve?: number;
   overCurve?: { held: number; room: number };
+  /** For calibration not yet settled: the room's choices, should the settlement stand over the curve. */
+  curveChoices?: { id: string; label: string }[];
 }
 
 export interface SeniorView {
@@ -151,6 +154,7 @@ export function seniorView(level: SeniorState, sim: SimState): SeniorView {
     ...(m.calibration && { calibration: m.calibration }),
     ...(m.curve !== undefined && { curve: m.curve }),
     ...(m.overCurve && { overCurve: m.overCurve }),
+    ...(m.kind === 'calibration' && !m.overCurve && m.curve !== undefined && { curveChoices: curveChoicesFor(level, sim.week) }),
   }));
   const named = (ids: string[]) => ids.map((id) => sim.people[id]?.name ?? id);
   return {

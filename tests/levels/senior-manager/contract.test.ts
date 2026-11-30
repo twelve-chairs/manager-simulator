@@ -48,6 +48,42 @@ describe('the senior manager level as the turn loop sees it', () => {
   });
 });
 
+describe('settling calibration and answering the room in one', () => {
+  // @spec SENIOR-CAL-012
+  it('applies the room\'s choice at once when the settlement stands over the curve, and spends nothing within it', () => {
+    const { level, sim } = senior();
+    const month = edit(sim, (s) => (s.week = level.startWeek + 20));
+    const cal = beginMonth(level, month);
+    const moment = cal.moments.find((m) => m.kind === 'calibration')!;
+    const top = (c: { exceeds: number; outstanding: number }) => c.exceeds + c.outstanding;
+    const proposedTop = moment.calibration!.reduce((n, e) => n + top(e.proposed), 0);
+    // over the curve: one answer settles and trims, and the moment closes
+    const over = structuredClone(cal);
+    over.moments.find((m) => m.id === moment.id)!.curve = proposedTop - 1;
+    const trimmed = seniorManagerLevel.choose(over, month, moment.id, 'settle+trim:{}');
+    if (!trimmed.ok) throw new Error(trimmed.error);
+    expect(trimmed.level.moments.find((m) => m.id === moment.id)!.status).toBe('answered');
+    expect(moment.calibration!.reduce((n, e) => n + top(trimmed.sim.teams[e.teamId]!.aggregate!.ratings), 0)).toBe(proposedTop - 1);
+    expect(trimmed.reaction).toMatch(/^Each team is settled\. But the group now holds .* The room trims to the curve/);
+    // arguing spends reputation and is remembered
+    const argued = seniorManagerLevel.choose(over, month, moment.id, 'settle+argue:{}');
+    if (!argued.ok) throw new Error(argued.error);
+    expect(argued.sim.player.reputation).toBeLessThan(month.player.reputation);
+    expect(argued.level.lastArgued).toBe(month.week);
+    expect(argued.level.moments.find((m) => m.id === moment.id)!.status).toBe('answered');
+    // within the curve: settled, and the choice to argue costs nothing
+    const within = structuredClone(cal);
+    within.moments.find((m) => m.id === moment.id)!.curve = proposedTop;
+    const plain = seniorManagerLevel.choose(within, month, moment.id, 'settle+argue:{}');
+    if (!plain.ok) throw new Error(plain.error);
+    const bare = seniorManagerLevel.choose(within, month, moment.id, 'settle:{}');
+    if (!bare.ok) throw new Error(bare.error);
+    expect(plain.sim.player.reputation).toBe(bare.sim.player.reputation);
+    expect(plain.level.lastArgued).toBe(within.lastArgued);
+    expect(plain.reaction).toBe('Calibration is done. Each manager takes the ratings back to their team.');
+  });
+});
+
 describe('moments an earlier choice made impossible', () => {
   // @spec SENIOR-CONTRACT-001
   it('reports a moment no longer open once nothing is left for it, so the loop records it as passed', () => {

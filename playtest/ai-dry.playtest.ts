@@ -20,11 +20,13 @@ function fakeClient(): AiClient & { asked: string[] } {
       const heads = /Heads to place: (\d+)\. Targets:\n- `([^`]+)`/.exec(user);
       const bet = /Bets on offer:\n- `([^`]+)`[\s\S]*Groups that could carry one:\n- `([^`]+)`/.exec(user);
       const move = /Calibration moves[^\n]*\n- `([^`]+)`/.exec(user);
+      // Over the curve, the last way to settle: letting the room trim.
+      const settle = /Ways to settle[^\n]*\n(?:- `[^`]+`[^\n]*\n)*- `([^`]+)`/.exec(user)?.[1] ?? '';
       const none = { place: [], fund: [], calibrate: [] };
       let action: Record<string, unknown> = { ...none, kind: 'choose', choice };
       if (heads) action = { ...none, kind: 'place', choice: '', place: [{ target: heads[2], count: Number(heads[1]) }] };
       else if (bet) action = { ...none, kind: 'fund', choice: '', fund: [{ bet: bet[1], group: bet[2] }] };
-      else if (move) action = { ...none, kind: 'calibrate', choice: '', calibrate: [{ move: move[1], count: 1 }] };
+      else if (move) action = { ...none, kind: 'calibrate', choice: settle, calibrate: [{ move: move[1], count: 1 }] };
       return schema.parse({ thinkAloud: 'A fake thought.', feeling: 'clear', action, habits: [], notebook: 'Fake notes.' });
     },
   };

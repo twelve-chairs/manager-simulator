@@ -127,6 +127,8 @@ export interface DirectorState {
   issues?: Record<string, Record<string, { week: number; settled: boolean; answer: 'heard' | 'coach' | 'decide' | 'replace' }>>;
   /** Frictions this quarter's tour raised that went to the recap, and whether the senior manager had them in hand. */
   heard?: { groupId: string; group: string; lead: string; text: string; inHand: boolean }[];
+  /** The group credited by name at this quarter's review, and its senior manager, for the quarter's recap. */
+  credited?: { groupId: string; leadId: string };
   /** Senior managers on a plan whose third low rating is held for a final evaluation. */
   heldEvaluations: string[];
   /** Each period's calibration: the average gap, in rating steps, between the groups' ratings and their delivery. */

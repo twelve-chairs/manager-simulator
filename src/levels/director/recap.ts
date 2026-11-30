@@ -33,6 +33,8 @@ export interface DirectorRecap {
     placed?: { groupId: string; name: string; count: number; behind: number; projects: number }[];
     /** Frictions the quarter's listening tour raised that never became moments, and whether the senior manager had them in hand. */
     heard?: { groupId: string; group: string; lead: string; text: string; inHand: boolean }[];
+    /** The group credited by name at the quarter's review, its senior manager, and the group's motivation now. */
+    credited?: { groupId: string; name: string; lead: string; motivation: number };
     /** What has become of someone from the player's first team. */
     firstTeam?: string;
   };
@@ -85,6 +87,9 @@ export function quarterRecap(level: DirectorState, sim: SimState, start: Quarter
   // @spec DIR-RECAP-008
   const quarter = Math.round((sim.week - level.startWeek) / T.weeksPerQuarter);
   const first = quarter % T.formerEveryQuarters === 0 ? firstTeamLine(sim, level.firstTeam, quarter / T.formerEveryQuarters, sim.week - T.formerEveryQuarters * T.weeksPerQuarter) : undefined;
-  return { changes: { seniorManagers, survey, heads, moved: reorganized, bets, upward, ...(first && { firstTeam: first.line }), lossesAhead: lossesAhead(sim, level.groupIds, T.weeksPerQuarter), placed, ...(level.heard?.length && { heard: level.heard }) }, routine: { habits, goals: level.goals.map((g) => goalStatus(g, level, sim)).map(({ text, progress }) => ({ text, progress })) } };
+  // @spec DIR-RECAP-010
+  const g = level.credited && view.groups.find((x) => x.id === level.credited!.groupId);
+  const credited = g && { groupId: g.id, name: g.name, lead: sim.people[level.credited!.leadId]?.name ?? 'Its senior manager', motivation: g.motivation };
+  return { changes: { seniorManagers, survey, heads, moved: reorganized, bets, upward, ...(first && { firstTeam: first.line }), ...(credited && { credited }), lossesAhead: lossesAhead(sim, level.groupIds, T.weeksPerQuarter), placed, ...(level.heard?.length && { heard: level.heard }) }, routine: { habits, goals: level.goals.map((g) => goalStatus(g, level, sim)).map(({ text, progress }) => ({ text, progress })) } };
 }
 

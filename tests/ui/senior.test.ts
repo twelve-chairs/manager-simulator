@@ -143,7 +143,7 @@ describe('the senior manager’s week screen', () => {
     expect(text(root, '[data-part=curve] [data-curve-room]')).toBe(String(moment.curve));
     expect(text(root, '[data-part=curve] [data-curve-held]')).toBe(String(proposedTop));
     // @spec UI-SENIOR-013: the gap in words first, the counts in small print
-    expect(text(root, '[data-part=curve]')).toMatch(/^As the moves stand, your teams hold (\w+ (more|fewer) top ratings? than the curve allows|exactly as many top ratings as the curve allows)\. Set to what they delivered, they would hold .+ (than it allows|as it allows)\.( Settle over it, and you can then argue for an exception or let the room trim to the curve\.)? \(top ratings, exceeds and outstanding: /);
+    expect(text(root, '[data-part=curve]')).toMatch(/^As the moves stand, your teams hold (\w+ (more|fewer) top ratings? than the curve allows|exactly as many top ratings as the curve allows)\. Set to what they delivered, they would hold .+ (than it allows|as it allows)\.( Settle over it, and choose here whether to argue for an exception or let the room trim to the curve\.)? \(top ratings, exceeds and outstanding: /);
     // where the exception is chosen, said only while the moves stand over the curve
     const withCurve = (curve: number) => {
       const r = structuredClone(run);
@@ -246,6 +246,32 @@ describe('calibration over the curve, played', () => {
     expect(text(root, '[data-part=over-curve]')).toContain(`against ${moment.curve})`);
     expect(root.querySelector('[data-scene] [data-choice=argue]')).not.toBeNull();
     expect(root.querySelector('[data-scene] [data-choice=trim]')).not.toBeNull();
+  });
+});
+
+describe('settling over the curve on the calibration screen itself', () => {
+  // @spec UI-SENIOR-005, UI-SENIOR-013, SENIOR-CAL-012
+  it('offers to settle and argue, or settle and let the room trim, and one click closes calibration', () => {
+    let run = senior(7);
+    run = endWeeks(run, 5, both('continue'));
+    const calibrationId = level(run).moments.find((m) => m.kind === 'calibration')!.id;
+    while (run.week.find((m) => m.status === 'open')?.id !== calibrationId) run = step(run, { kind: 'wait' }, both('continue'));
+    const moment = level(run).moments.find((m) => m.id === calibrationId)!;
+    const proposedTop = moment.calibration!.reduce((n, c) => n + c.proposed.exceeds + c.proposed.outstanding, 0);
+    expect(proposedTop, 'the proposals go over the curve').toBeGreaterThan(moment.curve!);
+    const { root, app } = makeApp({ run, deps: both('continue') });
+    if (scene(root) === 'recap') click(root, '[data-action=close-recap]');
+    if (scene(root) === 'opening') click(root, '[data-action=start-week]');
+    expect(text(root, '[data-part=curve]')).toContain(OVER_CURVE_NEXT.trim());
+    expect(root.querySelector('[data-action=settle]:not([data-then])')).toBeNull();
+    expect(text(root, '[data-action=settle][data-then=argue]')).toMatch(/^Settle, and argue for an exception/);
+    expect(text(root, '[data-action=settle][data-then=trim]')).toMatch(/^Settle, and let the room trim to the curve/);
+    click(root, '[data-action=settle][data-then=trim]');
+    const state = app.state();
+    if (state.screen !== 'run') throw new Error('expected a run');
+    expect((state.run.level as SeniorState).moments.find((m) => m.id === calibrationId)!.status).toBe('answered');
+    const held = moment.calibration!.reduce((n, c) => n + state.run.sim.teams[c.teamId]!.aggregate!.ratings.exceeds + state.run.sim.teams[c.teamId]!.aggregate!.ratings.outstanding, 0);
+    expect(held).toBe(moment.curve);
   });
 });
 

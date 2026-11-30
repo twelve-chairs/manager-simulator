@@ -239,6 +239,7 @@ function reviewDraft(s: DirectorState, sim: SimState): Draft {
 export function beginQuarter(level: DirectorState, sim: SimState): DirectorState {
   const s = structuredClone(level);
   s.heard = [];
+  delete s.credited;
   // A new review period begins with this quarter: its goals.
   if (sim.week > s.periodStart && (sim.week - s.startWeek) % (T.reviewEveryQuarters * T.weeksPerQuarter) === 0) setGoals(s, sim);
   // In this order: the level's generator is drawn on along the way, so the order is part of the run.
@@ -541,12 +542,15 @@ function chooseReview({ s, sim0, choiceId, log }: Ctx): Handled {
   if (choiceId.startsWith('credit:')) {
     const credited = choiceId.slice('credit:'.length);
     const others = leads.filter((id) => id !== credited);
+    const group = s.groupIds.find((g) => leaderOf(sim0, g) === credited);
+    if (group) s.credited = { groupId: group, leadId: credited };
     const sim = apply(sim0, [
       value('person', credited, 'motivation', r.creditMotivation, 'director.review', 'Was credited by name at the quarterly review'),
+      ...(group ? [value('team', group, 'motivation', r.creditGroupMotivation, 'director.review')] : []),
       ...others.map((id) => value('person', id, 'motivation', -r.creditOthers, 'director.review', 'Heard another group credited at the quarterly review')),
       player('reputation', r.creditReputation, 'director.review'),
     ], log);
-    return { ok: true, sim, reaction: `Your executive hears whose quarter it was. ${name(sim0, credited)} hears it too, and it lifts them; the others notice it wasn't them.` };
+    return { ok: true, sim, reaction: `Your executive hears whose quarter it was. ${name(sim0, credited)} hears it too and takes it back to their group, and it lifts them; the others notice it wasn't them.` };
   }
   if (choiceId === 'plain') {
     const sim = apply(sim0, [player('reputation', r.plainReputation, 'director.review')], log);

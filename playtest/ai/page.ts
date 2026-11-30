@@ -59,6 +59,7 @@ export function readPage(page: Page): Promise<PageState> {
     const headcount = q('[data-scene] [data-detail=headcount]');
     const bets = q('[data-scene] [data-detail=bets]');
     const calibration = qa('[data-scene] [data-calibration]');
+    const settles = qa('[data-scene] [data-action=settle][data-then]').map((b) => ({ id: b.dataset.then!, label: words(b) }));
     const firstPicker = bets ? (q('[data-offer] select', bets) as unknown as HTMLSelectElement | null) : null;
     return {
       screen,
@@ -93,6 +94,7 @@ export function readPage(page: Page): Promise<PageState> {
                 ...(i < ratings.length - 1 ? [{ id: `${id}:${r}:${ratings[i + 1]}`, label: `${team}: ${r} up to ${ratings[i + 1]}` }] : []),
               ])];
             })],
+            ...(settles.length > 0 && { settles }),
           },
         }),
         ...(bets && {
@@ -135,12 +137,16 @@ async function moveHeads(page: Page, move: string, count: number) {
 /**
  * Setting a team to what it delivered replaces its moves, so those go first; then each move's clicks, then settling.
  */
-async function calibrate(page: Page, moves: Record<string, number>) {
+async function calibrate(page: Page, moves: Record<string, number>, then?: string) {
   const delivered = (move: string) => move.endsWith(':delivered');
   if (moves['all:delivered']) await page.locator('[data-action=set-all-delivered]').click();
   for (const move of Object.keys(moves).filter((m) => delivered(m) && m !== 'all:delivered')) await page.locator(`[data-set-delivered="${move.slice(0, -':delivered'.length)}"]`).click();
   for (const [move, count] of Object.entries(moves)) if (!delivered(move)) await moveHeads(page, move, count);
-  await page.locator('[data-action=settle]').click();
+  // The moves may have brought the group within the curve, or over it: the way of settling asked for, else the one there.
+  const asked = then ? page.locator(`[data-action=settle][data-then="${then}"]`) : null;
+  if (asked && (await asked.count()) > 0) await asked.click();
+  else if ((await page.locator('[data-action=settle]:not([data-then])').count()) > 0) await page.locator('[data-action=settle]:not([data-then])').click();
+  else await page.locator('[data-action=settle][data-then=trim]').click();
 }
 
 /** Sets habits, then takes an action on the page, as the playtester asked. */
@@ -156,7 +162,7 @@ export async function act(page: Page, screen: Screen, action: Action, habits: { 
     case 'fund':
       return fund(page, action.fund);
     case 'calibrate':
-      return calibrate(page, action.calibrate);
+      return calibrate(page, action.calibrate, action.settle);
   }
 }
 

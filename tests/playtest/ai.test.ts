@@ -130,6 +130,17 @@ describe('the AI playtester', () => {
     expect(checkReply(calibration, reply({}, { kind: 'calibrate', choice: '', calibrate: [{ move: 'M9', count: 1 }] })).ok).toBe(false);
     expect(checkReply(calibration, reply({}, { kind: 'calibrate', choice: '', calibrate: [{ move: 'M2', count: 0 }] })).ok).toBe(false);
     expect(checkReply(moment(), reply({}, { kind: 'calibrate', choice: '', calibrate: [] })).ok, 'no calibration on this screen').toBe(false);
+  });
+
+  // @spec PLAY-AI-016
+  it('asks how to settle a calibration over the curve, by its own handles, and passes it on', () => {
+    const settles = [{ id: 'argue', label: 'Settle, and argue for an exception: it spends your reputation' }, { id: 'trim', label: 'Settle, and let the room trim to the curve' }];
+    const over = moment({ calibration: { moves: [{ id: 't1:outstanding:exceeds', label: 'Platform: outstanding down to exceeds' }], settles } });
+    expect(decisionMessage(over, '', '')).toContain('- `S2`: Settle, and let the room trim to the curve');
+    expect(checkReply(over, reply({}, { kind: 'calibrate', choice: 'S2', calibrate: [] }))).toMatchObject({ ok: true, action: { kind: 'calibrate', calibrate: {}, settle: 'trim' } });
+    const missing = checkReply(over, reply({}, { kind: 'calibrate', choice: '', calibrate: [] }));
+    expect(missing.ok).toBe(false);
+    if (!missing.ok) expect(missing.reason).toContain('S1, S2');
     const bets = moment({ funding: { offers: [{ id: 'bo1', label: 'A' }, { id: 'bo2', label: 'B' }, { id: 'bo3', label: 'C' }], groups: [{ id: 'g1', label: 'P' }] } });
     expect(checkReply(bets, reply({}, { kind: 'fund', choice: '', fund: [{ bet: 'B1', group: 'G1' }] }))).toMatchObject({ ok: true, action: { kind: 'fund', fund: { bo1: 'g1' } } });
     expect(checkReply(bets, reply({}, { kind: 'fund', choice: '', fund: [{ bet: 'B1', group: 'G1' }, { bet: 'B2', group: 'G1' }, { bet: 'B3', group: 'G1' }] })).ok).toBe(false);

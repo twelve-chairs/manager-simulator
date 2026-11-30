@@ -254,8 +254,19 @@ function calibration(ctx: ScreenContext, moment: SeniorView['moments'][number]):
         ),
       );
     }),
-    h('button', { 'data-action': 'settle', class: 'primary', onClick: () => ctx.send({ kind: 'answer', momentId: moment.id, choiceId: `settle:${JSON.stringify(moves)}` }, `moment:${moment.id}`) }, 'Settle calibration'),
+    settleButtons(ctx, moment, moves, moment.curve !== undefined && held > moment.curve),
   ];
+}
+
+/**
+ * Settling: one button within the curve; over it, the room's question asked with the settlement, since a healthy group
+ * is over at nearly every calibration and a second screen made each one the same two clicks.
+ */
+// @spec UI-SENIOR-005
+function settleButtons(ctx: ScreenContext, moment: SeniorView['moments'][number], moves: Record<string, unknown>, over: boolean): Child {
+  const send = (prefix: string) => () => ctx.send({ kind: 'answer', momentId: moment.id, choiceId: `${prefix}${JSON.stringify(moves)}` }, `moment:${moment.id}`);
+  if (!over || !moment.curveChoices?.length) return h('button', { 'data-action': 'settle', class: 'primary', onClick: send('settle:') }, 'Settle calibration');
+  return moment.curveChoices.map((c) => h('button', { 'data-action': 'settle', 'data-then': c.id, onClick: send(`settle+${c.id}:`) }, `Settle, and ${c.label.charAt(0).toLowerCase()}${c.label.slice(1)}`));
 }
 
 /** A senior manager moment for the scene: the manager's skill beside choices that depend on them, and calibration's own scene. */
@@ -389,8 +400,8 @@ const PROMISE_KEEPS: Record<string, string> = {
   "stay:stability": "their team stays below strained",
 };
 
-/** Said while the moves stand over the curve, so the player knows an exception comes after settling, not on this screen. */
-export const OVER_CURVE_NEXT = ' Settle over it, and you can then argue for an exception or let the room trim to the curve.';
+/** Said while the moves stand over the curve, so the player knows the exception is chosen with the settlement. */
+export const OVER_CURVE_NEXT = ' Settle over it, and choose here whether to argue for an exception or let the room trim to the curve.';
 
 const MEASURE_LEVERS: Record<string, string> = {
   completedOnTime: "teams deliver what they can carry: give new work to a team with room, and answer a manager who escalates a slipping project",

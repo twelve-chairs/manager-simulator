@@ -10,6 +10,7 @@ import {
   DIRECTOR_ISSUES,
   headcountGiven,
   leaderOf,
+  quarterRecap,
   type DirectorMoment,
   type DirectorState,
 } from '../../../src/levels/director';
@@ -525,7 +526,7 @@ describe('the quarterly review', () => {
     const quiet = directorView(level, sim).moments.find((x) => x.kind === 'review')!;
     const leads = level.groupIds.map((g) => leaderOf(sim, g)!);
     expect(quiet.choices.map((c) => c.id)).toEqual([...leads.map((id) => `credit:${id}`), 'plain', 'claim', 'promise']);
-    expect(quiet.choices[0]!.label).toMatch(new RegExp(`^Credit ${sim.people[leads[0]!]!.name}’s group by name for shipping .+ \\(not credited yet\\): .*much more motivated, the other senior managers feel passed over a little, and your own standing rises a little$`));
+    expect(quiet.choices[0]!.label).toMatch(new RegExp(`^Credit ${sim.people[leads[0]!]!.name}’s group by name for shipping .+ \\(not credited yet\\): .*much more motivated and their group a little more, the other senior managers feel passed over a little, and your own standing rises a little$`));
     // holding up under strain earns it too
     const strained = fx(sim, [{ type: 'value', target: { kind: 'team', id: l0.groupIds[1]! }, field: 'stress', amount: 100 }]);
     expect(reviewChoicesFor(l0, strained).map((c) => c.id)).toEqual([`credit:${leaderOf(sim, l0.groupIds[1]!)}`, 'plain', 'claim', 'promise']);
@@ -574,6 +575,20 @@ describe('the quarterly review', () => {
     expect(reviewChoicesFor(credited.level, credited.sim).find((c) => c.id === `credit:${other}`)!.label).toContain('(not credited yet)');
   });
 
+  // @spec DIR-RECAP-010
+  it('says in the quarter’s recap which group was credited, by whom, and how motivated it is; and nothing the quarter after', () => {
+    const { level: l0, sim } = begun();
+    const level = earnedAll(l0, sim);
+    const first = leaderOf(sim, level.groupIds[0]!)!;
+    const credited = choose(level, sim, 'review', `credit:${first}`);
+    const start = { week: l0.startWeek, seniorManagers: {}, headcount: {}, trust: {}, surveyQuarter: l0.survey.quarter, moved: [] };
+    const recap = quarterRecap(credited.level, credited.sim, start);
+    const g = directorView(credited.level, credited.sim).groups.find((x) => x.id === level.groupIds[0])!;
+    expect(recap.changes.credited).toEqual({ groupId: g.id, name: g.name, lead: sim.people[first]!.name, motivation: g.motivation });
+    expect(quarterRecap(choose(level, sim, 'review', 'plain').level, sim, start).changes.credited).toBeUndefined();
+    expect(beginQuarter(credited.level, credited.sim).credited).toBeUndefined();
+  });
+
   // @spec DIR-QBR-007, DIR-MOMENT-006
   it('motivates the senior manager credited and passes over the others, costs every one’s motivation when claimed, and changes nothing when a quiet review waits', () => {
     const { level: l0, sim } = begun();
@@ -592,6 +607,11 @@ describe('the quarterly review', () => {
     }
     expect(credited.sim.player.reputation).toBe(Math.min(100, sim.player.reputation + T.review.creditReputation));
     expect(credited.reaction).toContain(sim.people[first]!.name);
+    // the credited group hears it too, a little
+    const group = level.groupIds[0]!;
+    const groupMotivation = (x: SimState) => x.teams[group]!.aggregate!.motivation;
+    expect(groupMotivation(credited.sim)).toBeGreaterThan(groupMotivation(sim));
+    expect(credited.level.credited).toEqual({ groupId: group, leadId: first });
     // @spec DIR-QBR-010
     const plain = choose(level, sim, 'review', 'plain');
     for (const id of leads) expect(motivation(plain.sim, id)).toBe(motivation(sim, id));

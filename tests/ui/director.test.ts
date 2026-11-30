@@ -4,8 +4,8 @@ import { DIRECTOR_TUNING as T, directorLevel, type DirectorState } from '../../s
 import { lineManagerLevel } from '../../src/levels/line-manager';
 import { seniorManagerLevel } from '../../src/levels/senior-manager';
 import { newRun, type Dependencies, type Run } from '../../src/loop';
-import { BAND_WORDS } from '../../src/ui/bands';
-import { DIRECTOR_HELP_TOPICS, directorRenderer } from '../../src/ui/director';
+import { BAND_WORDS, bandWord } from '../../src/ui/bands';
+import { DIRECTOR_HELP_TOPICS, creditLine, directorRenderer } from '../../src/ui/director';
 import { endWeeks, step, stubReview } from '../loop/fixtures';
 import { $, $$, CONTENT, click, makeApp, select, text } from './fixtures';
 import { lossTrendLine, placedLine } from '../../src/ui/text';
@@ -248,6 +248,18 @@ describe('the director’s recap, review and end', () => {
     expect(placedLine({ name: 'Search', count: 2, behind: 0, projects: 2 })).toBe('Search took 2 new heads: settling in adds to its stress at first, and its projects move faster for them. Its projects are on schedule.');
     expect(placedLine({ name: 'Search', count: 1, behind: 1, projects: 3 })).toBe('Search took one new head: settling in adds to its stress at first, and its projects move faster for them. 1 of its 3 projects is still behind.');
     expect(placedLine({ name: 'Search', count: 1, behind: 0, projects: 0 })).toMatch(/It has no projects running\.$/);
+  });
+
+  // @spec UI-DIR-020
+  it('says under Credit that the senior manager took the credit back to the group, and how motivated it is now', () => {
+    const r = director(6);
+    const empty = { seniorManagers: [], survey: null, heads: [], moved: [], bets: [], upward: [], lossesAhead: [] };
+    const box = document.createElement('div');
+    const credited = { groupId: 'g1', name: 'Search', lead: 'Lena', motivation: 70 };
+    for (const c of [directorRenderer.recap(r, { changes: { ...empty, credited }, routine: { habits: [], goals: [] } }).changes].flat(3)) if (c instanceof Node) box.append(c);
+    expect(text(box, '[data-part=recap-credit] h3')).toBe('Credit');
+    expect(text(box, '[data-part=recap-credit] li')).toBe(`Lena took your credit back to Search. Its people heard their work named at the review, and the group is ${bandWord('motivation', 70)} now.`);
+    expect(creditLine(credited)).toBe(text(box, '[data-part=recap-credit] li'));
   });
 
   // @spec UI-DIR-019

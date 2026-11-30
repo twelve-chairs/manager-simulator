@@ -8,6 +8,10 @@ import { headsChangeLine, headsLostLine, lossesAheadLine, lossTrendLine, placedL
 import { SCHEDULE_WORDS, careerLines, dueWords, habitControls as habitControlsOf, habitsPanel, headcountChips, leaderCard, leaderChips, leaderLine, outsiderCard, playerChips, plural, recapPart, sharedMeasureValue, stayChoices, trustChips, unitCard } from './org';
 import type { Chip, LevelRenderer, MomentDetails, ScreenContext } from './app';
 
+
+/** What crediting a group at the review did: its senior manager took it back, and how motivated the group is now. */
+// @spec UI-DIR-020
+export const creditLine = (c: { name: string; lead: string; motivation: number }) => `${c.lead} took your credit back to ${c.name}. Its people heard their work named at the review, and the group is ${bandWord('motivation', c.motivation)} now.`;
 /** The director's How to play topics. */
 // @spec UI-DIR-014
 export const DIRECTOR_HELP_TOPICS = [
@@ -244,6 +248,8 @@ function recap(run: Run, value: unknown): { changes: Child; routine: Child } {
       part('recap-trend', 'Over the last year', trend.map((x) => h('li', { 'data-group': x.id }, lossTrendLine(x)))),
       part('recap-ahead', 'Who may leave', ahead.map((x) => h('li', { 'data-group': x.id }, lossesAheadLine(x)))),
       // @spec UI-FIRST-001
+      // @spec UI-DIR-020
+      part('recap-credit', 'Credit', c.credited ? [h('li', { 'data-group': c.credited.groupId }, creditLine(c.credited))] : []),
       part('recap-first', 'Your first team', c.firstTeam ? [h('li', {}, c.firstTeam)] : []),
       // @spec UI-DIR-019
       part('recap-heard', 'On the listening tour', heard.map((x) => h('li', { 'data-group': x.groupId }, `${x.group}'s people told you ${x.text}. ${x.inHand ? `${x.lead} had it in hand.` : `It's with ${x.lead} for now; you'll hear if it comes back.`}`))),

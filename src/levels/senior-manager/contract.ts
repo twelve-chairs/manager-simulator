@@ -2,7 +2,7 @@ import type { LineState } from '../line-manager';
 import type { CareerLevel } from '../../loop/types';
 import type { SimState } from '../../sim';
 import { RATINGS } from '../../sim';
-import { acceptRemaining, calibrateTeam, overCurveLine, type CalibrationMove } from './calibration';
+import { acceptRemaining, calibrateTeam, overCurveLine, settleCurve, type CalibrationMove } from './calibration';
 import { handoverChoices, takeOver } from './handover';
 import { setSeniorHabit, endMonth } from './month';
 import { beginMonth, chooseSenior } from './moments';
@@ -40,8 +40,12 @@ function answerable(level: SeniorState, sim: SimState, m: SeniorState['moments']
   }
 }
 
-/** Settles a calibration moment as a whole: each team's moves from `settle:{…}`, any team it leaves out as proposed. */
-function settle(level: SeniorState, sim: SimState, momentId: string, json: string): Choose {
+/**
+ * Settles a calibration moment as a whole: each team's moves from `settle:{…}`, any team it leaves out as proposed; with
+ * `settle+argue:` or `settle+trim:`, the room's question answered too, should the settlement stand over the curve.
+ */
+// @spec SENIOR-CAL-012
+function settle(level: SeniorState, sim: SimState, momentId: string, json: string, then?: 'argue' | 'trim'): Choose {
   let parsed: unknown;
   try {
     parsed = JSON.parse(json);
@@ -67,6 +71,11 @@ function settle(level: SeniorState, sim: SimState, momentId: string, json: strin
   const rest = acceptRemaining(l, s, momentId);
   if (!rest.ok) return rest;
   const over = overCurveLine(rest.level, momentId);
+  if (over && then) {
+    const room = settleCurve(rest.level, rest.sim, momentId, then);
+    if (!room.ok) return room;
+    return { ok: true, level: room.level, sim: room.sim, log: [...log, ...rest.log, ...room.log], reaction: `Each team is settled.${over} ${room.reaction}` };
+  }
   return { ok: true, level: rest.level, sim: rest.sim, log: [...log, ...rest.log], reaction: over ? `Each team is settled.${over}` : 'Calibration is done. Each manager takes the ratings back to their team.' };
 }
 
@@ -87,6 +96,10 @@ const seniorMonths: CareerLevel<SeniorState> = {
   },
   choose(level, sim, momentId, choiceId) {
     if (typeof choiceId === 'string' && choiceId.startsWith('settle:')) return settle(level, sim, momentId, choiceId.slice('settle:'.length));
+    for (const then of ['argue', 'trim'] as const) {
+      const prefix = `settle+${then}:`;
+      if (typeof choiceId === 'string' && choiceId.startsWith(prefix)) return settle(level, sim, momentId, choiceId.slice(prefix.length), then);
+    }
     return chooseSenior(level, sim, momentId, choiceId);
   },
   endWeek: endMonth,

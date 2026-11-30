@@ -115,6 +115,10 @@ export const CURVE_CHOICES_AGAIN = [
 /** Whether the player argued for an exception recently enough that the room remembers it. */
 const arguedRecently = (level: SeniorState, week: number) => week - level.lastArgued < T.curveMemoryWeeks;
 
+/** The choices the room would offer if calibration were settled over the curve now. */
+// @spec SENIOR-CAL-009, SENIOR-CAL-012
+export const curveChoicesFor = (level: SeniorState, week: number) => (arguedRecently(level, week) ? CURVE_CHOICES_AGAIN : CURVE_CHOICES);
+
 /**
  * The order the room trims in, applied to `entries`' counts as `pick` reads them: one top-rated head at a time to meets,
  * an exceeds before an outstanding, from the team furthest above what it delivered, then the one with the most top
@@ -164,7 +168,7 @@ function finish(level: SeniorState, moment: SeniorMoment, week: number) {
   const held = entries.reduce((n, e) => n + topOf(e.final!), 0);
   if (moment.curve !== undefined && held > moment.curve) {
     moment.overCurve = { held, room: moment.curve };
-    moment.choices = arguedRecently(level, week) ? CURVE_CHOICES_AGAIN : CURVE_CHOICES;
+    moment.choices = curveChoicesFor(level, week);
     return;
   }
   moment.status = 'answered';

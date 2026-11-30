@@ -21,8 +21,11 @@ export interface Screen {
   placement?: { heads: number; targets: { id: string; label: string }[] };
   /** Strategy bets: each offer and the groups that could carry it. */
   funding?: { offers: { id: string; label: string }[]; groups: { id: string; label: string }[] };
-  /** Calibration: each move of one head the scene offers, by its id (team:from:to). */
-  calibration?: { moves: { id: string; label: string }[] };
+  /**
+   * Calibration: each move of one head the scene offers, by its id (team:from:to), and, while the moves stand over the
+   * curve, the ways to settle it, which answer the room as they settle (`argue`, `trim`).
+   */
+  calibration?: { moves: { id: string; label: string }[]; settles?: { id: string; label: string }[] };
   /** Whether the moment can be let wait. */
   canWait: boolean;
 }
@@ -83,7 +86,7 @@ export type Action =
   | { kind: 'wait' }
   | { kind: 'place'; place: Record<string, number> }
   | { kind: 'fund'; fund: Record<string, string> }
-  | { kind: 'calibrate'; calibrate: Record<string, number> };
+  | { kind: 'calibrate'; calibrate: Record<string, number>; settle?: string };
 
 /**
  * The neutral handles a screen's items are shown by, in place of the game's ids, which name what a choice does in the
@@ -98,6 +101,7 @@ export function handlesOf(screen: Screen) {
     habits: numbered(screen.habits, 'H').map(({ handle, item }) => ({ handle, item, settings: numbered(item.options) })),
     targets: numbered(screen.placement?.targets ?? [], 'T'),
     moves: numbered(screen.calibration?.moves ?? [], 'M'),
+    settles: numbered(screen.calibration?.settles ?? [], 'S'),
     bets: numbered(screen.funding?.offers ?? [], 'B'),
     groups: numbered(screen.funding?.groups ?? [], 'G'),
   };
@@ -173,7 +177,11 @@ function checkCalibrate(screen: Screen, h: Handles, a: ReplyAction): Checked<Act
     if (m.count < 1) return refuse('Move at least one head, or leave the move out.');
     calibrate[move.item.id] = (calibrate[move.item.id] ?? 0) + m.count;
   }
-  return { ok: true, value: { kind: 'calibrate', calibrate } };
+  // @spec PLAY-AI-016
+  if (h.settles.length === 0) return { ok: true, value: { kind: 'calibrate', calibrate } };
+  const settle = h.settles.find((x) => x.handle === a.choice);
+  if (!settle) return refuse(`Say how to settle in "choice": ${listed(h.settles)}.`);
+  return { ok: true, value: { kind: 'calibrate', calibrate, settle: settle.item.id } };
 }
 
 function checkAction(screen: Screen, h: Handles, a: ReplyAction): Checked<Action> {
@@ -251,6 +259,7 @@ export function decisionMessage(screen: Screen, notebook: string, lastRead: stri
   // The scene's own controls for heads and bets are actions, not listed choices, so the message says how to use them.
   if (screen.placement) lines.push(`Heads to place: ${screen.placement.heads}. Targets:\n${list(h.targets)}\nTo place them, use the "place" action with a count for each target; a listed choice places them all one way.`);
   if (screen.calibration) lines.push(`Calibration moves (each moves one head; give a count to move several; moves apply in the order given, so a head moved into a row can be moved on from it):\n${list(h.moves)}`);
+  if (h.settles.length) lines.push(`As the moves stand, the group is over the curve, so settling also answers the room. Ways to settle (give one in "choice" with the "calibrate" action):\n${list(h.settles)}`);
   if (screen.funding) lines.push(`Bets on offer:\n${list(h.bets)}\nGroups that could carry one:\n${list(h.groups)}\nTo fund bets, use the "fund" action with up to two bets, each with the group to carry it; the listed choice declines them all.`);
   return lines.join('\n\n');
 }
