@@ -1,4 +1,5 @@
 import type { Moved, RatingCounts, SurveyEntry, UsualState } from '../org';
+import type { AttritionDriver } from '../../sim';
 
 export type { RatingCounts, SurveyEntry };
 
@@ -151,8 +152,8 @@ export interface VpState {
   knownRatings: Record<string, RatingCounts>;
   /** Heads rated meets or better that left, by the week they left. */
   regretted: { week: number; count: number }[];
-  /** Per division: heads lost while the simulation advanced a quarter, by the week the quarter began, and how many were rated meets or better. */
-  headsLost: { week: number; divisionId: string; count: number; regretted: number }[];
+  /** Per division: heads lost while the simulation advanced a quarter, by the week the quarter began, and how many were rated meets or better, and what drove the losses. */
+  headsLost: { week: number; divisionId: string; count: number; regretted: number; cause: AttritionDriver }[];
   /** Each division's attrition risk as the last two quarters ended. */
   riskSeen?: Record<string, number[]>;
   /** What the player could see as the quarter began. */

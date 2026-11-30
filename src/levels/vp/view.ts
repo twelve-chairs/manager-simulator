@@ -1,6 +1,6 @@
 import { LINE_TUNING, band } from '../line-manager';
 import { leaderOf, memoryOf } from '../org';
-import { behindScheduleProjects, byId, overdueProjects, scheduleOf, type Rating, type Schedule, type SimState } from '../../sim';
+import { behindScheduleProjects, byId, overdueProjects, percentDone, scheduleOf, type Rating, type Schedule, type SimState } from '../../sim';
 import { VP_TUNING as T } from './tuning';
 import type { VpMoment, VpState } from './types';
 
@@ -43,7 +43,7 @@ export function allHandsChoices(s: VpState, sim: SimState): { id: string; label:
 // @spec VP-HANDS-001
 export function allHandsText(s: VpState, sim: SimState): string {
   const pr = s.priority ? sim.projects[s.priority.projectId] : undefined;
-  const priority = pr ? ` The company priority, ${pr.name}, is ${Math.round((100 * pr.progress) / pr.scope)}% done.` : '';
+  const priority = pr ? ` The company priority, ${pr.name}, is ${percentDone(pr)}% done.` : '';
   const cuts = s.cut.waves.length ? ` ${plural(s.cut.waves.reduce((a, b) => a + b, 0), 'more head goes', 'more heads go')} in the cuts still to come.` : '';
   return `The whole function gathers for the end of the quarter.${priority}${cuts}`;
 }

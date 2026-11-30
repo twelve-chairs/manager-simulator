@@ -85,7 +85,7 @@ describe('goals', () => {
     const p = Object.values(sim.projects).find((x) => x.status === 'active' && level.groupIds.includes(x.teamId))!;
     const goal = { id: 'b', kind: 'landBet' as const, week: sim.week, projectId: p.id };
     const at = (status: 'active' | 'completed' | 'cancelled') => ({ ...sim, projects: { ...sim.projects, [p.id]: { ...p, status } } });
-    expect(goalStatus(goal, level, at('active')).progress).toBe(`${p.progress} / ${p.scope} done`);
+    expect(goalStatus(goal, level, at('active')).progress).toBe(`${Math.floor((100 * p.progress) / p.scope)}% done`);
     expect(goalStatus(goal, level, at('completed'))).toMatchObject({ progress: 'Done: it lands when the quarter ends', achieved: false });
     expect(goalStatus({ ...goal }, { ...level, betResults: [{ projectId: p.id, landed: true, week: sim.week }] }, at('completed'))).toMatchObject({ progress: 'Landed', achieved: true });
     expect(goalStatus(goal, { ...level, betResults: [{ projectId: p.id, landed: false, week: sim.week }] }, at('completed')).progress).toBe('Not landed');
@@ -164,8 +164,10 @@ describe('senior managers who quit', () => {
     a.headcount = a.headcount - 2;
     a.ratings[keep] = a.ratings[keep] - 1;
     a.ratings[other] = a.ratings[other] - 1;
+    a.motivation = 30;
+    a.stress = 20;
     const advanced = afterAdvanceDirector(level, after).level;
-    expect(headsLostLastQuarter(advanced, after)).toEqual([{ groupId: g1, name: sim.teams[g1]!.name, count: 2, regretted: 1 }]);
+    expect(headsLostLastQuarter(advanced, after)).toEqual([{ groupId: g1, name: sim.teams[g1]!.name, count: 2, regretted: 1, cause: 'motivation' }]);
     expect(headsLostLastQuarter(advanced, after).some((x) => x.groupId === g2)).toBe(false);
     expect(headsLostLastQuarter(advanced, { ...after, week: after.week + T.weeksPerQuarter })).toEqual([]);
   });

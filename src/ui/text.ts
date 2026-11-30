@@ -1,4 +1,5 @@
 import type { ProgressCause, ProjectMove } from '../levels/line-manager';
+import type { AttritionDriver } from '../sim';
 /**
  * Emphasis: `*text*`, or `_text_` standing as its own word, with no space just inside the markers. Underscores inside
  * a word (deploy_job_runner) and doubled markers (**strong**) are not emphasis. Fixed patterns; never built from content.
@@ -78,12 +79,15 @@ export function lossesAheadLine(x: { name: string; count: number; cause?: 'motiv
   return `${x.name}: people are talking about leaving. At this rate, about ${x.count} go next quarter.${why}${from}`;
 }
 
-export function headsLostLine(x: { name: string; count: number; regretted: number }): string {
+/** A unit that lost heads: how many, how many of them the player would have kept, and what drove its losses. */
+// @spec UI-QUIT-006
+export function headsLostLine(x: { name: string; count: number; regretted: number; cause: AttritionDriver }): string {
   const lost = `${x.name} lost ${x.count} engineer${x.count === 1 ? '' : 's'}`;
-  if (x.regretted === 0) return `${lost}.`;
-  if (x.count === 1) return `${lost}, one you'd have kept.`;
+  const why = x.cause === 'stress' ? ' Mostly it was the strain.' : ' Mostly it was motivation, not workload.';
+  if (x.regretted === 0) return `${lost}.${why}`;
+  if (x.count === 1) return `${lost}, one you'd have kept.${why}`;
   const kept = x.regretted === 1 ? '1 of them one' : `${x.regretted} of them ones`;
-  return `${lost}, ${kept} you'd have kept.`;
+  return `${lost}, ${kept} you'd have kept.${why}`;
 }
 
 /** A line for someone who quit: what led to it, clause by clause, and the last thing between you. */

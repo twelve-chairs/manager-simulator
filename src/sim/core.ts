@@ -94,8 +94,22 @@ export function members(s: SimState, teamId: string): Person[] {
     .filter((p) => p.teamId === teamId && p.status === 'active' && p.id !== leaderId);
 }
 
+/** A project's progress as the whole percentage of its scope done, rounded down, so only finished work reads 100. */
+// @spec UI-WEEK-021
+export function percentDone(p: { progress: number; scope: number }): number {
+  return p.scope > 0 ? Math.min(100, Math.max(0, Math.floor((100 * p.progress) / p.scope))) : 0;
+}
+
 export function attritionRiskOf(motivation: number, stress: number) {
   return clamp100((100 - motivation) / 2 + stress / 4);
+}
+
+export type AttritionDriver = 'motivation' | 'stress';
+
+/** What drives an attrition risk most, by the weights `attritionRiskOf` gives them: low motivation or high stress. */
+// @spec DIR-RECAP-005, DIR-RECAP-004
+export function attritionDriver(motivation: number, stress: number): AttritionDriver {
+  return (100 - motivation) / 2 >= stress / 4 ? 'motivation' : 'stress';
 }
 
 export function summarize(s: SimState, team: Team): TeamAggregate {

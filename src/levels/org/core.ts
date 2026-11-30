@@ -1,6 +1,6 @@
 import { NAMES } from '../line-manager';
 import { PERSONALITIES } from '../../personalities';
-import { chanceOver, nextRandom, TUNING as SIM, type Cause, type HistoryEntry, type NewPerson, type SimState, type Want } from '../../sim';
+import { attritionDriver, chanceOver, nextRandom, TUNING as SIM, type Cause, type HistoryEntry, type NewPerson, type SimState, type Want } from '../../sim';
 
 /**
  * Mechanics the levels that run an organization of aggregate units share: the director's groups and the VP's
@@ -126,8 +126,7 @@ export function lossesAhead(sim: SimState, unitIds: string[], weeks: number): { 
     if (!a) return [];
     const share = chanceOver((a.attritionRisk / 100) * SIM.aggregateAttritionPerWeek, weeks);
     const count = Math.round(a.headcount * share);
-    // What drives the risk most: low motivation or high stress (SIM's attrition risk weighs the first twice the second).
-    const cause = (100 - a.motivation) / 2 >= a.stress / 4 ? ('motivation' as const) : ('stress' as const);
+    const cause = attritionDriver(a.motivation, a.stress);
     return share >= LOSSES_AHEAD_SHARE && count >= 1 ? [{ id, name: sim.teams[id]!.name, count, cause }] : [];
   });
 }

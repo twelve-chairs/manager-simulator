@@ -2,6 +2,7 @@ import { band, NAMES } from '../line-manager';
 import { deliveredRatings, meanStep } from '../senior-manager';
 import {
   addTeam,
+  attritionDriver,
   applyEffects,
   attritionRiskOf,
   closeTeam,
@@ -15,6 +16,7 @@ import {
   type NewPerson,
   type NewProject,
   type SimState,
+  type AttritionDriver,
 } from '../../sim';
 import { leaderOf, nextId, projectNames, randomInt, rule, teamNames, unusedName, type Rng } from './core';
 
@@ -229,13 +231,13 @@ export function knownRatings(unitIds: string[], sim: SimState): Record<string, R
 }
 
 /** Each unit whose headcount fell since the counts were taken, by how many, and how many of those were rated meets or above. */
-export function headsLostSince(known: Record<string, RatingCounts>, unitIds: string[], sim: SimState): { unitId: string; count: number; regretted: number }[] {
+export function headsLostSince(known: Record<string, RatingCounts>, unitIds: string[], sim: SimState): { unitId: string; count: number; regretted: number; cause: AttritionDriver }[] {
   return unitIds.flatMap((g) => {
     const was = known[g];
     const now = sim.teams[g]?.aggregate;
     if (!was || !now) return [];
     const count = Object.values(was).reduce((n, x) => n + x, 0) - now.headcount;
-    return count > 0 ? [{ unitId: g, count, regretted: Math.min(count, regrettedSince({ [g]: was }, [g], sim)) }] : [];
+    return count > 0 ? [{ unitId: g, count, regretted: Math.min(count, regrettedSince({ [g]: was }, [g], sim)), cause: attritionDriver(now.motivation, now.stress) }] : [];
   });
 }
 

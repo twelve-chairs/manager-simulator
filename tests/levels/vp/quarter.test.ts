@@ -621,8 +621,10 @@ describe('directors who quit', () => {
     a.headcount = a.headcount - 2;
     a.ratings[keep] = a.ratings[keep] - 1;
     a.ratings[other] = a.ratings[other] - 1;
+    a.motivation = 90;
+    a.stress = 80;
     const advanced = afterAdvanceVp(level, after).level;
-    expect(headsLostLastQuarter(advanced, after)).toEqual([{ divisionId: d1, name: sim.teams[d1]!.name, count: 2, regretted: 1 }]);
+    expect(headsLostLastQuarter(advanced, after)).toEqual([{ divisionId: d1, name: sim.teams[d1]!.name, count: 2, regretted: 1, cause: 'stress' }]);
     expect(headsLostLastQuarter(advanced, after).some((x) => x.divisionId === d2)).toBe(false);
     expect(headsLostLastQuarter(advanced, { ...after, week: after.week + T.weeksPerQuarter })).toEqual([]);
   });
@@ -653,7 +655,7 @@ describe('goals, the scorecard and reviews', () => {
     expect(goalStatus(goal, { ...set, completions: { ...set.completions, [p.id]: p.deadlineWeek } }, done(p.deadlineWeek))).toMatchObject({ progress: 'Done: it lands when the quarter ends', achieved: false });
     // done after its deadline, it will not land
     expect(goalStatus(goal, { ...set, completions: { ...set.completions, [p.id]: p.deadlineWeek + 1 } }, done(p.deadlineWeek + 1)).progress).not.toMatch(/lands when/);
-    expect(goalStatus(goal, set, sim).progress).toBe(`${p.progress} / ${p.scope} done`);
+    expect(goalStatus(goal, set, sim).progress).toBe(`${Math.floor((100 * p.progress) / p.scope)}% done`);
   });
 
   // @spec VP-END-001, VP-END-002, VP-END-003

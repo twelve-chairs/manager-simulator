@@ -1,5 +1,5 @@
 import { band } from '../line-manager';
-import type { SimState } from '../../sim';
+import { percentDone, type SimState } from '../../sim';
 import { quarterOf } from './core';
 import { DIRECTOR_TUNING as T } from './tuning';
 import type { DirectorGoal, DirectorState } from './types';
@@ -53,7 +53,7 @@ function betStatus(goal: DirectorGoal, level: DirectorState, sim: SimState): Goa
   const landed = level.betResults.some((r) => r.projectId === goal.projectId && r.landed);
   const text = `Land ${p?.name ?? 'the bet'}`;
   if (landed) return { text, progress: 'Landed', achieved: true };
-  if (p?.status === 'active') return { text, progress: `${p.progress} / ${p.scope} done`, achieved: false };
+  if (p?.status === 'active') return { text, progress: `${percentDone(p)}% done`, achieved: false };
   // @spec DIR-GOAL-002
   // A bet lands when its quarter ends (DIR-BET-003): done before then, it has not failed, and the bets panel says the same.
   const failed = level.betResults.some((r) => r.projectId === goal.projectId && !r.landed);

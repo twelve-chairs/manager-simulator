@@ -1,5 +1,5 @@
 import { LINE_TUNING, quitsIn, type Quit } from '../line-manager';
-import type { SimState } from '../../sim';
+import type { AttritionDriver, SimState } from '../../sim';
 import type { Assessment, Measure } from '../../review';
 import { goalStatus, regrettedTarget } from './goals';
 import { DIRECTOR_TUNING as T } from './tuning';
@@ -46,16 +46,16 @@ export function afterAdvanceDirector(level: DirectorState, sim: SimState): { lev
 
 /** Records each group's heads lost while the simulation advanced, from the counts the level last saw, and how many it would have kept. */
 function recordHeadsLost(s: DirectorState, sim: SimState) {
-  for (const x of headsLostSince(s.knownRatings, s.groupIds, sim)) s.headsLost.push({ week: sim.week - WEEKS, groupId: x.unitId, count: x.count, regretted: x.regretted });
+  for (const x of headsLostSince(s.knownRatings, s.groupIds, sim)) s.headsLost.push({ week: sim.week - WEEKS, groupId: x.unitId, count: x.count, regretted: x.regretted, cause: x.cause });
 }
 
 /** The player's groups that lost heads while the simulation advanced the quarter just played: how many, and how many they would have kept. */
 // @spec DIR-RECAP-004
-export function headsLostLastQuarter(level: DirectorState, sim: SimState): { groupId: string; name: string; count: number; regretted: number }[] {
+export function headsLostLastQuarter(level: DirectorState, sim: SimState): { groupId: string; name: string; count: number; regretted: number; cause: AttritionDriver }[] {
   const played = sim.week - WEEKS;
   return level.headsLost
     .filter((x) => x.week === played)
-    .map((x) => ({ groupId: x.groupId, name: sim.teams[x.groupId]?.name ?? x.groupId, count: x.count, regretted: x.regretted }));
+    .map((x) => ({ groupId: x.groupId, name: sim.teams[x.groupId]?.name ?? x.groupId, count: x.count, regretted: x.regretted, cause: x.cause }));
 }
 
 /** Each group that lost two or more heads over the last four quarters, with each quarter's losses and its risk's direction. */

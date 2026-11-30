@@ -1,3 +1,4 @@
+import { percentDone } from '../sim';
 import { headcountWords, moverInto } from './chips';
 import { bandWord } from './bands';
 import { h, type Child } from './dom';
@@ -73,7 +74,7 @@ export function dueWords(levelStartWeek: number, turn: keyof typeof TURN_WEEKS, 
 export const projectLine = (p: ProjectLine, due: (deadlineWeek: number) => string) =>
   h('p', { 'data-project': p.id, class: 'project' },
     h('span', { 'data-field': 'name' }, p.name), ': ',
-    h('span', { 'data-field': 'progress' }, `${p.progress} / ${p.scope}`), ' done, ', h('span', { 'data-field': 'deadline' }, due(p.deadlineWeek)),
+    h('span', { 'data-field': 'progress' }, `${percentDone(p)}% done`), ', ', h('span', { 'data-field': 'deadline' }, due(p.deadlineWeek)),
     ' · ', h('span', { 'data-field': 'schedule' }, SCHEDULE_WORDS[p.schedule]));
 
 export interface UnitCard {

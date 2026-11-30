@@ -284,9 +284,11 @@ describe('engineers who left a team', () => {
       a.headcount -= 2;
       a.ratings[keep] -= 1;
       a.ratings.partial += 0;
+      a.motivation = 30;
+      a.stress = 20;
     });
     const advanced = afterAdvanceSenior(level, after).level;
-    expect(headsLostLastMonth(advanced, after)).toEqual([{ teamId: t1, name: sim.teams[t1]!.name, count: 2, regretted: 1 }]);
+    expect(headsLostLastMonth(advanced, after)).toEqual([{ teamId: t1, name: sim.teams[t1]!.name, count: 2, regretted: 1, cause: 'motivation' }]);
     expect(headsLostLastMonth(advanced, after).some((x) => x.teamId === t2)).toBe(false);
     // a month later, nothing new
     expect(headsLostLastMonth(advanced, edit(after, (s) => (s.week += 4)))).toEqual([]);

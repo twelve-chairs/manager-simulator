@@ -1,3 +1,4 @@
+import { percentDone } from '../sim';
 import { draftObject } from './drafts';
 import { DIRECTOR_TUNING, headsLostLastQuarter, lossTrendLastQuarter, quitLastQuarter, type DirectorRecap, type DirectorState, type BetFit, type DirectorView } from '../levels/director';
 import type { Run } from '../loop';
@@ -86,7 +87,7 @@ function panels(ctx: ScreenContext): Child {
               // @spec UI-DIR-018
               b.done
                 ? h('p', {}, h('span', { 'data-field': 'group' }, groupNames.get(b.groupId) ?? 'a group'), ' · ', h('span', { 'data-field': 'schedule' }, 'Done ahead of its deadline: it lands when the quarter ends.'))
-                : h('p', {}, h('span', { 'data-field': 'group' }, groupNames.get(b.groupId) ?? 'a group'), ' · ', h('span', { 'data-field': 'progress' }, `${b.progress} / ${b.scope}`), ' done, ', h('span', { 'data-field': 'deadline' }, due(b.deadlineWeek)),
+                : h('p', {}, h('span', { 'data-field': 'group' }, groupNames.get(b.groupId) ?? 'a group'), ' · ', h('span', { 'data-field': 'progress' }, `${percentDone(b)}% done`), ', ', h('span', { 'data-field': 'deadline' }, due(b.deadlineWeek)),
                   ' · ', h('span', { 'data-field': 'schedule' }, SCHEDULE_WORDS[b.schedule])),
               h('p', {}, h('small', { 'data-field': 'stakes' }, stakes(b.landing, b.failing)))))
         : h('p', { class: 'quiet' }, 'No bet is funded.'),

@@ -127,13 +127,13 @@ describe('losses over the year', () => {
     const { level, sim } = director(2);
     const g = level.groupIds[0]!;
     const after = { ...sim, week: sim.week + 13 };
-    const l = { ...level, headsLost: [{ week: sim.week, groupId: g, count: 3, regretted: 2 }] };
+    const l: typeof level = { ...level, headsLost: [{ week: sim.week, groupId: g, count: 3, regretted: 2, cause: 'motivation' }] };
     expect(lossTrendLastQuarter(l, after).map((x) => x.id)).toEqual([g]);
     expect(afterAdvanceDirector(level, after).level.riskSeen![g]).toEqual([after.teams[g]!.aggregate!.attritionRisk]);
     const v = vp(2);
     const d = v.level.divisionIds[0]!;
     const vAfter = { ...v.sim, week: v.sim.week + 13 };
-    expect(vpLossTrend({ ...v.level, headsLost: [{ week: v.sim.week, divisionId: d, count: 2, regretted: 0 }] }, vAfter).map((x) => x.id)).toEqual([d]);
+    expect(vpLossTrend({ ...v.level, headsLost: [{ week: v.sim.week, divisionId: d, count: 2, regretted: 0, cause: 'motivation' }] }, vAfter).map((x) => x.id)).toEqual([d]);
     expect(afterAdvanceVp(v.level, vAfter).level.riskSeen![d]).toHaveLength(1);
   });
 });

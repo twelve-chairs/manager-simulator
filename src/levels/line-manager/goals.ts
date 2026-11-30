@@ -1,4 +1,4 @@
-import { behindScheduleProjects, overdueProjects, type SimState } from '../../sim';
+import { behindScheduleProjects, overdueProjects, percentDone, type SimState } from '../../sim';
 import { band, isEngineer, nameOf, pick, random, teamEngineers, teamProjects } from './core';
 import { LINE_TUNING } from './tuning';
 import type { Goal, GoalKind, LineState } from './types';
@@ -70,7 +70,7 @@ function shipOnTime(goal: Goal, level: LineState, sim: SimState): GoalStatus {
   const achieved = p !== undefined && done !== undefined && done <= deadline;
   let progress = 'Gone';
   if (achieved) progress = 'Shipped on time';
-  else if (p) progress = `${Math.round((100 * p.progress) / p.scope)}% done, due week ${deadline + 1}`;
+  else if (p) progress = `${percentDone(p)}% done, due week ${deadline + 1}`;
   return { text: `Ship ${name} by its deadline`, progress, achieved, dropped: false };
 }
 

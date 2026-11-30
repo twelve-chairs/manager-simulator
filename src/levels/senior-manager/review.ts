@@ -1,5 +1,5 @@
 import { LINE_TUNING, band, quitsIn, type Quit } from '../line-manager';
-import { behindScheduleProjects, compareCodeUnits, overdueProjects, type SimState } from '../../sim';
+import { attritionDriver, behindScheduleProjects, compareCodeUnits, overdueProjects, type AttritionDriver, type SimState } from '../../sim';
 import type { Assessment, Measure } from '../../review';
 import { managerOf } from './core';
 import { goalStatus } from './goals';
@@ -66,11 +66,11 @@ export function quitLastMonth(level: SeniorState, sim: SimState): Quit[] {
 
 /** The player's teams that lost heads while the simulation advanced the month just played: how many, and how many they would have kept. */
 // @spec SENIOR-RECAP-004
-export function headsLostLastMonth(level: SeniorState, sim: SimState): { teamId: string; name: string; count: number; regretted: number }[] {
+export function headsLostLastMonth(level: SeniorState, sim: SimState): { teamId: string; name: string; count: number; regretted: number; cause: AttritionDriver }[] {
   const played = sim.week - WEEKS;
   return level.headsLost
     .filter((x) => x.week === played)
-    .map((x) => ({ teamId: x.teamId, name: sim.teams[x.teamId]?.name ?? x.teamId, count: x.count, regretted: x.regretted }));
+    .map((x) => ({ teamId: x.teamId, name: sim.teams[x.teamId]?.name ?? x.teamId, count: x.count, regretted: x.regretted, cause: x.cause }));
 }
 
 /** The player's teams' projects completed in the month just played, with their team and how many weeks after their deadlines. */
@@ -93,11 +93,12 @@ export function shippedLastMonth(level: SeniorState, sim: SimState): { projectId
  */
 function recordHeadsLost(s: SeniorState, sim: SimState, t: string, played: number): number {
   const was = s.knownRatings[t];
-  const now = sim.teams[t]?.aggregate?.ratings;
+  const a = sim.teams[t]?.aggregate;
+  const now = a?.ratings;
   let kept = 0;
   if (was && now) for (const r of REGRETTED) kept += Math.max(0, was[r] - now[r]);
-  const lost = (s.knownHeadcount[t] ?? 0) - (sim.teams[t]?.aggregate?.headcount ?? 0);
-  if (lost > 0 && s.knownHeadcount[t] !== undefined) s.headsLost.push({ week: played, teamId: t, count: lost, regretted: Math.min(kept, lost) });
+  const lost = (s.knownHeadcount[t] ?? 0) - (a?.headcount ?? 0);
+  if (a && lost > 0 && s.knownHeadcount[t] !== undefined) s.headsLost.push({ week: played, teamId: t, count: lost, regretted: Math.min(kept, lost), cause: attritionDriver(a.motivation, a.stress) });
   return kept;
 }
 

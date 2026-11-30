@@ -3,7 +3,7 @@ import { dueWords, restlessSign, stayChoices, usualAnswers } from './org';
 import { headcountWords, moverInto } from './chips';
 import { SENIOR_TUNING, headsLostLastMonth, quitLastMonth, shippedLastMonth, type CalibrationEntry, type ManagerView, type SeniorRecap, type SeniorState, type SeniorView } from '../levels/senior-manager';
 import type { Run } from '../loop';
-import { RATINGS, type Rating } from '../sim';
+import { RATINGS, percentDone, type Rating } from '../sim';
 import { bandWord } from './bands';
 import { h, type Child } from './dom';
 import { headsChangeLine, headsLostLine, lateness, quitLine, shareWord } from './text';
@@ -91,7 +91,7 @@ function panels(ctx: ScreenContext): Child {
       t.projects.map((p) =>
         h('p', { 'data-project': p.id, class: 'project' },
           h('span', { 'data-field': 'name' }, p.name), ': ',
-          h('span', { 'data-field': 'progress' }, `${p.progress} / ${p.scope}`), ' done, ', h('span', { 'data-field': 'deadline' }, dueWords(ctx.run.levelStartWeek, 'month', p.deadlineWeek)),
+          h('span', { 'data-field': 'progress' }, `${percentDone(p)}% done`), ', ', h('span', { 'data-field': 'deadline' }, dueWords(ctx.run.levelStartWeek, 'month', p.deadlineWeek)),
           ' · ', h('span', { 'data-field': 'schedule' }, SCHEDULE_WORDS[p.schedule])),
       ),
     );
@@ -333,7 +333,7 @@ function chips(before: unknown, after: unknown, rose: (personId: string) => bool
 }
 
 /** The senior manager's part of the recap: what changed, or a quiet month, and the routine folded away. */
-// @spec UI-SENIOR-008, UI-QUIT-001
+// @spec UI-SENIOR-008, UI-QUIT-001, UI-QUIT-006
 function recap(run: Run, value: unknown): { changes: Child; routine: Child } {
   const r = value as SeniorRecap;
   const part = (name: string, title: string, items: Child[]) => (items.length ? h('div', { 'data-part': name }, h('h3', {}, title), h('ul', {}, items)) : h('div', { 'data-part': name }));

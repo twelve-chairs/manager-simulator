@@ -157,7 +157,7 @@ describe('a month’s moments', () => {
     const month = (w: number) => Math.floor((w - level.startWeek) / SENIOR_TUNING.weeksPerMonth) + 1;
     const left = month(p.deadlineWeek) - month(later.week);
     const when = left <= 0 ? 'this month' : left === 1 ? 'next month' : `in ${left} months`;
-    expect(slipping.text).toContain(`${p.name} is slipping: ${p.progress} of ${p.scope} done, due month ${month(p.deadlineWeek)}, ${when}.`);
+    expect(slipping.text).toContain(`${p.name} is slipping: ${Math.floor((100 * p.progress) / p.scope)}% done, due month ${month(p.deadlineWeek)}, ${when}.`);
     expect(slipping.text).not.toMatch(/due week/);
     expect(slipping.projectId).toBe(p.id);
   });

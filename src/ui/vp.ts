@@ -1,3 +1,4 @@
+import { percentDone } from '../sim';
 import { headsLostLastQuarter, lossTrendLastQuarter, quitLastQuarter, type VpRecap, type VpState, type VpView } from '../levels/vp';
 import type { Run } from '../loop';
 import { bandWord } from './bands';
@@ -52,7 +53,7 @@ function plan(v: VpView, due: (deadlineWeek: number) => string): Child {
     h('p', { 'data-field': 'heads' }, heads),
     pr
       ? h('article', { 'data-priority': pr.projectId, class: 'project' },
-          h('p', { 'data-field': 'priority' }, h('strong', {}, pr.name), ` · ${division.get(pr.divisionId) ?? 'a division'} · ${pr.progress} / ${pr.scope} done, ${due(pr.deadlineWeek)} · ${SCHEDULE_WORDS[pr.schedule]}`),
+          h('p', { 'data-field': 'priority' }, h('strong', {}, pr.name), ` · ${division.get(pr.divisionId) ?? 'a division'} · ${percentDone(pr)}% done, ${due(pr.deadlineWeek)} · ${SCHEDULE_WORDS[pr.schedule]}`),
           h('p', {}, h('small', { 'data-field': 'stake' }, stakeWords(pr.stake))))
       : h('p', { 'data-field': 'priority', class: 'quiet' }, 'No company priority is set.'),
   );

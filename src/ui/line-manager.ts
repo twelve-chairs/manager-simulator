@@ -1,3 +1,4 @@
+import { percentDone } from '../sim';
 import { RATING_WORDS, WORK_LABELS, band, movedLastWeek, quitLastWeek, shippedLastWeek, watchLastWeek, type Habits, type HabitId, type LineState, type Recap, type View } from '../levels/line-manager';
 import type { Run } from '../loop';
 import { bandWord } from './bands';
@@ -122,7 +123,7 @@ function panels(ctx: ScreenContext): Child {
           { 'data-project': p.id, class: 'project' },
           h('strong', { 'data-field': 'name' }, p.name),
           h('p', {},
-            h('span', { 'data-field': 'progress' }, `${p.progress} / ${p.scope}`), ' done, due week ', h('span', { 'data-field': 'deadline' }, p.deadlineWeek + 1),
+            h('span', { 'data-field': 'progress' }, `${percentDone(p)}% done`), ', due week ', h('span', { 'data-field': 'deadline' }, p.deadlineWeek + 1),
             ' · ', h('span', { 'data-field': 'schedule' }, SCHEDULE_WORDS[p.schedule])),
           h('p', {}, 'Risk ', h('span', { 'data-field': 'risk' }, bandWord('risk', p.risk)), ' · tech debt ', h('span', { 'data-field': 'tech-debt' }, bandWord('risk', p.techDebt))),
         ),

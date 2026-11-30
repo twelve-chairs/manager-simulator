@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { headsLostLine, quitLine } from '../../src/ui/text';
+import { attritionDriver, percentDone } from '../../src/sim';
 
 describe('who left', () => {
   // @spec UI-QUIT-001
@@ -12,10 +13,29 @@ describe('who left', () => {
     expect(quitLine({ ...q, lowMotivationWeeks: 0, highStressWeeks: 0, lowTrust: false, lastMemory: undefined })).toBe('Lena Varga quit, for reasons of their own.');
   });
 
-  // @spec UI-QUIT-001
-  it('says how many engineers a team lost, and how many you would have kept', () => {
-    expect(headsLostLine({ name: 'Platform', count: 1, regretted: 1 })).toBe("Platform lost 1 engineer, one you'd have kept.");
-    expect(headsLostLine({ name: 'Platform', count: 3, regretted: 2 })).toBe("Platform lost 3 engineers, 2 of them ones you'd have kept.");
-    expect(headsLostLine({ name: 'Search', count: 2, regretted: 0 })).toBe('Search lost 2 engineers.');
+  // @spec UI-QUIT-006
+  it('says how many engineers a unit lost, how many you would have kept, and what drove it', () => {
+    expect(headsLostLine({ name: 'Checkout', count: 3, regretted: 2, cause: 'motivation' })).toBe("Checkout lost 3 engineers, 2 of them ones you'd have kept. Mostly it was motivation, not workload.");
+    expect(headsLostLine({ name: 'Search', count: 1, regretted: 0, cause: 'stress' })).toBe('Search lost 1 engineer. Mostly it was the strain.');
+    expect(headsLostLine({ name: 'Platform', count: 1, regretted: 1, cause: 'stress' })).toBe("Platform lost 1 engineer, one you'd have kept. Mostly it was the strain.");
+  });
+});
+
+describe('progress and what drives losses', () => {
+  // @spec UI-WEEK-021
+  it('gives progress as the whole percentage of scope done, rounded down, so only finished work reads 100', () => {
+    expect(percentDone({ progress: 0, scope: 858 })).toBe(0);
+    expect(percentDone({ progress: 857, scope: 858 })).toBe(99);
+    expect(percentDone({ progress: 858, scope: 858 })).toBe(100);
+    expect(percentDone({ progress: 900, scope: 858 })).toBe(100);
+    expect(percentDone({ progress: 5, scope: 0 })).toBe(0);
+  });
+
+  // @spec DIR-RECAP-004
+  it('names low motivation or high stress, by the weights attrition risk gives them', () => {
+    expect(attritionDriver(30, 20)).toBe('motivation');
+    expect(attritionDriver(90, 80)).toBe('stress');
+    // a tie goes to motivation, as losses ahead name it
+    expect(attritionDriver(60, 80)).toBe('motivation');
   });
 });

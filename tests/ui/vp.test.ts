@@ -160,10 +160,10 @@ describe('the VP’s moments', () => {
     expect(text(box, '[data-part=recap-priority] li')).toBe('Atlas landed.');
     // a division that lost people, by name, with how many you'd have kept
     const d = (r.level as VpState).divisionIds[0]!;
-    (r.level as VpState).headsLost = [{ week: r.sim.week - T.weeksPerQuarter, divisionId: d, count: 1, regretted: 1 }];
+    (r.level as VpState).headsLost = [{ week: r.sim.week - T.weeksPerQuarter, divisionId: d, count: 1, regretted: 1, cause: 'stress' }];
     const lost = document.createElement('div');
     for (const c of [vpRenderer.recap(r, { changes, routine: { habits: [], goals: [] } }).changes].flat(3)) if (c instanceof Node) lost.append(c);
-    expect(text(lost, '[data-part=recap-left] li')).toBe(`${r.sim.teams[d]!.name} lost 1 engineer, one you'd have kept.`);
+    expect(text(lost, '[data-part=recap-left] li')).toBe(`${r.sim.teams[d]!.name} lost 1 engineer, one you'd have kept. Mostly it was the strain.`);
   });
 
   // @spec UI-VP-008, UI-QUIT-003

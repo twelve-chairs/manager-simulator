@@ -1,4 +1,5 @@
 import type { UsualState } from '../org/usual';
+import type { AttritionDriver } from '../../sim';
 /** How closely the player manages one of their managers. */
 export type Oversight = 'handsOff' | 'coaching' | 'close';
 
@@ -153,8 +154,8 @@ export interface SeniorState {
   knownRatings: Record<string, RatingCounts>;
   /** Heads rated meets or better that left, by the week they left. */
   regretted: { week: number; count: number }[];
-  /** Heads each team lost while the simulation advanced, by the week the month began: how many, and how many rated meets or better. */
-  headsLost: { week: number; teamId: string; count: number; regretted: number }[];
+  /** Heads each team lost while the simulation advanced, by the week the month began: how many, and how many rated meets or better, and what drove the losses. */
+  headsLost: { week: number; teamId: string; count: number; regretted: number; cause: AttritionDriver }[];
   /** Per project id: the week it was completed. */
   completions: Record<string, number>;
   /** The review period's start: when, the managers' average skill, and each team's health bands. */

@@ -664,7 +664,8 @@ describe('line manager panels', () => {
       const p = r.sim.projects[id]!;
       const row = $(root, `[data-project="${id}"]`);
       expect(text(row, '[data-field=name]')).toBe(p.name);
-      expect(text(row, '[data-field=progress]')).toBe(`${p.progress} / ${p.scope}`);
+      // @spec UI-WEEK-021
+      expect(text(row, '[data-field=progress]')).toBe(`${Math.floor((100 * p.progress) / p.scope)}% done`);
       expect(text(row, '[data-field=deadline]')).toBe(String(p.deadlineWeek + 1));
       expect(text(row, '[data-field=schedule]')).toBe('on schedule');
       expect(text(row, '[data-field=risk]')).toBe(word('risk', p.risk));

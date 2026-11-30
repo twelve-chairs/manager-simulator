@@ -1,6 +1,6 @@
 import { NAMES, band } from '../line-manager';
 import { STRESS_WORDS } from '../line-manager/goals';
-import { addTeam, applyEffects, behindScheduleProjects, type ChangeLogEntry, type Effect, type SimState } from '../../sim';
+import { addTeam, applyEffects, behindScheduleProjects, percentDone, type ChangeLogEntry, type Effect, type SimState } from '../../sim';
 import { generateManager, leadOf, monthNumber, nextId, randomInt, rule, unusedName } from './core';
 import { restlessLeaders, stayAnswer, stayDraft } from '../org';
 import { acceptRemaining, calibrationEntries, curveOf, overCurveLine, settleCurve } from './calibration';
@@ -291,7 +291,7 @@ function escalationReason(s: SeniorState, sim: SimState, t: string, behind: Read
   const slipping = activeProjects(sim, t).find((p) => behind.has(p.id));
   if (!slipping) return undefined;
   const due = monthNumber(s, slipping.deadlineWeek);
-  return { why: `${slipping.name} is slipping: ${slipping.progress} of ${slipping.scope} done, due month ${due}, ${monthsLeft(due - monthNumber(s, sim.week))}`, projectId: slipping.id };
+  return { why: `${slipping.name} is slipping: ${percentDone(slipping)}% done, due month ${due}, ${monthsLeft(due - monthNumber(s, sim.week))}`, projectId: slipping.id };
 }
 
 /** How long until a deadline, in months, the level's turns. */
