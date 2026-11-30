@@ -871,6 +871,23 @@ describe('skip-level problems that stay settled', () => {
     expect(first.moment.text).not.toMatch(/can settle alone/);
   });
 
+  // @spec SENIOR-HABIT-016
+  it('brings an everyday friction back as a moment at most once a quarter across the group, leaving the others open', () => {
+    const first = answerFriction(4, true, 45, 'coach');
+    expect(first.r.level.frictionAgain).toBe(first.state.week);
+    const again = (weeks: number) => {
+      const later = edit(first.r.sim, (s) => {
+        s.week += weeks;
+        for (const p of Object.values(s.projects)) Object.assign(p, { startWeek: s.week - 4, deadlineWeek: s.week + 40, progress: p.scope / 2 });
+      });
+      return beginMonth({ ...first.r.level, moments: [], surfaced: [{ teamId: first.t, week: later.week - 4 }] }, later);
+    };
+    const early = again(T.frictionRestWeeks - T.weeksPerMonth);
+    expect(early.moments.some((x) => x.kind === 'surfaced')).toBe(false);
+    expect(early.issues[first.t]![first.issue]!.settled).toBe(false);
+    expect(again(T.frictionRestWeeks).moments.some((x) => x.kind === 'surfaced')).toBe(true);
+  });
+
   // @spec SENIOR-HABIT-011
   it('settles a problem only by an answer that fixed it, and brings an unsettled one back saying how it was answered', () => {
     const settles = (skill: number, choice: string) => answerFriction(4, false, skill, choice);

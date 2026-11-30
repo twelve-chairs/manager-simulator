@@ -20,7 +20,7 @@ export const meanStep = (c: RatingCounts) => {
  * split between them by how far it has climbed from the lower toward the higher, with some a rating either side, so a
  * team's top ratings grow steadily as it gets better rather than all at once.
  */
-// @spec SENIOR-CAL-001
+// @spec SENIOR-CAL-001, SENIOR-CAL-013
 export function deliveredRatings(sim: SimState, teamId: string): RatingCounts {
   const a = sim.teams[teamId]!.aggregate!;
   const score = a.skill * 0.5 + a.motivation * 0.3 + (100 - a.stress) * 0.2;
@@ -95,7 +95,7 @@ export function curveOf(level: SeniorState, sim: SimState, shortfall: number = T
 }
 
 /** What letting the room trim costs, and what it doesn't. */
-// @spec SENIOR-CAL-010
+// @spec SENIOR-CAL-014
 const TRIM_LABEL = 'Let the room trim to the curve: the teams that lose top ratings lose some motivation, and their managers some trust';
 
 /** The choices once calibration is settled over the curve. */

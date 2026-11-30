@@ -387,6 +387,17 @@ describe('routine customer requests', () => {
     // only within reach, not clearly: still a moment, so the player decides who stretches for it
     expect(hasMoment(review(10, 50, { 0: { skill: 55, stress: 30 } }, 'customerRequest').level, 'r1')).toBe(true);
     expect(hasMoment(review(10, 50, { 0: { skill: 70, stress: 65 } }, 'customerRequest').level, 'r1')).toBe(true);
+    // once the player has answered one, those within reach are routine for eight weeks
+    const edge = review(10, 50, { 0: { skill: 55, stress: 30 } }, 'customerRequest');
+    const answered = choose(edge.level, edge.sim, momentFor(edge.level, 'r1').id, 'smaller').level;
+    const next = (weeks: number, level: LineState) => {
+      const sim = patch(edge.sim, (s) => (s.week = edge.sim.week + weeks));
+      const made = withItem({ ...level, items: [] }, { kind: 'customerRequest', subject: project(sim), size: WORK_KINDS.customerRequest.size, difficulty: 50, lastWeek: sim.week + 2, id: 'r2' });
+      return hasMoment(begin(made.level, sim), 'r2');
+    };
+    expect(next(LINE_TUNING.requestSettledWeeks, answered)).toBe(false);
+    expect(next(LINE_TUNING.requestSettledWeeks + 1, answered)).toBe(true);
+    expect(next(1, choose(edge.level, edge.sim, momentFor(edge.level, 'r1').id, 'pushBack').level)).toBe(true);
   });
 
   // @spec LINE-WORK-014

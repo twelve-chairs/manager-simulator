@@ -263,10 +263,18 @@ export function endMonth(level: SeniorState, sim0: SimState): Result<{ level: Se
     log,
   );
   if (periodEndsThisMonth(s, sim)) sim = apply(sim, managerRatings(s, sim), log);
+  // @spec SENIOR-CAL-015
+  const met = s.prepDue === true;
+  if (met) {
+    s.prepDue = false;
+    s.calibrationPrepared = sim.week;
+    sim = apply(sim, [{ type: 'value', target: { kind: 'player' }, field: 'stress', amount: T.prepEnergy, cause: rule('senior.calibrationPrep') }], log);
+  }
   const work = assignNewWork(s, sim, log);
   sim = work.sim;
   remember(s, sim);
   const recap = monthRecap(s, sim, start);
+  if (met) recap.routine.habits.push('You met your managers before they drafted ratings, as last time.');
   recap.changes.assigned = work.assigned;
   s.monthStart = null;
   return { ok: true, level: s, sim, log, recap };

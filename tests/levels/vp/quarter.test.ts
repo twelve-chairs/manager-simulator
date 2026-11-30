@@ -319,9 +319,14 @@ describe('the leadership team and the directors', () => {
       throw new Error('no dispute drawn');
     })();
     const named = sim.people[drafted.personId!]!.name;
+    const calmest = drafted.divisionId!;
+    for (const g of level.divisionIds) expect(sim.teams[calmest]!.aggregate!.stress).toBeLessThanOrEqual(sim.teams[g]!.aggregate!.stress);
     expect(drafted.choices.find((c) => c.id === 'company')!.label).toContain(`${named} loses the point`);
     // @spec VP-LT-005
-    expect(drafted.choices.find((c) => c.id === 'trade')!.label).toBe(`Broker a trade with ${named}`);
+    expect(drafted.choices.find((c) => c.id === 'trade')!.label).toBe(`Broker a trade with ${named}: ${sim.teams[calmest]!.name} takes on part of their work, and gets busier`);
+    const worked = ok(chooseVp(withMoment(level, { kind: 'dispute', personId: peer, divisionId: calmest }, ['trade']), set(sim, [{ type: 'value', target: { kind: 'person', id: peer }, field: 'trust', amount: 100, cause: RULE }]), 'm1', 'trade'));
+    expect(worked.sim.teams[calmest]!.aggregate!.stress).toBe(Math.min(100, sim.teams[calmest]!.aggregate!.stress + T.dispute.tradeStress));
+    expect(worked.reaction).toContain(`${sim.teams[calmest]!.name} picks up its part`);
     const l = withMoment(level, { kind: 'dispute', personId: peer }, ['company', 'function', 'trade']);
     expect(ok(chooseVp(l, sim, 'm1', 'company')).reaction).toContain(`${who} loses the point, and trusts you a little less`);
     expect(ok(chooseVp(l, sim, 'm1', 'function')).reaction).toMatch(/peers hear it too, and trust you less/);

@@ -107,13 +107,16 @@ function laterDrafts(s: VpState, sim: SimState): Draft[] {
     const subject = DISPUTE_SUBJECTS[(s.disputes = (s.disputes ?? 0) + 1) % DISPUTE_SUBJECTS.length]!;
     // @spec VP-LT-003
     const who = name(sim, peer);
+    // @spec VP-LT-005
+    const payer = s.divisionIds.filter((g) => sim.teams[g]?.aggregate).sort((x, y) => sim.teams[x]!.aggregate!.stress - sim.teams[y]!.aggregate!.stress || (x < y ? -1 : 1))[0];
+    const price = payer ? `: ${divisionName(sim, payer)} takes on part of their work, and gets busier` : '';
     const choices = [
       { id: 'company', label: `Settle it on what the company needs: your CEO backs you, and ${who} loses the point` },
       { id: 'function', label: 'Side with your function: your directors back you, and your peers notice' },
       // The player met a trade that rests on trust at the director; here the label leaves the condition to them (VP-LT-005).
-      { id: 'trade', label: `Broker a trade with ${who}` },
+      { id: 'trade', label: `Broker a trade with ${who}${price}` },
     ];
-    drafts.push({ kind: 'dispute', personId: peer, title: `${who} disagrees`, text: `At the leadership meeting, ${who} and you want different things ${subject}.`, choices });
+    drafts.push({ kind: 'dispute', personId: peer, ...(payer && { divisionId: payer }), title: `${who} disagrees`, text: `At the leadership meeting, ${who} and you want different things ${subject}.`, choices });
   }
   // @spec VP-ODDS-001
   const busy = led(s, sim).filter((g) => Object.values(sim.projects).some((p) => p.teamId === g && p.status === 'active'));
@@ -315,7 +318,9 @@ function chooseDispute({ s, sim0, m, choiceId, log }: Ctx): Handled {
     return { ok: true, sim: apply(sim0, effects, log), reaction: 'Your directors hear you fought for them. Your peers hear it too, and trust you less for it.' };
   }
   const works = (sim0.people[peer]?.trust ?? 0) >= d.tradeAt || s.habits.firstTeam === 'leadership';
-  return { ok: true, sim: apply(sim0, [value('person', peer, 'trust', works ? d.tradeTrust : -d.tradeTrust, 'vp.dispute'), player('stress', d.tradeEnergy, 'vp.dispute')], log), reaction: works ? `You and ${name(sim0, peer)} find a trade.` : `${name(sim0, peer)} doesn't trust you enough to trade, and hears it as a no.` };
+  const payer = works && m.divisionId && sim0.teams[m.divisionId] ? m.divisionId : undefined;
+  const effects = [value('person', peer, 'trust', works ? d.tradeTrust : -d.tradeTrust, 'vp.dispute'), player('stress', d.tradeEnergy, 'vp.dispute'), ...(payer ? [value('team', payer, 'stress', d.tradeStress, 'vp.dispute')] : [])];
+  return { ok: true, sim: apply(sim0, effects, log), reaction: works ? `You and ${name(sim0, peer)} find a trade.${payer ? ` ${divisionName(sim0, payer)} picks up its part of it.` : ''}` : `${name(sim0, peer)} doesn't trust you enough to trade, and hears it as a no.` };
 }
 
 /** Two directors at odds: settled together, decided by the player, or left. */

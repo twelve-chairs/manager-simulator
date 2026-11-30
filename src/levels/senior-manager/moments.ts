@@ -222,7 +222,10 @@ function leadershipDrafts(s: SeniorState, sim: SimState): Draft[] {
   // @spec SENIOR-CAL-010
   // Only while someone rates generously: with careful raters there is nothing to set straight.
   const generous = s.teamIds.map((t) => leadOf(s, sim, t)).filter((m): m is string => m !== null && (s.leniency[m] ?? 0) > 0);
-  if (calibrationNextMonth(s, sim) && generous.length) {
+  // @spec SENIOR-CAL-015
+  const prep = calibrationNextMonth(s, sim) && generous.length > 0;
+  s.prepDue = prep && s.prepStands === true && band(sim.player.stress) < T.strainedBand;
+  if (prep && !s.prepDue) {
     const names = generous.map((m) => sim.people[m]!.name);
     const who = names.length === 1 ? names[0]! : `${names.slice(0, -1).join(', ')} and ${names.at(-1)!}`;
     const last = s.calibrations.length ? ` Last time ${who} proposed more top ratings than their teams delivered.` : '';
@@ -257,6 +260,10 @@ function surfacedDrafts(s: SeniorState, sim: SimState, surfaced: ReadonlySet<str
       hearIssue(s, sim, t, issue);
       continue;
     }
+    // @spec SENIOR-HABIT-016
+    const everydayAgain = again && issue.key.startsWith('everyday:');
+    if (everydayAgain && s.frictionAgain !== undefined && sim.week - s.frictionAgain < T.frictionRestWeeks) continue;
+    if (everydayAgain) s.frictionAgain = sim.week;
     // @spec SENIOR-HABIT-008
     // Whose problem it is is the player's to judge; said only when one they answered comes back unsettled.
     const reach = again && before.answer !== 'heard' && aboveManager(issue.key) ? ` It isn't something ${manager} can settle alone.` : '';
@@ -743,6 +750,7 @@ function pickRestructuring({ s, sim, choiceId }: Pick): Picked {
 /** Before calibration: set expectations with the managers, or leave the proposals to them. */
 // @spec SENIOR-CAL-010
 function pickCalibrationPrep({ s, sim, choiceId, effects }: Pick): Picked {
+  s.prepStands = choiceId === 'prepare';
   if (choiceId !== 'prepare') return { reaction: 'Your managers draft their proposals on their own.' };
   s.calibrationPrepared = sim.week;
   effects.push(player('stress', T.prepEnergy, 'senior.calibrationPrep'));

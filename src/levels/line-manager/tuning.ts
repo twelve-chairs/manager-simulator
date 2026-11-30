@@ -133,6 +133,8 @@ export const LINE_TUNING = {
   /** Fixing the debt a design review touches: offered from this tech debt band; the project slows and its debt falls. */
   /** Weeks the player's answer to a project's design review stands for its next ones, unless its debt worsens. */
   reviewSettledWeeks: 8,
+  /** Weeks after the player answers a customer request in which those within someone's reach are routine. */
+  requestSettledWeeks: 8,
   payDown: { band: 1, progress: 6, techDebt: 15, stress: 2 },
   /** Rolling back the change behind a night page: progress lost, and the on-call engineer's stress. */
   rollBack: { progress: 5, stress: 3 },

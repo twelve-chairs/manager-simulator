@@ -47,7 +47,7 @@ const mean = (counts: Record<string, number>) => {
 };
 
 describe('what a team delivered', () => {
-  // @spec SENIOR-CAL-010
+  // @spec SENIOR-CAL-013
   it('climbs steadily with the team’s score: a point better never moves more than a few heads', () => {
     const { level, sim } = senior(1);
     const t = level.teamIds[0]!;
@@ -91,7 +91,7 @@ describe('calibration', () => {
     expect(fits).toContain(moment.curve);
   });
 
-  // @spec SENIOR-CAL-010
+  // @spec SENIOR-CAL-014
   it('says what letting the room trim costs, and leaves how calibration is scored to the player', () => {
     const trim = CURVE_CHOICES.find((c) => c.id === 'trim')!;
     expect(trim.label).toBe('Let the room trim to the curve: the teams that lose top ratings lose some motivation, and their managers some trust');
@@ -139,6 +139,18 @@ describe('calibration', () => {
     const named = beginMonth({ ...level, calibrations: [{ week: 13, gap: 0 }], leniency: { ...Object.fromEntries(Object.keys(level.leniency).map((m) => [m, 0])), [one0]: 1 } }, before).moments.find((m) => m.kind === 'calibrationPrep')!;
     expect(named.text).toContain(`Last time ${before.people[one0]!.name} proposed more top ratings than their teams delivered.`);
     const prepared = ok(chooseSenior(l, before, prep.id, 'prepare'));
+    // @spec SENIOR-CAL-015
+    // having met them once, the player meets them again unasked, at the same cost, unless strained
+    const rested = edit(before, (x) => (x.player.stress = 20));
+    const stands = beginMonth({ ...prepared.level, moments: [], monthStart: null }, rested);
+    expect(stands.moments.map((m) => m.kind)).not.toContain('calibrationPrep');
+    const unasked = ok(endMonth({ ...stands, moments: [] }, rested));
+    expect(unasked.level.calibrationPrepared).toBe(rested.week);
+    expect((unasked.recap as { routine: { habits: string[] } }).routine.habits).toContain('You met your managers before they drafted ratings, as last time.');
+    expect(unasked.log.some((e) => e.cause.kind === 'rule' && e.cause.ruleId === 'senior.calibrationPrep' && Number(e.after) - Number(e.before) === T.prepEnergy)).toBe(true);
+    const strained = beginMonth({ ...prepared.level, moments: [] }, edit(before, (x) => (x.player.stress = 70)));
+    const asked = strained.moments.find((m) => m.kind === 'calibrationPrep')!;
+    expect(ok(chooseSenior(strained, before, asked.id, 'leave')).level.prepStands).toBe(false);
     expect(prepared.sim.player.stress).toBe(Math.min(100, before.player.stress + T.prepEnergy));
     const at = edit(sim, (x) => (x.week = level.startWeek + 20));
     const proposals = (st: SeniorState) => beginMonth({ ...st, moments: [] }, at).moments.find((m) => m.kind === 'calibration')!.calibration!;

@@ -117,6 +117,8 @@ export interface LineState {
   routineWork: Record<string, string>;
   /** Project id to the week the player last answered a design review on it, and its tech debt band then. */
   reviewAnswered?: Record<string, { week: number; band: number }>;
+  /** The week the player last answered a customer request other than by pushing back. */
+  requestAnswered?: number;
   /** Project id to the week of its last check-in moment. */
   checkIns: Record<string, number>;
   /** Consecutive weeks the player's stress has been at or above the burnout threshold. */

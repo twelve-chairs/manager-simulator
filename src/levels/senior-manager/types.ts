@@ -173,6 +173,12 @@ export interface SeniorState {
   newWorkTaken?: boolean;
   /** The week the player last set expectations with the managers before a calibration. */
   calibrationPrepared?: number;
+  /** The player met the managers before the last calibration asked about, so they meet them again without being asked. */
+  prepStands?: boolean;
+  /** Whether this month ends with that meeting. */
+  prepDue?: boolean;
+  /** The week an everyday friction last came back as a moment. */
+  frictionAgain?: number;
   /** Pairs of teams whose dispute the player agreed or decided, and the week they settled it. */
   settledDisputes: { teams: [string, string]; week: number }[];
   /** Whether the group has been offered its fourth team. */

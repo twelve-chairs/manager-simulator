@@ -138,7 +138,7 @@ describe('choosing', () => {
     expect(resolve(eng, sim, situations, presentation, 'push').kind).toBe('resolved');
   });
 
-  // @spec SIT-RES-010
+  // @spec SIT-RES-011
   it('rejects a presentation whose situation is not in the given content', () => {
     const { eng, sim, presentation } = presented(talk());
     expectErrorUnchanged(() => resolve(eng, sim, [plain('other')], presentation, 'talk'), eng, sim);

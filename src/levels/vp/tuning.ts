@@ -52,8 +52,8 @@ export const VP_TUNING = {
   planning: { base: 8, perTrust: 0.1, perReputation: 0.08, max: 16, functionFirst: 2, more: 5, moreAt: 55, morePeerTrust: 8, missedTrust: 10, missedReputation: 8, give: 3, givePeerTrust: 12, giveCeoTrust: 5, onboardingStress: 1 },
   /** The company priority: its scope per week to its deadline, weeks to its deadline within the half, its stake, the stress one division carrying it takes on, the share spreading it slows it by, and the CEO's trust pushing back costs. */
   priority: { scopePerWeek: [30, 44] as const, deadline: [20, 26] as const, stake: [8, 14] as const, oneStress: 8, spreadShare: 0.35, pushTrust: 8 },
-  /** Leadership disputes: how often one comes, and the trust each answer moves and the energy a trade costs. */
-  dispute: { chance: 0.6, ceoTrust: 6, loserTrust: 3, functionTrust: 4, peersTrust: 6, tradeAt: 50, tradeTrust: 8, tradeEnergy: 3 },
+  /** Leadership disputes: how often one comes, the trust each answer moves, and the energy a trade costs and the stress it puts on the division that pays for it. */
+  dispute: { chance: 0.6, ceoTrust: 6, loserTrust: 3, functionTrust: 4, peersTrust: 6, tradeAt: 50, tradeTrust: 8, tradeEnergy: 3, tradeStress: 8 },
   /** Cuts: the quarter of the level from which the company may ask, the chance it does each quarter, the share of heads, and what each way of cutting costs. */
   cuts: { fromQuarter: 5, chance: 0.3, share: [0.08, 0.12] as const, onceMotivation: 6, acrossMotivation: 10, acrossSlow: 0.05, waveMotivation: 5, waveRisk: 6 },
   /** Directors at odds: how often, the growth settling it together brings, the trust deciding costs, and how much leaving it slows. */

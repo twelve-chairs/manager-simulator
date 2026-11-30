@@ -222,9 +222,10 @@ const routineReview = (s: LineState, sim: SimState, item: WorkItem) => {
 function assignRoutineWork(b: WeekBuilder) {
   const { s, sim } = b;
   s.routineWork = Object.fromEntries(Object.entries(s.routineWork).filter(([id, who]) => s.items.some((i) => i.id === id) && isEngineer(s, sim, who)));
+  const requestSettled = s.requestAnswered !== undefined && sim.week - s.requestAnswered <= LINE_TUNING.requestSettledWeeks;
   for (const item of b.open(['designReview', 'customerRequest']).filter((i) => !Object.hasOwn(s.routineWork, i.id))) {
     if (item.kind === 'designReview' && !routineReview(s, sim, item)) continue;
-    const margin = item.kind === 'customerRequest' ? 1 : 0;
+    const margin = item.kind === 'customerRequest' && !requestSettled ? 1 : 0;
     const resting = breatherOf(s, sim);
     const able = teamEngineers(s, sim)
       .filter((id) => id !== resting && band(sim.people[id]!.skill) >= band(item.difficulty) + margin && band(sim.people[id]!.stress) < STRAINED)
@@ -461,6 +462,7 @@ function pickWork(c: Pick, momentId: string): Picked {
   const picked = pick(c, item, thing);
   // @spec LINE-WORK-020
   if (picked.ok && item.kind === 'designReview' && item.subject.kind === 'project') s.reviewAnswered = { ...s.reviewAnswered, [item.subject.id]: { week: sim.week, band: band(sim.projects[item.subject.id]?.techDebt ?? 0) } };
+  if (picked.ok && item.kind === 'customerRequest') s.requestAnswered = sim.week;
   if (picked.ok) resolve(s, item);
   return picked;
 }

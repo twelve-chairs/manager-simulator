@@ -223,7 +223,7 @@ function toCoreEffect(e: SituationEffect, bindings: Record<string, string>, kind
 const error = (message: string): ResolveResult => ({ kind: 'error', message });
 
 /** Applies the player's choice for an open presentation. */
-// @spec SIT-RES-001, SIT-RES-002, SIT-RES-003, SIT-RES-004, SIT-RES-005, SIT-RES-006, SIT-RES-007, SIT-RES-008, SIT-RES-009, SIT-RES-010
+// @spec SIT-RES-001, SIT-RES-002, SIT-RES-003, SIT-RES-004, SIT-RES-005, SIT-RES-006, SIT-RES-007, SIT-RES-008, SIT-RES-009, SIT-RES-011
 // @spec SIT-STATE-002
 export function resolveChoice(
   engine: EngineState,

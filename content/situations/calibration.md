@@ -55,7 +55,7 @@ choices:
         debrief: "When the curve leaves one slot, choosing is the job. Whoever you don't choose deserves to hear it from you, with the reason."
   # Arguing for both: good holds, unless the player argued at the last calibration, when the room asks for excellent.
   - id: both
-    label: "Argue that both earned it, at a cost to your standing in the room"
+    label: "Argue that both earned it: it costs standing, and at the next calibration the room will hold such an argument only for an excellent reputation"
     availableIf:
       all:
         - { presented: calibration, choice: both, withinWeeks: 20, is: 0 }
