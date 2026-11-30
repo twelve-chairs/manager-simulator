@@ -307,6 +307,8 @@ function recap(run: Run, recapValue: unknown): { changes: Child; routine: Child 
       part('recap-slipped', 'What slipped', r.expired.map((e) => h('li', {}, `A ${WORK_LABELS[e.kind]} for ${subject(e.subject)}`))),
       part('recap-held', 'Waiting for you', r.held.map((p) => h('li', { 'data-person': p.personId }, `${p.name}'s final evaluation waits for you on Monday.`))),
       part('recap-assigned', 'New work', r.assigned.map((p) => h('li', {}, `Your manager assigned ${p.name} to the team.`))),
+      // @spec UI-LINE-008
+      part('recap-breather', 'Breather', r.breather ? [h('li', {}, r.breather)] : []),
       watch
         ? h('div', { 'data-part': 'recap-watch', class: 'watch' }, h('h3', { 'data-part': 'recap-watch-label' }, 'Watch'), h('p', { 'data-part': 'recap-watch-text' }, watch.text))
         : null,

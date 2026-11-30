@@ -777,6 +777,13 @@ describe('line manager panels', () => {
     const recalled = structuredClone(r);
     (recalled.lastWeek!.recap as { recalled?: { personId: string; text: string } }).recalled = { personId: 'e1', text: '"People are still talking about that team event," says Wen.' };
     expect(text(makeApp({ run: recalled }).root, '[data-part=recap-people] [data-recalled]')).toBe('"People are still talking about that team event," says Wen.');
+    // how the breather is going, at once rather than in the whole week, so a player can see whether it works
+    const resting = structuredClone(r);
+    (resting.lastWeek!.recap as { breather?: string }).breather = 'Wen Albrecht had a breather, 3 weeks running: no routine work or night pages, and time to recover. The projects moved a little slower for it. Their stress has eased from strained to busy.';
+    const restingRoot = makeApp({ run: resting }).root;
+    expect(text($(restingRoot, '[data-part=recap-changes]'), '[data-part=recap-breather] li')).toMatch(/^Wen Albrecht had a breather, 3 weeks running.*eased from strained to busy\.$/);
+    expect(text($(restingRoot, '[data-part=recap-changes]'), '[data-part=recap-breather] h3')).toBe('Breather');
+    expect($(restingRoot, '[data-part=recap-whole-week]').textContent).not.toContain('had a breather');
     // a project the player's manager assigned to an idle team
     const assigned = structuredClone(r);
     (assigned.lastWeek!.recap as { assigned: { projectId: string; name: string }[] }).assigned = [{ projectId: 'p9', name: 'Ledger sync' }];

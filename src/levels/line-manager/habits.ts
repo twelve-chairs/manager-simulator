@@ -91,10 +91,11 @@ export function dueOneOnOnes(level: LineState, sim: SimState): string[] {
 
 /** The weekly effects of 1:1s, ceremonies and the growth focus, with what each did for the recap. Records learned wants on `s`. */
 // @spec LINE-HABIT-005, LINE-HABIT-012, LINE-HABIT-015, LINE-HABIT-016
-export function habitEffects(s: LineState, sim: SimState): { effects: Effect[]; recap: string[] } {
+export function habitEffects(s: LineState, sim: SimState): { effects: Effect[]; recap: string[]; changes: string[]; breather?: string } {
   const t = LINE_TUNING.habits;
   const effects: Effect[] = [];
   const recap: string[] = [];
+  const changes: string[] = [];
 
   const oneOnOne = action(HABIT_CAUSE.oneOnOnes);
   const met = dueOneOnOnes(s, sim);
@@ -130,7 +131,8 @@ export function habitEffects(s: LineState, sim: SimState): { effects: Effect[]; 
   // Rested, as the week begins: the breather frees itself, so it lasts until it has done its work and no longer.
   const began = resting ? (s.weekStart.week === sim.week ? s.weekStart.people[resting]?.stress : undefined) ?? sim.people[resting]!.stress : undefined;
   if (resting && began !== undefined && band(began) <= 1) {
-    recap.push(`${nameOf(sim, resting)} is rested, their stress ${STRESS_WORDS[band(began)]}, so the breather is free for someone else.`);
+    // A habit that changed, shown at once, not folded into the week's routine.
+    changes.push(`${nameOf(sim, resting)} is rested, their stress ${STRESS_WORDS[band(began)]}, so the breather is free for someone else.`);
     s.habits.breather = NOBODY.breather;
     resting = undefined;
   }
@@ -138,7 +140,8 @@ export function habitEffects(s: LineState, sim: SimState): { effects: Effect[]; 
     const breather = action(HABIT_CAUSE.breather);
     effects.push(personEffect(resting, 'stress', -t.breatherRecovery, breather, { note: 'A breather' }));
     for (const id of teamProjects(s, sim)) effects.push(projectEffect(id, 'progress', -t.breatherProgress, breather));
-    recap.push(breatherLine(s, sim, resting));
-  } else s.breatherFrom = null;
-  return { effects, recap };
+    return { effects, recap, changes, breather: breatherLine(s, sim, resting) };
+  }
+  s.breatherFrom = null;
+  return { effects, recap, changes };
 }

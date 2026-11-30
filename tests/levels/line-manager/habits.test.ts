@@ -342,7 +342,7 @@ describe('ceremonies and growth focus', () => {
     expect(rested.sim.people[a]!.stress).toBeLessThanOrEqual(plain.sim.people[a]!.stress - LINE_TUNING.habits.breatherRecovery);
     for (const id of projects(s)) expect(rested.sim.projects[id]!.progress).toBeLessThan(plain.sim.projects[id]!.progress);
     expect(rested.sim.people[a]!.history.some((h) => h.cause.kind === 'action' && h.cause.actionId === 'line-manager.habit.breather')).toBe(true);
-    expect(nextWeek(habit(level, s, 'breather', a), s).recap.habits.some((line) => line.includes('had a breather'))).toBe(true);
+    expect(nextWeek(habit(level, s, 'breather', a), s).recap.breather).toMatch(/had a breather/);
     // off the night pages rota, and passed over for routine work
         expect(onCallEngineer(level, s)).toBe(a);
     expect(onCallEngineer(habit(level, s, 'breather', a), s)).not.toBe(a);
@@ -355,8 +355,8 @@ describe('ceremonies and growth focus', () => {
     const s = patch(sim, (st) => (st.people[a]!.stress = 30));
     const ended = end(habit(level, s, 'breather', a), s);
     expect(ended.level.habits.breather).toBe('nobody');
-    expect(ended.recap.habits.some((l) => /is rested, their stress steady, so the breather is free for someone else\./.test(l))).toBe(true);
-    expect(ended.recap.habits.some((l) => l.includes('had a breather'))).toBe(false);
+    expect(ended.recap.habitChanges.some((l) => /is rested, their stress steady, so the breather is free for someone else\./.test(l))).toBe(true);
+    expect(ended.recap.breather).toBeUndefined();
     expect(ended.sim.people[a]!.history.some((h) => h.note === 'A breather')).toBe(false);
     // still busy, it stays
     const busy = patch(sim, (st) => (st.people[a]!.stress = 50));
@@ -367,7 +367,7 @@ describe('ceremonies and growth focus', () => {
   it('says in the recap how a breather is going: a few weeks to show, then the weeks running and how their stress moved', () => {
     const { level, sim } = quietRun(1);
     const a = engineers(sim)[0]!;
-    const line = (r: { recap: { habits: string[] } }) => r.recap.habits.find((l) => l.includes('had a breather'))!;
+    const line = (r: { recap: { breather?: string } }) => r.recap.breather!;
     let s = patch(sim, (st) => (st.people[a]!.stress = 70));
     let l = habit(level, s, 'breather', a);
     let w = nextWeek(l, s);
@@ -387,6 +387,6 @@ describe('ceremonies and growth focus', () => {
     // moved to someone else, it starts over
     const b = engineers(sim)[1]!;
     const moved = nextWeek(habit(w.level, w.sim, 'breather', b), w.sim);
-    expect(moved.recap.habits.find((x) => x.includes('had a breather'))).toMatch(/takes a few weeks to show/);
+    expect(moved.recap.breather).toMatch(/takes a few weeks to show/);
   });
 });

@@ -316,6 +316,8 @@ export function endWeek(level: LineState, sim: SimState): LevelResult<WeekResult
   const habits = habitEffects(s, sim);
   w.effects.push(...habits.effects);
   recap.habits.push(...habits.recap);
+  recap.habitChanges.push(...habits.changes);
+  if (habits.breather) recap.breather = habits.breather;
   expire(w);
   periodRatings(w);
   // A quiet week, with no choice that raised the player's stress, lets them recover.

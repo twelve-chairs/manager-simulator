@@ -191,6 +191,8 @@ export interface Watch {
 /** What the level reports at the end of a week. */
 export interface Recap {
   habits: string[];
+  /** How the breather is going, shown at once rather than with the routine; absent when nobody has one. */
+  breather?: string;
   habitChanges: string[];
   moments: { momentId: string; ref: string; text: string }[];
   expired: { itemId: string; kind: WorkKind; subject: WorkItem['subject'] }[];
