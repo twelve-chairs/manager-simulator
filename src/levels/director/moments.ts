@@ -58,17 +58,31 @@ function quarterHeld(level: DirectorState, sim: SimState) {
 
 function betOffers(level: DirectorState, sim: SimState): BetOffer[] {
   const b = T.bets;
+  const names = Object.values(sim.projects).map((p) => p.name);
+  let peers: string[] = [];
+  // @spec DIR-BET-001
+  const newName = () => {
+    const name = unusedName(level, NAMES.programmes, names);
+    names.push(name);
+    return name;
+  };
+  const nextPeer = () => {
+    if (!peers.length) peers = [...level.peerIds];
+    const id = pick(level, peers);
+    peers = peers.filter((x) => x !== id);
+    return id;
+  };
   return Array.from({ length: randomInt(level, b.offers) }, () => ({
     id: `bo${++level.counters.bet}`,
     // @spec DIR-NAME-001
-    name: unusedName(level, NAMES.programmes, Object.values(sim.projects).map((p) => p.name)),
+    name: newName(),
     ...(() => {
       const deadlineWeeks = randomInt(level, b.deadline);
       return { deadlineWeeks, scope: deadlineWeeks * randomInt(level, b.scopePerWeek) };
     })(),
     landing: randomInt(level, b.landing),
     failing: randomInt(level, b.failing),
-    peerId: level.peerIds.length ? pick(level, level.peerIds) : null,
+    peerId: level.peerIds.length ? nextPeer() : null,
   }));
 }
 

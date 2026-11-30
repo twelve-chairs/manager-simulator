@@ -100,6 +100,10 @@ export function percentDone(p: { progress: number; scope: number }): number {
   return p.scope > 0 ? Math.min(100, Math.max(0, Math.floor((100 * p.progress) / p.scope))) : 0;
 }
 
+/** The projects already complete as a level takes a run over, marked as before its time, so it never counts them as shipped in it. */
+// @spec SENIOR-HAND-008, DIR-HAND-008, VP-HAND-009
+export const pastCompletions = (s: SimState): Record<string, number> => Object.fromEntries(Object.values(s.projects).filter((p) => p.status === 'completed').map((p) => [p.id, -1000]));
+
 export function attritionRiskOf(motivation: number, stress: number) {
   return clamp100((100 - motivation) / 2 + stress / 4);
 }

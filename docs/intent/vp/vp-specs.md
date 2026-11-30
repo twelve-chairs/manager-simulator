@@ -14,6 +14,7 @@ The bands a value is shown in are the line manager level's five bands of a 0–1
 - [x] **VP-HAND-005**: When the handover is applied, the VP level shall add two divisions to the function, each with a generated director, headcount, health and two projects sized for a division, named unlike any group or team the player led at the director or senior manager level; keep the director level's executive and peers in the state but out of the player's view; and add the CEO and two peers.
 - [x] **VP-HAND-006**: When the handover is applied, the VP level shall keep the player's energy, reputation and rating history, and leave every folded person in the state as an aggregated person with their history.
 - [x] **VP-HAND-008**: When the handover is applied, the VP level shall remove the director level's executive and peers as transferred, so that only the CEO and the two peer VPs it adds are active outside the organization.
+- [x] **VP-HAND-009**: When the handover is applied, the VP level shall mark every project already complete as complete before the level began, and count none of them as shipped in it: not in a recap, a review, credit, an all-hands or what a placement did.
 - [x] **VP-HAND-007**: If a handover choice names neither a senior manager leading one of the player's groups nor an outside hire, then the VP level shall reject it with an error and leave the state unchanged.
 
 ## The function

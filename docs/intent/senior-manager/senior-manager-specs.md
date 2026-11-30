@@ -11,6 +11,7 @@ The bands a value is shown in are the line manager level's five bands of a 0–1
 - [x] **SENIOR-HAND-003**: When the player chooses an outside hire to lead their old team, the senior manager level shall add a new manager to it with management skill in the *capable* band, trust of 50 and a want drawn from the level's generator, and raise the team's stress by a tuned amount.
 - [x] **SENIOR-HAND-004**: When the handover is applied, the senior manager level shall convert the player's old team to aggregate form under its new manager, keeping its projects, and add two teams to the player's group, each with a generated manager, headcount, health and one or two projects, every project named unlike any other project in the state.
 - [x] **SENIOR-HAND-005**: When the handover is applied, the senior manager level shall keep the player's energy, reputation and rating history, and leave the old team's engineers in the state as aggregated people with their histories.
+- [x] **SENIOR-HAND-008**: When the handover is applied, the senior manager level shall mark every project already complete as complete before the level began, and count none of them as shipped in it: not in a recap, a review, credit, an all-hands or what a placement did.
 - [x] **SENIOR-HAND-006**: If a handover choice names neither an active engineer on the player's old team nor an outside hire, then the senior manager level shall reject it with an error and leave the state unchanged.
 
 ## Organization

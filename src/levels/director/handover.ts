@@ -1,5 +1,5 @@
 import type { SeniorState } from '../senior-manager';
-import { addOutsider, applyEffects, type Effect, type SimState, type Want } from '../../sim';
+import { addOutsider, applyEffects, pastCompletions, type Effect, type SimState, type Want } from '../../sim';
 import { addUnit, foldUnits, must } from '../org';
 import { generateOutsider, generateSeniorManager, leaderOf, randomInt, rule } from './core';
 import { DEFAULT_DIRECTOR_HABITS } from './habits';
@@ -80,7 +80,7 @@ export function takeOver(senior: SeniorState, seniorSim: SimState, choice: strin
     moments: [],
     arriving: {},
     leftOut: [],
-    completions: {},
+    completions: pastCompletions(seniorSim),
     leaderlessEnds: {},
     escalated: {},
     goals: [],

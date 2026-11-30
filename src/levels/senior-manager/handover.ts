@@ -1,5 +1,5 @@
 import { NAMES, type LineState } from '../line-manager';
-import { addTeam, aggregateTeam, applyEffects, byId, type Effect, type NewProject, type SimState, type Want } from '../../sim';
+import { addTeam, aggregateTeam, applyEffects, pastCompletions, byId, type Effect, type NewProject, type SimState, type Want } from '../../sim';
 import { generateManager, nextId, randomInt, rule, summarizeTeam, unusedName } from './core';
 import { DEFAULT_SENIOR_HABITS } from './habits';
 import { periodSnapshot, remember } from './review';
@@ -69,7 +69,7 @@ export function takeOver(line: LineState, lineSim: SimState, choice: string): Re
     knownRatings: {},
     regretted: [],
     headsLost: [],
-    completions: {},
+    completions: pastCompletions(lineSim),
     periodStart: { week: lineSim.week, skills: {}, health: {} },
     moments: [],
     lastApproval: {},

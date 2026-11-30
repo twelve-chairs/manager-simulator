@@ -424,6 +424,16 @@ describe('headcount', () => {
 
 describe('strategy bets', () => {
   // @spec DIR-BET-001
+  it('never offers two bets with the same name, nor the same peer’s twice running', () => {
+    for (let seed = 1; seed <= 25; seed++) {
+      const { level } = begun(seed);
+      const offers = find(level, 'bets').offers!;
+      expect(new Set(offers.map((o) => o.name)).size).toBe(offers.length);
+      expect(new Set(offers.map((o) => o.peerId)).size).toBe(Math.min(offers.length, level.peerIds.length));
+    }
+  });
+
+  // @spec DIR-BET-001
   it('offers two or three bets, each with scope, deadline, stakes and the peer it touches', () => {
     const offers = find(begun().level, 'bets').offers!;
     expect(offers.length).toBeGreaterThanOrEqual(2);

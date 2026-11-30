@@ -1,6 +1,6 @@
 import type { DirectorState } from '../director';
 import { addUnit, foldUnits, knownRatings, leaderOf, must, randomInt, rule, surveyUnits } from '../org';
-import { addOutsider, applyEffects, type SimState, type Want } from '../../sim';
+import { addOutsider, applyEffects, pastCompletions, type SimState, type Want } from '../../sim';
 import { DEFAULT_VP_HABITS, generateDirector, generateOutsider, quarterOf } from './core';
 import { VP_TUNING as T } from './tuning';
 import type { VpState } from './types';
@@ -81,6 +81,7 @@ export function takeOver(director: DirectorState, directorSim: SimState, choice:
   if (choice !== 'hire' && !leads.includes(choice)) return { ok: false, error: `${choice || 'nobody'} cannot lead the organization: choose one of its senior managers or an outside hire` };
 
   const level = emptyState(director, directorSim.week);
+  level.completions = pastCompletions(directorSim);
   // What the player learned their senior managers want stays learned, and the handover showed the chosen one's.
   level.learnedWants = { ...director.learnedWants, ...(choice !== 'hire' && { [choice]: true as const }) };
   level.pastNames = [...new Set([...(director.pastNames ?? []), ...director.groupIds.map((g) => directorSim.teams[g]!.name)])];
