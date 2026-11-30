@@ -235,7 +235,6 @@ describe('the whole view', () => {
     const begun = beginQuarter(level, sim);
     const v = directorView(begun, sim);
     expect(v.moments.map((m) => m.id)).toEqual(begun.moments.map((m) => m.id));
-    expect(v.moments.find((m) => m.kind === 'headcount')!.heads).toBeGreaterThanOrEqual(0);
     expect(v.moments.find((m) => m.kind === 'bets')!.offers!.length).toBeGreaterThanOrEqual(2);
     expect(v.player).toEqual({ energy: band(100 - sim.player.stress), reputation: band(sim.player.reputation), edge: { at: false, quarters: 0, limit: T.burnoutQuarters } });
     expect(v.career).toEqual({ quarters: 0, joined: [], letGo: [] });

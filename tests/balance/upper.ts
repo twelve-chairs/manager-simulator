@@ -20,7 +20,7 @@ export interface QuarterStrategy<V, M> {
   choose(seen: QuarterSeen<V>, moment: M): string;
 }
 
-export type QuarterRunResult = RunResult & { quarters: number };
+export type QuarterRunResult = RunResult & { quarters: number; last: Run };
 
 export interface QuarterLevelPlay<V, M> {
   deps: Dependencies;
@@ -76,5 +76,6 @@ export function playQuarterRun<V, M>(play: QuarterLevelPlay<V, M>, strategy: Qua
     ending: endingOf(run),
     ratings: reviews.map((r) => r.rating),
     regrettedQuits: play.regretted(run),
+    last: run,
   };
 }

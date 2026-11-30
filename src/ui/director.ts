@@ -5,7 +5,7 @@ import type { Run } from '../loop';
 import { band } from '../levels/line-manager';
 import { bandWord } from './bands';
 import { h, type Child } from './dom';
-import { headsChangeLine, headsLostLine, lossesAheadLine, lastPlacedLine, lossTrendLine, placedLine, quitLine, shareWord } from './text';
+import { askFacts, askHistory, headsChangeLine, headsLostLine, lossesAheadLine, lossTrendLine, quitLine, shareWord } from './text';
 import { SCHEDULE_WORDS, careerLines, dueWords, habitControls as habitControlsOf, habitsPanel, headcountChips, leaderCard, leaderChips, leaderLine, outsiderCard, playerChips, plural, recapPart, sharedMeasureValue, stayChoices, trustChips, unitCard , orgLastTurn } from './org';
 import type { Chip, LevelRenderer, MomentDetails, ScreenContext } from './app';
 
@@ -16,7 +16,7 @@ export const creditLine = (c: { name: string; lead: string; motivation: number }
 /** The director's How to play topics. */
 // @spec UI-DIR-014
 export const DIRECTOR_HELP_TOPICS = [
-  { id: 'how-to-play', title: 'How to play', text: 'Each quarter is a run of moments. Your senior managers run the groups; you set the headcount, place the bets and answer to your executive. Pick what you do, or let it wait. A recap ends the quarter.' },
+  { id: 'how-to-play', title: 'How to play', text: 'Each quarter is a run of moments. Your senior managers run the groups; you decide whose ask for heads to back, place the bets and answer to your executive. Pick what you do, or let it wait. A recap ends the quarter.' },
   { id: 'room-above', title: 'The room above', text: 'Your executive and your peers each trust you more or less. Time with them earns headcount and backing; time away from your organization costs it.' },
   { id: 'survey', title: 'The survey', text: 'You see your groups’ mood as the last engagement survey measured it, twice a year. A listening tour shows one group as it is now.' },
   { id: 'bets-review', title: 'Bets and the review', text: 'Fund bets your groups can carry. When something is in trouble, or more than one group earned the credit, you tell your executive how the quarter went; what you leave out tends to come back.' },
@@ -96,40 +96,15 @@ function panels(ctx: ScreenContext): Child {
   ];
 }
 
-/** Headcount planning: a stepper per group and per funded bet, and the heads still to place. */
+/** Headcount planning: each senior manager's ask in their words, with what the player can see beside it. */
 // @spec UI-DIR-007
-function headcount(ctx: ScreenContext, m: DirectorView['moments'][number]): Child {
-  const v = viewOf(ctx);
-  const key = `headcount:${m.id}`;
-  const counts = draftObject<number>(ctx.drafts.get(key)?.counts);
-  const given = m.heads ?? 0;
-  const placed = Object.values(counts).reduce((a, b) => a + b, 0);
-  const set = (target: string, by: number) => () => {
-    counts[target] = Math.max(0, (counts[target] ?? 0) + by);
-    ctx.drafts.set(key, { counts: JSON.stringify(counts) });
-    ctx.refresh();
-  };
-  const row = (target: string, name: string, field = 'bet') =>
-    h('li', { 'data-target': target },
-      h('span', { 'data-field': field }, name), ' ',
-      h('button', { 'data-step-down': target, onClick: set(target, -1), disabled: !(counts[target] ?? 0) }, '−'),
-      h('strong', { 'data-field': 'count' }, counts[target] ?? 0),
-      h('button', { 'data-step-up': target, onClick: set(target, 1), disabled: placed >= given }, '+'));
-  return h(
-    'div',
-    { 'data-detail': 'headcount', class: 'placement' },
-    h('p', {}, 'Heads given: ', h('strong', { 'data-field': 'heads-given' }, given), ' · still to place: ', h('strong', { 'data-field': 'heads-left' }, given - placed)),
-    m.lastPlaced?.length ? [h('h3', {}, 'What the last heads did'), h('ul', { 'data-part': 'last-placed' }, m.lastPlaced.map((x) => h('li', { 'data-group': x.groupId }, lastPlacedLine(x))))] : null,
-    h('ul', {}, v.groups.map((g) => row(`group:${g.id}`, `${g.name}: ${bandWord('stress', g.stress)}, ${plural(g.projects.length, 'project', 'projects')}`, 'group')), v.bets.filter((b) => !b.done).map((b) => row(`bet:${b.projectId}`, `Behind ${b.name}`))),
-    h('button', {
-      'data-action': 'place-heads',
-      class: 'primary',
-      onClick: () => {
-        const plan = Object.fromEntries(Object.entries(counts).filter(([, n]) => n > 0).map(([t, n]) => [t.startsWith('group:') ? t.slice('group:'.length) : t, n]));
-        ctx.send({ kind: 'answer', momentId: m.id, choiceId: `place:${JSON.stringify(plan)}` }, `moment:${m.id}`);
-      },
-    }, 'Place the heads'),
-  );
+function headcount(m: DirectorView['moments'][number]): Child {
+  return h('ul', { 'data-detail': 'asks', class: 'asks' }, (m.asks ?? []).map((a) =>
+    h('li', { 'data-ask': a.groupId },
+      h('strong', {}, `${a.lead}, ${a.group}: ${a.size}`), ' ',
+      h('span', { 'data-field': 'voice' }, a.voice),
+      h('p', { 'data-field': 'facts', class: 'facts' }, askFacts(a)),
+      askHistory(a) ? h('p', { 'data-field': 'history', class: 'facts' }, askHistory(a)) : null)));
 }
 
 const FIT_WORDS: Record<BetFit, string> = { easily: 'could carry it easily', 'within reach': 'could carry it', 'a stretch': 'could carry it only as a stretch', 'too much': 'couldn’t carry it by its deadline' };
@@ -200,7 +175,7 @@ function moment(ctx: ScreenContext, momentId: string): MomentDetails | undefined
   const v = viewOf(ctx);
   const m = v.moments.find((x) => x.id === momentId);
   if (!m) return undefined;
-  if (m.kind === 'headcount') return { title: m.title, text: m.text, detail: headcount(ctx, m), choices: m.choices };
+  if (m.kind === 'headcount') return { title: m.title, text: m.text, detail: headcount(m), choices: m.choices };
   if (m.kind === 'bets') return { title: m.title, text: m.text, detail: bets(ctx, m), choices: m.choices };
   const lead = m.personId ? v.seniorManagers.find((x) => x.id === m.personId) : undefined;
   // @spec UI-PROMISE-005
@@ -242,7 +217,7 @@ function recap(run: Run, value: unknown): { changes: Child; routine: Child } {
   const ahead = c.lossesAhead ?? [];
   const trend = lossTrendLastQuarter(run.level as DirectorState, run.sim);
   const heard = c.heard ?? [];
-  const quiet = !(c.firstTeam || c.recalled || trend.length || c.seniorManagers.length || c.survey || c.heads.length || moved.length || quits.length || lost.length || c.bets.length || c.upward.length || ahead.length || heard.length);
+  const quiet = !(c.firstTeam || c.recalled || trend.length || c.seniorManagers.length || c.survey || c.heads.length || moved.length || quits.length || lost.length || c.bets.length || c.upward.length || ahead.length || heard.length || c.promises?.length);
   return {
     changes: [
       quiet ? h('p', { 'data-part': 'recap-quiet', class: 'quiet' }, 'A quiet quarter.') : null,
@@ -260,7 +235,8 @@ function recap(run: Run, value: unknown): { changes: Child; routine: Child } {
       part('recap-senior-managers', 'Your senior managers', c.seniorManagers.map((m) => h('li', { 'data-senior-manager': m.id }, leaderLine(m)))),
       part('recap-survey', c.survey ? `The survey, quarter ${c.survey.quarter}` : 'The survey', (c.survey?.groups ?? []).map((g) => h('li', { 'data-group': g.id }, `${g.name}: ${bandWord('motivation', g.motivation)} and ${bandWord('stress', g.stress)}.`))),
       part('recap-heads', 'People', c.heads.map((x) => h('li', {}, headsChangeLine(x)))),
-      part('recap-placed', 'Where the heads went', (c.placed ?? []).map((x) => h('li', { 'data-group': x.groupId }, placedLine(x)))),
+      // @spec UI-DIR-022
+      part('recap-promises', 'Promises made for heads', (c.promises ?? []).map((line) => h('li', {}, line))),
       part('recap-moved', 'Reorganized', moved.map((m) => h('li', {}, m.kind === 'split' ? `${m.from} split: ${m.count} moved to ${m.to}.` : `${m.from} merged into ${m.to}: ${m.count} moved.`))),
       part('recap-bets', 'Bets', c.bets.map((line) => h('li', {}, `${line}.`))),
       part('recap-upward', 'Above and beside you', c.upward.map((u) => h('li', { 'data-outsider': u.id }, `${u.name} ${u.change}.`))),

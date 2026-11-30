@@ -47,14 +47,22 @@ export const DIRECTOR_TUNING = {
   headcountIssueRestWeeks: 26,
   /** A stay conversation: the energy giving a restless leader what they want costs, and the motivation and trust it gives them. */
   stay: { energy: 4, motivation: 8, trust: 4 },
-  /** Headcount: heads given at neutral standing, per point of the executive's trust and of reputation above 50, the most given, onboarding stress per head, a bet's progress per head, and the executive's trust lost per head held back. */
+  /** Headcount: heads given a quarter at neutral standing, per point of the executive's trust and of reputation above 50, the most given, onboarding stress per head, and the executive's trust lost per head held back. */
   /** Headcount comes every this many quarters, that many quarters' heads at once. */
   headcountEveryQuarters: 2,
   /** Quarters between recap lines on what became of someone from the player's first team. */
   formerEveryQuarters: 2,
   /** Weeks a listening-tour friction a group had settled stays settled before the tour can raise it again. */
   tourSettledWeeks: 52,
-  head: { base: 3, perTrust: 0.06, perReputation: 0.04, max: 8, onboardingStress: 2, betSpeed: 15, heldTrust: 2 },
+  head: { base: 1.75, perTrust: 0.02, perReputation: 0.015, max: 3, onboardingStress: 2, heldTrust: 2 },
+  /**
+   * Asks for heads: how far above or below their need a senior manager asks, the most one asks for, the losses in half a
+   * year and the projects below which they ask to backfill or for more; for new work, the share of what the group could
+   * do in its weeks that they offer, and how much each step of overstating adds; the losses a promise to stop the
+   * leaving allows; the stress a needed head takes off a strained group; the trust a backed ask earns and a refused
+   * one, or being asked for the case, costs; and what a promise kept or broken moves the executive's trust, and a broken one the player's reputation; and for each head beyond what the group needed, the progress a slipping project loses to bringing them up to speed, and otherwise the motivation a group loses to people with too little to do.
+   */
+  ask: { bias: [-1, 2] as const, most: 5, lostFrom: 2, roomBelow: 2, workWeeks: 39, workShare: 0.55, workPerBias: 0.2, keepMost: 1, easeStress: 4, backedTrust: 3, refusedTrust: 4, caseTrust: 3, doubtedTrust: 6, keptTrust: 3, brokenTrust: 6, brokenReputation: 3, overSlow: 45, overMotivation: 4 },
   /** Bets: how many are offered, their scope per week to their deadline, weeks to deadline and stakes, weeks overdue before one fails, progress lost under a strained group, progress a trusting peer adds and the trust that takes, and how far promising more raises stakes. */
   bets: { offers: [2, 3] as const, scopePerWeek: [24, 40] as const, deadline: [26, 52] as const, landing: [6, 12] as const, failing: [8, 14] as const, grace: 13, strainedSlow: 20, peerSpeed: 15, peerTrust: 60, promiseFactor: 1.25 },
   /**

@@ -79,14 +79,14 @@ describe('stay conversations', () => {
   });
 
   // @spec DIR-MOMENT-008, DIR-MOMENT-009
-  it('at the director, raises it in the quarter’s first week, before headcount planning', () => {
+  it('at the director, raises it in the quarter’s first week, before anything else', () => {
     const { level, sim: sim0 } = director(3);
     const id = level.groupIds.map((g) => leaderOf(sim0, g)).find((x) => x !== null)!;
     expect(beginDirectorQuarter(level, sim0).moments.some((m) => m.kind === 'stay')).toBe(false);
     const sim = restless(sim0, id);
     const begun: DirectorState = beginDirectorQuarter(level, sim);
     const kinds = begun.moments.map((m) => m.kind);
-    expect(kinds.indexOf('stay')).toBeLessThan(kinds.indexOf('headcount'));
+    expect(kinds[0]).toBe('stay');
     expect(begun.moments.find((m) => m.kind === 'stay')!.week).toBe(0);
     checkStay({ sim, id, moments: begun.moments, learned: begun.learnedWants[id] === true, choose: (m, c, at = sim) => chooseDirector(begun, at, m, c) });
   });

@@ -1,5 +1,6 @@
 import type { ProgressCause, ProjectMove } from '../levels/line-manager';
 import type { AttritionDriver } from '../sim';
+import { bandWord } from './bands';
 /**
  * Emphasis: `*text*`, or `_text_` standing as its own word, with no space just inside the markers. Underscores inside
  * a word (deploy_job_runner) and doubled markers (**strong**) are not emphasis. Fixed patterns; never built from content.
@@ -63,22 +64,22 @@ export function lossTrendLine(x: { name: string; byQuarter: number[]; total: num
   return `${x.name} has lost ${x.total} over the last four quarters (${x.byQuarter.join(', ')}, oldest first), and ${risk}.`;
 }
 
-/** Where a quarter's heads went: what they cost a group at first, what they do for it, and how its projects stand. */
-// @spec UI-DIR-017
-export function placedLine(x: { name: string; count: number; behind: number; projects: number }): string {
-  const heads = x.count === 1 ? 'one new head' : `${x.count} new heads`;
-  const stand = x.projects === 0 ? ' It has no projects running.' : x.behind === 0 ? ' Its projects are on schedule.' : x.projects === 1 ? ' Its one project is still behind.' : ` ${x.behind} of its ${x.projects} projects ${x.behind === 1 ? 'is' : 'are'} still behind.`;
-  return `${x.name} took ${heads}: settling in adds to its stress at first, and its projects move faster for them.${stand}`;
+/** What the player can see beside an ask for heads. */
+// @spec UI-DIR-007
+export function askFacts(a: { group: string; stress: number; motivation: number; seen: 'survey' | 'tour'; projects: number; behind: number; lost: number; joined: number; lostTo?: AttritionDriver }): string {
+  const mood = `${bandWord('motivation', a.motivation)} and ${bandWord('stress', a.stress)} ${a.seen === 'tour' ? 'as you saw it' : 'at the survey'}`;
+  const work = a.projects === 0 ? 'nothing on' : `${a.projects} ${a.projects === 1 ? 'project' : 'projects'}, ${a.behind || 'none'} behind`;
+  const left = a.lost ? `; ${a.lost} left in the last half-year, mostly over ${a.lostTo === 'stress' ? 'the strain' : 'motivation'}` : '';
+  const came = a.joined ? `; ${a.joined} joined at the last planning` : '';
+  return `${a.group}: ${mood}; ${work}${left}${came}.`;
 }
 
-/** What came of the heads a group took at the last placement. */
-// @spec UI-DIR-021
-export function lastPlacedLine(x: { name: string; count: number; behindThen: number; behindNow: number; shipped: string[]; lost: number; cause?: AttritionDriver }): string {
-  const none = x.behindThen === 0 && x.behindNow === 0;
-  const stand = none ? 'its projects were on schedule then, and are now' : `${x.behindThen || 'none'} of its projects ${x.behindThen === 1 ? 'was' : 'were'} behind then, ${x.behindNow || 'none'} now`;
-  const list = x.shipped.length < 2 ? x.shipped.join('') : `${x.shipped.slice(0, -1).join(', ')} and ${x.shipped.at(-1)}`;
-  const left = x.lost === 0 ? '' : ` ${x.lost} ${x.lost === 1 ? 'person has' : 'people have'} left it since${x.cause === 'motivation' ? ', mostly over motivation, which more heads don’t lift' : x.cause === 'stress' ? ', mostly over the strain' : ''}.`;
-  return `${x.name} took ${x.count}: ${stand}. It has shipped ${list || 'nothing since'}.${left}`;
+/** What became of the same senior manager's last ask, if anything. */
+// @spec UI-DIR-007
+export function askHistory(a: { last?: { promised: string; held: boolean; kept: number; made: number }; refused?: number }): string {
+  if (a.refused !== undefined) return `Asked for ${a.refused} last time, and was told no.`;
+  if (a.last) return `Last time they promised ${a.last.promised}. ${a.last.held ? 'It held.' : 'It didn’t hold.'}${a.last.made > 1 ? ` So far ${a.last.kept || 'none'} of their ${a.last.made} promises ${a.last.kept === 1 ? 'has' : 'have'} held.` : ''}`;
+  return '';
 }
 
 /** A unit expected to lose people next quarter, as its leader would say it. */

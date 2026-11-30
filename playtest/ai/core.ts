@@ -17,8 +17,6 @@ export interface Screen {
   choices: { id: string; label: string }[];
   /** The habits panel: each habit's id, its options' values and labels, and its current value. */
   habits: { id: string; label: string; options: { value: string; label: string }[]; value: string }[];
-  /** Headcount planning: the heads given and the targets a head can go to. */
-  placement?: { heads: number; targets: { id: string; label: string }[] };
   /** Strategy bets: each offer and the groups that could carry it. */
   funding?: { offers: { id: string; label: string }[]; groups: { id: string; label: string }[] };
   /**
@@ -63,9 +61,8 @@ export const ReplySchema = z.object({
   feeling: z.enum(['clear', 'unsure', 'confused', 'surprised']).describe('How clear this screen and its choices were to you.'),
   action: z.object({
     // Later levels' actions are described as such, so a player who never meets them isn't left wondering where they are.
-    kind: z.enum(['choose', 'wait', 'place', 'fund', 'calibrate']).describe('What you do: choose a choice, or wait; place, fund and calibrate only where the screen offers them.'),
+    kind: z.enum(['choose', 'wait', 'fund', 'calibrate']).describe('What you do: choose a choice, or wait; fund and calibrate only where the screen offers them.'),
     choice: z.string().describe('For choose: the handle of the choice, as in `2`. Otherwise an empty string.'),
-    place: z.array(z.object({ target: z.string(), count: z.number().int() })).describe('For place, only on a screen that shows heads to place: where each head goes, by the target\'s handle (`T1`). Otherwise empty.'),
     fund: z.array(z.object({ bet: z.string(), group: z.string() })).describe('For fund, only on a screen that shows bets to fund: each bet funded (`B1`) and the group to carry it (`G1`). Otherwise empty.'),
     calibrate: z.array(z.object({ move: z.string(), count: z.number().int() })).describe('For calibrate, only on a screen that shows moves: each move (`M1`) and how many heads to move that way, then settle. Empty settles as proposed. Otherwise empty.'),
   }),
@@ -84,7 +81,6 @@ export type Interview = z.infer<typeof InterviewSchema>;
 export type Action =
   | { kind: 'choose'; choiceId: string }
   | { kind: 'wait' }
-  | { kind: 'place'; place: Record<string, number> }
   | { kind: 'fund'; fund: Record<string, string> }
   | { kind: 'calibrate'; calibrate: Record<string, number>; settle?: string };
 
@@ -99,7 +95,6 @@ export function handlesOf(screen: Screen) {
   return {
     choices: numbered(screen.choices),
     habits: numbered(screen.habits, 'H').map(({ handle, item }) => ({ handle, item, settings: numbered(item.options) })),
-    targets: numbered(screen.placement?.targets ?? [], 'T'),
     moves: numbered(screen.calibration?.moves ?? [], 'M'),
     settles: numbered(screen.calibration?.settles ?? [], 'S'),
     bets: numbered(screen.funding?.offers ?? [], 'B'),
@@ -143,21 +138,6 @@ function checkWait(screen: Screen): Checked<Action> {
   return { ok: true, value: { kind: 'wait' } };
 }
 
-function checkPlace(screen: Screen, h: Handles, a: ReplyAction): Checked<Action> {
-  if (!screen.placement) return refuse('There are no heads to place on this screen.');
-  const place: Record<string, number> = {};
-  let total = 0;
-  for (const p of a.place) {
-    const target = h.targets.find((x) => x.handle === p.target);
-    if (!target) return refuse(`"${p.target}" is not somewhere a head can go. The targets are: ${listed(h.targets)}.`);
-    if (p.count < 0) return refuse('A count cannot be negative.');
-    place[target.item.id] = (place[target.item.id] ?? 0) + p.count;
-    total += p.count;
-  }
-  if (total > screen.placement.heads) return refuse(`Only ${screen.placement.heads} heads were given, not ${total}.`);
-  return { ok: true, value: { kind: 'place', place } };
-}
-
 function checkFund(screen: Screen, h: Handles, a: ReplyAction): Checked<Action> {
   if (!screen.funding) return refuse('There are no bets to fund on this screen.');
   const fund: Record<string, string> = {};
@@ -194,8 +174,6 @@ function checkAction(screen: Screen, h: Handles, a: ReplyAction): Checked<Action
       return checkChoose(screen, h, a);
     case 'wait':
       return checkWait(screen);
-    case 'place':
-      return checkPlace(screen, h, a);
     case 'fund':
       return checkFund(screen, h, a);
     case 'calibrate':
@@ -226,7 +204,7 @@ export function systemPrompt(persona: Persona): string {
     `Who you are: ${PERSONAS[persona]}`,
     'You know only what the screen shows you and what you wrote in your notebook. Play as yourself: choose what you would really choose, and do not try to game the rules.',
     'Each time, think aloud briefly, say how clear the screen was, take one action the screen offers, and rewrite your notebook.',
-    'Actions: "choose" one of the listed choices by its handle (`1`, `2`, …); "wait" to let the moment pass when the screen allows it; "place" to place the quarter\'s heads (targets, `T1`, …, and counts); "fund" to fund at most two bets (`B1`, …), naming each bet\'s carrying group (`G1`, …); "calibrate" to move heads between ratings in a calibration (moves `M1`, …, each once per head), then settle it. You may also change habits before acting, naming the habit (`H1`, …) and the setting (`1`, `2`, …) shown. Handles are numbered on each screen and mean nothing beyond it.',
+    'Actions: "choose" one of the listed choices by its handle (`1`, `2`, …); "wait" to let the moment pass when the screen allows it; "fund" to fund at most two bets (`B1`, …), naming each bet\'s carrying group (`G1`, …); "calibrate" to move heads between ratings in a calibration (moves `M1`, …, each once per head), then settle it. You may also change habits before acting, naming the habit (`H1`, …) and the setting (`1`, `2`, …) shown. Handles are numbered on each screen and mean nothing beyond it.',
   ].join('\n\n');
 }
 
@@ -260,8 +238,7 @@ export function decisionMessage(screen: Screen, notebook: string, lastRead: stri
     lines.push(`Habits:\n${h.habits.map(habitLine).join('\n')}`);
   }
   const list = (xs: { handle: string; item: { label: string } }[]) => xs.map((x) => `- \`${x.handle}\`: ${x.item.label}`).join('\n');
-  // The scene's own controls for heads and bets are actions, not listed choices, so the message says how to use them.
-  if (screen.placement) lines.push(`Heads to place: ${screen.placement.heads}. Targets:\n${list(h.targets)}\nTo place them, use the "place" action with a count for each target; a listed choice places them all one way.`);
+  // The scene's own controls for bets are actions, not listed choices, so the message says how to use them.
   if (screen.calibration) lines.push(`Calibration moves (each moves one head; give a count to move several; moves apply in the order given, so a head moved into a row can be moved on from it):\n${list(h.moves)}`);
   if (h.settles.length) lines.push(`As the moves stand, the group is over the curve, so settling also answers the room. Ways to settle (give one in "choice" with the "calibrate" action):\n${list(h.settles)}`);
   if (screen.funding) lines.push(`Bets on offer:\n${list(h.bets)}\nGroups that could carry one:\n${list(h.groups)}\nTo fund bets, use the "fund" action with up to two bets, each with the group to carry it; the listed choice declines them all.`);

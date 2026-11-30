@@ -597,7 +597,7 @@ function playInPage(options: InPage): PlaySummary {
   }
 
   /** Sound practice at the director, in order of preference among the choices a moment offers (PLAY-RUN-009). */
-  const DIRECTOR_SOUND = ['spread', 'coach', 'promote', 'letGo', 'splitPromote', 'merge', 'straight'];
+  const DIRECTOR_SOUND = ['coach', 'promote', 'letGo', 'splitPromote', 'merge', 'straight'];
   // @spec PLAY-RUN-009
   function directorChoice(choices: HTMLElement[], by: (pred: (id: string) => boolean) => HTMLElement | null): HTMLElement | null {
     const prefer = (order: string[]) => preferIn(by, order);
@@ -630,9 +630,9 @@ function playInPage(options: InPage): PlaySummary {
     switch (options.strategy) {
       case 'hero':
       case 'heavyThenEase':
-        return prefer(['decide', 'neediest', 'agree', 'promote', 'oneMore', 'straight']) ?? choices[0] ?? null;
+        return prefer(['decide', 'agree', 'promote', 'oneMore', 'straight']) ?? choices[0] ?? null;
       case 'delegate':
-        return prefer(['spread', 'agree', 'leave', 'hire', 'oneMore', 'wins']) ?? choices.at(-1) ?? null;
+        return prefer(['agree', 'leave', 'hire', 'oneMore', 'wins']) ?? choices.at(-1) ?? null;
       case 'decline':
         return prefer(['refuse', 'hold', 'none', 'leave']) ?? sound();
       case 'waiter':

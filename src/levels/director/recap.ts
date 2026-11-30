@@ -29,8 +29,8 @@ export interface DirectorRecap {
     upward: { id: string; name: string; change: string }[];
     /** Groups expected to lose people next quarter if their risk stays where it is. */
     lossesAhead: { id: string; name: string; count: number; cause: 'motivation' | 'stress'; because?: string[] }[];
-    /** Heads placed this quarter, by group, with how its projects stand now. */
-    placed?: { groupId: string; name: string; count: number; behind: number; projects: number }[];
+    /** What came of promises made for heads. */
+    promises?: string[];
     /** Frictions the quarter's listening tour raised that never became moments, and whether the senior manager had them in hand. */
     heard?: { groupId: string; group: string; lead: string; text: string; inHand: boolean }[];
     /** The group credited by name at the quarter's review, its senior manager, and the group's motivation now. */
@@ -81,18 +81,15 @@ export function quarterRecap(level: DirectorState, sim: SimState, start: Quarter
     `Staff meetings: ${h.staffMeeting}.`,
     ...(level.visited ? [`Your listening tour visited ${sim.teams[level.visited.groupId]?.name ?? 'a group'}.`] : []),
     ...(level.routineSaid ? [level.routineSaid] : []),
+    // @spec DIR-HEAD-012
+    ...(level.routineAsks?.length ? [`Every ask for heads was covered: ${level.routineAsks.map((a) => `${sim.people[a.leadId]?.name ?? 'a senior manager'} ${a.size}`).join(', ')}.`] : []),
   ];
-  // @spec DIR-RECAP-006
-  const placed = view.groups.flatMap((g) => {
-    const count = (level.placements ?? []).filter((x) => x.groupId === g.id && x.week >= start.week).reduce((n, x) => n + x.count, 0);
-    return count ? [{ groupId: g.id, name: g.name, count, behind: g.projects.filter((p) => p.schedule !== 'onSchedule').length, projects: g.projects.length }] : [];
-  });
   // @spec DIR-RECAP-008
   const quarter = Math.round((sim.week - level.startWeek) / T.weeksPerQuarter);
   const first = quarter % T.formerEveryQuarters === 0 ? firstTeamLine(sim, level.firstTeam, quarter / T.formerEveryQuarters, sim.week - T.formerEveryQuarters * T.weeksPerQuarter) : undefined;
   // @spec DIR-RECAP-010
   const g = level.credited && view.groups.find((x) => x.id === level.credited!.groupId);
   const credited = g && { groupId: g.id, name: g.name, lead: sim.people[level.credited!.leadId]?.name ?? 'Its senior manager', motivation: g.motivation };
-  return { changes: { seniorManagers, survey, heads, moved: reorganized, bets, upward, ...(first && { firstTeam: first.line }), ...(credited && { credited }), lossesAhead: lossesAhead(sim, level.groupIds, T.weeksPerQuarter), placed, ...(level.heard?.length && { heard: level.heard }) }, routine: { habits, goals: level.goals.map((g) => goalStatus(g, level, sim)).map(({ text, progress }) => ({ text, progress })) } };
+  return { changes: { seniorManagers, survey, heads, moved: reorganized, bets, upward, ...(first && { firstTeam: first.line }), ...(credited && { credited }), lossesAhead: lossesAhead(sim, level.groupIds, T.weeksPerQuarter), ...(level.promisesTold?.length && { promises: level.promisesTold }), ...(level.heard?.length && { heard: level.heard }) }, routine: { habits, goals: level.goals.map((g) => goalStatus(g, level, sim)).map(({ text, progress }) => ({ text, progress })) } };
 }
 

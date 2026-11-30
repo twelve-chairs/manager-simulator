@@ -15,6 +15,8 @@ export const DIRECTOR_BALANCE_TUNING = {
   maxNaivePromotionShare: 0.2,
   maxSoundBurnoutShare: 0.1,
   maxSoundManagedOutShare: 0.1,
+  /** How much larger a share of its promises for heads sound practice keeps than any rule blind to who asks. */
+  askMargin: 0.04,
 } as const;
 
 export const DIRECTOR_DEPS: Dependencies = { levels: [lineManagerLevel, seniorManagerLevel, directorLevel], review: conductReview };
@@ -35,11 +37,12 @@ export interface DirectorMomentSeen {
   offers?: NonNullable<DirectorView['moments'][number]['offers']>;
   fit?: NonNullable<DirectorView['moments'][number]['fit']>;
   heads?: number;
+  asks?: NonNullable<DirectorView['moments'][number]['asks']>;
   groupId?: string;
   personId?: string;
 }
 
-/** A choice for the current moment is `place:` or `fund:` with JSON where the moment takes one, or `wait`. */
+/** A choice for the current moment is `fund:` with JSON where the moment takes one, or `wait`. */
 export type DirectorStrategy = QuarterStrategy<DirectorView, DirectorMomentSeen>;
 
 export type DirectorRunResult = QuarterRunResult;
@@ -75,7 +78,7 @@ function momentOf(run: Run, view: DirectorView, id: string): DirectorMomentSeen 
     kind: m.kind,
     ...(m.offers && { offers: m.offers }),
     ...(m.fit && { fit: m.fit }),
-    ...(m.heads !== undefined && { heads: m.heads }),
+    ...(m.heads !== undefined && { heads: m.heads }), ...(m.asks && { asks: m.asks }),
     ...(m.groupId && { groupId: m.groupId }),
     ...(m.personId && { personId: m.personId }),
   });

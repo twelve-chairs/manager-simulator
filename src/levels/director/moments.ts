@@ -10,16 +10,16 @@ import {
   type ChangeLogEntry,
   type Effect,
   type SimState,
-  TUNING as SIM,
 } from '../../sim';
 import { generateSeniorManager, leaderOf, nextId, pick, randomInt, unusedName } from './core';
 import { finalEvaluation, newLeader, placeMoments, restlessLeaders, stayAnswer, stayDraft } from '../org';
 import { quartersPlayed, remember } from './review';
 import { setGoals } from './goals';
 import { snapshotQuarter } from './recap';
-import { REVIEW_CHOICES, behindIn, creditsEarned, holdsReview, reviewChoices, reviewText, seenMood } from './view';
+import { askBias, contested, coverable, drawAsks, promiseWords, settlePromises, standing } from './asks';
+import { REVIEW_CHOICES, creditsEarned, headcountChoices, holdsReview, reviewChoices, reviewText } from './view';
 import { DIRECTOR_TUNING as T } from './tuning';
-import type { Bet, BetOffer, DirectorMoment, DirectorState } from './types';
+import type { Ask, Bet, BetOffer, DirectorMoment, DirectorState } from './types';
 
 type Result<X> = ({ ok: true } & X) | { ok: false; error: string };
 type Choose = Result<{ level: DirectorState; sim: SimState; log: ChangeLogEntry[]; reaction: string }>;
@@ -27,7 +27,7 @@ type Choose = Result<{ level: DirectorState; sim: SimState; log: ChangeLogEntry[
 const CHOICES: Record<Exclude<DirectorMoment['kind'], 'stay'> | 'orgSplit', { id: string; label: string }[]> = {
   finalEvaluation: [{ id: 'letGo', label: 'Let them go' }, { id: 'oneMore', label: 'Give them one more period' }],
   newSenior: [{ id: 'promote', label: 'Promote one of the group’s managers' }, { id: 'hire', label: 'Hire from outside' }],
-  headcount: [{ id: 'spread', label: 'Spread them across the groups' }, { id: 'neediest', label: 'Give them all to the most stretched group' }, { id: 'hold', label: 'Hold them back' }],
+  headcount: [],
   bets: [{ id: 'none', label: 'Fund none of them' }],
   surfaced: [{ id: 'coach', label: 'Coach them through it' }, { id: 'decide', label: 'Take it on yourself, up to your executive if it sits above them: it gets settled, at a cost in your energy and some of their trust' }, { id: 'replace', label: 'Replace them' }],
   trouble: [{ id: 'coach', label: 'Coach them through it' }, { id: 'decide', label: 'Take the decision yourself' }, { id: 'replace', label: 'Replace them' }],
@@ -88,17 +88,6 @@ function betOffers(level: DirectorState, sim: SimState): BetOffer[] {
 
 type Draft = Omit<DirectorMoment, 'id' | 'week' | 'day' | 'time' | 'status'>;
 
-/** The group with the highest stress band as the player last saw it, then the most projects in trouble, then by id. */
-// @spec DIR-HEAD-005
-function mostStretched(s: DirectorState, sim: SimState): string | undefined {
-  const troubled = inTrouble(sim);
-  const inTroubleOf = (g: string) => Object.values(sim.projects).filter((p) => p.teamId === g && p.status === 'active' && troubled.has(p.id)).length;
-  return s.groupIds
-    .filter((g) => sim.teams[g]?.aggregate)
-    .map((g) => ({ g, stress: band(seenMood(s, sim, g).mood.stress), troubled: inTroubleOf(g) }))
-    .sort((a, b) => b.stress - a.stress || b.troubled - a.troubled || (a.g < b.g ? -1 : 1))[0]?.g;
-}
-
 /** Final evaluations, groups with no senior manager and none on the way, and the quarter's headcount: the quarter's first week. */
 function firstDrafts(s: DirectorState, sim: SimState): Draft[] {
   const first: Draft[] = [];
@@ -118,10 +107,16 @@ function firstDrafts(s: DirectorState, sim: SimState): Draft[] {
   // Twice a year, in the first quarter of each review period beside the bets, so heads can go behind a bet as it is
   // funded: two quarters' heads at once.
   if (Math.floor(quartersPlayed(s, sim)) % T.reviewEveryQuarters !== 0) return first;
+  // @spec DIR-HEAD-009, DIR-HEAD-012, DIR-HEAD-013
+  settlePromises(s, sim);
   const heads = headcountGiven(s, sim) * T.headcountEveryQuarters;
-  const stretched = mostStretched(s, sim);
-  const choices = CHOICES.headcount.map((c) => (c.id === 'neediest' && stretched ? { ...c, label: `Give them all to ${groupName(sim, stretched)}, the most stretched group as you last saw it` } : c));
-  first.push({ kind: 'headcount', heads, ...(stretched && { groupId: stretched }), title: 'Headcount for the half-year', text: `Your executive has ${heads} new ${heads === 1 ? 'head' : 'heads'} for your organization, for this quarter and the next. Where do they go?`, choices });
+  const asks = drawAsks(s, sim, heads);
+  if (!contested(asks, heads)) {
+    if (asks.length) s.routineAsks = asks;
+    return first;
+  }
+  const total = asks.reduce((n, x) => n + x.size, 0);
+  first.push({ kind: 'headcount', heads, asks, title: 'Headcount for the half-year', text: `Your executive has ${heads} new ${heads === 1 ? 'head' : 'heads'} for your organization, for this quarter and the next. Your senior managers ask for ${total}. Those you back trust you more for it; those you don’t trust you a little less.`, choices: [] });
   return first;
 }
 
@@ -271,6 +266,8 @@ export function beginQuarter(level: DirectorState, sim: SimState): DirectorState
   delete s.credited;
   delete s.routineReview;
   delete s.routineSaid;
+  delete s.routineAsks;
+  delete s.promisesTold;
   // A new review period begins with this quarter: its goals.
   if (sim.week > s.periodStart && (sim.week - s.startWeek) % (T.reviewEveryQuarters * T.weeksPerQuarter) === 0) setGoals(s, sim);
   // In this order: the level's generator is drawn on along the way, so the order is part of the run.
@@ -317,45 +314,40 @@ function parse(json: string): Record<string, unknown> | null {
   }
 }
 
-/** Places the quarter's heads: in groups, behind bets, the rest held back. */
-// @spec DIR-HEAD-002, DIR-HEAD-003, DIR-HEAD-004
-/** The effects of placing `n` heads at one target, a funded bet (`bet:<project>`) or a group; or why the target is refused. */
-function placementEffects(s: DirectorState, sim: SimState, key: string, n: number): Result<{ effects: Effect[] }> {
-  if (key.startsWith('bet:')) {
-    const bet = s.bets.find((b) => b.projectId === key.slice(4));
-    if (!bet || !sim.teams[bet.groupId]) return { ok: false, error: `${key.slice(4)} is not a funded bet` };
-    return { ok: true, effects: n ? [value('team', bet.groupId, 'headcount', n, 'director.headcount'), value('project', bet.projectId, 'progress', n * T.head.betSpeed, 'director.headcount')] : [] };
+/** Backs asks for heads: the heads join with their settling in, the work offered starts, and each promise is recorded. */
+// @spec DIR-HEAD-014
+export function backAsks(s: DirectorState, sim: SimState, asks: Ask[], routine = false): Effect[] {
+  const h = T.head;
+  const effects: Effect[] = [];
+  for (const a of asks) {
+    let projectId = a.projectId;
+    if (a.kind === 'more') {
+      projectId = nextId(s, 'project', 'gp', sim.projects);
+      effects.push({ type: 'startProject', project: { id: projectId, name: a.project!, teamId: a.groupId, scope: a.scope!, risk: 30, techDebt: 20, deadlineWeek: sim.week + T.ask.workWeeks }, cause: { kind: 'action', actionId: 'director.headcount' } });
+    }
+    effects.push(
+      value('team', a.groupId, 'headcount', a.size, 'director.headcount'),
+      value('team', a.groupId, 'stress', a.size * h.onboardingStress, 'director.headcount'),
+      value('person', a.leadId, 'trust', T.ask.backedTrust, 'director.headcount', `Was backed for ${a.size} ${a.size === 1 ? 'head' : 'heads'}`),
+    );
+    // Heads a group had no use for cost it: a late project stops to bring them up to speed, or people sit idle.
+    const unneeded = Math.max(0, a.size - a.need);
+    const project = a.projectId ? sim.projects[a.projectId] : undefined;
+    if (unneeded && a.kind === 'deliver' && project) effects.push(value('project', project.id, 'progress', -Math.min(Math.floor(project.progress), unneeded * T.ask.overSlow), 'director.headcount'));
+    else if (unneeded && a.kind !== 'more') effects.push(value('team', a.groupId, 'motivation', -unneeded * T.ask.overMotivation, 'director.headcount'));
+    s.headsPlaced = { ...s.headsPlaced, [a.groupId]: sim.week };
+    s.promises = [...(s.promises ?? []), { week: sim.week, groupId: a.groupId, leadId: a.leadId, count: a.size, needed: Math.min(a.size, a.need), kind: a.kind, ...(projectId && { projectId }), ...(a.project && { project: a.project }), outcome: 'open', ...(routine && { routine: true as const }) }];
   }
-  if (!s.groupIds.includes(key) || !sim.teams[key]) return { ok: false, error: `${key} is not one of your groups` };
-  return { ok: true, effects: n ? [value('team', key, 'headcount', n, 'director.headcount'), value('team', key, 'stress', n * T.head.onboardingStress, 'director.headcount')] : [] };
+  return effects;
 }
 
-function place(s: DirectorState, sim: SimState, m: DirectorMoment, plan: Record<string, unknown>, log: ChangeLogEntry[]): Result<{ sim: SimState }> {
-  const given = m.heads ?? 0;
-  let placed = 0;
-  const took: Record<string, number> = {};
-  const effects: Effect[] = [];
-  for (const [key, n] of Object.entries(plan)) {
-    if (typeof n !== 'number' || !Number.isInteger(n) || n < 0) return { ok: false, error: `${key}: a count must be a whole number, not ${String(n)}` };
-    placed += n;
-    const at = placementEffects(s, sim, key, n);
-    if (!at.ok) return at;
-    effects.push(...at.effects);
-  }
-  if (placed > given) return { ok: false, error: `only ${given} heads were given, not ${placed}` };
-  // @spec DIR-MOMENT-013
-  for (const [key, n] of Object.entries(plan)) {
-    const g = key.startsWith('bet:') ? s.bets.find((b) => b.projectId === key.slice(4))?.groupId : key;
-    if (g && (n as number) > 0) {
-      s.headsPlaced = { ...s.headsPlaced, [g]: sim.week };
-      s.placements = [...(s.placements ?? []).filter((x) => x.week >= sim.week - T.weeksPerQuarter), { week: sim.week, groupId: g, count: n as number }];
-      took[g] = (took[g] ?? 0) + (n as number);
-    }
-  }
-  // @spec DIR-HEAD-008
-  if (placed > 0) s.lastPlacement = { week: sim.week, groups: Object.entries(took).map(([groupId, count]) => ({ groupId, count, behind: behindIn(sim, groupId) })) };
-  if (placed < given) effects.push(value('person', s.executiveId, 'trust', -(given - placed) * T.head.heldTrust, 'director.headcount'));
-  return { ok: true, sim: apply(sim, effects, log) };
+/** Refuses asks for heads: only trust moves. */
+// @spec DIR-HEAD-015
+export function refuseAsks(s: DirectorState, sim: SimState, asks: Ask[]): Effect[] {
+  return asks.map((a) => {
+    s.refused = { ...s.refused, [a.leadId]: { week: sim.week, count: a.size } };
+    return value('person', a.leadId, 'trust', -T.ask.refusedTrust, 'director.headcount', `Asked for ${a.size} ${a.size === 1 ? 'head' : 'heads'} and was told no`);
+  });
 }
 
 /** Funds up to two bets, each on a named group. */
@@ -442,7 +434,7 @@ function split(s: DirectorState, sim0: SimState, groupId: string, promote: boole
 
 /** What a choice handler works on: the level's copy, the simulation before the choice, the moment, and the log to add to. */
 type Ctx = { s: DirectorState; sim0: SimState; m: DirectorMoment; choiceId: string; log: ChangeLogEntry[] };
-type Handled = Result<{ sim: SimState; reaction: string }>;
+type Handled = Result<{ sim: SimState; reaction: string; further?: boolean }>;
 
 function chooseFinalEvaluation({ s, sim0, m, choiceId, log }: Ctx): Handled {
   const lead = m.personId!;
@@ -457,51 +449,39 @@ function chooseNewSenior({ s, sim0, m, choiceId, log }: Ctx): Handled {
   return { ok: true, sim: r.sim, reaction };
 }
 
-/** The placement a headcount choice stands for: the player's own, spread evenly, all to the most stressed group, or none. */
-function headcountPlan(s: DirectorState, sim: SimState, m: DirectorMoment, choiceId: string): Record<string, unknown> | null {
-  const given = m.heads ?? 0;
-  const groups = s.groupIds.filter((g) => sim.teams[g]);
-  if (choiceId.startsWith('place:')) return parse(choiceId.slice('place:'.length));
-  if (choiceId === 'spread') {
-    const plan: Record<string, number> = Object.fromEntries(groups.map((g) => [g, 0]));
-    for (let i = 0; i < given; i++) plan[groups[i % groups.length]!]! += 1;
-    return plan;
-  }
-  if (choiceId === 'neediest') {
-    // The group the choice named, as the player saw the groups when the quarter began (DIR-HEAD-005).
-    const g = m.groupId && groups.includes(m.groupId) ? m.groupId : mostStretched(s, sim);
-    return g ? { [g]: given } : {};
-  }
-  return {};
-}
+const listed = (names: string[]) => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`);
 
+/** Headcount: back a set of asks whole, ask one senior manager for their case first, or hold the heads back. */
+// @spec DIR-HEAD-011, DIR-HEAD-014, DIR-HEAD-015, DIR-HEAD-016
 function chooseHeadcount({ s, sim0, m, choiceId, log }: Ctx): Handled {
-  const plan = headcountPlan(s, sim0, m, choiceId);
-  if (!plan) return { ok: false, error: 'a placement must be JSON naming groups or bets' };
-  const r = place(s, sim0, m, plan, log);
-  if (!r.ok) return r;
-  return { ok: true, sim: r.sim, reaction: headcountReaction(s, sim0, m, plan) };
+  const asks = standing(sim0, m.asks);
+  if (choiceId.startsWith('case:')) return askForCase(s, sim0, m, asks.find((a) => `case:${a.groupId}` === choiceId)!, log);
+  if (choiceId === 'hold') {
+    const effects = [value('person', s.executiveId, 'trust', -(m.heads ?? 0) * T.head.heldTrust, 'director.headcount'), ...refuseAsks(s, sim0, asks)];
+    return { ok: true, sim: apply(sim0, effects, log), reaction: 'You hold the heads back. Your executive notices, and so does everyone who asked.' };
+  }
+  const backed = coverable(asks, m.heads ?? 0).find((set) => `back:${set.map((a) => a.groupId).join('+')}` === choiceId)!;
+  const refused = asks.filter((a) => !backed.includes(a));
+  const sim = apply(sim0, [...backAsks(s, sim0, backed), ...refuseAsks(s, sim0, refused)], log);
+  const promised = backed.map((a) => `${name(sim0, a.leadId)} promises ${promiseWords(a)} by the next planning.`);
+  const no = refused.length ? ` ${listed(refused.map((a) => name(sim0, a.leadId)))} ${refused.length === 1 ? 'takes' : 'take'} the no back to ${refused.length === 1 ? 'their group' : 'their groups'}.` : '';
+  return { ok: true, sim, reaction: `${promised.join(' ')}${no}` };
 }
 
-/** What the placed heads will do: more work a quarter for each group, a jump for each bet, and the executive noticing any held back. */
-// @spec DIR-HEAD-006
-function headcountReaction(s: DirectorState, sim: SimState, m: DirectorMoment, plan: Record<string, unknown>): string {
-  const lines: string[] = [];
-  let placed = 0;
-  for (const [key, value] of Object.entries(plan)) {
-    const n = value as number;
-    if (!n) continue;
-    placed += n;
-    const heads = n === 1 ? 'one more person' : `${n} more people`;
-    if (key.startsWith('bet:')) {
-      const bet = s.bets.find((b) => b.projectId === key.slice(4));
-      lines.push(`${sim.projects[bet?.projectId ?? '']?.name ?? 'The bet'} gets ${heads}, and jumps ${n * T.head.betSpeed} units ahead.`);
-    } else {
-      lines.push(`${groupName(sim, key)} gets ${heads}: up to ${n * SIM.workPerPersonPerWeek * T.weeksPerQuarter} more units of work a quarter on its projects, and more stress while they settle in.`);
-    }
+/** Asked for the case, a senior manager comes back with what their group needs; one who asked for no more than that hears doubt. */
+// @spec DIR-HEAD-016
+function askForCase(s: DirectorState, sim0: SimState, m: DirectorMoment, ask: Ask, log: ChangeLogEntry[]): Handled {
+  const over = ask.size > ask.need;
+  const was = ask.size;
+  ask.cased = true;
+  if (over) {
+    // The work they offered comes down to what the group can carry, too.
+    if (ask.scope !== undefined) ask.scope = Math.round((ask.scope * T.ask.workShare) / Math.max(T.ask.workShare, T.ask.workShare + T.ask.workPerBias * askBias(s, ask.leadId)));
+    ask.size = Math.min(was, ask.need);
   }
-  if (placed < (m.heads ?? 0)) lines.push(placed === 0 ? 'You hold the heads back. Your executive notices.' : 'You hold the rest back. Your executive notices.');
-  return lines.join(' ');
+  const sim = apply(sim0, [value('person', ask.leadId, 'trust', -(over ? T.ask.caseTrust : T.ask.doubtedTrust), 'director.headcount', over ? 'Was asked for the case behind an ask for heads' : 'Had an ask for heads doubted')], log);
+  const reaction = over ? `${name(sim0, ask.leadId)} works it through and comes back with ${ask.size}, not ${was}.` : `${name(sim0, ask.leadId)} had the case all along: it is ${ask.size}. They hear the question as doubt.`;
+  return { ok: true, sim, reaction, further: true };
 }
 
 function chooseBets({ s, sim0, m, choiceId, log }: Ctx): Handled {
@@ -671,14 +651,15 @@ export function chooseDirector(level: DirectorState, sim0: SimState, momentId: s
   const s = structuredClone(level);
   const m = s.moments.find((x) => x.id === momentId);
   if (m?.status !== 'open') return { ok: false, error: `moment ${momentId} is not open` };
-  const structured = (m.kind === 'headcount' && choiceId.startsWith('place:')) || (m.kind === 'bets' && choiceId.startsWith('fund:'));
-  const offered = m.kind === 'review' ? reviewChoices(s, sim0) : m.choices;
+  const structured = m.kind === 'bets' && choiceId.startsWith('fund:');
+  const offered = m.kind === 'review' ? reviewChoices(s, sim0) : m.kind === 'headcount' ? headcountChoices(s, sim0, m) : m.choices;
   if (!structured && !offered.some((c) => c.id === choiceId)) return { ok: false, error: `${choiceId} is not a choice in ${m.title}` };
   const log: ChangeLogEntry[] = [];
   const handled = HANDLERS[m.kind]({ s, sim0, m, choiceId, log });
   if (!handled.ok) return handled;
   const { sim, reaction } = handled;
-  m.status = 'answered';
+  // Asking for a case leaves the planning itself still to answer.
+  if (!handled.further) m.status = 'answered';
   // Heads moved or added by a choice are not lost to attrition: remember the groups as they are now.
   remember(s, sim);
   return { ok: true, level: s, sim, log, reaction };

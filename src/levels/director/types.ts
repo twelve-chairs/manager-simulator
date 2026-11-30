@@ -43,6 +43,46 @@ export interface BetOffer {
   peerId: string | null;
 }
 
+/** What a senior manager asks for heads to do: bring slipping work back, ease a strained group, stop the leaving, or take on new work. */
+export type AskKind = 'deliver' | 'ease' | 'keep' | 'more';
+
+/** A senior manager's ask for heads at headcount planning. */
+export interface Ask {
+  groupId: string;
+  leadId: string;
+  kind: AskKind;
+  /** The heads the group really needs; never shown until the player asks for the case. */
+  need: number;
+  /** The heads they ask for. */
+  size: number;
+  /** Which of their lines they ask in, so they do not repeat themselves. */
+  voice: number;
+  /** The work the ask is about: a slipping project, or one they offer to take on. */
+  projectId?: string;
+  project?: string;
+  scope?: number;
+  /** The player asked for the case, and this is what they came back with. */
+  cased?: boolean;
+}
+
+/** What a senior manager promised for the heads they were backed for, and whether it held by the next planning. */
+export interface HeadPromise {
+  week: number;
+  groupId: string;
+  leadId: string;
+  count: number;
+  /** Of those, the heads the group really needed. */
+  needed: number;
+  kind: AskKind;
+  projectId?: string;
+  project?: string;
+  outcome: 'open' | 'kept' | 'broken';
+  /** Granted without a card, the heads covering every ask. */
+  routine?: true;
+  /** Whether a quarter's recap has told it. */
+  heard?: boolean;
+}
+
 export interface DirectorMoment {
   id: string;
   kind: DirectorMomentKind;
@@ -59,6 +99,8 @@ export interface DirectorMoment {
   personId?: string;
   /** Headcount planning: the heads given this quarter. */
   heads?: number;
+  /** Headcount planning: the senior managers' asks. */
+  asks?: Ask[];
   /** Strategy bets: what is on offer. */
   offers?: BetOffer[];
   /** A problem the listening tour surfaced: which one, so its answer knows whether it sits above the senior manager. */
@@ -179,10 +221,16 @@ export interface DirectorState {
   peerAsks?: number;
   /** The week each group last received heads, so its people don't say headcount never arrived. */
   headsPlaced?: Record<string, number>;
-  /** Heads placed in a group, by the week they were placed, for the recap. */
-  placements?: { week: number; groupId: string; count: number }[];
-  /** The latest headcount placement: the week, and per group the heads it took and its projects behind then. */
-  lastPlacement?: { week: number; groups: { groupId: string; count: number; behind: number }[] };
+  /** Per senior manager: how far above or below their need they ask, drawn once; how many asks they have made; and when they were last refused. */
+  asking?: Record<string, number>;
+  asksMade?: Record<string, number>;
+  refused?: Record<string, { week: number; count: number }>;
+  /** Promises made for heads, oldest first. */
+  promises?: HeadPromise[];
+  /** Asks the executive's heads cover in full, granted at the quarter's end without a card. */
+  routineAsks?: Ask[];
+  /** What came of promises made for heads, told this quarter. */
+  promisesTold?: string[];
   letGo: string[];
   /** The memories a recap has brought up, so each is called back once. */
   calledBack?: string[];

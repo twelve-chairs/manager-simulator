@@ -4,7 +4,8 @@ import { memoryOf } from '../org';
 import { leaderOf, quarterOf } from './core';
 import { goalStatus } from './goals';
 import { DIRECTOR_TUNING as T } from './tuning';
-import type { BetOffer, DirectorMoment, DirectorState } from './types';
+import { askVoice, coverable, joinedLately, lastPromise, lostLately, promiseWords, refusedVoice, standing, wordOf } from './asks';
+import type { Ask, AskKind, BetOffer, DirectorMoment, DirectorState } from './types';
 
 
 export interface SeniorManagerView {
@@ -101,17 +102,31 @@ export function betQuarters(level: DirectorState, sim: SimState, offers: readonl
   return Object.fromEntries(offers.map((o) => [o.id, quarter > 0 ? Math.max(0.5, Math.round((o.scope / quarter) * 2) / 2) : 0.5]));
 }
 
-/** What came of the heads a group took at the last placement. */
-export interface LastPlaced {
+/** A senior manager's ask for heads, as the player sees it. */
+export interface AskView {
   groupId: string;
-  name: string;
-  count: number;
-  behindThen: number;
-  behindNow: number;
-  shipped: string[];
+  group: string;
+  leadId: string;
+  lead: string;
+  size: number;
+  kind: AskKind;
+  /** Their own words. */
+  voice: string;
+  /** Whether this is what they came back with when asked for the case. */
+  cased: boolean;
+  /** The group's mood as last seen, its projects as they are, and who it lost in the last half-year. */
+  stress: number;
+  motivation: number;
+  seen: 'survey' | 'tour';
+  projects: number;
+  behind: number;
   lost: number;
-  /** What drove most of those losses; none when nobody left. */
-  cause?: AttritionDriver;
+  /** Heads that joined it at the last planning. */
+  joined: number;
+  lostTo?: AttritionDriver;
+  /** Their last promise for heads, in words, and whether it held; or that they were last refused. */
+  last?: { promised: string; held: boolean; kept: number; made: number };
+  refused?: number;
 }
 
 export interface DirectorMomentView {
@@ -123,8 +138,8 @@ export interface DirectorMomentView {
   groupId?: string;
   personId?: string;
   heads?: number;
-  /** For headcount: what came of the last placement, group by group. */
-  lastPlaced?: LastPlaced[];
+  /** For headcount: the senior managers' asks. */
+  asks?: AskView[];
   offers?: BetOffer[];
   /** For strategy bets: how each group could carry each offer. */
   fit?: Record<string, Record<string, BetFit>>;
@@ -178,30 +193,56 @@ export function troubledProjects(level: DirectorState, sim: SimState): string[] 
 }
 
 /** How many of a group's active projects are behind schedule or overdue. */
-export function behindIn(sim: SimState, g: string): number {
+function behindIn(sim: SimState, g: string): number {
   const troubled = new Set([...overdueProjects(sim), ...behindScheduleProjects(sim)].map((p) => p.id));
   return Object.values(sim.projects).filter((p) => p.status === 'active' && p.teamId === g && troubled.has(p.id)).length;
 }
 
-/** What came of the last headcount placement, once a later quarter plans heads again. */
-// @spec DIR-HEAD-008
-export function lastPlaced(level: DirectorState, sim: SimState): LastPlaced[] {
-  const last = level.lastPlacement;
-  if (!last || last.week >= sim.week) return [];
-  return last.groups.filter((x) => level.groupIds.includes(x.groupId) && sim.teams[x.groupId]).map((x) => {
-    const left = level.headsLost.filter((l) => l.groupId === x.groupId && l.week >= last.week);
-    const over = (cause: AttritionDriver) => left.filter((l) => l.cause === cause).reduce((n, l) => n + l.count, 0);
+/** Headcount planning's asks, with what the player can see beside each. */
+// @spec DIR-HEAD-010
+function askViews(level: DirectorState, sim: SimState, asks: Ask[]): AskView[] {
+  return standing(sim, asks).map((a) => {
+    const lead = sim.people[a.leadId]!;
+    const { toured, mood } = seenMood(level, sim, a.groupId);
+    const lost = lostLately(level, sim, a.groupId);
+    const last = lastPromise(level, a.leadId);
+    const no = level.refused?.[a.leadId];
+    const refusedSince = no && (!last || no.week > last.week) ? no : undefined;
     return {
-    groupId: x.groupId,
-    name: sim.teams[x.groupId]!.name,
-    count: x.count,
-    behindThen: x.behind,
-    behindNow: behindIn(sim, x.groupId),
-    shipped: Object.entries(level.completions).filter(([id, week]) => week >= last.week && sim.projects[id]?.teamId === x.groupId).map(([id]) => sim.projects[id]!.name),
-    lost: left.reduce((n, l) => n + l.count, 0),
-    ...(left.length && { cause: over('motivation') >= over('stress') ? ('motivation' as const) : ('stress' as const) }),
+      groupId: a.groupId,
+      group: sim.teams[a.groupId]!.name,
+      leadId: a.leadId,
+      lead: lead.name,
+      size: a.size,
+      kind: a.kind,
+      voice: a.cased ? `"It comes to ${a.size}. For that I’d promise ${promiseWords(a)}."` : `${refusedSince ? `${refusedVoice(a, lead.personality)} ` : ''}${askVoice(a, lead.personality)}`,
+      cased: a.cased === true,
+      stress: band(mood.stress),
+      motivation: band(mood.motivation),
+      seen: toured ? ('tour' as const) : ('survey' as const),
+      projects: Object.values(sim.projects).filter((p) => p.teamId === a.groupId && p.status === 'active').length,
+      behind: behindIn(sim, a.groupId),
+      lost: lost.count,
+      joined: joinedLately(level, sim, a.groupId),
+      ...(lost.count && { lostTo: lost.cause }),
+      ...(last && !refusedSince && { last: { promised: promiseWords(last), held: last.outcome === 'kept', ...wordOf(level, a.leadId) } }),
+      ...(refusedSince && { refused: refusedSince.count }),
     };
   });
+}
+
+/** Headcount's choices: each set of asks the heads can cover, the case behind an ask the player has reason to doubt, or none. */
+// @spec DIR-HEAD-011, DIR-HEAD-016
+export function headcountChoices(level: DirectorState, sim: SimState, m: DirectorMoment): { id: string; label: string }[] {
+  const asks = standing(sim, m.asks);
+  const who = (id: string) => sim.people[id]?.name ?? 'them';
+  const heads = m.heads ?? 0;
+  const back = coverable(asks, heads).map((set) => {
+    const names = set.map((a) => who(a.leadId));
+    return { id: `back:${set.map((a) => a.groupId).join('+')}`, label: `Back ${names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`} (${set.reduce((n, a) => n + a.size, 0)} of ${heads} heads)` };
+  });
+  const doubted = asks.filter((a) => !a.cased && lastPromise(level, a.leadId)?.outcome === 'broken').map((a) => ({ id: `case:${a.groupId}`, label: `Ask ${who(a.leadId)} for the case first: they come back with what they need, and it costs some of their trust, more if they asked for no more than that` }));
+  return [...back, ...doubted, { id: 'hold', label: 'Hold the heads back: your executive notices, and everyone who asked hears no' }];
 }
 
 /** The senior managers whose group earned credit in the quarter just played, and why. */
@@ -305,11 +346,11 @@ export function directorView(level: DirectorState, sim: SimState): DirectorView 
     title: m.title,
     // The review comes at the quarter's end: what it presents is the quarter as it stands then.
     text: m.kind === 'review' ? reviewText(level, sim) : m.text,
-    choices: m.kind === 'review' ? reviewChoices(level, sim) : m.choices,
+    choices: m.kind === 'review' ? reviewChoices(level, sim) : m.kind === 'headcount' ? headcountChoices(level, sim, m) : m.choices,
     ...(m.groupId && { groupId: m.groupId }),
     ...(m.personId && { personId: m.personId }),
     ...(m.heads !== undefined && { heads: m.heads }),
-    ...(m.kind === 'headcount' && { lastPlaced: lastPlaced(level, sim) }),
+    ...(m.asks && { asks: askViews(level, sim, m.asks) }),
     ...(m.offers && { offers: m.offers, fit: betFit(level, sim, m.offers), quarters: betQuarters(level, sim, m.offers) }),
   }));
   const named = (ids: string[]) => ids.map((id) => sim.people[id]?.name ?? id);

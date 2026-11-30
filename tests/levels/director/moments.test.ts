@@ -5,7 +5,6 @@ import {
   beginQuarter,
   chooseDirector,
   directorView,
-  lastPlaced,
   reviewChoices as reviewChoicesFor,
   endQuarter,
   DIRECTOR_ISSUES,
@@ -15,7 +14,7 @@ import {
   type DirectorMoment,
   type DirectorState,
 } from '../../../src/levels/director';
-import { TUNING as SIM, applyEffects, PERFORMANCE_LEVELS, type Effect, type SimState } from '../../../src/sim';
+import { applyEffects, PERFORMANCE_LEVELS, type Effect, type SimState } from '../../../src/sim';
 import { realContent } from '../../balance/harness';
 import { director } from './fixtures';
 
@@ -60,14 +59,12 @@ const begunHeld = (seed = 2) => {
 
 describe('a quarter’s moments', () => {
   // @spec DIR-MOMENT-001, DIR-MOMENT-002
-  it('opens with headcount, offers bets in a period’s first quarter, closes with the quarterly review, in order through the quarter', () => {
+  it('offers bets in a period’s first quarter, closes with the quarterly review, in order through the quarter', () => {
     const { level } = begunHeld();
     const kinds = level.moments.map((m) => m.kind);
-    expect(kinds[0]).toBe('headcount');
     expect(kinds).toContain('bets');
     expect(kinds.at(-1)).toBe('review');
     expect(level.moments.length).toBeLessThanOrEqual(T.momentCap);
-    expect(level.moments[0]!.week).toBe(0);
     expect(level.moments.at(-1)!.week).toBe(12);
     const slots = level.moments.map((m) => m.week * 5 + m.day);
     expect([...slots].sort((a, b) => a - b)).toEqual(slots);
@@ -82,7 +79,7 @@ describe('a quarter’s moments', () => {
     const [held, gone] = [leaderOf(d.sim, d.level.groupIds[1]!)!, leaderOf(d.sim, d.level.groupIds[2]!)!];
     const sim = fx(d.sim, [{ type: 'remove', personId: gone, reason: 'quit' }]);
     const level = beginQuarter({ ...d.level, heldEvaluations: [held] }, sim);
-    expect(level.moments.slice(0, 3).map((m) => m.kind)).toEqual(['finalEvaluation', 'newSenior', 'headcount']);
+    expect(level.moments.slice(0, 2).map((m) => m.kind)).toEqual(['finalEvaluation', 'newSenior']);
   });
 
   // @spec DIR-MOMENT-003
@@ -296,38 +293,12 @@ describe('a quarter’s moments', () => {
     expect(chooseDirector(done.level, done.sim, id, 'claim').ok).toBe(false);
   });
 
-  // @spec DIR-MOMENT-006, DIR-HEAD-003
-  it('lets an unanswered quarter wait: headcount held back, no bet funded, the review told straight', () => {
+  // @spec DIR-MOMENT-006
+  it('lets an unanswered quarter wait: no bet funded, and nothing left open', () => {
     const { level, sim } = begunHeld();
-    const given = find(level, 'headcount').heads!;
     const r = ok(endQuarter(level, sim));
     expect(r.level.moments.every((m) => m.status !== 'open')).toBe(true);
     expect(r.level.bets).toEqual([]);
-    const spread = ok(chooseDirector(level, sim, find(level, 'headcount').id, 'spread'));
-    // With nothing in trouble, a review left waiting changes nothing, and crediting the senior managers leaves the executive's trust alone.
-    const told = ok(chooseDirector(spread.level, spread.sim, find(level, 'review').id, `credit:${leaderOf(sim, level.groupIds[0]!)}`));
-    const answered = ok(endQuarter(told.level, told.sim));
-    expect(trust(answered.sim, level.executiveId) - trust(r.sim, level.executiveId)).toBe(given * T.head.heldTrust);
-  });
-
-  // @spec DIR-HEAD-008
-  it('reports at the next headcount what the last placement did, for each group that took heads', () => {
-    const { level, sim } = begun();
-    const [g1, g2] = level.groupIds as [string, string];
-    const placed = choose(level, sim, 'headcount', `place:${JSON.stringify({ [g1]: 2 })}`);
-    expect(placed.level.lastPlacement).toMatchObject({ week: sim.week, groups: [{ groupId: g1, count: 2 }] });
-    // nothing to report in the quarter it was placed
-    expect(lastPlaced(placed.level, placed.sim)).toEqual([]);
-    const p = Object.values(sim.projects).find((x) => x.teamId === g1)!;
-    const later = at(placed.sim, sim.week + 26);
-    const l: DirectorState = { ...placed.level, completions: { [p.id]: sim.week + 13 }, headsLost: [{ week: sim.week, groupId: g1, count: 1, regretted: 0, cause: 'stress' }, { week: sim.week, groupId: g2, count: 4, regretted: 0, cause: 'stress' }] };
-    const before = Object.values(placed.sim.projects).filter((x) => x.teamId === g1 && x.status === 'active').length;
-    const r = lastPlaced(l, later);
-    expect(r).toMatchObject([{ groupId: g1, name: sim.teams[g1]!.name, count: 2, shipped: [p.name], lost: 1, cause: 'stress' }]);
-    expect(r[0]!.behindNow).toBeLessThanOrEqual(before);
-    // a placement held back entirely leaves the last one standing; a group gone from the organization is left out
-    expect(choose(level, sim, 'headcount', 'hold').level.lastPlacement).toBeUndefined();
-    expect(lastPlaced({ ...l, groupIds: [g2] }, later)).toEqual([]);
   });
 
   // @spec DIR-MOMENT-012
@@ -350,76 +321,8 @@ describe('headcount', () => {
     const low = fx(sim, [{ type: 'value', target: { kind: 'person', id: level.executiveId }, field: 'trust', amount: -100 }, { type: 'value', target: { kind: 'player' }, field: 'reputation', amount: -100 }]);
     const high = fx(sim, [{ type: 'value', target: { kind: 'person', id: level.executiveId }, field: 'trust', amount: 100 }, { type: 'value', target: { kind: 'player' }, field: 'reputation', amount: 100 }]);
     expect(headcountGiven(level, high)).toBeGreaterThan(headcountGiven(level, low));
-    // @spec DIR-HEAD-007
-    // twice a year, two quarters' heads at once, beside the bets; none in a period's second quarter
-    expect(find(beginQuarter(level, sim), 'headcount').heads).toBe(headcountGiven(level, sim) * T.headcountEveryQuarters);
-    expect(beginQuarter(level, at(sim, sim.week + T.weeksPerQuarter)).moments.map((m) => m.kind)).not.toContain('headcount');
   });
 
-  // @spec DIR-HEAD-002
-  it('adds heads placed in a group as unrated, with onboarding stress, speeds a bet, and holds back the rest', () => {
-    const { level: l0, sim: s0 } = begun();
-    const sim = fx(s0, [{ type: 'value', target: { kind: 'person', id: l0.executiveId }, field: 'trust', amount: 100 }]);
-    const level = beginQuarter({ ...l0, moments: [] }, sim);
-    const heads = find(level, 'headcount').heads!;
-    expect(heads).toBeGreaterThanOrEqual(3);
-    const funded = choose(level, sim, 'bets', `fund:${JSON.stringify({ [find(level, 'bets').offers![0]!.id]: level.groupIds[1] })}`);
-    const bet = funded.level.bets[0]!;
-    const g = level.groupIds[0]!;
-    const before = funded.sim.teams[g]!.aggregate!;
-    const r = ok(chooseDirector(funded.level, funded.sim, find(level, 'headcount').id, `place:${JSON.stringify({ [g]: 2, [`bet:${bet.projectId}`]: 1 })}`));
-    const after = r.sim.teams[g]!.aggregate!;
-    expect(after.headcount).toBe(before.headcount + 2);
-    expect(after.ratings.unrated).toBe(before.ratings.unrated + 2);
-    expect(after.stress).toBe(Math.min(100, before.stress + 2 * T.head.onboardingStress));
-    expect(r.sim.projects[bet.projectId]!.progress).toBe(funded.sim.projects[bet.projectId]!.progress + T.head.betSpeed);
-    expect(r.sim.teams[bet.groupId]!.aggregate!.headcount).toBe(funded.sim.teams[bet.groupId]!.aggregate!.headcount + 1);
-    expect(trust(r.sim, level.executiveId)).toBe(trust(funded.sim, level.executiveId) - (heads - 3) * T.head.heldTrust);
-  });
-
-  // @spec DIR-HEAD-005
-  it('names the most stretched group as the player last saw it, and gives it every head', () => {
-    const { level: l0, sim: s0 } = begun();
-    const [g0, g1] = l0.groupIds as [string, string];
-    // truly, g0 is the most stressed; the survey the player saw says g1
-    const sim = fx(s0, [{ type: 'value', target: { kind: 'team', id: g0 }, field: 'stress', amount: 100 }]);
-    const survey = structuredClone(l0.survey);
-    for (const g of l0.groupIds) survey.groups[g] = { ...sim.teams[g]!.aggregate!, stress: g === g1 ? 90 : 10 };
-    const level = beginQuarter({ ...l0, moments: [], survey, visited: null }, sim);
-    const hc = find(level, 'headcount');
-    const label = hc.choices.find((c) => c.id === 'neediest')!.label;
-    expect(label).toContain(sim.teams[g1]!.name);
-    expect(label).not.toContain(sim.teams[g0]!.name);
-    const before = sim.teams[g1]!.aggregate!.headcount;
-    const r = ok(chooseDirector(level, sim, hc.id, 'neediest'));
-    expect(r.sim.teams[g1]!.aggregate!.headcount).toBe(before + hc.heads!);
-    expect(r.sim.teams[g0]!.aggregate!.headcount).toBe(sim.teams[g0]!.aggregate!.headcount);
-  });
-
-  // @spec DIR-HEAD-006
-  it('says what placed heads will do: work a quarter for a group, a jump for a bet, and the executive noticing any held back', () => {
-    const { level: l0, sim: s0 } = begun();
-    const sim = fx(s0, [{ type: 'value', target: { kind: 'person', id: l0.executiveId }, field: 'trust', amount: 100 }]);
-    const level = beginQuarter({ ...l0, moments: [] }, sim);
-    const funded = choose(level, sim, 'bets', `fund:${JSON.stringify({ [find(level, 'bets').offers![0]!.id]: level.groupIds[1] })}`);
-    const bet = funded.level.bets[0]!;
-    const g = level.groupIds[0]!;
-    const r = ok(chooseDirector(funded.level, funded.sim, find(level, 'headcount').id, `place:${JSON.stringify({ [g]: 2, [`bet:${bet.projectId}`]: 1 })}`));
-    expect(r.reaction).toContain(`${sim.teams[g]!.name} gets 2 more people: up to ${2 * SIM.workPerPersonPerWeek * T.weeksPerQuarter} more units of work a quarter on its projects, and more stress while they settle in.`);
-    expect(r.reaction).toContain(`${funded.sim.projects[bet.projectId]!.name} gets one more person, and jumps ${T.head.betSpeed} units ahead.`);
-    expect(r.reaction).toMatch(/You hold the rest back\. Your executive notices\.$/);
-    expect(ok(chooseDirector(level, sim, find(level, 'headcount').id, 'hold')).reaction).toBe('You hold the heads back. Your executive notices.');
-  });
-
-  // @spec DIR-HEAD-004
-  it('rejects placing more heads than given, unknown groups or bets, or negative counts', () => {
-    const { level, sim } = begun();
-    const m = find(level, 'headcount');
-    for (const bad of [{ [level.groupIds[0]!]: m.heads! + 1 }, { nope: 1 }, { 'bet:nope': 1 }, { [level.groupIds[0]!]: -1 }, { [level.groupIds[0]!]: 1.5 }]) {
-      expect(chooseDirector(level, sim, m.id, `place:${JSON.stringify(bad)}`).ok, JSON.stringify(bad)).toBe(false);
-    }
-    expect(chooseDirector(level, sim, m.id, 'place:{not json').ok).toBe(false);
-  });
 });
 
 describe('strategy bets', () => {

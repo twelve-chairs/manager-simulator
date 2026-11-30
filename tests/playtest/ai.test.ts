@@ -42,7 +42,7 @@ const moment = (over: Partial<Screen> = {}): Screen => ({
 const reply = (over: Partial<Reply> = {}, action: Partial<Reply['action']> = {}): Reply => ({
   thinkAloud: 'She seems withdrawn; I should ask.',
   feeling: 'clear',
-  action: { kind: 'choose', choice: '2', place: [], fund: [], calibrate: [], ...action },
+  action: { kind: 'choose', choice: '2', fund: [], calibrate: [], ...action },
   habits: [],
   notebook: 'Quiet engineers may be flight risks.',
   ...over,
@@ -92,10 +92,6 @@ describe('the AI playtester', () => {
     expect(bets).toMatch(/Groups that could carry one:\n- `G1`: Payments/);
     expect(bets).not.toMatch(/bo1|`g1`/);
     expect(bets).toContain('To fund bets, use the "fund" action');
-    const heads = decisionMessage(moment({ placement: { heads: 2, targets: [{ id: 'group:g1', label: 'Payments' }] } }), '', '');
-    expect(heads).toMatch(/- `T1`: Payments/);
-    expect(heads).not.toContain('group:g1');
-    expect(heads).toContain('To place them, use the "place" action');
     const cal = decisionMessage(moment({ calibration: { moves: [{ id: 't1:outstanding:exceeds', label: 'Platform: outstanding down to exceeds' }] } }), '', '');
     expect(cal).toMatch(/Calibration moves[\s\S]*`M1`: Platform: outstanding down to exceeds/);
     expect(cal).not.toContain('t1:outstanding');
@@ -120,10 +116,6 @@ describe('the AI playtester', () => {
     expect(badSetting.ok === false && badSetting.reason).not.toMatch(/weekly|fortnightly/);
     expect(checkReply(moment(), reply({ habits: [{ habit: 'oneOnOnes', value: '1' }] })).ok).toBe(false);
     expect(checkReply(moment(), reply({ habits: [{ habit: 'H1', value: '1' }] }))).toMatchObject({ ok: true, habits: [{ habit: 'oneOnOnes', value: 'weekly' }] });
-    const heads = moment({ placement: { heads: 3, targets: [{ id: 'group:g1', label: 'Payments' }, { id: 'group:g2', label: 'Search' }] } });
-    expect(checkReply(heads, reply({}, { kind: 'place', choice: '', place: [{ target: 'T1', count: 2 }, { target: 'T2', count: 1 }] }))).toMatchObject({ ok: true, action: { kind: 'place', place: { 'group:g1': 2, 'group:g2': 1 } } });
-    expect(checkReply(heads, reply({}, { kind: 'place', choice: '', place: [{ target: 'T1', count: 4 }] })).ok).toBe(false);
-    expect(checkReply(heads, reply({}, { kind: 'place', choice: '', place: [{ target: 'T9', count: 1 }] })).ok).toBe(false);
     const calibration = moment({ calibration: { moves: [{ id: 't1:outstanding:exceeds', label: 'Platform: outstanding down to exceeds' }, { id: 't1:meets:exceeds', label: 'Platform: meets up to exceeds' }] } });
     expect(checkReply(calibration, reply({}, { kind: 'calibrate', choice: '', calibrate: [{ move: 'M1', count: 2 }] }))).toMatchObject({ ok: true, action: { kind: 'calibrate', calibrate: { 't1:outstanding:exceeds': 2 } } });
     expect(checkReply(calibration, reply({}, { kind: 'calibrate', choice: '', calibrate: [] }))).toMatchObject({ ok: true, action: { kind: 'calibrate', calibrate: {} } });
@@ -277,7 +269,7 @@ describe('the AI playtester', () => {
   it('summarizes a batch: a row per seed, the totals, then every seed\'s answer under each question', () => {
     const info = (seed: number, reached: string) => ({ version: 'v1', persona: 'new-manager' as const, seed, model: 'sonnet for decisions', reached, requests: 10, tokens: { input: 100, output: 20, cacheRead: 50, cacheWrite: 5 }, batch: 'b1' });
     const interview = (answer: string) => [{ when: 'at the end of the run', interview: { answers: [{ heading: 'What was the most tedious?', answer }] } }];
-    const confused: Step = { n: 1, turn: 'Week 1', title: 'Scope creep', screen: '', reply: { thinkAloud: 'Huh?', feeling: 'confused', action: { kind: 'choose', choice: '1', place: [], fund: [], calibrate: [] }, habits: [], notebook: '' }, action: { kind: 'choose', choiceId: 'say-yes' } };
+    const confused: Step = { n: 1, turn: 'Week 1', title: 'Scope creep', screen: '', reply: { thinkAloud: 'Huh?', feeling: 'confused', action: { kind: 'choose', choice: '1', fund: [], calibrate: [] }, habits: [], notebook: '' }, action: { kind: 'choose', choiceId: 'say-yes' } };
     const summary = renderBatchSummary('b1', [
       { report: 'r-138.md', info: info(138, 'promoted to VP'), steps: [], interviews: interview('Night pages | again.') },
       { report: 'r-137.md', info: info(137, 'line manager'), steps: [confused], interviews: interview('Design reviews.\n\nEvery week.') },

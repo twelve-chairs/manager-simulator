@@ -224,7 +224,7 @@ The director level keeps the shell (header, scene, recap, review, ended) and bri
 
 **The habits panel** has the three director habits: where your time goes, the staff meeting and the listening tour.
 
-**Headcount planning** is a scene of its own: the heads given this quarter, a stepper per group and per funded bet, and a count of heads still to place. **Place the heads** sends the placement; **Spread them**, **Give them all to the most stretched group** and **Hold them back** are one-press choices. Letting it wait holds them back.
+**Headcount planning** is a scene of its own, and reads as people asking: each ask in its senior manager's words, with the group's mood as last seen, its work and who it lost beside it, and what became of their last promise. A button backs each set of asks the heads can cover; others ask a senior manager for the case when their last promise broke, or hold the heads back. Letting it wait holds them back.
 
 **Strategy bets** are a scene of their own: each bet on offer with its name, size, deadline, stakes and the peer it touches, and for each a choice of the group to carry it, or none. **Fund these bets** sends at most two; **Fund none** declines them all.
 
@@ -242,7 +242,7 @@ The director level keeps the shell (header, scene, recap, review, ended) and bri
 
 | Topic | Text |
 |---|---|
-| How to play | Each quarter is a run of moments. Your senior managers run the groups; you set the headcount, place the bets and answer to your executive. Pick what you do, or let it wait. A recap ends the quarter. |
+| How to play | Each quarter is a run of moments. Your senior managers run the groups; you decide whose ask for heads to back, place the bets and answer to your executive. Pick what you do, or let it wait. A recap ends the quarter. |
 | The room above | Your executive and your peers each trust you more or less. Time with them earns headcount and backing; time away from your organization costs it. |
 | The survey | You see your groups' mood as the last engagement survey measured it, twice a year. A listening tour shows one group as it is now. |
 | Bets and the review | Fund bets your groups can carry. When something is in trouble, or more than one group earned the credit, you tell your executive how the quarter went; what you leave out tends to come back. |

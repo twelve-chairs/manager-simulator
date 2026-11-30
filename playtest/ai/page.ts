@@ -56,7 +56,6 @@ export function readPage(page: Page): Promise<PageState> {
       return { screen, scene, reading, turn, decision: { kind: 'before-monday' as const, turn, title: headline, text, choices: [{ id: 'start', label: words(q('[data-action=start-week]')) || 'Start' }], habits, canWait: false } };
     }
     const choices = qa('[data-scene] [data-choice]').map((b) => ({ id: b.dataset.choice!, label: words(b) }));
-    const headcount = q('[data-scene] [data-detail=headcount]');
     const bets = q('[data-scene] [data-detail=bets]');
     const calibration = qa('[data-scene] [data-calibration]');
     const settles = qa('[data-scene] [data-action=settle][data-then]').map((b) => ({ id: b.dataset.then!, label: words(b) }));
@@ -74,12 +73,6 @@ export function readPage(page: Page): Promise<PageState> {
         choices,
         habits,
         canWait: q('[data-action=wait]') !== null,
-        ...(headcount && {
-          placement: {
-            heads: Number(q('[data-field=heads-given]', headcount)?.textContent ?? 0),
-            targets: qa('[data-step-up]', headcount).map((b) => ({ id: b.dataset.stepUp!, label: (b.closest('li')?.querySelector('span')?.textContent ?? b.dataset.stepUp!).trim() })),
-          },
-        }),
         // Every move between neighbouring ratings, not only the buttons showing now: moving a head into a row gives
         // that row its own buttons, as a player sees after their first click.
         ...(calibration.length > 0 && {
@@ -113,11 +106,6 @@ async function choose(page: Page, screen: Screen, choiceId: string) {
   if (screen.kind === 'handover') await page.locator(`[data-handover="${choiceId}"]`).click();
   else if (screen.kind === 'before-monday') await page.locator('[data-action=start-week]').click();
   else await page.locator(`[data-scene] [data-choice="${choiceId}"]`).click();
-}
-
-async function place(page: Page, heads: Record<string, number>) {
-  for (const [target, count] of Object.entries(heads)) for (let i = 0; i < count; i++) await page.locator(`[data-step-up="${target}"]`).click();
-  await page.locator('[data-action=place-heads]').click();
 }
 
 async function fund(page: Page, bets: Record<string, string>) {
@@ -161,8 +149,6 @@ export async function act(page: Page, screen: Screen, action: Action, habits: { 
       return choose(page, screen, action.choiceId);
     case 'wait':
       return page.locator('[data-action=wait]').click();
-    case 'place':
-      return place(page, action.place);
     case 'fund':
       return fund(page, action.fund);
     case 'calibrate':

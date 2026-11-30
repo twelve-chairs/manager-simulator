@@ -5,7 +5,8 @@ import { generateSeniorManager, leaderOf, quarterOf, randomInt, rule } from './c
 import { periodEndsThisQuarter, quartersPlayed, remember } from './review';
 import { quarterRecap, snapshotQuarter, type DirectorRecap } from './recap';
 import { takeSurvey } from './survey';
-import { routineReview } from './moments';
+import { promiseWords, standing } from './asks';
+import { backAsks, refuseAsks, routineReview } from './moments';
 import { DIRECTOR_TUNING as T } from './tuning';
 import type { DirectorHabits, DirectorState } from './types';
 
@@ -52,7 +53,7 @@ function waitedMoments(s: DirectorState, sim: SimState): Effect[] {
   const effects: Effect[] = [];
   for (const m of s.moments) {
     if (m.status !== 'open') continue;
-    if (m.kind === 'headcount' && m.heads) effects.push(value('person', s.executiveId, 'trust', -m.heads * T.head.heldTrust, 'director.headcount'));
+    if (m.kind === 'headcount' && m.heads) effects.push(value('person', s.executiveId, 'trust', -m.heads * T.head.heldTrust, 'director.headcount'), ...refuseAsks(s, sim, standing(sim, m.asks)));
     if (m.kind === 'finalEvaluation') s.heldEvaluations = s.heldEvaluations.filter((id) => id !== m.personId);
     // A quiet quarter's review left waiting says nothing: there was nothing to tell straight.
     if (m.kind === 'review' && troubledIds(s, sim).length) {
@@ -62,6 +63,30 @@ function waitedMoments(s: DirectorState, sim: SimState): Effect[] {
     m.status = 'waited';
   }
   return effects;
+}
+
+/** Asks the executive's heads cover in full, granted with no card to answer. */
+// @spec DIR-HEAD-012
+const routineHeads = (s: DirectorState, sim: SimState): Effect[] => (s.routineAsks ? backAsks(s, sim, standing(sim, s.routineAsks), true) : []);
+
+/** Promises made for heads, told once the planning after them has come: the executive hears whether each held. */
+// @spec DIR-HEAD-013, DIR-RECAP-012
+function promisesHeard(s: DirectorState, sim: SimState): Effect[] {
+  const told = (s.promises ?? []).filter((p) => p.outcome !== 'open' && !p.heard);
+  s.promisesTold = told.map((p) => {
+    p.heard = true;
+    const who = sim.people[p.leadId]?.name ?? 'Their senior manager';
+    return `${who} promised ${promiseWords(p)} for ${p.count} ${p.count === 1 ? 'head' : 'heads'}. ${p.outcome === 'kept' ? 'It held, and your executive noticed.' : 'It didn’t hold, and your executive noticed.'}`;
+  });
+  return told.flatMap((p) => (p.outcome === 'kept' ? [value('person', s.executiveId, 'trust', T.ask.keptTrust, 'director.headcount')] : [value('person', s.executiveId, 'trust', -T.ask.brokenTrust, 'director.headcount'), energyless('reputation', -T.ask.brokenReputation, 'director.headcount')]));
+}
+
+/** Heads a strained group really needed take some of its strain off, once they have had a quarter to settle in. */
+// @spec DIR-HEAD-014
+function headsSettled(s: DirectorState, sim: SimState): Effect[] {
+  return (s.promises ?? [])
+    .filter((p) => p.kind === 'ease' && sim.teams[p.groupId] && sim.week - p.week === T.weeksPerQuarter)
+    .map((p) => value('team', p.groupId, 'stress', -p.needed * T.ask.easeStress, 'director.headcount'));
 }
 
 /** Senior managers hired from outside arrive. */
@@ -142,7 +167,7 @@ function peerEscalations(s: DirectorState, sim: SimState): Effect[] {
 // @spec DIR-MOMENT-006, DIR-BET-003, DIR-BET-004, DIR-QBR-003, DIR-PEER-002, DIR-PLAN-003
 function settleQuarter(s: DirectorState, sim0: SimState, log: ChangeLogEntry[]): SimState {
   // In this order, applied in these batches: arrivals draw on the level's generator, and each batch sees the one before.
-  let sim = apply(sim0, [...waitedMoments(s, sim0), ...routineReview(s, sim0), ...seniorArrivals(s, sim0)], log);
+  let sim = apply(sim0, [...waitedMoments(s, sim0), ...routineReview(s, sim0), ...routineHeads(s, sim0), ...promisesHeard(s, sim0), ...headsSettled(s, sim0), ...seniorArrivals(s, sim0)], log);
   sim = apply(sim, betProgress(s, sim), log);
   for (const g of s.groupIds) s.leaderlessEnds[g] = sim.teams[g] && !leaderOf(sim, g) ? (s.leaderlessEnds[g] ?? 0) + 1 : 0;
   return apply(sim, [...settleBets(s, sim), ...caughtLeftOut(s, sim), ...peerEscalations(s, sim)], log);

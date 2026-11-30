@@ -4,7 +4,7 @@ export { DEFAULT_DIRECTOR_HABITS } from './habits';
 export { leaderOf, quarterOf } from './core';
 export { foldGroup, handoverChoices, takeOver, type HandoverChoice } from './handover';
 export { takeSurvey } from './survey';
-export { betFit, betQuarters, directorView, lastPlaced, reviewChoices, type BetFit, type DirectorMomentView, type BetView, type DirectorView, type GroupView, type OutsiderView, type SeniorManagerView } from './view';
+export { betFit, betQuarters, directorView, headcountChoices, reviewChoices, type AskView, type BetFit, type DirectorMomentView, type BetView, type DirectorView, type GroupView, type OutsiderView, type SeniorManagerView } from './view';
 export { DIRECTOR_LEVEL, afterAdvanceDirector, assessDirector, directorScorecard, headsLostLastQuarter, lossTrendLastQuarter, periodEndsThisQuarter, quartersPlayed, quitLastQuarter, reviewDue, type DirectorScorecard } from './review';
 export { endQuarter, setDirectorHabit } from './quarter';
 export { DIRECTOR_ISSUES, beginQuarter, chooseDirector, headcountGiven } from './moments';

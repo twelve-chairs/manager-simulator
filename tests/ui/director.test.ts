@@ -8,7 +8,7 @@ import { BAND_WORDS, bandWord } from '../../src/ui/bands';
 import { DIRECTOR_HELP_TOPICS, creditLine, directorRenderer } from '../../src/ui/director';
 import { endWeeks, step, stubReview } from '../loop/fixtures';
 import { $, $$, CONTENT, click, makeApp, select, text } from './fixtures';
-import { lastPlacedLine, lossTrendLine, placedLine } from '../../src/ui/text';
+import { askFacts, askHistory, lossTrendLine } from '../../src/ui/text';
 
 describe('director chips', () => {
   // @spec UI-WEEK-019
@@ -115,9 +115,19 @@ describe('the director’s week screen', () => {
   });
 });
 
+/** A director run whose every project is late, so every senior manager asks for heads, with only headcount open. */
+function askingRun(seed: number): Run {
+  const run = structuredClone(director(seed));
+  for (const p of Object.values(run.sim.projects)) if (p.status === 'active') p.deadlineWeek = run.sim.week - 1;
+  run.level = directorLevel.beginWeek({ ...(run.level as DirectorState), moments: [] }, run.sim);
+  const m = (run.level as DirectorState).moments.find((x) => x.kind === 'headcount')!;
+  run.week = [{ source: 'level', id: m.id, day: 0, time: 'morning', title: m.title, status: 'open' }];
+  return run;
+}
+
 describe('the director’s scenes', () => {
   // @spec UI-DIR-018
-  it('shows a bet already done as landing at the quarter’s end, with no stepper behind it', () => {
+  it('shows a bet already done as landing at the quarter’s end', () => {
     const run = structuredClone(director(4));
     const level = run.level as DirectorState;
     const p = Object.values(run.sim.projects).find((x) => level.groupIds.includes(x.teamId) && x.status === 'active')!;
@@ -127,57 +137,38 @@ describe('the director’s scenes', () => {
     const { root } = makeApp({ run, deps: all() });
     expect(text(root, `[data-panel=bets] [data-bet="${p.id}"] [data-field=schedule]`)).toBe('Done ahead of its deadline: it lands when the quarter ends.');
     expect(root.querySelector(`[data-panel=bets] [data-bet="${p.id}"] [data-field=progress]`)).toBeNull();
-    toMoment(root, 'headcount');
-    expect(root.querySelector(`[data-step-up="bet:${p.id}"]`)).toBeNull();
   });
 
   // @spec UI-DIR-007
-  it('places headcount with a stepper per group and sends the placement', () => {
-    const { root, app } = makeApp({ run: director(4), deps: all() });
-    toMoment(root, 'headcount');
-    expect(showing(root, 'headcount')).toBe(true);
-    const given = Number(text(root, '[data-field=heads-given]'));
-    const groups = $$(root, '[data-step-up^="group:"]');
-    expect(groups).toHaveLength(3);
-    // each group named with its stress as last seen and its projects
-    for (const row of $$(root, '[data-detail=headcount] [data-target^="group:"] [data-field=group]')) expect(row.textContent).toMatch(/^.+: (calm|steady|busy|strained|overwhelmed), \d+ projects?$/);
-    expect($$(root, '[data-detail=headcount] [data-field=group]')).toHaveLength(3);
-    if (given > 0) {
-      groups[0]!.click();
-      expect(Number(text(root, '[data-field=heads-left]'))).toBe(given - 1);
-    }
-    const before = app.state();
-    click(root, '[data-action=place-heads]');
-    const after = app.state();
-    expect(before.screen === 'run' && after.screen === 'run' && after.run.commands.length).toBe(before.screen === 'run' ? before.run.commands.length + 1 : -1);
-    expect(['reaction', 'moment']).toContain(scene(root));
-    const last = after.screen === 'run' ? after.run.commands.at(-1) : undefined;
-    expect(last).toMatchObject({ kind: 'answer', choiceId: expect.stringMatching(/^place:/) });
-  });
-
-  // @spec UI-DIR-021
-  it('says above the steppers what the last heads did, group by group', () => {
-    const run = director(4);
-    const l = run.level as DirectorState;
-    const g = l.groupIds[0]!;
-    l.lastPlacement = { week: run.sim.week - 26, groups: [{ groupId: g, count: 5, behind: 2 }] };
-    l.headsLost = [{ week: run.sim.week - 13, groupId: g, count: 2, regretted: 1, cause: 'motivation' }];
-    const { root } = makeApp({ run, deps: all() });
-    toMoment(root, 'headcount');
-    expect(text(root, '[data-part=last-placed] li')).toMatch(new RegExp(`^${run.sim.teams[g]!.name} took 5: 2 of its projects were behind then, .+ now\\. It has shipped .+\\. 2 people have left it since, mostly over motivation, which more heads don’t lift\\.$`));
-    const at = { name: 'Core', count: 1, behindThen: 1, behindNow: 0, shipped: ['Atlas', 'Cart'], lost: 1 };
-    expect(lastPlacedLine(at)).toBe('Core took 1: 1 of its projects was behind then, none now. It has shipped Atlas and Cart. 1 person has left it since.');
-    expect(lastPlacedLine({ ...at, behindThen: 0, behindNow: 3, shipped: [], lost: 0 })).toBe('Core took 1: none of its projects were behind then, 3 now. It has shipped nothing since.');
-    expect(lastPlacedLine({ ...at, cause: 'stress' })).toMatch(/1 person has left it since, mostly over the strain\.$/);
-    expect(lastPlacedLine({ ...at, behindThen: 0, shipped: ['Atlas'], lost: 0 })).toBe('Core took 1: its projects were on schedule then, and are now. It has shipped Atlas.');
+  it('lists each ask in its senior manager’s words with what can be seen beside it, and a button per choice', () => {
+    const run = askingRun(4);
+    const m = (run.level as DirectorState).moments.find((x) => x.kind === 'headcount')!;
+    const { root, app } = makeApp({ run, deps: all() });
+    if (scene(root) !== 'moment') click(root, '[data-action=start-week]');
+    const rows = $$(root, '[data-detail=asks] [data-ask]');
+    expect(rows).toHaveLength(m.asks!.length);
+    const a = m.asks![0]!;
+    expect(rows[0]!.textContent).toContain(`${run.sim.people[a.leadId]!.name}, ${run.sim.teams[a.groupId]!.name}: ${a.size}`);
+    expect(text(rows[0]!, '[data-field=voice]')).toMatch(/^".+"$/);
+    expect(text(rows[0]!, '[data-field=facts]')).toMatch(/ at the survey; (nothing on|\d+ projects?, \d+ behind)/);
+    expect(rows[0]!.querySelector('[data-field=history]')).toBeNull();
+    click(root, '[data-choice^="back:"]');
+    const state = app.state();
+    expect(state.screen === 'run' && (state.run.level as DirectorState).promises!.length).toBeGreaterThan(0);
+    const facts = { group: 'Core', stress: 3, motivation: 1, seen: 'tour' as const, projects: 0, behind: 0, lost: 0, joined: 0 };
+    expect(askFacts(facts)).toBe('Core: flat and strained as you saw it; nothing on.');
+    expect(askFacts({ ...facts, projects: 1, lost: 3, lostTo: 'stress' })).toBe('Core: flat and strained as you saw it; 1 project, none behind; 3 left in the last half-year, mostly over the strain.');
+    expect(askFacts({ ...facts, joined: 2 })).toBe('Core: flat and strained as you saw it; nothing on; 2 joined at the last planning.');
+    expect(askHistory({ last: { promised: 'Atlas back on schedule', held: true, kept: 1, made: 1 } })).toBe('Last time they promised Atlas back on schedule. It held.');
+    expect(askHistory({ last: { promised: 'x', held: false, kept: 1, made: 3 } })).toBe('Last time they promised x. It didn’t hold. So far 1 of their 3 promises has held.');
+    expect(askHistory({ refused: 4 })).toBe('Asked for 4 last time, and was told no.');
+    expect(askHistory({})).toBe('');
   });
 
   // @spec UI-DIR-008
   it('funds bets with a group chosen for each, at most two', () => {
     const { root, app } = makeApp({ run: director(4), deps: all() });
-    toMoment(root, 'headcount');
-    click(root, '[data-choice=spread]');
-    if (scene(root) === 'reaction') click(root, '[data-action=continue]');
+    toMoment(root, 'bets');
     for (let i = 0; i < 10 && !showing(root, 'bets'); i++) click(root, '[data-action=wait]');
     expect(showing(root, 'bets')).toBe(true);
     const offers = $$(root, '[data-offer]');
@@ -220,9 +211,9 @@ describe('the director’s scenes', () => {
 describe('the director’s recap, review and end', () => {
   // @spec UI-DIR-010, UI-DIR-011
   it('shows chips after a choice and a recap folded into The whole quarter', () => {
-    const { root } = makeApp({ run: director(6), deps: all() });
-    toMoment(root, 'headcount');
-    click(root, '[data-choice=spread]');
+    const { root } = makeApp({ run: askingRun(6), deps: all() });
+    if (scene(root) !== 'moment') click(root, '[data-action=start-week]');
+    click(root, '[data-choice^="back:"]');
     expect(scene(root)).toBe('reaction');
     expect($$(root, '[data-chip]').some((c) => /more people|one more person/.test(c.textContent ?? ''))).toBe(true);
     for (let i = 0; i < 30 && scene(root) !== 'recap'; i++) {
@@ -264,11 +255,13 @@ describe('the director’s recap, review and end', () => {
     expect(lossTrendLine({ name: 'Search', byQuarter: [0, 0, 1, 1], total: 2, risk: 'steady' })).toMatch(/is holding\.$/);
   });
 
-  // @spec UI-DIR-017
-  it('says where the quarter’s heads went, what they cost a group at first and how its projects stand', () => {
-    expect(placedLine({ name: 'Search', count: 2, behind: 0, projects: 2 })).toBe('Search took 2 new heads: settling in adds to its stress at first, and its projects move faster for them. Its projects are on schedule.');
-    expect(placedLine({ name: 'Search', count: 1, behind: 1, projects: 3 })).toBe('Search took one new head: settling in adds to its stress at first, and its projects move faster for them. 1 of its 3 projects is still behind.');
-    expect(placedLine({ name: 'Search', count: 1, behind: 0, projects: 0 })).toMatch(/It has no projects running\.$/);
+  // @spec UI-DIR-022
+  it('lists in the recap what came of promises made for heads', () => {
+    const box = document.createElement('div');
+    const changes = { seniorManagers: [], survey: null, heads: [], moved: [], bets: [], upward: [], lossesAhead: [], promises: ['Rosa promised it. It held, and your executive noticed.'] };
+    for (const c of [directorRenderer.recap(director(6), { changes, routine: { habits: [], goals: [] } }).changes].flat(3)) if (c instanceof Node) box.append(c);
+    expect(text(box, '[data-part=recap-promises] li')).toContain('It held');
+    expect(box.querySelector('[data-part=recap-quiet]')).toBeNull();
   });
 
   // @spec UI-DIR-020

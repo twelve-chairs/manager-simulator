@@ -17,15 +17,13 @@ function fakeClient(): AiClient & { asked: string[] } {
       asked.push(user);
       if (user.includes('The facilitator asks you')) return schema.parse({ answers: [{ heading: 'Promotion changes the job', answer: 'A fake answer.' }] });
       const choice = /Choices[^\n]*:\n- `([^`]+)`/.exec(user)?.[1] ?? '';
-      const heads = /Heads to place: (\d+)\. Targets:\n- `([^`]+)`/.exec(user);
       const bet = /Bets on offer:\n- `([^`]+)`[\s\S]*Groups that could carry one:\n- `([^`]+)`/.exec(user);
       const move = /Calibration moves[^\n]*\n- `([^`]+)`/.exec(user);
       // Over the curve, the last way to settle: letting the room trim.
       const settle = /Ways to settle[^\n]*\n(?:- `[^`]+`[^\n]*\n)*- `([^`]+)`/.exec(user)?.[1] ?? '';
-      const none = { place: [], fund: [], calibrate: [] };
+      const none = { fund: [], calibrate: [] };
       let action: Record<string, unknown> = { ...none, kind: 'choose', choice };
-      if (heads) action = { ...none, kind: 'place', choice: '', place: [{ target: heads[2], count: Number(heads[1]) }] };
-      else if (bet) action = { ...none, kind: 'fund', choice: '', fund: [{ bet: bet[1], group: bet[2] }] };
+      if (bet) action = { ...none, kind: 'fund', choice: '', fund: [{ bet: bet[1], group: bet[2] }] };
       else if (move) action = { ...none, kind: 'calibrate', choice: settle, calibrate: [{ move: move[1], count: 1 }] };
       return schema.parse({ thinkAloud: 'A fake thought.', feeling: 'clear', action, habits: [], notebook: 'Fake notes.' });
     },
@@ -50,7 +48,7 @@ test('the AI playtester’s driver reads and acts on every kind of decision scre
   const client = fakeClient();
   const run = await playAi(page, client, { persona: 'new-manager', until: 'end', maxDecisions: 60 });
   const kinds = new Set(run.steps.map((s) => s.action.kind));
-  expect([...kinds].sort((a, b) => a.localeCompare(b))).toEqual(['choose', 'fund', 'place']);
+  expect([...kinds].sort((a, b) => a.localeCompare(b))).toEqual(['choose', 'fund']);
   expect(run.steps.filter((s) => s.note), 'every fake reply was valid').toEqual([]);
   // the screen text reaches the playtester, and nothing of the game's state does
   expect(client.asked.some((m) => m.includes('Your senior managers'))).toBe(true);

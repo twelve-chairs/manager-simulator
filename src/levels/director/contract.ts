@@ -1,6 +1,7 @@
 import type { SeniorState } from '../senior-manager';
 import type { CareerLevel } from '../../loop/types';
 import type { SimState } from '../../sim';
+import { standing } from './asks';
 import { leaderOf } from './core';
 import { handoverChoices, takeOver } from './handover';
 import { beginQuarter, chooseDirector } from './moments';
@@ -23,6 +24,9 @@ function answerable(level: DirectorState, sim: SimState, m: DirectorMoment): boo
     case 'surfaced':
     case 'trouble':
       return person?.status === 'active' && group !== undefined && leaderOf(sim, m.groupId!) === m.personId;
+    // @spec DIR-HEAD-017
+    case 'headcount':
+      return standing(sim, m.asks).length > 0;
     case 'newSenior':
       return group !== undefined && leaderOf(sim, m.groupId!) === null && level.arriving[m.groupId!] === undefined;
     case 'orgDesign':
