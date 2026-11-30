@@ -115,6 +115,8 @@ export interface LineState {
   backedPages: Record<string, string>;
   /** This week's design reviews and customer requests the team takes with no moment: item id to the engineer taking it. */
   routineWork: Record<string, string>;
+  /** Project id to the week the player last answered a design review on it, and its tech debt band then. */
+  reviewAnswered?: Record<string, { week: number; band: number }>;
   /** Project id to the week of its last check-in moment. */
   checkIns: Record<string, number>;
   /** Consecutive weeks the player's stress has been at or above the burnout threshold. */

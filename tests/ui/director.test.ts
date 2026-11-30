@@ -250,6 +250,10 @@ describe('the director’s recap, review and end', () => {
     (r.level as DirectorState).headsLost = [{ week: r.sim.week - T.weeksPerQuarter, groupId: g, count: 3, regretted: 2, cause: 'motivation' }];
     const lost = document.createElement('div');
     for (const c of [directorRenderer.recap(r, { changes, routine: { habits: [], goals: [] } }).changes].flat(3)) if (c instanceof Node) lost.append(c);
+    // @spec UI-RECALL-001
+    const recalled = document.createElement('div');
+    for (const c of [directorRenderer.recap(r, { changes: { ...changes, recalled: { personId: 'x', text: 'Kofi brings it up.' } }, routine: { habits: [], goals: [] } }).changes].flat(3)) if (c instanceof Node) recalled.append(c);
+    expect(text(recalled, '[data-part=recap-recalled] li')).toBe('Kofi brings it up.');
     expect($$(lost, '[data-part=recap-left] li').map((li) => li.textContent)).toContain(`${r.sim.teams[g]!.name} lost 3 engineers, 2 of them ones you'd have kept. Mostly it was motivation, not workload.`);
   });
 

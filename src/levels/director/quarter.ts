@@ -1,6 +1,6 @@
 import { band } from '../line-manager';
 import { applyEffects, behindScheduleProjects, overdueProjects, type ChangeLogEntry, type Effect, type SimState } from '../../sim';
-import { arrivals, attritionEffects, calibrateUnits, driftEffects as groupDrift, rateLeaders, setHabit, type Lead } from '../org';
+import { arrivals, attritionEffects, calibrateUnits, driftEffects as groupDrift, rateLeaders, recallUpper, setHabit, type Lead } from '../org';
 import { generateSeniorManager, leaderOf, quarterOf, randomInt, rule } from './core';
 import { periodEndsThisQuarter, quartersPlayed, remember } from './review';
 import { quarterRecap, snapshotQuarter, type DirectorRecap } from './recap';
@@ -219,6 +219,8 @@ export function endQuarter(level: DirectorState, sim0: SimState): Result<{ level
   }
   remember(s, sim);
   const recap = quarterRecap(s, sim, start);
+  const recalled = recallUpper(s, sim);
+  if (recalled) recap.changes.recalled = recalled;
   s.quarterStart = null;
   return { ok: true, level: s, sim, log, recap };
 }

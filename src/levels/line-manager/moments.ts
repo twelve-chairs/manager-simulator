@@ -201,10 +201,17 @@ function addCheckInsAndInterviews(b: WeekBuilder) {
   }
 }
 
-/** Whether a design review's project has no debt worth paying down, so the team can take it as routine. */
-const routineReview = (sim: SimState, item: WorkItem) => {
+/**
+ * Whether the team can take a design review as routine: its project has no debt worth paying down, or the player has
+ * answered one on it lately and its debt is no worse since.
+ */
+// @spec LINE-WORK-013
+const routineReview = (s: LineState, sim: SimState, item: WorkItem) => {
   const p = item.subject.kind === 'project' ? sim.projects[item.subject.id] : undefined;
-  return p !== undefined && band(p.techDebt) <= LINE_TUNING.payDown.band;
+  if (!p) return false;
+  const answered = s.reviewAnswered?.[p.id];
+  const settled = answered !== undefined && sim.week - answered.week <= LINE_TUNING.reviewSettledWeeks && band(p.techDebt) <= answered.band;
+  return settled || band(p.techDebt) <= LINE_TUNING.payDown.band;
 };
 
 /**
@@ -216,7 +223,7 @@ function assignRoutineWork(b: WeekBuilder) {
   const { s, sim } = b;
   s.routineWork = Object.fromEntries(Object.entries(s.routineWork).filter(([id, who]) => s.items.some((i) => i.id === id) && isEngineer(s, sim, who)));
   for (const item of b.open(['designReview', 'customerRequest']).filter((i) => !Object.hasOwn(s.routineWork, i.id))) {
-    if (item.kind === 'designReview' && !routineReview(sim, item)) continue;
+    if (item.kind === 'designReview' && !routineReview(s, sim, item)) continue;
     const margin = item.kind === 'customerRequest' ? 1 : 0;
     const resting = breatherOf(s, sim);
     const able = teamEngineers(s, sim)
@@ -232,7 +239,7 @@ function assignRoutineWork(b: WeekBuilder) {
 function addPilingReviews(b: WeekBuilder) {
   const { s, sim } = b;
   const piling = b.open(['designReview']).filter((item) => {
-    if (!routineReview(sim, item)) return false;
+    if (!routineReview(s, sim, item)) return false;
     const able = teamEngineers(s, sim).filter((id) => band(sim.people[id]!.skill) >= band(item.difficulty));
     return able.length > 0 && able.every((id) => band(sim.people[id]!.stress) >= STRAINED);
   });
@@ -452,6 +459,8 @@ function pickWork(c: Pick, momentId: string): Picked {
   if (moment.kind !== 'onCall' && choiceId === 'pushBack') return said(reaction('pushBack', thing));
   const pick = moment.kind === 'onCall' ? pickOnCall : (WORK_PICKS[choiceId] ?? pickGive);
   const picked = pick(c, item, thing);
+  // @spec LINE-WORK-020
+  if (picked.ok && item.kind === 'designReview' && item.subject.kind === 'project') s.reviewAnswered = { ...s.reviewAnswered, [item.subject.id]: { week: sim.week, band: band(sim.projects[item.subject.id]?.techDebt ?? 0) } };
   if (picked.ok) resolve(s, item);
   return picked;
 }

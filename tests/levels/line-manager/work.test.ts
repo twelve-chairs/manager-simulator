@@ -338,6 +338,27 @@ describe('routine design reviews', () => {
     expect(strained.level.routineWork).toEqual({});
   });
 
+  // @spec LINE-WORK-013, LINE-WORK-020
+  it('takes the player’s answer on an indebted project as standing for its next reviews, until its debt is worse or eight weeks pass', () => {
+    const r = review(45, 50, { 0: { skill: 70, stress: 30 } });
+    const answered = choose(r.level, r.sim, momentFor(r.level, 'r1').id, 'self');
+    const next = (weeks: number, debt: number, level: LineState = answered.level) => {
+      const sim = patch(answered.sim, (s) => {
+        s.week = r.sim.week + weeks;
+        s.projects[project(s).id]!.techDebt = debt;
+      });
+      const made = withItem({ ...level, items: [] }, { kind: 'designReview', subject: project(sim), size: WORK_KINDS.designReview.size, difficulty: 50, lastWeek: sim.week + 2, id: 'r2' });
+      return hasMoment(begin(made.level, sim), 'r2');
+    };
+    expect(next(1, 45)).toBe(false);
+    expect(next(LINE_TUNING.reviewSettledWeeks, 45)).toBe(false);
+    expect(next(LINE_TUNING.reviewSettledWeeks + 1, 45), 'two months on it is a question again').toBe(true);
+    expect(next(1, 65), 'a worse debt is a new question').toBe(true);
+    expect(next(1, 45, r.level), 'never answered').toBe(true);
+    // pushing back settles nothing
+    expect(next(1, 45, choose(r.level, r.sim, momentFor(r.level, 'r1').id, 'pushBack').level)).toBe(true);
+  });
+
   // @spec LINE-WORK-014
   it('has the engineer take it at the week’s end, as if given it, and says so in the recap', () => {
     const r = review(10, 50, { 0: { skill: 70, stress: 30 } });

@@ -1,5 +1,5 @@
 import { band } from '../line-manager';
-import { applyLogged, arrivals, attritionEffects, calibrateUnits, driftEffects, knownRatings, leaderOf, randomInt, rateLeaders, rule, surveyUnits, sustained, type Lead } from '../org';
+import { applyLogged, arrivals, attritionEffects, calibrateUnits, driftEffects, knownRatings, leaderOf, randomInt, rateLeaders, recallUpper, rule, surveyUnits, sustained, type Lead } from '../org';
 import type { ChangeLogEntry, Effect, SimState } from '../../sim';
 import { generateDirector, quarterOf, yearOf as year } from './core';
 import { cutEffects, waitMoments } from './moments';
@@ -201,6 +201,8 @@ export function endQuarter(level: VpState, sim0: SimState): Result<{ level: VpSt
   // Heads cut and arriving are not attrition: remember the divisions as they are now.
   s.knownRatings = knownRatings(s.divisionIds, sim);
   const recap = quarterRecap(s, sim, start);
+  const recalled = recallUpper(s, sim);
+  if (recalled) recap.changes.recalled = recalled;
   s.quarterStart = null;
   return { ok: true, level: s, sim, log, recap };
 }

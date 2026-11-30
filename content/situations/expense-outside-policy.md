@@ -75,6 +75,7 @@ choices:
             target: engineer
             field: trust
             amount: -4
+            historyNote: Paid for the over-limit hotel themselves
         aftermath: "{engineer} pays for the whole trip themselves."
         debrief: "A flat no to a reasonable mistake costs more trust than the money it saves."
 ---

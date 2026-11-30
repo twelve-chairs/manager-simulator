@@ -1,5 +1,5 @@
 import type { SimState } from '../../sim';
-import { firstTeamLine, lossesAhead, moved } from '../org';
+import { firstTeamLine, lossesAhead, moved, type Recalled } from '../org';
 import { goalStatus } from './goals';
 import type { DirectorState, QuarterStart } from './types';
 import { directorView } from './view';
@@ -35,6 +35,8 @@ export interface DirectorRecap {
     heard?: { groupId: string; group: string; lead: string; text: string; inHand: boolean }[];
     /** The group credited by name at the quarter's review, its senior manager, and the group's motivation now. */
     credited?: { groupId: string; name: string; lead: string; motivation: number };
+    /** A memory someone brought up. */
+    recalled?: Recalled;
     /** What has become of someone from the player's first team. */
     firstTeam?: string;
   };

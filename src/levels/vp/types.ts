@@ -174,5 +174,7 @@ export interface VpState {
   /** Directors who joined after the handover, and those the player let go, for the career summary. */
   joined: string[];
   letGo: string[];
+  /** The memories a recap has brought up, so each is called back once. */
+  calledBack?: string[];
   counters: { person: number; team: number; project: number; moment: number; goal: number };
 }

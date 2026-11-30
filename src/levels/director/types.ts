@@ -181,5 +181,7 @@ export interface DirectorState {
   /** The latest headcount placement: the week, and per group the heads it took and its projects behind then. */
   lastPlacement?: { week: number; groups: { groupId: string; count: number; behind: number }[] };
   letGo: string[];
+  /** The memories a recap has brought up, so each is called back once. */
+  calledBack?: string[];
   counters: { person: number; team: number; project: number; moment: number; goal: number; bet: number };
 }

@@ -24,6 +24,7 @@ choices:
         effects:
           - { type: value, target: group, field: motivation, amount: -5 }
           - { type: value, target: group, field: stress, amount: 4 }
+          - { type: value, target: lead, field: trust, amount: -2, historyNote: Had their group moved without being asked }
         aftermath: "{group} moves on a Friday. By Tuesday, half of them are working from home."
         debrief: Accepting a space change unexamined puts the cost on the people who sit in it.
   - id: ask-lead

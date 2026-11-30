@@ -242,7 +242,7 @@ function recap(run: Run, value: unknown): { changes: Child; routine: Child } {
   const ahead = c.lossesAhead ?? [];
   const trend = lossTrendLastQuarter(run.level as DirectorState, run.sim);
   const heard = c.heard ?? [];
-  const quiet = !(c.firstTeam ||trend.length || c.seniorManagers.length || c.survey || c.heads.length || moved.length || quits.length || lost.length || c.bets.length || c.upward.length || ahead.length || heard.length);
+  const quiet = !(c.firstTeam || c.recalled || trend.length || c.seniorManagers.length || c.survey || c.heads.length || moved.length || quits.length || lost.length || c.bets.length || c.upward.length || ahead.length || heard.length);
   return {
     changes: [
       quiet ? h('p', { 'data-part': 'recap-quiet', class: 'quiet' }, 'A quiet quarter.') : null,
@@ -255,6 +255,8 @@ function recap(run: Run, value: unknown): { changes: Child; routine: Child } {
       part('recap-first', 'Your first team', c.firstTeam ? [h('li', {}, c.firstTeam)] : []),
       // @spec UI-DIR-019
       part('recap-heard', 'On the listening tour', heard.map((x) => h('li', { 'data-group': x.groupId }, `${x.group}'s people told you ${x.text}. ${x.inHand ? `${x.lead} had it in hand.` : `It's with ${x.lead} for now; you'll hear if it comes back.`}`))),
+      // @spec UI-RECALL-001
+      part('recap-recalled', 'Brought up', c.recalled ? [h('li', { 'data-recalled': c.recalled.personId }, c.recalled.text)] : []),
       part('recap-senior-managers', 'Your senior managers', c.seniorManagers.map((m) => h('li', { 'data-senior-manager': m.id }, leaderLine(m)))),
       part('recap-survey', c.survey ? `The survey, quarter ${c.survey.quarter}` : 'The survey', (c.survey?.groups ?? []).map((g) => h('li', { 'data-group': g.id }, `${g.name}: ${bandWord('motivation', g.motivation)} and ${bandWord('stress', g.stress)}.`))),
       part('recap-heads', 'People', c.heads.map((x) => h('li', {}, headsChangeLine(x)))),

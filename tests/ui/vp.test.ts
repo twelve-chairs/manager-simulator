@@ -166,6 +166,15 @@ describe('the VP’s moments', () => {
     expect(text(lost, '[data-part=recap-left] li')).toBe(`${r.sim.teams[d]!.name} lost 1 engineer, one you'd have kept. Mostly it was the strain.`);
   });
 
+  // @spec UI-RECALL-001
+  it('shows what someone brought up, in the VP’s recap', () => {
+    const box = document.createElement('div');
+    const changes = { directors: [], survey: null, heads: [], cut: 0, priority: [], leadership: [], lossesAhead: [], recalled: { personId: 'x', text: 'Kofi brings it up.' } };
+    for (const c of [vpRenderer.recap(vp(6), { changes, routine: { habits: [], goals: [] } }).changes].flat(3)) if (c instanceof Node) box.append(c);
+    expect(text(box, '[data-part=recap-recalled] li')).toBe('Kofi brings it up.');
+    expect(box.querySelector('[data-part=recap-quiet]')).toBeNull();
+  });
+
   // @spec UI-VP-008
   it('says what came of what was said at the all-hands', () => {
     const r = vp(6);
