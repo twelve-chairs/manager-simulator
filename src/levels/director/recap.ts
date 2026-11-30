@@ -78,6 +78,7 @@ export function quarterRecap(level: DirectorState, sim: SimState, start: Quarter
     TIME[h.time],
     `Staff meetings: ${h.staffMeeting}.`,
     ...(level.visited ? [`Your listening tour visited ${sim.teams[level.visited.groupId]?.name ?? 'a group'}.`] : []),
+    ...(level.routineSaid ? [level.routineSaid] : []),
   ];
   // @spec DIR-RECAP-006
   const placed = view.groups.flatMap((g) => {

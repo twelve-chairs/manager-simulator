@@ -50,11 +50,23 @@ const withMoment = (level: VpState, m: Partial<VpMoment> & Pick<VpMoment, 'kind'
   moments: [{ id: 'm1', week: 1, day: 0, time: 'morning', title: m.kind, text: '', status: 'open', choices: choices.map((id) => ({ id, label: id })), ...m }],
 });
 
+/** A division's projects complete in the quarter just played, for the first n divisions (VP-HANDS-005). */
+const shippedBy = (level: VpState, sim: SimState, n: number): VpState => {
+  const completions: Record<string, number> = {};
+  for (const g of level.divisionIds.slice(0, n)) completions[Object.values(sim.projects).find((p) => p.teamId === g)!.id] = sim.week - T.weeksPerQuarter;
+  return { ...level, completions };
+};
+/** A begun quarter that holds an all-hands: every division shipped, so whose work to name is a question (VP-HANDS-008). */
+const begunHeld = (seed: number) => {
+  const { level, sim } = vp(seed);
+  return { level: beginQuarter(shippedBy(level, sim, 9), sim), sim };
+};
+
 describe('a quarter’s moments', () => {
   // @spec VP-MOMENT-001, VP-MOMENT-002
-  it('opens the first quarter with annual planning and the company priority, and always closes with the all-hands', () => {
+  it('opens the first quarter with annual planning and the company priority, and closes with the all-hands when it holds one', () => {
     const { level, sim } = vp(3);
-    const begun = beginQuarter(level, sim);
+    const begun = begunHeld(3).level;
     const kinds = begun.moments.map((m) => m.kind);
     expect(kinds[0]).toBe('planning');
     expect(kinds).toContain('priority');
@@ -72,8 +84,7 @@ describe('a quarter’s moments', () => {
 
   // @spec VP-MOMENT-003
   it('applies a choice at once and closes the moment, and refuses a closed moment or an unoffered choice', () => {
-    const { level, sim } = vp(3);
-    const begun = beginQuarter(level, sim);
+    const { level: begun, sim } = begunHeld(3);
     const hands = begun.moments.at(-1)!;
     const r = ok(chooseVp(begun, sim, hands.id, 'short'));
     expect(r.level.moments.at(-1)!.status).toBe('answered');
@@ -405,9 +416,8 @@ describe('cuts', () => {
 
 describe('the all-hands', () => {
   const hands = (seed: number) => {
-    const { level, sim } = vp(seed);
-    const begun = beginQuarter(level, sim);
-    return { level: begun, sim, m: begun.moments.at(-1)! };
+    const { level, sim } = begunHeld(seed);
+    return { level, sim, m: level.moments.at(-1)! };
   };
 
   // @spec VP-HANDS-001, VP-HANDS-002, VP-HANDS-004
@@ -443,8 +453,8 @@ describe('the all-hands', () => {
 describe('the all-hands with no hard news', () => {
   // @spec VP-HANDS-005
   it('offers to put in front of everyone the work of each division that shipped in the quarter just played, as the quarter stands when shown', () => {
-    const { level: l0, sim } = vp(8);
-    const begun = beginQuarter(l0, sim);
+    const { level: held, sim } = begunHeld(8);
+    const begun = { ...held, completions: {} };
     const m = begun.moments.at(-1)!;
     // nothing shipped: no division to name, and thanking the function as a whole in its place (VP-HANDS-007)
     expect(vpView(begun, sim).moments.find((x) => x.kind === 'allHands')!.choices.map((c) => c.id)).toEqual(['plain', 'celebrate', 'short']);
@@ -467,8 +477,7 @@ describe('the all-hands with no hard news', () => {
 
   // @spec VP-HANDS-006
   it('lifts the named division and its director’s trust, leaves the others, and records the function as told', () => {
-    const { level: l0, sim } = vp(8);
-    const level = beginQuarter(l0, sim);
+    const { level, sim } = begunHeld(8);
     const m = level.moments.at(-1)!;
     const [g, other] = level.divisionIds as [string, string];
     const lead = leaderOf(sim, g)!;
@@ -476,6 +485,17 @@ describe('the all-hands with no hard news', () => {
     const r = ok(chooseVp({ ...level, completions: { [project.id]: sim.week - T.weeksPerQuarter } }, sim, m.id, `spotlight:${g}`));
     expect(r.sim.teams[g]!.aggregate!.motivation).toBe(Math.min(100, sim.teams[g]!.aggregate!.motivation + T.allHands.spotlightMotivation));
     expect(r.sim.teams[other]!.aggregate!.motivation).toBe(sim.teams[other]!.aggregate!.motivation);
+    // nobody else shipped, so no director is passed over; when others did, their directors notice, and the choice says so
+    const otherLead = leaderOf(sim, other)!;
+    expect(r.sim.people[otherLead]!.motivation).toBe(sim.people[otherLead]!.motivation);
+    const contested = shippedBy(level, sim, 2);
+    expect(vpView(contested, sim).moments.at(-1)!.choices[0]!.label).toContain(`${sim.people[otherLead]!.name} shipped too, and notices`);
+    const passed = ok(chooseVp(contested, sim, m.id, `spotlight:${g}`));
+    expect(passed.sim.people[otherLead]!.motivation).toBe(sim.people[otherLead]!.motivation - T.allHands.spotlightOthers);
+    expect(passed.sim.people[otherLead]!.history.at(-1)!.note).toBe('Shipped too, and heard only another division named');
+    // @spec VP-HANDS-012
+    const recap = ok(endQuarter(passed.level, passed.sim)).recap;
+    expect(recap.changes.hands?.named).toMatchObject({ divisionId: g, name: sim.teams[g]!.name });
     expect(r.sim.people[lead]!.trust).toBe(Math.min(100, sim.people[lead]!.trust + T.allHands.spotlightTrust));
     expect(r.sim.people[lead]!.history.at(-1)!.note).toBe('Saw their division’s work put in front of the whole function');
     expect(r.level.told).toEqual({ what: 'truth', quarter: 1 });
@@ -483,12 +503,109 @@ describe('the all-hands with no hard news', () => {
 
   // @spec VP-HANDS-007
   it('thanks the whole function without moving anyone, and records it as told', () => {
-    const { level: l0, sim } = vp(8);
-    const level = beginQuarter(l0, sim);
+    const { level, sim } = begunHeld(8);
     const m = level.moments.at(-1)!;
     const r = ok(chooseVp(level, sim, m.id, 'plain'));
     for (const g of level.divisionIds) expect(r.sim.teams[g]!.aggregate!.motivation).toBe(sim.teams[g]!.aggregate!.motivation);
     expect(r.level.told).toEqual({ what: 'truth', quarter: 1 });
+  });
+});
+
+describe('when the all-hands is held, and what comes back', () => {
+  const strain = (sim: SimState, g: string) => set(sim, [{ type: 'value', target: { kind: 'team', id: g }, field: 'stress', amount: 100, cause: RULE }]);
+  const holds = (level: VpState, sim: SimState) => beginQuarter(level, sim).moments.some((m) => m.kind === 'allHands');
+
+  // @spec VP-HANDS-008
+  it('is held for hard news not yet told or a choice of whose work to name, and not otherwise', () => {
+    const { level, sim } = vp(8);
+    const g = level.divisionIds[0]!;
+    expect(holds(level, sim)).toBe(false);
+    expect(holds(shippedBy(level, sim, 1), sim)).toBe(false);
+    expect(holds(shippedBy(level, sim, 2), sim)).toBe(true);
+    // a division newly strained is news; one strained when the last quarter ended is not
+    const hard = strain(sim, g);
+    expect(holds(level, hard)).toBe(true);
+    expect(holds({ ...level, strainKnown: [g] }, hard)).toBe(false);
+    expect(ok(endQuarter(level, hard)).level.strainKnown).toEqual([g]);
+    // a priority that failed as the last quarter ended, after its all-hands; an older failure is old news
+    const failed = (ago: number) => ({ ...level, priorityResults: [{ week: sim.week - ago * T.weeksPerQuarter, projectId: 'p', landed: false }] });
+    expect(holds(failed(1), sim)).toBe(true);
+    expect(holds(failed(2), sim)).toBe(false);
+    const told = beginQuarter(failed(1), sim);
+    expect(vpView(told, sim).moments.at(-1)!.choices.map((c) => c.id)).toEqual(['truth', 'celebrate', 'short']);
+    // cuts asked for this quarter
+    const begun = begunHeld(8);
+    const cuts = { ...begun.level, moments: [{ ...begun.level.moments.at(-1)!, id: 'c', kind: 'cuts' as const }, ...begun.level.moments] };
+    expect(vpView(cuts, begun.sim).moments.at(-1)!.choices.map((c) => c.id)).toEqual(['truth', 'celebrate', 'short']);
+  });
+
+  // @spec VP-HANDS-009
+  it('names the one division that shipped in a quarter that holds none, passing nobody over, and says so in the recap', () => {
+    const { level, sim } = vp(8);
+    const g = level.divisionIds[0]!;
+    const one = beginQuarter(shippedBy(level, sim, 1), sim);
+    const project = sim.projects[Object.keys(one.completions)[0]!]!;
+    const r = ok(endQuarter(one, sim));
+    expect(r.recap.routine.habits).toContain(`The all-hands was routine: you named ${sim.teams[g]!.name}'s work, for shipping ${project.name}.`);
+    expect(r.level.told).toEqual({ what: 'truth', quarter: 1 });
+    const lift = r.log.find((e) => e.target.kind === 'team' && e.target.id === g && e.cause.kind === 'rule' && e.cause.ruleId === 'vp.allHands')!;
+    expect(Number(lift.after) - Number(lift.before)).toBe(T.allHands.routineMotivation);
+    expect(T.allHands.routineMotivation).toBeLessThan(T.allHands.spotlightMotivation);
+    const none = ok(endQuarter(beginQuarter(level, sim), sim));
+    expect(none.recap.routine.habits).toContain('The all-hands was routine.');
+    expect(none.level.told).toBeNull();
+  });
+
+  // @spec VP-HANDS-010
+  it('says what the player told the function last time', () => {
+    const { level, sim } = begunHeld(8);
+    const text = (l: VpState) => vpView(l, sim).moments.at(-1)!.text;
+    expect(text(level)).not.toContain('Last time');
+    const says = (choice: string) => {
+      const r = ok(chooseVp(level, sim, level.moments.at(-1)!.id, choice));
+      return text(r.level);
+    };
+    const g = level.divisionIds[0]!;
+    expect(says('celebrate')).toMatch(/ Last time, in quarter 1, you celebrated the wins\.$/);
+    expect(says('plain')).toMatch(/you thanked everyone\.$/);
+    expect(says('short')).toMatch(/you kept it short\.$/);
+    expect(says(`spotlight:${g}`)).toContain(`you put ${sim.teams[g]!.name}'s work in front of everyone.`);
+    expect(text({ ...level, lastHands: { choice: 'truth', quarter: 2 } })).toContain('in quarter 2, you told them what was hard.');
+  });
+
+  // @spec VP-HANDS-011, VP-HANDS-012
+  it('lands later hard news that year more softly on a function told what was hard, once, and reports it', () => {
+    const { level, sim } = vp(8);
+    const [g, other] = level.divisionIds as [string, string];
+    const hard = strain(sim, g);
+    const begun = beginQuarter(level, hard);
+    const told = ok(chooseVp(begun, hard, begun.moments.at(-1)!.id, 'truth'));
+    expect(told.level.warned).toEqual({ quarter: 1 });
+    const next = at(told.sim, sim.week + 13);
+    const quiet = { ...told.level, moments: [], quarterStart: null, strainKnown: [g] };
+    // the strain they were told about is not news again
+    expect(ok(endQuarter(quiet, next)).level.warned).toEqual({ quarter: 1 });
+    const news = strain(next, other);
+    const braced = ok(endQuarter(quiet, news));
+    expect(braced.recap.changes.hands?.cameBack).toEqual({ how: 'braced', quarter: 1, news: `${sim.teams[other]!.name} came under strain` });
+    expect(braced.level.warned).toBeUndefined();
+    const lift = braced.log.filter((e) => e.cause.kind === 'rule' && e.cause.ruleId === 'vp.allHands');
+    expect(lift.map((e) => Number(e.after) - Number(e.before))).toEqual(level.divisionIds.map(() => T.allHands.warnedMotivation));
+    expect(T.allHands.warnedMotivation).toBeLessThan(T.allHands.caughtMotivation);
+    // a later year is too late, and celebrating since takes it back
+    const late = at(news, sim.week + 4 * 13);
+    expect(ok(endQuarter(quiet, late)).level.warned).toEqual({ quarter: 1 });
+    const c = begunHeld(8);
+    expect(ok(chooseVp({ ...c.level, warned: { quarter: 1 } }, c.sim, c.level.moments.at(-1)!.id, 'celebrate')).level.warned).toBeUndefined();
+  });
+
+  // @spec VP-HANDS-012
+  it('reports a celebration found out, with when and by what', () => {
+    const { level, sim } = vp(8);
+    const g = level.divisionIds[0]!;
+    const next = strain(at(sim, sim.week + 13), g);
+    const r = ok(endQuarter({ ...level, told: { what: 'celebration', quarter: 1 }, moments: [], quarterStart: null }, next));
+    expect(r.recap.changes.hands?.cameBack).toEqual({ how: 'misled', quarter: 1, news: `${sim.teams[g]!.name} was strained` });
   });
 });
 
@@ -730,7 +847,8 @@ describe('the turn loop contract', () => {
       expect(play(seed)).toEqual(run);
     }
     const begun = atVp(4);
-    const days = vpLevel.moments(begun.level as VpState, begun.sim).map((m) => m.day);
+    const held = vpLevel.beginWeek(shippedBy(begun.level as VpState, begun.sim, 9), begun.sim);
+    const days = vpLevel.moments(held, begun.sim).map((m) => m.day);
     expect(days.at(-1)).toBe(12 * 5 + 4);
   });
 

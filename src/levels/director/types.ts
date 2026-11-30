@@ -130,6 +130,10 @@ export interface DirectorState {
   heard?: { groupId: string; group: string; lead: string; text: string; inHand: boolean }[];
   /** The group credited by name at this quarter's review, and its senior manager, for the quarter's recap. */
   credited?: { groupId: string; leadId: string };
+  /** When the quarter holds no review: the senior manager its routine one credits, if any, and why. */
+  routineReview?: { credit?: { leadId: string; why: string } };
+  /** What the routine review did, for the recap. */
+  routineSaid?: string;
   /** Senior managers on a plan whose third low rating is held for a final evaluation. */
   heldEvaluations: string[];
   /** Each period's calibration: the average gap, in rating steps, between the groups' ratings and their delivery. */

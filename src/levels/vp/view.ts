@@ -8,7 +8,49 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
 
 /** Whether the quarter so far holds hard news: a cut, a failed priority, or a strained division. */
 export function hardNews(s: VpState, sim: SimState, since: number): boolean {
-  return s.cutHeads.some((c) => c.week >= since) || s.priorityResults.some((r) => r.week >= since && !r.landed) || s.divisionIds.some((g) => sim.teams[g] && band(sim.teams[g].aggregate!.stress) >= 3);
+  return s.cutHeads.some((c) => c.week >= since) || s.priorityResults.some((r) => r.week >= since && !r.landed) || strained(s, sim).length > 0;
+}
+
+const strained = (s: VpState, sim: SimState) => s.divisionIds.filter((g) => sim.teams[g] && band(sim.teams[g].aggregate!.stress) >= 3);
+
+/** The divisions strained as a quarter ends, whose strain the function has heard about. */
+export const strainedDivisions = strained;
+
+const quarterStartWeek = (s: VpState, sim: SimState) => sim.week - ((sim.week - s.startWeek) % T.weeksPerQuarter);
+
+/** Hard news the function has not been told, in words; null when there is none. */
+// @spec VP-HANDS-001, VP-HANDS-008
+export function untoldNews(s: VpState, sim: SimState, cutsAsked = s.moments.some((m) => m.kind === 'cuts')): string | null {
+  const since = quarterStartWeek(s, sim);
+  if (cutsAsked || s.cutHeads.some((c) => c.week >= since)) return 'the cuts came';
+  // A priority is settled at a quarter's end, after its all-hands, so the one before this quarter's is still untold.
+  const failed = s.priorityResults.find((r) => r.week >= since - T.weeksPerQuarter && !r.landed);
+  if (failed) return `${sim.projects[failed.projectId]?.name ?? 'the company priority'} failed`;
+  const known = new Set(s.strainKnown ?? []);
+  const g = strained(s, sim).find((x) => !known.has(x));
+  return g ? `${sim.teams[g]!.name} came under strain` : null;
+}
+
+/** The hard news of the quarter, in words: what `hardNews` finds. */
+export function newsWords(s: VpState, sim: SimState, since: number): string {
+  if (s.cutHeads.some((c) => c.week >= since)) return 'the cuts came';
+  const failed = s.priorityResults.find((r) => r.week >= since && !r.landed);
+  if (failed) return `${sim.projects[failed.projectId]?.name ?? 'the company priority'} failed`;
+  const g = strained(s, sim)[0];
+  return `${g ? sim.teams[g]!.name : 'a division'} was strained`;
+}
+
+/**
+ * The divisions that shipped in the quarter just played, with what. The all-hands comes before this quarter's own
+ * work, and a completion is stamped with the start of the quarter it shipped in, so what a division shipped since the
+ * last all-hands is stamped with the quarter before this one.
+ */
+export function shippedLastQuarter(s: VpState, sim: SimState): { divisionId: string; projectId: string }[] {
+  const since = quarterStartWeek(s, sim);
+  return s.divisionIds.filter((g) => sim.teams[g]).flatMap((g) => {
+    const done = Object.entries(s.completions).find(([id, week]) => week >= since - T.weeksPerQuarter && week < since && sim.projects[id]?.teamId === g);
+    return done ? [{ divisionId: g, projectId: done[0] }] : [];
+  });
 }
 
 /** The all-hands' choices in a quarter that holds hard news. */
@@ -25,16 +67,14 @@ export const THANK_ALL = { id: 'plain', label: 'Thank the whole function for the
  */
 // @spec VP-HANDS-005
 export function allHandsChoices(s: VpState, sim: SimState): { id: string; label: string }[] {
-  if (hardNews(s, sim, s.quarterStart?.week ?? sim.week)) return ALL_HANDS_CHOICES;
-  // The all-hands comes before this quarter's own work, and a completion is stamped with the start of the quarter it
-  // shipped in, so what a division shipped since the last all-hands is stamped with the quarter before this one.
-  const since = sim.week - ((sim.week - s.startWeek) % T.weeksPerQuarter);
-  const shipped = (g: string) => Object.entries(s.completions).find(([id, week]) => week >= since - T.weeksPerQuarter && week < since && sim.projects[id]?.teamId === g)?.[0];
-  const spotlights = s.divisionIds.filter((g) => sim.teams[g]).flatMap((g) => {
-    const project = shipped(g);
-    if (!project) return [];
+  if (untoldNews(s, sim)) return ALL_HANDS_CHOICES;
+  const shipped = shippedLastQuarter(s, sim);
+  const spotlights = shipped.map(({ divisionId: g, projectId }) => {
     const lead = leaderOf(sim, g);
-    return [{ id: `spotlight:${g}`, label: `Put ${sim.teams[g]!.name}'s work in front of everyone, for shipping ${sim.projects[project]!.name}: its people are more motivated${lead ? `, and ${sim.people[lead]!.name} trusts you more` : ''}` }];
+    const others = shipped.flatMap((x) => (x.divisionId !== g ? [leaderOf(sim, x.divisionId)] : [])).flatMap((id) => (id ? [sim.people[id]!.name] : []));
+    const gains = `its people are more motivated${lead ? `, and ${sim.people[lead]!.name} trusts you more` : ''}`;
+    const notice = others.length ? `; ${others.join(' and ')} shipped too, and ${others.length === 1 ? 'notices' : 'notice'}` : '';
+    return { id: `spotlight:${g}`, label: `Put ${sim.teams[g]!.name}'s work in front of everyone, for shipping ${sim.projects[projectId]!.name}: ${gains}${notice}` };
   });
   return [...spotlights, THANK_ALL, { id: 'celebrate', label: 'Celebrate the wins: every division is more motivated now, and it falls further if hard news comes later this year' }, { id: 'short', label: 'Keep it short' }];
 }
@@ -45,7 +85,17 @@ export function allHandsText(s: VpState, sim: SimState): string {
   const pr = s.priority ? sim.projects[s.priority.projectId] : undefined;
   const priority = pr ? ` The company priority, ${pr.name}, is ${percentDone(pr)}% done.` : '';
   const cuts = s.cut.waves.length ? ` ${plural(s.cut.waves.reduce((a, b) => a + b, 0), 'more head goes', 'more heads go')} in the cuts still to come.` : '';
-  return `The whole function gathers for the end of the quarter.${priority}${cuts}`;
+  return `The whole function gathers for the end of the quarter.${priority}${cuts}${lastTime(s, sim)}`;
+}
+
+/** What the player told the function last time, so each all-hands remembers the one before. */
+// @spec VP-HANDS-010
+function lastTime(s: VpState, sim: SimState): string {
+  const l = s.lastHands;
+  if (!l) return '';
+  const said: Record<string, string> = { truth: 'told them what was hard', celebrate: 'celebrated the wins', plain: 'thanked everyone', short: 'kept it short' };
+  const what = l.divisionId ? `put ${sim.teams[l.divisionId]?.name ?? 'one division'}'s work in front of everyone` : said[l.choice];
+  return what ? ` Last time, in quarter ${l.quarter}, you ${what}.` : '';
 }
 
 export interface DirectorCard {

@@ -26,6 +26,8 @@ export interface VpRecap {
     cut: number;
     priority: string[];
     leadership: { id: string; name: string; change: string }[];
+    /** What came of what was said at an all-hands: the division named this quarter, or an earlier one come back. */
+    hands?: { named?: { divisionId: string; name: string; motivation: number }; cameBack?: NonNullable<VpState['cameBack']> };
     /** Divisions expected to lose people next quarter if their risk stays where it is. */
     lossesAhead: { id: string; name: string; count: number; cause: 'motivation' | 'stress'; because?: string[] }[];
     /** What has become of someone from the player's first team. */
@@ -65,9 +67,12 @@ export function quarterRecap(level: VpState, sim: SimState, start: VpQuarterStar
     if (was === undefined || was === u.trust) return [];
     return [{ id: u.id, name: u.name, change: u.trust > was ? 'trusts you more' : 'trusts you less' }];
   });
-  const habits = [FIRST_TEAM[level.habits.firstTeam], DIRECTORS[level.habits.directors], ...(level.year ? [`${level.year.arrived} of the year's ${level.year.given} new heads have arrived.`] : [])];
+  const habits = [FIRST_TEAM[level.habits.firstTeam], DIRECTORS[level.habits.directors], ...(level.year ? [`${level.year.arrived} of the year's ${level.year.given} new heads have arrived.`] : []), ...(level.routineHands ? [level.routineHands] : [])];
+  // @spec VP-HANDS-012
+  const n = view.divisions.find((g) => g.id === level.named);
+  const hands = n || level.cameBack ? { ...(n && { named: { divisionId: n.id, name: n.name, motivation: n.motivation } }), ...(level.cameBack && { cameBack: level.cameBack }) } : undefined;
   // @spec VP-RECAP-006
   const quarter = Math.round((sim.week - level.startWeek) / T.weeksPerQuarter);
   const first = quarter % T.formerEveryQuarters === 0 ? firstTeamLine(sim, level.firstTeam, quarter / T.formerEveryQuarters, sim.week - T.formerEveryQuarters * T.weeksPerQuarter) : undefined;
-  return { changes: { directors, survey, heads, cut, priority, leadership, lossesAhead: lossesAhead(sim, level.divisionIds, T.weeksPerQuarter), ...(first && { firstTeam: first.line }) }, routine: { habits, goals: level.goals.map((g) => goalStatus(g, level, sim)).map(({ text, progress }) => ({ text, progress })) } };
+  return { changes: { directors, survey, heads, cut, priority, leadership, lossesAhead: lossesAhead(sim, level.divisionIds, T.weeksPerQuarter), ...(hands && { hands }), ...(first && { firstTeam: first.line }) }, routine: { habits, goals: level.goals.map((g) => goalStatus(g, level, sim)).map(({ text, progress }) => ({ text, progress })) } };
 }

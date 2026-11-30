@@ -126,6 +126,19 @@ export interface VpState {
   cutHeads: { week: number; count: number; divisions: Record<string, number> }[];
   /** What the function was last told at an all-hands, and the quarter of the level it was told. */
   told: { what: 'truth' | 'celebration' | 'short'; quarter: number } | null;
+  /** What the player last answered at an all-hands, in which quarter, for the next one to say. */
+  lastHands?: { choice: string; quarter: number; divisionId?: string };
+  /** The quarter the player told the function what was hard, until hard news lands on a function braced for it. */
+  warned?: { quarter: number };
+  /** Whether the quarter holds an all-hands; one that does not has a routine one. */
+  handsHeld?: boolean;
+  /** What the routine all-hands did, for the recap. */
+  routineHands?: string;
+  /** The division named at this quarter's all-hands, and what was said earlier that came back this quarter, for the recap. */
+  named?: string;
+  cameBack?: { how: 'misled' | 'braced'; quarter: number; news: string };
+  /** The divisions strained when the last quarter ended, whose strain is no longer news. */
+  strainKnown?: string[];
   /** The week a leadership dispute was last produced, so there is at most one a quarter. */
   lastDispute: number | null;
   /** The peer the last dispute named, and how many disputes there have been. */

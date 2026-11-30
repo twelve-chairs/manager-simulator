@@ -14,11 +14,11 @@ export interface Slot {
  * Places a quarter's moments: the first ones fill its first week, the rest spread through it, and the closing one is
  * the last afternoon of the last week.
  */
-export function placeMoments<D>(first: D[], rest: D[], closing: D): (D & Slot)[] {
+export function placeMoments<D>(first: D[], rest: D[], closing: D | null): (D & Slot)[] {
   return [
     ...first.map((d, i): D & Slot => ({ ...d, week: Math.floor(i / 5), day: i % 5, time: 'morning' })),
     ...rest.map((d, i): D & Slot => ({ ...d, week: 1 + Math.floor((i * 11) / Math.max(1, rest.length)), day: i % 5, time: i % 2 ? 'afternoon' : 'morning' })),
-    { ...closing, week: 12, day: 4, time: 'afternoon' },
+    ...(closing ? [{ ...closing, week: 12, day: 4, time: 'afternoon' } as D & Slot] : []),
   ];
 }
 

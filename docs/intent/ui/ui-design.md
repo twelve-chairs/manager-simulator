@@ -245,7 +245,7 @@ The director level keeps the shell (header, scene, recap, review, ended) and bri
 | How to play | Each quarter is a run of moments. Your senior managers run the groups; you set the headcount, place the bets and answer to your executive. Pick what you do, or let it wait. A recap ends the quarter. |
 | The room above | Your executive and your peers each trust you more or less. Time with them earns headcount and backing; time away from your organization costs it. |
 | The survey | You see your groups' mood as the last engagement survey measured it, twice a year. A listening tour shows one group as it is now. |
-| Bets and the review | Fund bets your groups can carry. Each quarter you tell your executive how it went; what you leave out tends to come back. |
+| Bets and the review | Fund bets your groups can carry. When something is in trouble, or more than one group earned the credit, you tell your executive how the quarter went; what you leave out tends to come back. |
 | Energy | Your energy falls with what you take on yourself. Two quarters in a row at the edge and you burn out. |
 | Reviews | Every two quarters your executive reviews you: the bets, delivery, retention, your groups' health and their confidence in you. From your third review on, two of your reviews in a row rated exceeds or better get you promoted. After three years without one, the run ends. |
 
@@ -276,7 +276,7 @@ The VP level keeps the shell (header, scene, recap, review, ended) and brings it
 
 **Change chips** compare the VP view before and after a choice: a director's motivation, stress or management skill, a division's headcount, the CEO's or a peer's trust, the company priority's schedule, and the player's energy and reputation.
 
-**The recap** shows what changed (directors, a new survey's results, heads that left or joined, heads cut, who left: directors who quit and each division that lost heads, with how many of them you'd have kept and whether motivation or strain drove it, the company priority landing, failing or slipping, and who on the leadership team trusts you more or less) and folds the routine into *The whole quarter*.
+**The recap** shows what changed (directors, a new survey's results, heads that left or joined, heads cut, who left: directors who quit and each division that lost heads, with how many of them you'd have kept and whether motivation or strain drove it, the company priority landing, failing or slipping, what came of what was said at the all-hands, and who on the leadership team trusts you more or less) and folds the routine into *The whole quarter*.
 
 **The review** names the VP measures: company priorities landed, projects shipped on time, people you'd have kept who left, the divisions' motivation and stress at the survey, your CEO's confidence, your peers' confidence and your reputation; goals by their text.
 

@@ -1,9 +1,9 @@
 import { band } from '../line-manager';
 import { applyLogged, arrivals, attritionEffects, calibrateUnits, driftEffects, knownRatings, leaderOf, randomInt, rateLeaders, rule, surveyUnits, sustained, type Lead } from '../org';
 import type { ChangeLogEntry, Effect, SimState } from '../../sim';
-import { generateDirector, quarterOf } from './core';
+import { generateDirector, quarterOf, yearOf as year } from './core';
 import { cutEffects, waitMoments } from './moments';
-import { hardNews } from './view';
+import { hardNews, newsWords, shippedLastQuarter, strainedDivisions, untoldNews } from './view';
 import { quarterRecap, snapshotQuarter, type VpRecap } from './recap';
 import { periodEndsThisQuarter } from './review';
 import { VP_TUNING as T } from './tuning';
@@ -15,7 +15,6 @@ const value = (kind: 'person' | 'team' | 'project', id: string, field: string, a
 const player = (field: 'stress' | 'reputation', amount: number, ruleId: string): Effect => ({ type: 'value', target: { kind: 'player' }, field, amount, cause: rule(ruleId) });
 const apply = (sim: SimState, effects: Effect[], log: ChangeLogEntry[]) => applyLogged(sim, effects, log, 'end of quarter');
 const active = (sim: SimState, ids: string[]) => ids.filter((id) => sim.people[id]?.status === 'active');
-const year = (quarter: number) => Math.floor((quarter - 1) / T.quartersPerYear);
 
 /** The year's heads due this quarter join the division with the highest stress, with a quarter's onboarding stress. */
 // @spec VP-DRIFT-005
@@ -86,7 +85,40 @@ function celebrationFound(s: VpState, sim: SimState, since: number): Effect[] {
   const told = s.told;
   if (told?.what !== 'celebration' || told.quarter >= q || year(told.quarter) !== year(q) || !hardNews(s, sim, since)) return [];
   s.told = { what: 'truth', quarter: q };
+  // @spec VP-HANDS-012
+  s.cameBack = { how: 'misled', quarter: told.quarter, news: newsWords(s, sim, since) };
   return s.divisionIds.filter((g) => sim.teams[g]).map((g) => value('team', g, 'motivation', -T.allHands.caughtMotivation, 'vp.allHands'));
+}
+
+/** Hard news landing on a function told what was hard earlier in the year lands more softly, once for each telling. */
+// @spec VP-HANDS-011, VP-HANDS-012
+function warningBorneOut(s: VpState, sim: SimState, since: number): Effect[] {
+  const q = quarterOf(s, sim);
+  const w = s.warned;
+  if (!w || w.quarter >= q || year(w.quarter) !== year(q)) return [];
+  const failed = s.priorityResults.find((r) => r.week >= since && !r.landed);
+  const news = failed ? `${sim.projects[failed.projectId]?.name ?? 'the company priority'} failed` : untoldNews(s, sim);
+  if (!news) return [];
+  // A telling this quarter waits in turn for the next hard news.
+  if (s.lastHands?.choice === 'truth' && s.lastHands.quarter === q) s.warned = { quarter: q };
+  else delete s.warned;
+  s.cameBack ??= { how: 'braced', quarter: w.quarter, news };
+  return s.divisionIds.filter((g) => sim.teams[g]).map((g) => value('team', g, 'motivation', T.allHands.warnedMotivation, 'vp.allHands'));
+}
+
+/** The quarter's routine all-hands, when it holds no other: the one division that shipped is named, with nobody to pass over. */
+// @spec VP-HANDS-009
+function routineHands(s: VpState, sim: SimState): Effect[] {
+  if (s.handsHeld !== false) return [];
+  const shipped = shippedLastQuarter(s, sim);
+  const [only] = shipped;
+  if (!only || shipped.length > 1) {
+    s.routineHands = 'The all-hands was routine.';
+    return [];
+  }
+  s.told = { what: 'truth', quarter: quarterOf(s, sim) };
+  s.routineHands = `The all-hands was routine: you named ${sim.teams[only.divisionId]!.name}'s work, for shipping ${sim.projects[only.projectId]!.name}.`;
+  return [value('team', only.divisionId, 'motivation', T.allHands.routineMotivation, 'vp.allHands')];
 }
 
 /** Which team the player puts first, and how closely they review their directors. */
@@ -136,11 +168,12 @@ function settleQuarter(s: VpState, sim0: SimState, log: ChangeLogEntry[]): SimSt
   const since = s.quarterStart?.week ?? sim0.week;
   // In this order, applied in these batches: waiting and arrivals draw on the level's generator, and each batch sees the one before.
   let sim = waitMoments(s, sim0, log);
+  sim = apply(sim, routineHands(s, sim), log);
   sim = apply(sim, arrivals(s, sim, (now) => generateDirector(s, now, { skill: randomInt(s, [40, 59]), trust: 50 }), 'vp.newDirector'), log);
   sim = apply(sim, [...headsArrive(s, sim), ...cutWave(s, sim), ...priorityProgress(s, sim)], log);
   for (const g of s.divisionIds) s.leaderlessEnds[g] = sim.teams[g] && !leaderOf(sim, g) ? (s.leaderlessEnds[g] ?? 0) + 1 : 0;
   sim = apply(sim, settlePriority(s, sim), log);
-  return apply(sim, [...askedMoreFound(s, sim), ...celebrationFound(s, sim, since)], log);
+  return apply(sim, [...askedMoreFound(s, sim), ...celebrationFound(s, sim, since), ...warningBorneOut(s, sim, since)], log);
 }
 
 /**
@@ -153,6 +186,7 @@ export function endQuarter(level: VpState, sim0: SimState): Result<{ level: VpSt
   const start = s.quarterStart ?? snapshotQuarter(s, sim0);
   const log: ChangeLogEntry[] = [];
   let sim = settleQuarter(s, sim0, log);
+  s.strainKnown = strainedDivisions(s, sim0);
   const divisions = s.divisionIds.filter((g) => sim.teams[g]);
   const leads = divisions.map((g) => ({ unitId: g, id: leaderOf(sim, g) }));
   sim = apply(sim, [...habitEffects(s, sim, leads), ...driftEffects(sim, leads, T.drift, (want, stress) => served(want, s, stress, quarterOf(s, sim)), 'vp.drift')], log);

@@ -166,6 +166,20 @@ describe('the VP’s moments', () => {
     expect(text(lost, '[data-part=recap-left] li')).toBe(`${r.sim.teams[d]!.name} lost 1 engineer, one you'd have kept. Mostly it was the strain.`);
   });
 
+  // @spec UI-VP-008
+  it('says what came of what was said at the all-hands', () => {
+    const r = vp(6);
+    const render = (hands: object) => {
+      const box = document.createElement('div');
+      for (const c of [vpRenderer.recap(r, { changes: { directors: [], survey: null, heads: [], cut: 0, priority: [], leadership: [], lossesAhead: [], hands }, routine: { habits: [], goals: [] } }).changes].flat(3)) if (c instanceof Node) box.append(c);
+      expect(box.querySelector('[data-part=recap-quiet]')).toBeNull();
+      return text(box, '[data-part=recap-hands] li');
+    };
+    expect(render({ named: { divisionId: 'd', name: 'Core', motivation: 3 } })).toMatch(/^Core heard its work named in front of everyone, and is .+ now\.$/);
+    expect(render({ cameBack: { how: 'misled', quarter: 2, news: 'Atlas failed' } })).toBe('You celebrated in quarter 2, then Atlas failed. The function feels misled, and every division is less motivated.');
+    expect(render({ cameBack: { how: 'braced', quarter: 2, news: 'the cuts came' } })).toBe('You told the function what was hard in quarter 2, so it was braced when the cuts came.');
+  });
+
   // @spec UI-VP-008, UI-QUIT-003
   it('names the divisions that may lose people under Who may leave, counting as a change', () => {
     const r = vp(6);

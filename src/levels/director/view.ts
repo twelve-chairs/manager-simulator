@@ -162,15 +162,13 @@ export function troubledProjects(level: DirectorState, sim: SimState): string[] 
   return Object.values(sim.projects).filter((p) => p.status === 'active' && level.groupIds.includes(p.teamId) && troubled.has(p.id)).map((p) => p.id);
 }
 
-/** The quarterly review's choices as the quarter stands now: with nothing in trouble, there is nothing to tell straight or leave out. */
-// @spec DIR-QBR-006
-export function reviewChoices(level: DirectorState, sim: SimState): { id: string; label: string }[] {
-  if (troubledProjects(level, sim).length) return REVIEW_CHOICES;
-  // @spec DIR-QBR-009
-  // Credit follows the work: only a group that earned it in the quarter just played can be named. The review comes
-  // before this quarter's work, and a completion is stamped with the start of the quarter it shipped in, so what a
-  // group shipped since the last review is stamped with the quarter before this one. A bet is settled only at the
-  // turn's end, after the review, so a shipped project that is still a bet, finished by its deadline, is a bet landed.
+/** The senior managers whose group earned credit in the quarter just played, and why. */
+// @spec DIR-QBR-009
+export function creditsEarned(level: DirectorState, sim: SimState): { leadId: string; why: string }[] {
+  // Credit follows the work. The review comes before this quarter's work, and a completion is stamped with the start of
+  // the quarter it shipped in, so what a group shipped since the last review is stamped with the quarter before this
+  // one. A bet is settled only at the turn's end, after the review, so a shipped project that is still a bet, finished
+  // by its deadline, is a bet landed.
   const since = sim.week - (sim.week - level.startWeek) % T.weeksPerQuarter;
   const earned = (g: string): string | null => {
     const shipped = Object.entries(level.completions).find(([id, week]) => week >= since - T.weeksPerQuarter && week < since && sim.projects[id]?.teamId === g);
@@ -182,14 +180,26 @@ export function reviewChoices(level: DirectorState, sim: SimState): { id: string
     const a = sim.teams[g]?.aggregate;
     return a && band(a.stress) >= 3 ? 'for holding up under strain' : null;
   };
-  const credits = level.groupIds.flatMap((g) => {
-    const lead = leaderOf(sim, g);
-    const why = lead ? earned(g) : null;
-    if (!lead || !why) return [];
+  return level.groupIds.flatMap((g) => {
+    const leadId = leaderOf(sim, g);
+    const why = leadId ? earned(g) : null;
+    return leadId && why ? [{ leadId, why }] : [];
+  });
+}
+
+/** Whether the quarter holds a review the player answers: something in trouble, or a choice of whose quarter it was. */
+// @spec DIR-QBR-011
+export const holdsReview = (level: DirectorState, sim: SimState): boolean => troubledProjects(level, sim).length > 0 || creditsEarned(level, sim).length >= 2;
+
+/** The quarterly review's choices as the quarter stands now: with nothing in trouble, there is nothing to tell straight or leave out. */
+// @spec DIR-QBR-006
+export function reviewChoices(level: DirectorState, sim: SimState): { id: string; label: string }[] {
+  if (troubledProjects(level, sim).length) return REVIEW_CHOICES;
+  const credits = creditsEarned(level, sim).map(({ leadId: lead, why }) => {
     // @spec DIR-QBR-008
     const last = sim.people[lead]!.history.findLast((x) => x.note === 'Was credited by name at the quarterly review' && x.week >= level.startWeek);
     const when = last ? ` (last credited in quarter ${quarterOf(level, { ...sim, week: last.week })})` : ' (not credited yet)';
-    return [{ id: `credit:${lead}`, label: `Credit ${sim.people[lead]!.name}’s group by name ${why}${when}: ${sim.people[lead]!.name} is much more motivated and their group a little more, the other senior managers feel passed over a little, and your own standing rises a little` }];
+    return { id: `credit:${lead}`, label: `Credit ${sim.people[lead]!.name}’s group by name ${why}${when}: ${sim.people[lead]!.name} is much more motivated and their group a little more, the other senior managers feel passed over a little, and your own standing rises a little` };
   });
   return [...credits, ...QUIET_REVIEW_CHOICES];
 }

@@ -17,7 +17,7 @@ import { finalEvaluation, newLeader, placeMoments, restlessLeaders, stayAnswer, 
 import { quartersPlayed, remember } from './review';
 import { setGoals } from './goals';
 import { snapshotQuarter } from './recap';
-import { REVIEW_CHOICES, reviewChoices, reviewText, seenMood } from './view';
+import { REVIEW_CHOICES, creditsEarned, holdsReview, reviewChoices, reviewText, seenMood } from './view';
 import { DIRECTOR_TUNING as T } from './tuning';
 import type { Bet, BetOffer, DirectorMoment, DirectorState } from './types';
 
@@ -240,12 +240,19 @@ export function beginQuarter(level: DirectorState, sim: SimState): DirectorState
   const s = structuredClone(level);
   s.heard = [];
   delete s.credited;
+  delete s.routineReview;
+  delete s.routineSaid;
   // A new review period begins with this quarter: its goals.
   if (sim.week > s.periodStart && (sim.week - s.startWeek) % (T.reviewEveryQuarters * T.weeksPerQuarter) === 0) setGoals(s, sim);
   // In this order: the level's generator is drawn on along the way, so the order is part of the run.
   const first = firstDrafts(s, sim);
   const optional = [...betsListeningAndTrouble(s, sim), ...peerAskDrafts(s, sim), ...orgDesignDrafts(s, sim)];
-  const review = reviewDraft(s, sim);
+  const review = holdsReview(s, sim) ? reviewDraft(s, sim) : null;
+  // @spec DIR-QBR-012
+  if (!review) {
+    const [credit] = creditsEarned(s, sim);
+    s.routineReview = credit ? { credit } : {};
+  }
   const room = Math.max(0, T.momentCap - first.length - 1);
   const rest = optional.slice(0, room);
   // Only an ask the player is shown counts toward the next one's wait.
@@ -534,6 +541,32 @@ function chooseOrgDesign({ s, sim0, m, choiceId, log }: Ctx): Handled {
   return { ok: true, sim: sim0, reaction: `${groupName(sim0, g)} stays as it is.` };
 }
 
+/** Credits a senior manager and their group: what they gain, and the player's standing. */
+// @spec DIR-QBR-007, DIR-QBR-012
+function creditEffects(s: DirectorState, sim: SimState, leadId: string): Effect[] {
+  const r = T.review;
+  const group = s.groupIds.find((g) => leaderOf(sim, g) === leadId);
+  if (group) s.credited = { groupId: group, leadId };
+  return [
+    value('person', leadId, 'motivation', r.creditMotivation, 'director.review', 'Was credited by name at the quarterly review'),
+    ...(group ? [value('team', group, 'motivation', r.creditGroupMotivation, 'director.review')] : []),
+    player('reputation', r.creditReputation, 'director.review'),
+  ];
+}
+
+/** The routine review of a quarter that holds no other: the one group that earned it is credited, with nobody to pass over. */
+// @spec DIR-QBR-012
+export function routineReview(s: DirectorState, sim: SimState): Effect[] {
+  if (!s.routineReview) return [];
+  const { credit } = s.routineReview;
+  if (credit && s.groupIds.some((g) => leaderOf(sim, g) === credit.leadId)) {
+    s.routineSaid = `The quarterly review was routine: you credited ${name(sim, credit.leadId)}’s group ${credit.why}.`;
+    return creditEffects(s, sim, credit.leadId);
+  }
+  s.routineSaid = 'The quarterly review was routine.';
+  return [player('reputation', T.review.plainReputation, 'director.review')];
+}
+
 // @spec DIR-QBR-007
 function chooseReview({ s, sim0, choiceId, log }: Ctx): Handled {
   const r = T.review;
@@ -542,13 +575,9 @@ function chooseReview({ s, sim0, choiceId, log }: Ctx): Handled {
   if (choiceId.startsWith('credit:')) {
     const credited = choiceId.slice('credit:'.length);
     const others = leads.filter((id) => id !== credited);
-    const group = s.groupIds.find((g) => leaderOf(sim0, g) === credited);
-    if (group) s.credited = { groupId: group, leadId: credited };
     const sim = apply(sim0, [
-      value('person', credited, 'motivation', r.creditMotivation, 'director.review', 'Was credited by name at the quarterly review'),
-      ...(group ? [value('team', group, 'motivation', r.creditGroupMotivation, 'director.review')] : []),
+      ...creditEffects(s, sim0, credited),
       ...others.map((id) => value('person', id, 'motivation', -r.creditOthers, 'director.review', 'Heard another group credited at the quarterly review')),
-      player('reputation', r.creditReputation, 'director.review'),
     ], log);
     return { ok: true, sim, reaction: `Your executive hears whose quarter it was. ${name(sim0, credited)} hears it too and takes it back to their group, and it lifts them; the others notice it wasn't them.` };
   }

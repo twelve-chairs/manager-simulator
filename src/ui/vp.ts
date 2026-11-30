@@ -125,6 +125,15 @@ function chips(before: unknown, after: unknown, rose: (personId: string) => bool
   return out;
 }
 
+/** What came of what was said at an all-hands, this quarter's or an earlier one. */
+function handsLines(hands: VpRecap['changes']['hands']): string[] {
+  const { named, cameBack } = hands ?? {};
+  const back = cameBack && (cameBack.how === 'misled'
+    ? `You celebrated in quarter ${cameBack.quarter}, then ${cameBack.news}. The function feels misled, and every division is less motivated.`
+    : `You told the function what was hard in quarter ${cameBack.quarter}, so it was braced when ${cameBack.news}.`);
+  return [...(named ? [`${named.name} heard its work named in front of everyone, and is ${bandWord('motivation', named.motivation)} now.`] : []), ...(back ? [back] : [])];
+}
+
 /** The VP's part of the recap: what changed, or a quiet quarter, and the routine folded away. */
 // @spec UI-VP-008
 function recap(run: Run, value: unknown): { changes: Child; routine: Child } {
@@ -134,7 +143,8 @@ function recap(run: Run, value: unknown): { changes: Child; routine: Child } {
   const lost = headsLostLastQuarter(run.level as VpState, run.sim);
   const ahead = c.lossesAhead ?? [];
   const trend = lossTrendLastQuarter(run.level as VpState, run.sim);
-  const quiet = !(c.firstTeam || trend.length || c.directors.length || c.survey || c.heads.length || c.cut || quits.length || lost.length || c.priority.length || c.leadership.length || ahead.length);
+  const said = handsLines(c.hands);
+  const quiet = !(c.firstTeam || said.length || trend.length || c.directors.length || c.survey || c.heads.length || c.cut || quits.length || lost.length || c.priority.length || c.leadership.length || ahead.length);
   return {
     changes: [
       quiet ? h('p', { 'data-part': 'recap-quiet', class: 'quiet' }, 'A quiet quarter.') : null,
@@ -148,6 +158,7 @@ function recap(run: Run, value: unknown): { changes: Child; routine: Child } {
       recapPart('recap-heads', 'People', c.heads.map((x) => h('li', {}, headsChangeLine(x)))),
       recapPart('recap-cut', 'Cuts', c.cut ? [h('li', {}, `${c.cut} ${c.cut === 1 ? 'head' : 'heads'} cut.`)] : []),
       recapPart('recap-priority', 'The company priority', c.priority.map((line) => h('li', {}, `${line}.`))),
+      recapPart('recap-hands', 'The all-hands', said.map((line) => h('li', {}, line))),
       recapPart('recap-leadership', 'The leadership team', c.leadership.map((u) => h('li', { 'data-outsider': u.id }, `${u.name} ${u.change}.`))),
     ],
     routine: [recapPart('recap-habits', 'Your habits', r.routine.habits.map((line) => h('li', {}, line))), recapPart('recap-goals', 'Goals', r.routine.goals.map((g) => h('li', {}, `${g.text}: ${g.progress}`)))],

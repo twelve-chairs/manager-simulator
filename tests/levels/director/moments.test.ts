@@ -51,10 +51,16 @@ const earnedAll = (level: DirectorState, sim: SimState): DirectorState => {
   return { ...level, completions };
 };
 
+/** A begun quarter that holds a review: every group earned credit, so whose quarter it was is a question (DIR-QBR-011). */
+const begunHeld = (seed = 2) => {
+  const d = director(seed);
+  return { level: beginQuarter(earnedAll(d.level, d.sim), d.sim), sim: d.sim };
+};
+
 describe('a quarter’s moments', () => {
   // @spec DIR-MOMENT-001, DIR-MOMENT-002
   it('opens with headcount, offers bets in a period’s first quarter, closes with the quarterly review, in order through the quarter', () => {
-    const { level } = begun();
+    const { level } = begunHeld();
     const kinds = level.moments.map((m) => m.kind);
     expect(kinds[0]).toBe('headcount');
     expect(kinds).toContain('bets');
@@ -281,7 +287,7 @@ describe('a quarter’s moments', () => {
 
   // @spec DIR-MOMENT-005
   it('rejects a moment that is not open or a choice it does not offer, changing nothing', () => {
-    const { level, sim } = begun();
+    const { level, sim } = begunHeld();
     const id = find(level, 'review').id;
     expect(chooseDirector(level, sim, 'nope', 'claim').ok).toBe(false);
     expect(chooseDirector(level, sim, id, 'shrug').ok).toBe(false);
@@ -291,14 +297,14 @@ describe('a quarter’s moments', () => {
 
   // @spec DIR-MOMENT-006, DIR-HEAD-003
   it('lets an unanswered quarter wait: headcount held back, no bet funded, the review told straight', () => {
-    const { level, sim } = begun();
+    const { level, sim } = begunHeld();
     const given = find(level, 'headcount').heads!;
     const r = ok(endQuarter(level, sim));
     expect(r.level.moments.every((m) => m.status !== 'open')).toBe(true);
     expect(r.level.bets).toEqual([]);
     const spread = ok(chooseDirector(level, sim, find(level, 'headcount').id, 'spread'));
     // With nothing in trouble, a review left waiting changes nothing, and crediting the senior managers leaves the executive's trust alone.
-    const told = ok(chooseDirector(earnedAll(spread.level, spread.sim), spread.sim, find(level, 'review').id, `credit:${leaderOf(sim, level.groupIds[0]!)}`));
+    const told = ok(chooseDirector(spread.level, spread.sim, find(level, 'review').id, `credit:${leaderOf(sim, level.groupIds[0]!)}`));
     const answered = ok(endQuarter(told.level, told.sim));
     expect(trust(answered.sim, level.executiveId) - trust(r.sim, level.executiveId)).toBe(given * T.head.heldTrust);
   });
@@ -433,7 +439,8 @@ describe('strategy bets', () => {
     const done = fx(f.sim, [{ type: 'value', target: { kind: 'project', id: p.id }, field: 'progress', amount: p.scope }]);
     const completed = { ...structuredClone(done), projects: { ...done.projects, [p.id]: { ...done.projects[p.id]!, status: 'completed' as const } } };
     const landed = ok(endQuarter(afterAdvanceDirector(f.level, completed).level, completed));
-    expect(landed.sim.player.reputation).toBe(Math.min(100, f.sim.player.reputation + bet.landing));
+    // the quarter's routine review adds its own standing (DIR-QBR-012)
+    expect(landed.sim.player.reputation).toBe(Math.min(100, T.review.plainReputation + f.sim.player.reputation + bet.landing));
     expect(landed.level.bets).toEqual([]);
     const late = at(f.sim, p.deadlineWeek + T.bets.grace + 1);
     const failed = ok(endQuarter(f.level, late));
@@ -462,7 +469,8 @@ describe('the quarterly review', () => {
   const troubled = () => {
     const { level, sim } = begun(8);
     const p = Object.values(sim.projects).find((x) => x.teamId === level.groupIds[1] && x.status === 'active')!;
-    return { level, sim: fx(sim, [{ type: 'value', target: { kind: 'project', id: p.id }, field: 'deadlineWeek', amount: sim.week - p.deadlineWeek - 1 }]), project: p.id };
+    const late = fx(sim, [{ type: 'value', target: { kind: 'project', id: p.id }, field: 'deadlineWeek', amount: sim.week - p.deadlineWeek - 1 }]);
+    return { level: beginQuarter({ ...level, moments: [] }, late), sim: late, project: p.id };
   };
 
   // @spec DIR-QBR-001
@@ -475,8 +483,7 @@ describe('the quarterly review', () => {
 
   // @spec DIR-QBR-001
   it('presents the quarter as it stands when the review is shown, counting a bet funded during it', () => {
-    const { level: l0, sim } = begun();
-    const level = beginQuarter({ ...l0, moments: [] }, sim);
+    const { level, sim } = begunHeld();
     const before = directorView(level, sim).moments.find((x) => x.kind === 'review')!.text;
     const funded = choose(level, sim, 'bets', `fund:${JSON.stringify({ [find(level, 'bets').offers![0]!.id]: level.groupIds[0] })}`);
     const after = directorView(funded.level, funded.sim).moments.find((x) => x.kind === 'review')!.text;
@@ -521,8 +528,8 @@ describe('the quarterly review', () => {
     const { level: l0, sim } = begun();
     // @spec DIR-QBR-009
     // nobody earned it: no credit to give
-    expect(directorView(l0, sim).moments.find((x) => x.kind === 'review')!.choices.map((c) => c.id)).toEqual(['plain', 'claim', 'promise']);
-    const level = earnedAll(l0, sim);
+    expect(reviewChoicesFor(l0, sim).map((c) => c.id)).toEqual(['plain', 'claim', 'promise']);
+    const { level } = begunHeld();
     const quiet = directorView(level, sim).moments.find((x) => x.kind === 'review')!;
     const leads = level.groupIds.map((g) => leaderOf(sim, g)!);
     expect(quiet.choices.map((c) => c.id)).toEqual([...leads.map((id) => `credit:${id}`), 'plain', 'claim', 'promise']);
@@ -565,8 +572,7 @@ describe('the quarterly review', () => {
   });
 
   it('says on each credit choice when that senior manager was last credited', () => {
-    const { level: l0, sim } = begun();
-    const level = earnedAll(l0, sim);
+    const { level, sim } = begunHeld();
     const first = leaderOf(sim, level.groupIds[0]!)!;
     const credited = choose(level, sim, 'review', `credit:${first}`);
     const label = reviewChoicesFor(credited.level, credited.sim).find((c) => c.id === `credit:${first}`)!.label;
@@ -577,11 +583,10 @@ describe('the quarterly review', () => {
 
   // @spec DIR-RECAP-010
   it('says in the quarter’s recap which group was credited, by whom, and how motivated it is; and nothing the quarter after', () => {
-    const { level: l0, sim } = begun();
-    const level = earnedAll(l0, sim);
+    const { level, sim } = begunHeld();
     const first = leaderOf(sim, level.groupIds[0]!)!;
     const credited = choose(level, sim, 'review', `credit:${first}`);
-    const start = { week: l0.startWeek, seniorManagers: {}, headcount: {}, trust: {}, surveyQuarter: l0.survey.quarter, moved: [] };
+    const start = { week: level.startWeek, seniorManagers: {}, headcount: {}, trust: {}, surveyQuarter: level.survey.quarter, moved: [] };
     const recap = quarterRecap(credited.level, credited.sim, start);
     const g = directorView(credited.level, credited.sim).groups.find((x) => x.id === level.groupIds[0])!;
     expect(recap.changes.credited).toEqual({ groupId: g.id, name: g.name, lead: sim.people[first]!.name, motivation: g.motivation });
@@ -591,8 +596,7 @@ describe('the quarterly review', () => {
 
   // @spec DIR-QBR-007, DIR-MOMENT-006
   it('motivates the senior manager credited and passes over the others, costs every one’s motivation when claimed, and changes nothing when a quiet review waits', () => {
-    const { level: l0, sim } = begun();
-    const level = earnedAll(l0, sim);
+    const { level, sim } = begunHeld();
     const leads = level.groupIds.map((g) => leaderOf(sim, g)!);
     const motivation = (x: SimState, id: string) => x.people[id]!.motivation;
     const [first, ...rest] = leads as [string, ...string[]];
@@ -628,9 +632,43 @@ describe('the quarterly review', () => {
     expect(waited.log.some((e) => e.cause.kind === 'rule' && e.cause.ruleId === 'director.review')).toBe(false);
   });
 
+  // @spec DIR-QBR-011
+  it('holds a review only with something in trouble or a choice of whose quarter it was', () => {
+    const d = director(2);
+    const held = (level: DirectorState, sim: SimState) => beginQuarter(level, sim).moments.some((m) => m.kind === 'review');
+    expect(held(d.level, d.sim)).toBe(false);
+    const all = earnedAll(d.level, d.sim).completions;
+    const ids = Object.keys(all);
+    expect(held({ ...d.level, completions: { [ids[0]!]: all[ids[0]!]! } }, d.sim)).toBe(false);
+    expect(held({ ...d.level, completions: { [ids[0]!]: all[ids[0]!]!, [ids[1]!]: all[ids[1]!]! } }, d.sim)).toBe(true);
+    expect(find(troubled().level, 'review')).toBeDefined();
+  });
+
+  // @spec DIR-QBR-012
+  it('presents any other quarter as routine, crediting the one group that earned it and passing nobody over', () => {
+    const d = director(2);
+    const quiet = beginQuarter(d.level, d.sim);
+    const plain = ok(endQuarter(quiet, d.sim));
+    expect(plain.recap.routine.habits.at(-1)).toBe('The quarterly review was routine.');
+    const moved = (r: typeof plain) => r.log.filter((e) => (e.cause.kind === 'action' ? e.cause.actionId : '') === 'director.review').map((e) => [e.target.kind, e.field]);
+    expect(moved(plain)).toEqual([['player', 'reputation']]);
+    const g = d.level.groupIds[0]!;
+    const lead = leaderOf(d.sim, g)!;
+    const p = Object.values(d.sim.projects).find((x) => x.teamId === g)!;
+    const one = beginQuarter({ ...d.level, completions: { [p.id]: d.sim.week - T.weeksPerQuarter } }, d.sim);
+    const credited = ok(endQuarter(one, d.sim));
+    expect(credited.recap.routine.habits.at(-1)).toBe(`The quarterly review was routine: you credited ${d.sim.people[lead]!.name}’s group for shipping ${p.name}.`);
+    expect(credited.recap.changes.credited?.groupId).toBe(g);
+    for (const id of d.level.groupIds.map((x) => leaderOf(d.sim, x)!)) {
+      const notes = credited.sim.people[id]!.history.filter((h) => h.week >= d.sim.week).map((h) => h.note);
+      expect(notes.includes('Was credited by name at the quarterly review')).toBe(id === lead);
+      expect(notes).not.toContain('Heard another group credited at the quarterly review');
+    }
+  });
+
   // @spec DIR-QBR-004
   it('raises every funded bet’s stakes when promising more', () => {
-    const { level, sim } = begun();
+    const { level, sim } = begunHeld();
     const m = find(level, 'bets');
     const f = ok(chooseDirector(level, sim, m.id, `fund:${JSON.stringify({ [m.offers![0]!.id]: level.groupIds[0] })}`));
     const promised = choose(f.level, f.sim, 'review', 'promise');

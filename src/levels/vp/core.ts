@@ -6,6 +6,9 @@ import type { VpHabits, VpState } from './types';
 /** The quarter of the level a week falls in, from 1. */
 export const quarterOf = (level: Pick<VpState, 'startWeek'>, sim: SimState) => quarterFrom(level.startWeek, sim, T.weeksPerQuarter);
 
+/** The year of the level a quarter falls in, from 0. */
+export const yearOf = (quarter: number) => Math.floor((quarter - 1) / T.quartersPerYear);
+
 /** A new director, whose name nobody in the simulation has. */
 // @spec VP-ORG-001
 export const generateDirector = (level: VpState, sim: SimState, overrides: NewPersonOverrides = {}) => generateLeader(level, sim, 'dr', T.directorSkill, overrides);

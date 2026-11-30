@@ -5,6 +5,7 @@ import { generateSeniorManager, leaderOf, quarterOf, randomInt, rule } from './c
 import { periodEndsThisQuarter, quartersPlayed, remember } from './review';
 import { quarterRecap, snapshotQuarter, type DirectorRecap } from './recap';
 import { takeSurvey } from './survey';
+import { routineReview } from './moments';
 import { DIRECTOR_TUNING as T } from './tuning';
 import type { DirectorHabits, DirectorState } from './types';
 
@@ -141,7 +142,7 @@ function peerEscalations(s: DirectorState, sim: SimState): Effect[] {
 // @spec DIR-MOMENT-006, DIR-BET-003, DIR-BET-004, DIR-QBR-003, DIR-PEER-002, DIR-PLAN-003
 function settleQuarter(s: DirectorState, sim0: SimState, log: ChangeLogEntry[]): SimState {
   // In this order, applied in these batches: arrivals draw on the level's generator, and each batch sees the one before.
-  let sim = apply(sim0, [...waitedMoments(s, sim0), ...seniorArrivals(s, sim0)], log);
+  let sim = apply(sim0, [...waitedMoments(s, sim0), ...routineReview(s, sim0), ...seniorArrivals(s, sim0)], log);
   sim = apply(sim, betProgress(s, sim), log);
   for (const g of s.groupIds) s.leaderlessEnds[g] = sim.teams[g] && !leaderOf(sim, g) ? (s.leaderlessEnds[g] ?? 0) + 1 : 0;
   return apply(sim, [...settleBets(s, sim), ...caughtLeftOut(s, sim), ...peerEscalations(s, sim)], log);

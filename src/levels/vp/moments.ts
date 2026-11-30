@@ -1,8 +1,8 @@
 import { band, NAMES } from '../line-manager';
 import { applyLogged, finalEvaluation, knownRatings, leaderOf, newLeader, nextId, pick, placeMoments, projectNames, random, randomInt, restlessLeaders, stayAnswer, stayDraft, unusedName } from '../org';
-import { ALL_HANDS_CHOICES, allHandsChoices, allHandsText, hardNews } from './view';
-import type { ChangeLogEntry, Effect, SimState } from '../../sim';
-import { generateDirector, quarterOf } from './core';
+import { ALL_HANDS_CHOICES, allHandsChoices, allHandsText, shippedLastQuarter, untoldNews } from './view';
+import type { Cause, ChangeLogEntry, Effect, SimState } from '../../sim';
+import { generateDirector, quarterOf, yearOf } from './core';
 import { setGoals } from './goals';
 import { snapshotQuarter } from './recap';
 import { VP_TUNING as T } from './tuning';
@@ -130,6 +130,10 @@ function allHandsDraft(s: VpState, sim: SimState): Draft {
   return { kind: 'allHands', title: 'The all-hands', text: allHandsText(s, sim), choices: CHOICES.allHands };
 }
 
+/** Whether the quarter beginning holds an all-hands: hard news not yet told, cuts, or a choice of whose work to name. */
+// @spec VP-HANDS-008
+const holdsAllHands = (s: VpState, sim: SimState, drafts: Draft[]) => untoldNews(s, sim, drafts.some((d) => d.kind === 'cuts')) !== null || shippedLastQuarter(s, sim).length >= 2;
+
 /** Makes the quarter's moments, in the order they play. */
 // @spec VP-MOMENT-001, VP-MOMENT-002, VP-PLAN-003, VP-PRIO-001, VP-GOAL-001
 export function beginQuarter(level: VpState, sim: SimState): VpState {
@@ -139,9 +143,12 @@ export function beginQuarter(level: VpState, sim: SimState): VpState {
   // In this order: the level's generator is drawn on along the way, so the order is part of the run.
   const first = firstDrafts(s, sim);
   const later = laterDrafts(s, sim);
-  const closing = allHandsDraft(s, sim);
+  delete s.named;
+  delete s.cameBack;
+  delete s.routineHands;
   const rest = later.slice(0, Math.max(0, T.momentCap - first.length - 1));
-  s.moments = placeMoments(first, rest, closing).map((d) => ({ ...d, id: `vm${++s.counters.moment}`, status: 'open' }));
+  s.handsHeld = holdsAllHands(s, sim, [...first, ...rest]);
+  s.moments = placeMoments(first, rest, s.handsHeld ? allHandsDraft(s, sim) : null).map((d) => ({ ...d, id: `vm${++s.counters.moment}`, status: 'open' }));
   s.quarterStart = snapshotQuarter(s, sim);
   return s;
 }
@@ -326,6 +333,15 @@ function chooseOdds({ sim0, m, choiceId, log }: Ctx): Handled {
   return { ok: true, sim: apply(sim0, effects, log), reaction: 'Nobody carries the shared work, and both divisions slow.' };
 }
 
+/** What naming a division's work in front of everyone gives it and its director. */
+// @spec VP-HANDS-006
+function spotlightEffects(sim: SimState, g: string, cause: Cause): Effect[] {
+  const lead = leaderOf(sim, g);
+  const effects: Effect[] = [{ type: 'value', target: { kind: 'team', id: g }, field: 'motivation', amount: T.allHands.spotlightMotivation, cause }];
+  if (lead) effects.push({ type: 'value', target: { kind: 'person', id: lead }, field: 'trust', amount: T.allHands.spotlightTrust, cause, historyNote: 'Saw their division’s work put in front of the whole function' });
+  return effects;
+}
+
 /** The all-hands: the truth, a celebration, or a short one. */
 // @spec VP-HANDS-002, VP-HANDS-003, VP-HANDS-004
 function chooseAllHands({ s, sim0, choiceId, log }: Ctx): Handled {
@@ -341,18 +357,25 @@ function chooseAllHands({ s, sim0, choiceId, log }: Ctx): Handled {
   // @spec VP-HANDS-006
   if (choiceId.startsWith('spotlight:')) {
     const g = choiceId.slice('spotlight:'.length);
-    const lead = leaderOf(sim0, g);
     s.told = { what: 'truth', quarter };
-    const effects: Effect[] = [value('team', g, 'motivation', h.spotlightMotivation, 'vp.allHands')];
-    if (lead) effects.push({ type: 'value', target: { kind: 'person', id: lead }, field: 'trust', amount: h.spotlightTrust, cause: { kind: 'action', actionId: 'vp.allHands' }, historyNote: 'Saw their division’s work put in front of the whole function' });
+    s.named = g;
+    const cause = { kind: 'action', actionId: 'vp.allHands' } as const;
+    const effects = spotlightEffects(sim0, g, cause);
+    for (const x of shippedLastQuarter(s, sim0)) {
+      const other = x.divisionId === g ? null : leaderOf(sim0, x.divisionId);
+      if (other) effects.push({ type: 'value', target: { kind: 'person', id: other }, field: 'motivation', amount: -h.spotlightOthers, cause, historyNote: 'Shipped too, and heard only another division named' });
+    }
     return { ok: true, sim: apply(sim0, effects, log), reaction: `${divisionName(sim0, g)} hears its work named in front of everyone.` };
   }
   if (choiceId === 'celebrate') {
     s.told = { what: 'celebration', quarter };
+    delete s.warned;
     return { ok: true, sim: apply(sim0, divisions.map((g) => value('team', g, 'motivation', h.celebrateMotivation, 'vp.allHands')), log), reaction: 'The room cheers the wins.' };
   }
-  const hard = hardNews(s, sim0, s.quarterStart?.week ?? sim0.week);
+  const hard = untoldNews(s, sim0) !== null;
   s.told = { what: 'truth', quarter };
+  // One telling waits to be borne out; a later one in the same year does not replace it.
+  if (!s.warned || yearOf(s.warned.quarter) !== yearOf(quarter)) s.warned = { quarter };
   return { ok: true, sim: apply(sim0, hard ? divisions.map((g) => value('team', g, 'motivation', h.truthMotivation, 'vp.allHands')) : [], log), reaction: hard ? 'You tell them what is hard. They trust the plan more for it.' : 'You tell them how things stand. No surprises.' };
 }
 
@@ -387,6 +410,8 @@ export function chooseVp(level: VpState, sim0: SimState, momentId: string, choic
   const handled = HANDLERS[m.kind]({ s, sim0, m, choiceId, log });
   if (!handled.ok) return handled;
   m.status = 'answered';
+  // @spec VP-HANDS-010
+  if (m.kind === 'allHands') s.lastHands = { choice: choiceId, quarter: quarterOf(s, sim0), ...(choiceId.startsWith('spotlight:') && { divisionId: choiceId.slice('spotlight:'.length) }) };
   for (const id of [m.personId, m.otherId]) if (id) s.learnedWants[id] = true;
   // Heads moved or added by a choice are not lost to attrition: remember the divisions as they are now.
   s.knownRatings = knownRatings(s.divisionIds, handled.sim);
