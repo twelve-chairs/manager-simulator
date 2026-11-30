@@ -62,7 +62,7 @@ function soundChoice(seen: VpSeen, m: VpMomentSeen): string {
     const low = [...seen.view.divisions].filter((d) => offered.has(d.id)).sort((a, b) => a.motivation - b.motivation || (a.id < b.id ? -1 : 1))[0];
     if (low) return `spotlight:${low.id}`;
   }
-  return prefer(m, ['plan', 'together', 'once', 'truth', 'promote', 'letGo', 'keep']);
+  return prefer(m, ['plan', 'together', 'once', 'truth', 'plain', 'promote', 'letGo', 'keep']);
 }
 
 const SOUND_HABITS = { firstTeam: 'leadership', directors: 'stepBack' } as const;

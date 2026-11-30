@@ -321,8 +321,24 @@ function recap(run: Run, recapValue: unknown): { changes: Child; routine: Child 
   };
 }
 
+/**
+ * The week just ended's most telling change, with its cause: the first engineer who got more stressed for a reason the
+ * recap names, else the first who got less motivated; none otherwise.
+ */
+// @spec UI-LINE-014
+export function lineLastTurn(recap: unknown): string | null {
+  const people = (recap as Partial<Recap> | null)?.people ?? [];
+  for (const p of people) {
+    const c = p.changes.find((x) => x.startsWith('more stressed ('));
+    if (c) return `${p.name} got more stressed, from ${/\((.+)\)$/.exec(c)![1]}.`;
+  }
+  const flat = people.find((p) => p.changes.includes('less motivated'));
+  return flat ? `${flat.name} got less motivated.` : null;
+}
+
 export const lineManagerRenderer: LevelRenderer = {
   turn: 'week',
+  lastTurn: lineLastTurn,
   help: HELP_TOPICS,
   firstTurn: { where: 'Before Monday', heading: 'How you run your team', intro: 'Your habits handle the routine, so the week can be about the moments that matter. You can change them any time.' },
   stayed: {

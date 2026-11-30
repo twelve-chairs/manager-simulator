@@ -5,7 +5,7 @@ import { band } from '../levels/line-manager';
 import { bandWord } from './bands';
 import { h, type Child } from './dom';
 import { headsChangeLine, headsLostLine, lossesAheadLine, lossTrendLine, placedLine, quitLine, shareWord } from './text';
-import { SCHEDULE_WORDS, careerLines, dueWords, habitControls as habitControlsOf, habitsPanel, headcountChips, leaderCard, leaderChips, leaderLine, outsiderCard, playerChips, plural, recapPart, sharedMeasureValue, stayChoices, trustChips, unitCard } from './org';
+import { SCHEDULE_WORDS, careerLines, dueWords, habitControls as habitControlsOf, habitsPanel, headcountChips, leaderCard, leaderChips, leaderLine, outsiderCard, playerChips, plural, recapPart, sharedMeasureValue, stayChoices, trustChips, unitCard , orgLastTurn } from './org';
 import type { Chip, LevelRenderer, MomentDetails, ScreenContext } from './app';
 
 
@@ -308,6 +308,7 @@ const career = (view: unknown): Child => careerLines((view as DirectorView).care
 
 export const directorRenderer: LevelRenderer = {
   turn: 'quarter',
+  lastTurn: orgLastTurn,
   help: DIRECTOR_HELP_TOPICS,
   firstTurn: { where: 'Before the quarter', heading: 'How you run your organization', intro: 'Your groups now run through their senior managers, and your executive and peers are watching. Decide where your time goes, how you meet your senior managers and whether you listen inside the groups, before the quarter begins.' },
   // @spec UI-DIR-015

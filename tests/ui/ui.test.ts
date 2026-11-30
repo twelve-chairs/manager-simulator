@@ -1104,3 +1104,38 @@ describe('help', () => {
     expect(line('habits')).toBe("Changes apply from this week's end, and to moments from next week.");
   });
 });
+
+describe('the last turn, where the player looks', () => {
+  const recapWith = (people: { personId: string; name: string; changes: string[]; notes: string[] }[]) => ({ habits: [], habitChanges: [], moments: [], expired: [], goals: [], people, evaluations: [], assigned: [], held: [] });
+
+  // @spec UI-LINE-014
+  it('names the first engineer who got more stressed for a reason, else the first less motivated, else nothing', () => {
+    expect(lineManagerRenderer.lastTurn!(recapWith([{ personId: 'a', name: 'Ada', changes: ['more stressed'], notes: [] }, { personId: 'b', name: 'Ben', changes: ['more stressed (night pages, new work)'], notes: [] }]))).toBe('Ben got more stressed, from night pages, new work.');
+    expect(lineManagerRenderer.lastTurn!(recapWith([{ personId: 'a', name: 'Ada', changes: ['less motivated'], notes: [] }]))).toBe('Ada got less motivated.');
+    expect(lineManagerRenderer.lastTurn!(recapWith([{ personId: 'a', name: 'Ada', changes: ['more motivated'], notes: [] }]))).toBeNull();
+  });
+
+  // @spec UI-QUIT-005
+  it('names, for the director and the VP, the first unit expected to lose people with a cause', () => {
+    const recap = (lossesAhead: unknown[]) => ({ changes: { lossesAhead } });
+    expect(directorRenderer.lastTurn!(recap([{ name: 'Search', count: 2 }, { name: 'Checkout', count: 1, because: ['how calibration went', 'the quarter’s work'] }]))).toBe('Checkout may lose about 1 next quarter, mostly from how calibration went and the quarter’s work.');
+    expect(vpRenderer.lastTurn!(recap([{ name: 'Search', count: 2 }]))).toBeNull();
+    expect('lastTurn' in seniorManagerRenderer).toBe(false);
+  });
+
+  // @spec UI-WEEK-020
+  it('shows the line above the turn’s first moment until something of the turn is played, and never on the level’s first turn', () => {
+    const r = answerAndEnd(playing());
+    const withLine = { ...r, lastWeek: { ...r.lastWeek!, recap: recapWith([{ personId: 'b', name: 'Ben', changes: ['more stressed (night pages)'], notes: [] }]) } };
+    const { root } = makeApp({ run: withLine });
+    click(root, '[data-action=close-recap]');
+    expect(scene(root)).toBe('moment');
+    expect(text(root, '[data-scene] [data-part=last-turn]')).toBe('Last week: Ben got more stressed, from night pages.');
+    click(root, '[data-scene] [data-action=wait]');
+    if (root.querySelector('[data-action=continue]')) click(root, '[data-action=continue]');
+    expect(root.querySelector('[data-scene] [data-part=last-turn]')).toBeNull();
+    // the level's first turn has no turn before it at this level
+    const first = makeApp({ run: playing() }).root;
+    expect(first.querySelector('[data-part=last-turn]')).toBeNull();
+  });
+});

@@ -114,6 +114,8 @@ export interface LevelRenderer {
   chips(before: unknown, after: unknown, rose?: (personId: string) => boolean): Chip[];
   /** The level's part of the recap: what changed, shown at once, and the routine, folded into The whole week. */
   recap(run: Run, recap: unknown): { changes: Child; routine: Child };
+  /** The turn just ended's most telling change with its cause, in one line, for the next turn's first moment; none when nothing has a cause. */
+  lastTurn?(recap: unknown): string | null;
   status(view: unknown): { energy: number; reputation: number; goals: { id: string; text: string; progress: string }[]; edge?: { at: boolean; weeks: number; limit: number } };
   /** A measure's name on the review screen, when the level names it (a goal by its text). */
   measureName(view: unknown, id: string): string | undefined;
@@ -732,6 +734,17 @@ export function createApp(root: HTMLElement, options: AppOptions) {
 
   const currentMoment = (run: Run) => run.week.find((m) => m.status === 'open');
 
+  /**
+   * Above a turn's first moment, before any of the turn is played: the turn just ended's most telling change and its
+   * cause, where the player is looking, since the recap is read once and passed by.
+   */
+  // @spec UI-WEEK-020
+  function lastTurnLine(run: Run, renderer: LevelRenderer): Child {
+    if (!run.lastWeek || run.sim.week <= run.levelStartWeek || run.week.some((m) => m.status !== 'open')) return null;
+    const line = renderer.lastTurn?.(run.lastWeek.recap);
+    return line ? h('p', { 'data-part': 'last-turn', class: 'help' }, `Last ${renderer.turn}: ${line}`) : null;
+  }
+
   /** The week the screen shows: the header's week, or the week a recap, review or ended screen is about. */
   const weekOnScreen = (run: Run) => shownWeek(run.phase === 'week' && sceneKind(run) !== 'recap' ? run.sim.week : run.sim.week - 1);
 
@@ -797,6 +810,7 @@ export function createApp(root: HTMLElement, options: AppOptions) {
           { 'data-scene': 'moment', 'data-moment': m.id, class: 'scene' },
           h('p', { class: 'where', 'data-field': 'when' }, when(m, renderer.turn)),
           heading(details?.title ?? m.title),
+          lastTurnLine(run, renderer),
           h('p', { 'data-part': 'text' }, emphasis(details?.text ?? '')),
           details?.detail ?? null,
           h(

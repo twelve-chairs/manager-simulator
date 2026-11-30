@@ -324,6 +324,11 @@ function chooseAllHands({ s, sim0, choiceId, log }: Ctx): Handled {
   const quarter = quarterOf(s, sim0);
   const divisions = s.divisionIds.filter((g) => sim0.teams[g]);
   if (choiceId === 'short') return { ok: true, sim: sim0, reaction: 'You keep it short. People go back to work.' };
+  // @spec VP-HANDS-007
+  if (choiceId === 'plain') {
+    s.told = { what: 'truth', quarter };
+    return { ok: true, sim: sim0, reaction: 'You thank the function for the quarter. Nobody is singled out, and nobody is passed over.' };
+  }
   // @spec VP-HANDS-006
   if (choiceId.startsWith('spotlight:')) {
     const g = choiceId.slice('spotlight:'.length);

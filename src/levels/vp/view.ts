@@ -14,18 +14,29 @@ export function hardNews(s: VpState, sim: SimState, since: number): boolean {
 /** The all-hands' choices in a quarter that holds hard news. */
 export const ALL_HANDS_CHOICES = [{ id: 'truth', label: 'Tell them what is hard, and the plan' }, { id: 'celebrate', label: 'Celebrate the wins' }, { id: 'short', label: 'Keep it short' }];
 
+/** Thanking the function as a whole, the honest answer when no division shipped anything worth naming. */
+// @spec VP-HANDS-007
+export const THANK_ALL = { id: 'plain', label: 'Thank the whole function for the quarter, naming no division: nobody is passed over' };
+
 /**
  * The all-hands' choices as the quarter stands now: with no hard news to tell, putting one division's work in front of
- * the function takes the place of telling them what is hard.
+ * the function takes the place of telling them what is hard, for a division that shipped something in the quarter
+ * just played; offered for every division every quarter, the spotlight became a rotation of names.
  */
 // @spec VP-HANDS-005
 export function allHandsChoices(s: VpState, sim: SimState): { id: string; label: string }[] {
   if (hardNews(s, sim, s.quarterStart?.week ?? sim.week)) return ALL_HANDS_CHOICES;
-  const spotlights = s.divisionIds.filter((g) => sim.teams[g]).map((g) => {
+  // The all-hands comes before this quarter's own work, and a completion is stamped with the start of the quarter it
+  // shipped in, so what a division shipped since the last all-hands is stamped with the quarter before this one.
+  const since = sim.week - ((sim.week - s.startWeek) % T.weeksPerQuarter);
+  const shipped = (g: string) => Object.entries(s.completions).find(([id, week]) => week >= since - T.weeksPerQuarter && week < since && sim.projects[id]?.teamId === g)?.[0];
+  const spotlights = s.divisionIds.filter((g) => sim.teams[g]).flatMap((g) => {
+    const project = shipped(g);
+    if (!project) return [];
     const lead = leaderOf(sim, g);
-    return { id: `spotlight:${g}`, label: `Put ${sim.teams[g]!.name}'s work in front of everyone: its people are more motivated${lead ? `, and ${sim.people[lead]!.name} trusts you more` : ''}` };
+    return [{ id: `spotlight:${g}`, label: `Put ${sim.teams[g]!.name}'s work in front of everyone, for shipping ${sim.projects[project]!.name}: its people are more motivated${lead ? `, and ${sim.people[lead]!.name} trusts you more` : ''}` }];
   });
-  return [...spotlights, { id: 'celebrate', label: 'Celebrate the wins: every division is more motivated now, and it falls further if hard news comes later this year' }, { id: 'short', label: 'Keep it short' }];
+  return [...spotlights, THANK_ALL, { id: 'celebrate', label: 'Celebrate the wins: every division is more motivated now, and it falls further if hard news comes later this year' }, { id: 'short', label: 'Keep it short' }];
 }
 
 /** What the all-hands tells the function: the company priority's progress and the cuts still to come, as they stand now. */

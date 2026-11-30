@@ -551,7 +551,7 @@ function playInPage(options: InPage): PlaySummary {
   };
 
   /** Sound practice at the VP, in order of preference among the choices a moment offers (PLAY-RUN-010). */
-  const VP_SOUND = ['plan', 'together', 'once', 'truth', 'promote', 'letGo'];
+  const VP_SOUND = ['plan', 'together', 'once', 'truth', 'plain', 'promote', 'letGo'];
   // @spec PLAY-RUN-010
   function vpChoice(choices: HTMLElement[], by: (pred: (id: string) => boolean) => HTMLElement | null): HTMLElement | null {
     const prefer = (order: string[]) => preferIn(by, order);
@@ -576,7 +576,8 @@ function playInPage(options: InPage): PlaySummary {
       if (situation) return (better ? by((x) => x === better) : null) ?? choices[0] ?? null;
       if (title === 'The company priority') return calmest();
       if (title.endsWith(' disagrees')) return dispute();
-      return prefer(VP_SOUND) ?? choices[0] ?? null;
+      // A division that shipped is named first; thanking the whole function is for a quarter when none did.
+      return prefer(VP_SOUND.filter((x) => x !== 'plain')) ?? by((x) => x.startsWith('spotlight:')) ?? prefer(['plain']) ?? choices[0] ?? null;
     };
     switch (options.strategy) {
       case 'hero':

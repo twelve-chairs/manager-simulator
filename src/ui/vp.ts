@@ -2,7 +2,7 @@ import { headsLostLastQuarter, lossTrendLastQuarter, quitLastQuarter, type VpRec
 import type { Run } from '../loop';
 import { bandWord } from './bands';
 import { h, type Child } from './dom';
-import { SCHEDULE_WORDS, careerLines, dueWords, habitControls as habitControlsOf, habitsPanel, headcountChips, leaderCard, leaderChips, leaderLine, outsiderCard, playerChips, recapPart, sharedMeasureValue, stayChoices, trustChips, unitCard } from './org';
+import { SCHEDULE_WORDS, careerLines, dueWords, habitControls as habitControlsOf, habitsPanel, headcountChips, leaderCard, leaderChips, leaderLine, outsiderCard, playerChips, recapPart, sharedMeasureValue, stayChoices, trustChips, unitCard , orgLastTurn } from './org';
 import { headsChangeLine, headsLostLine, lossesAheadLine, lossTrendLine, quitLine, shareWord } from './text';
 import type { Chip, LevelRenderer, MomentDetails, ScreenContext } from './app';
 
@@ -195,6 +195,7 @@ const career = (view: unknown): Child => careerLines((view as VpView).career, 'V
 
 export const vpRenderer: LevelRenderer = {
   turn: 'quarter',
+  lastTurn: orgLastTurn,
   help: VP_HELP_TOPICS,
   firstTurn: { where: 'Before the quarter', heading: 'How you run your function', intro: 'Your divisions now run through their directors, and you sit on the leadership team with your CEO and two peers. Decide which team you put first and how closely you lead your directors, before the quarter begins.' },
   // @spec UI-VP-012

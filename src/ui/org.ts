@@ -246,3 +246,14 @@ export function stayChoices(ctx: { run: { sim: { people: Record<string, { want: 
   const holds = want ? keeps(`stay:${want}`) : undefined;
   return choices.map((c) => (c.id === 'keep' && holds ? { ...c, note: `it holds while ${holds}` } : c));
 }
+
+/**
+ * The quarter just ended's most telling change for the director and the VP: the first unit expected to lose people
+ * whose recap names what pushed it there; none otherwise.
+ */
+// @spec UI-QUIT-005
+export function orgLastTurn(recap: unknown): string | null {
+  const ahead = (recap as { changes?: { lossesAhead?: { name: string; count: number; because?: string[] }[] } } | null)?.changes?.lossesAhead ?? [];
+  const x = ahead.find((a) => a.because?.length);
+  return x ? `${x.name} may lose about ${x.count} next quarter, mostly from ${x.because!.join(' and ')}.` : null;
+}

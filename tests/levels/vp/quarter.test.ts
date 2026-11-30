@@ -430,13 +430,20 @@ describe('the all-hands', () => {
 
 describe('the all-hands with no hard news', () => {
   // @spec VP-HANDS-005
-  it('offers to put each division’s work in front of everyone in place of the truth, as the quarter stands when shown', () => {
+  it('offers to put in front of everyone the work of each division that shipped in the quarter just played, as the quarter stands when shown', () => {
     const { level: l0, sim } = vp(8);
-    const level = beginQuarter(l0, sim);
-    const m = level.moments.at(-1)!;
+    const begun = beginQuarter(l0, sim);
+    const m = begun.moments.at(-1)!;
+    // nothing shipped: no division to name, and thanking the function as a whole in its place (VP-HANDS-007)
+    expect(vpView(begun, sim).moments.find((x) => x.kind === 'allHands')!.choices.map((c) => c.id)).toEqual(['plain', 'celebrate', 'short']);
+    const g = begun.divisionIds[0]!;
+    const project = Object.values(sim.projects).find((p) => p.teamId === g)!;
+    const level = { ...begun, completions: { [project.id]: sim.week - T.weeksPerQuarter } };
     const shown = vpView(level, sim).moments.find((x) => x.kind === 'allHands')!;
-    expect(shown.choices.map((c) => c.id)).toEqual([...level.divisionIds.map((g) => `spotlight:${g}`), 'celebrate', 'short']);
-    const g = level.divisionIds[0]!;
+    expect(shown.choices.map((c) => c.id)).toEqual([`spotlight:${g}`, 'plain', 'celebrate', 'short']);
+    expect(shown.choices[0]!.label).toContain(`for shipping ${project.name}`);
+    // a project shipped before the quarter just played earns nothing now
+    expect(vpView({ ...begun, completions: { [project.id]: sim.week - 2 * T.weeksPerQuarter } }, sim).moments.find((x) => x.kind === 'allHands')!.choices.map((c) => c.id)).toEqual(['plain', 'celebrate', 'short']);
     expect(shown.choices[0]!.label).toContain(sim.teams[g]!.name);
     expect(shown.choices[0]!.label).toContain(`${sim.people[leaderOf(sim, g)!]!.name} trusts you more`);
     expect(shown.choices.find((c) => c.id === 'celebrate')!.label).toMatch(/falls further if hard news comes later/);
@@ -453,11 +460,22 @@ describe('the all-hands with no hard news', () => {
     const m = level.moments.at(-1)!;
     const [g, other] = level.divisionIds as [string, string];
     const lead = leaderOf(sim, g)!;
-    const r = ok(chooseVp(level, sim, m.id, `spotlight:${g}`));
+    const project = Object.values(sim.projects).find((p) => p.teamId === g)!;
+    const r = ok(chooseVp({ ...level, completions: { [project.id]: sim.week - T.weeksPerQuarter } }, sim, m.id, `spotlight:${g}`));
     expect(r.sim.teams[g]!.aggregate!.motivation).toBe(Math.min(100, sim.teams[g]!.aggregate!.motivation + T.allHands.spotlightMotivation));
     expect(r.sim.teams[other]!.aggregate!.motivation).toBe(sim.teams[other]!.aggregate!.motivation);
     expect(r.sim.people[lead]!.trust).toBe(Math.min(100, sim.people[lead]!.trust + T.allHands.spotlightTrust));
     expect(r.sim.people[lead]!.history.at(-1)!.note).toBe('Saw their division’s work put in front of the whole function');
+    expect(r.level.told).toEqual({ what: 'truth', quarter: 1 });
+  });
+
+  // @spec VP-HANDS-007
+  it('thanks the whole function without moving anyone, and records it as told', () => {
+    const { level: l0, sim } = vp(8);
+    const level = beginQuarter(l0, sim);
+    const m = level.moments.at(-1)!;
+    const r = ok(chooseVp(level, sim, m.id, 'plain'));
+    for (const g of level.divisionIds) expect(r.sim.teams[g]!.aggregate!.motivation).toBe(sim.teams[g]!.aggregate!.motivation);
     expect(r.level.told).toEqual({ what: 'truth', quarter: 1 });
   });
 });
