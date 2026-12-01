@@ -108,7 +108,7 @@ export function headcount(m: { settled?: string[]; asks?: AskView[] }): Child {
       askHistory(a) ? h('p', { 'data-field': 'history', class: 'facts' }, askHistory(a)) : null))));
 }
 
-const FIT_WORDS: Record<BetFit, string> = { easily: 'could carry it easily', 'within reach': 'could carry it', 'a stretch': 'could carry it only as a stretch', 'too much': 'couldn’t carry it by its deadline' };
+const FIT_WORDS: Record<BetFit, string> = { easily: 'could carry it easily', 'within reach': 'could carry it', 'a stretch': 'could carry it only as a stretch, and may run late', 'too much': 'couldn’t carry it by its deadline' };
 
 type BetLead = NonNullable<DirectorView['moments'][number]['leads']>[number];
 

@@ -105,12 +105,20 @@ export const STAY_OFFERS: Record<Want, string> = {
 export const restlessLeaders = (sim: SimState, ids: readonly (string | null)[]): string[] =>
   ids.filter((id): id is string => id !== null && sim.people[id]?.status === 'active' && sim.people[id].restlessSince !== null);
 
+/** Weeks within which a promise made in a stay conversation is brought up by the next. */
+const STAY_PROMISE_WEEKS = 26;
+
 /** A stay conversation with a restless leader: what would keep them, and the two answers. */
+// @spec SENIOR-MOMENT-040
 export function stayDraft(sim: SimState, id: string): { title: string; text: string; choices: { id: string; label: string }[] } {
   const p = sim.people[id]!;
+  // A promise made lately that didn't settle them is part of what they say, or the same conversation comes back as if it never was.
+  const promised = p.history.findLast((h) => h.note === `Was promised ${STAY_PROMISES[p.want]}` && sim.week - h.week <= STAY_PROMISE_WEEKS);
+  const weeks = promised ? sim.week - promised.week : 0;
+  const before = promised ? ` You promised them that ${weeks} ${weeks === 1 ? 'week' : 'weeks'} ago, and it hasn't been enough yet.` : '';
   return {
     title: `A stay conversation: ${p.name}`,
-    text: `${p.name} has gone quiet, and you hear they have been talking to another company. You ask what would make them stay. They want ${STAY_WANT_WORDS[p.want]}.`,
+    text: `${p.name} has gone quiet${promised ? ' again' : ''}, and you hear they have been talking to another company. You ask what would make them stay. They want ${STAY_WANT_WORDS[p.want]}.${before}`,
     choices: [
       { id: 'keep', label: STAY_OFFERS[p.want] },
       { id: 'release', label: 'Wish them well, and plan for them leaving' },

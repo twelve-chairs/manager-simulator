@@ -158,6 +158,8 @@ export interface VpState {
   strainKnown?: string[];
   /** The week a leadership dispute was last produced, so there is at most one a quarter. */
   lastDispute: number | null;
+  /** When two directors were last at odds, and whose divisions, so it is neither every quarter nor always the same two. */
+  lastOdds?: { week: number; pair: string };
   /** The peer the last dispute named, and how many disputes there have been. */
   lastDisputePeer?: string;
   disputes?: number;

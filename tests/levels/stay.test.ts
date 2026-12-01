@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { STAY_OFFERS, STAY_WANT_WORDS, leaderOf } from '../../src/levels/org';
+import { STAY_OFFERS, STAY_WANT_WORDS, leaderOf, stayAnswer, stayDraft } from '../../src/levels/org';
 import { beginMonth, chooseSenior, type SeniorState } from '../../src/levels/senior-manager';
 import { leadOf } from '../../src/levels/senior-manager/core';
 import { beginQuarter as beginDirectorQuarter, chooseDirector, type DirectorState } from '../../src/levels/director';
 import { beginQuarter as beginVpQuarter, chooseVp, type VpState } from '../../src/levels/vp';
-import type { SimState } from '../../src/sim';
+import { applyEffects, type SimState } from '../../src/sim';
 import { senior } from './senior-manager/fixtures';
 import { director } from './director/fixtures';
 import { vp } from './vp/fixtures';
@@ -103,5 +103,21 @@ describe('stay conversations', () => {
     expect(kinds.indexOf('stay')).toBeLessThan(kinds.indexOf('planning'));
     expect(begun.moments.find((m) => m.kind === 'stay')!.week).toBe(0);
     checkStay({ sim, id, moments: begun.moments, learned: begun.learnedWants[id] === true, choose: (m, c, at = sim) => chooseVp(begun, at, m, c) });
+  });
+});
+
+describe('a stay conversation after a promise', () => {
+  // @spec SENIOR-MOMENT-040
+  it('says they are quiet again and how long ago they were promised it, while the promise is recent', () => {
+    const d = director(2);
+    const id = leaderOf(d.sim, d.level.groupIds[0]!)!;
+    const plain = stayDraft(d.sim, id).text;
+    const answered = applyEffects(d.sim, stayAnswer(d.sim, id, 'keep', { energy: 4, motivation: 8, trust: 4 }, 'director.stay').effects);
+    if (!answered.ok) throw new Error(answered.error.message);
+    const kept = answered.state;
+    const later = { ...kept, week: kept.week + 4 };
+    expect(plain).not.toContain('again');
+    expect(stayDraft(later, id).text).toMatch(/has gone quiet again, .+ You promised them that 4 weeks ago, and it hasn't been enough yet\.$/);
+    expect(stayDraft({ ...kept, week: kept.week + 27 }, id).text).toBe(plain);
   });
 });

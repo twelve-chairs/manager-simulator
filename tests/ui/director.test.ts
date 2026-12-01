@@ -203,7 +203,7 @@ describe('the director’s scenes', () => {
     // how each group could carry it, in words, and its size only in small print
     const fits = $$(offers[0]!, '[data-field=fit] li').map((x) => x.textContent ?? '');
     expect(fits).toHaveLength(3);
-    for (const f of fits) expect(f).toMatch(/^.+ \(.+\) could(n’t)? carry it( easily| only as a stretch| by its deadline)?\.$/);
+    for (const f of fits) expect(f).toMatch(/^.+ \(.+\) could(n’t)? carry it( easily| only as a stretch, and may run late| by its deadline)?\.$/);
     // who wants it, in their words, and what they claim
     for (const o of offers) {
       expect(text(o, '[data-field=champion] strong')).toMatch(/ wants (to lead it|it done)$/);

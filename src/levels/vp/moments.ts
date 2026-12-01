@@ -19,7 +19,7 @@ const CHOICES: Record<Exclude<VpMoment['kind'], 'stay'>, { id: string; label: st
   newDirector: [{ id: 'promote', label: 'Promote one of the division’s senior managers' }, { id: 'hire', label: 'Hire from outside' }],
   planning: [{ id: 'plan', label: 'Ask for what the plan needs' }, { id: 'more', label: 'Ask for more than it needs' }, { id: 'give', label: 'Give part of your share to a peer’s priority' }],
   priority: [{ id: 'spread', label: 'Spread it across the divisions' }, { id: 'push', label: 'Push back: the function’s commitments come first' }],
-  cuts: [{ id: 'across', label: 'Cut across every division' }, { id: 'waves', label: 'Cut in waves, a few each quarter' }],
+  cuts: [{ id: 'across', label: 'Cut across every division: each loses its share, every project slows, and every division loses far more heart than from a single cut' }, { id: 'waves', label: 'Cut in waves, a few each quarter: every division loses heart at each one, and more people think of leaving' }],
   dispute: [{ id: 'company', label: 'Settle it on what the company needs' }, { id: 'function', label: 'Side with your function' }, { id: 'trade', label: 'Broker a trade' }],
   odds: [{ id: 'together', label: 'Have them settle it together' }, { id: 'decide', label: 'Decide it yourself' }, { id: 'leave', label: 'Leave it' }],
   allHands: ALL_HANDS_CHOICES,
@@ -128,8 +128,11 @@ function laterDrafts(s: VpState, sim: SimState, asks: readonly Ask[]): Draft[] {
   }
   // @spec VP-ODDS-001
   const busy = led(s, sim).filter((g) => Object.values(sim.projects).some((p) => p.teamId === g && p.status === 'active'));
-  if (busy.length >= 2 && random(s) < T.odds.chance) {
-    const [a, b] = [busy[0]!, busy[1]!];
+  if (busy.length >= 2 && (!s.lastOdds || sim.week - s.lastOdds.week > T.weeksPerQuarter) && random(s) < T.odds.chance) {
+    const pairs = busy.flatMap((x, i) => busy.slice(i + 1).map((y) => [x, y] as const));
+    const others = pairs.filter((p) => p.join('+') !== s.lastOdds?.pair);
+    const [a, b] = (others.length ? others : pairs)[0]!;
+    s.lastOdds = { week: sim.week, pair: `${a}+${b}` };
     drafts.push({ kind: 'odds', divisionId: a, personId: leaderOf(sim, a)!, otherId: leaderOf(sim, b)!, title: 'Two directors at odds', text: `${name(sim, leaderOf(sim, a)!)} and ${name(sim, leaderOf(sim, b)!)} both say the shared work is the other's to carry.`, choices: CHOICES.odds });
   }
   return drafts;

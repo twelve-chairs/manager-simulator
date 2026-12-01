@@ -355,6 +355,24 @@ describe('the leadership team and the directors', () => {
     for (const p of theirs) expect(left.sim.projects[p.id]!.progress).toBeLessThan(p.progress);
   });
 
+  // @spec VP-ODDS-001
+  it('puts directors at odds neither two quarters running nor always the same two', () => {
+    let seen = 0;
+    for (let seed = 1; seed <= 40; seed++) {
+      const { level, sim } = vp(seed);
+      const first = beginQuarter(level, sim);
+      const card = first.moments.find((m) => m.kind === 'odds');
+      if (!card) continue;
+      seen++;
+      expect(beginQuarter(first, at(sim, sim.week + 13)).moments.some((m) => m.kind === 'odds')).toBe(false);
+      for (let q = 2; q <= 6; q++) {
+        const next = beginQuarter({ ...first, rngState: first.rngState + q }, at(sim, sim.week + 13 * q)).moments.find((m) => m.kind === 'odds');
+        if (next) expect([next.personId, next.otherId]).not.toEqual([card.personId, card.otherId]);
+      }
+    }
+    expect(seen).toBeGreaterThan(3);
+  });
+
   // @spec VP-VIS-001, VP-VIS-003
   it('reveals the want of each person a moment was about once it is answered', () => {
     const { level, sim } = vp(6);

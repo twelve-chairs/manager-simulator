@@ -104,7 +104,7 @@ The bands a value is shown in are the line manager level's five bands of a 0–1
 
 - [x] **VP-CUT-001**: When a quarter begins in the second year of the level or later, and no cut has been asked for yet, the VP level shall ask for cuts with a tuned chance drawn from the level's generator, naming a tuned share of the function's heads.
 - [x] **VP-CUT-002**: When the player cuts once, the VP level shall cancel the active projects of the division the player names that are not the company priority, starting with the one furthest from done, until the division's heads to lose are covered, lose that many of its heads, lower its director's trust by `cuts.givenTrust` with a note, and lower every division's motivation by a tuned amount.
-- [x] **VP-CUT-006**: When the company's cuts are presented, the VP level shall offer cutting once from each division that has a director, saying how many heads go, the division all of them come from, the projects it gives up and that its director trusts the player less for it.
+- [x] **VP-CUT-006**: When the company's cuts are presented, the VP level shall offer cutting once from each division that has a director, saying how many heads go, the division all of them come from, the projects it gives up and that its director trusts the player less for it; and say of cutting across every division that each loses its share, every project slows and every division loses far more heart than from a single cut, and of cutting in waves that every division loses heart at each and more people think of leaving.
 - [x] **VP-CUT-007**: When the view of cuts is requested, the VP level shall report each director with a line of their personality on what their division would give up, or that it has no project to give, and the division's headcount and mood as last surveyed.
 - [x] **VP-CUT-003**: When the player cuts across every division, the VP level shall lose each division's share of the heads, lower every division's motivation by a tuned amount larger than a single cut's, and slow every active project by a tuned share for a quarter.
 - [x] **VP-CUT-004**: When the player cuts in waves, the VP level shall lose a third of the heads across the divisions now and record two more waves, each made at the end of the next two quarters, each lowering every division's motivation and raising its attrition risk by tuned amounts.
@@ -112,7 +112,7 @@ The bands a value is shown in are the line manager level's five bands of a 0–1
 
 ## Directors at odds
 
-- [x] **VP-ODDS-001**: When two directors' divisions both have an active project, the VP level shall be able to produce directors at odds, offering to have them settle it together, decide it yourself, or leave it; settling together shall raise both directors' management skill by a tuned amount when both are at least *developing*, deciding shall lower the losing director's trust by a tuned amount, and leaving it shall slow both divisions' projects by a tuned share.
+- [x] **VP-ODDS-001**: When two directors' divisions both have an active project, the VP level shall be able to produce directors at odds, not in the quarter after the last, between two other than the last two while there are others, offering to have them settle it together, decide it yourself, or leave it; settling together shall raise both directors' management skill by a tuned amount when both are at least *developing*, deciding shall lower the losing director's trust by a tuned amount, and leaving it shall slow both divisions' projects by a tuned share.
 
 ## The all-hands
 
