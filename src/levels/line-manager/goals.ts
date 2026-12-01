@@ -1,3 +1,4 @@
+import { SOURCE_WORDS, stressSources } from './stress';
 import { behindScheduleProjects, overdueProjects, percentDone, type SimState } from '../../sim';
 import { band, isEngineer, nameOf, pick, random, teamEngineers, teamProjects } from './core';
 import { LINE_TUNING } from './tuning';
@@ -50,6 +51,8 @@ export function setGoals(s: LineState, sim: SimState) {
   const count = random(s) < 0.5 ? 2 : 3;
   s.goals = candidates.slice(0, count).map(goal);
   s.goalsPeriod = start;
+  // @spec LINE-STRESS-001
+  s.periodStress = {};
 }
 
 export interface GoalStatus {
@@ -105,6 +108,12 @@ function growSomeone(goal: Goal, level: LineState, sim: SimState): GoalStatus {
   return { text: `Help ${name} grow`, progress: growthWords(gained, goal.target!), achieved: gained >= goal.target!, dropped: false };
 }
 
+/** What most of the period's stress came from, as the rest of a sentence. */
+function mostly(level: LineState): string {
+  const [top] = stressSources(level);
+  return top ? `. Most of it this quarter: ${SOURCE_WORDS[top]}` : '';
+}
+
 /** Stress shows only as a band, so the goal says the team's stress in the band's word, and the band it needs. */
 // @spec LINE-GOAL-005
 function lowerStress(goal: Goal, level: LineState, sim: SimState): GoalStatus {
@@ -113,7 +122,7 @@ function lowerStress(goal: Goal, level: LineState, sim: SimState): GoalStatus {
   const achieved = stress < goal.target!;
   const now = STRESS_WORDS[band(stress)]!;
   const needs = STRESS_WORDS[band(goal.target!) - 1]!;
-  return { text: 'Bring the team’s stress down', progress: achieved ? `Done: the team is ${now}` : `Not yet: the team is ${now}, and this needs it ${needs}`, achieved, dropped: false };
+  return { text: 'Bring the team’s stress down', progress: achieved ? `Done: the team is ${now}` : `Not yet: the team is ${now}, and this needs it ${needs}${mostly(level)}`, achieved, dropped: false };
 }
 
 const STATUS_OF: Record<GoalKind, StatusOf> = { shipOnTime, onSchedule, keepEveryone, growSomeone, lowerStress };

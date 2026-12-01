@@ -1,6 +1,7 @@
 import { behindScheduleProjects, overdueProjects, scheduleOf, type HistoryEntry, type SimState } from '../../sim';
 import { band, isEngineer, nameOf, teamEngineers, teamProjects, weeksWithout, withCount } from './core';
 import { goalStatus } from './goals';
+import { stressSources } from './stress';
 import { HABIT_CAUSE, LINE_TUNING } from './tuning';
 import { NAMES } from './names';
 import { WORK_LABELS, itemNumber } from './work';
@@ -167,6 +168,7 @@ export function view(level: LineState, sim: SimState): View {
     },
     habits: { ...level.habits },
     vacancies: structuredClone(level.vacancies),
+    stressSources: stressSources(level),
     goals: level.goals.map((g) => {
       const status = goalStatus(g, level, sim);
       return { id: g.id, text: status.text, progress: status.progress };

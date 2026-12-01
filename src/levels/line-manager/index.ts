@@ -14,3 +14,4 @@ export { lineManagerLevel } from './contract';
 export { WORK_LABELS } from './work';
 export { CALLBACKS } from './callbacks';
 export { WANT_LEVERS, watchLastWeek } from './watch';
+export { SOURCE_WORDS } from './stress';

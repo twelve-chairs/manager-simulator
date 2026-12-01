@@ -77,7 +77,10 @@ export interface Vacancy {
 
 /** The level's own choices and work that change a project's progress. */
 /** The level's own causes of an engineer's stress, named in the recap. */
-export type StressCause = 'approvals' | 'nightPages' | 'work' | 'newWork' | 'rollBack' | 'coaching' | 'interviewing';
+export type StressCause = 'approvals' | 'nightPages' | 'work' | 'routine' | 'newWork' | 'rollBack' | 'coaching' | 'interviewing';
+
+/** What raised the team's stress over a review period: the level's own causes, setbacks on projects, and projects in trouble. */
+export type StressSource = StressCause | 'setbacks' | 'trouble';
 
 export type LevelProgressCause = 'payDown' | 'rollBack' | 'approvals';
 /** What moves a project's progress in a week: the level's choices, the week's situations, a setback and the team's work. */
@@ -136,6 +139,8 @@ export interface LineState {
   /** How many of this week's choices in the level's moments raised the player's stress; a week with none is quiet. */
   energySpent: number;
   goals: Goal[];
+  /** How much each source has raised the engineers' stress since the review period began. */
+  periodStress?: Partial<Record<StressSource, number>>;
   /** The first week of the review period the goals belong to; -1 before any are set. */
   goalsPeriod: number;
   /** Habit fall-backs made when the week began, for that week's recap. */
@@ -270,6 +275,8 @@ export interface View {
   habits: Habits;
   vacancies: Vacancy[];
   goals: { id: string; text: string; progress: string }[];
+  /** What raised the team's stress most this review period, largest first. */
+  stressSources: StressSource[];
   moments: (Omit<LevelMoment, 'week'> & { title: string; text: string; difficulty?: number })[];
   /** The run so far, for the end of the run. */
   career: {

@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { LEVEL, LINE_TUNING, NAMES, beginWeek, scorecard, view } from '../../../src/levels/line-manager';
+import { LEVEL, LINE_TUNING, NAMES, afterAdvance, beginWeek, scorecard, view, type LineState } from '../../../src/levels/line-manager';
 import { generateProject } from '../../../src/levels/line-manager/core';
+import { DELEGATE } from '../../../src/levels/line-manager/tuning';
+import { tallyProgress } from '../../../src/levels/line-manager/work';
 import { PERSONALITIES } from '../../../src/personalities';
-import { behindScheduleProjects, overdueProjects } from '../../../src/sim';
+import { behindScheduleProjects, overdueProjects, type ChangeLogEntry } from '../../../src/sim';
 import { PLAYER_ACTION_IDS } from '../../../src/actions';
 import { choose, end, engineers, habit, nextWeek, projects, run, seeds, teamOf } from './fixtures';
 
@@ -158,5 +160,34 @@ describe('purity and determinism', () => {
     expect(at(65)).toMatchObject({ text: 'Bring the team’s stress down', progress: 'Not yet: the team is strained, and this needs it steady' });
     expect(at(LINE_TUNING.goals.teamStress).progress).toBe('Not yet: the team is busy, and this needs it steady');
     expect(at(30).progress).toBe('Done: the team is steady');
+    // once something has raised it, what most of it came from
+    const s = structuredClone(sim);
+    for (const p of Object.values(s.people)) if (p.teamId === level.teamId && p.role === 'engineer') p.stress = 65;
+    expect(view({ ...level, goals: [goal], periodStress: { nightPages: 4, work: 9 } }, s).goals[0]!.progress).toBe('Not yet: the team is strained, and this needs it steady. Most of it this quarter: work you gave them');
+  });
+
+  // @spec LINE-STRESS-001, LINE-STRESS-002
+  it('counts what raised the team’s stress over a review period, afresh in each, and reports the largest', () => {
+    const { level, sim } = run(3);
+    const ids = Object.values(sim.people).filter((p) => p.teamId === level.teamId && p.role === 'engineer').map((p) => p.id);
+    const entry = (id: string, ruleId: string, before: number, after: number): ChangeLogEntry => ({ cause: { kind: 'rule', ruleId }, target: { kind: 'person', id }, field: 'stress', before, after });
+    const log = [entry(ids[0]!, 'rule.setbacks', 20, 26), entry(ids[1]!, 'rule.stress', 20, 23), entry(ids[2]!, 'rule.stress', 20, 19), entry('someone-else', 'rule.setbacks', 0, 50)];
+    const counted = afterAdvance({ ...level, periodStress: { work: 2 } }, { ...sim, week: sim.week + 1 }, log).level;
+    expect(counted.periodStress).toEqual({ work: 2, setbacks: 6, trouble: 3 });
+    expect(view(counted, sim).stressSources).toEqual(['setbacks', 'trouble']);
+    const sources = (periodStress: LineState['periodStress']) => view({ ...level, periodStress }, sim).stressSources;
+    expect([sources({}), sources(undefined), sources({ work: 9, nightPages: 1 }), sources({ work: 4, nightPages: 4 })]).toEqual([[], [], ['work'], ['nightPages', 'work']]);
+    // what the level's own work does is counted as it happens, and not within a period's reset
+    const given = { ...structuredClone(level), periodStress: {} } as LineState;
+    tallyProgress(given, [{ cause: { kind: 'action', actionId: DELEGATE }, target: { kind: 'person', id: ids[0]! }, field: 'stress', before: 10, after: 16 }]);
+    expect(given.periodStress).toEqual({ work: 6 });
+    // the same at a week's end is work the team took on by itself
+    const took = { ...structuredClone(level), periodStress: {} } as LineState;
+    tallyProgress(took, [{ cause: { kind: 'action', actionId: DELEGATE }, target: { kind: 'person', id: ids[0]! }, field: 'stress', before: 10, after: 16 }], true);
+    expect([took.periodStress, took.weekStart.stress[ids[0]!]]).toEqual([{ routine: 6 }, { routine: 6 }]);
+    expect(beginWeek({ ...given, goalsPeriod: 0 }, { ...sim, week: 5 }).periodStress).toEqual({ work: 6 });
+    // and a new period starts from nothing
+    const next = beginWeek({ ...level, periodStress: { work: 9 } }, { ...sim, week: LINE_TUNING.reviewEveryWeeks });
+    expect(next.periodStress).toEqual({});
   });
 });

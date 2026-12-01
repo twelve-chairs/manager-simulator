@@ -2,6 +2,7 @@ import { STARTING_ORGANIZATION_RULE, applyEffects, correspondingRating, planOf, 
 import { RATING_WORDS, action, band, calmRisk, generateProject, isEngineer, nameOf, personEffect, playerEffect, projectNames, reconcileVacancies, rule, subjectValid, teamEngineers, teamProjects, withCount } from './core';
 import { recallInRecap } from './callbacks';
 import { setGoals, goalStatus } from './goals';
+import { STRESS_CAUSE_WORDS } from './stress';
 import { fallBack, habitEffects } from './habits';
 import { LOW, addMoments, backupEngineer, oneMoreQuarter } from './moments';
 import { DELEGATE, HABIT_CAUSE, LINE_TUNING, ROUTINE_KINDS } from './tuning';
@@ -27,17 +28,6 @@ export function beginWeek(level: LineState, sim: SimState): LineState {
   addMoments(s, sim);
   return s;
 }
-
-/** How the recap names the level's causes of an engineer's stress. */
-export const STRESS_CAUSE_WORDS: Record<StressCause, string> = {
-  approvals: 'signing approvals',
-  nightPages: 'night pages',
-  work: 'work you gave them',
-  newWork: 'new work',
-  rollBack: 'a rollback',
-  coaching: 'coaching',
-  interviewing: 'interviewing',
-};
 
 /** "more stressed", with up to two of the week's own causes, largest first. */
 function moreStressed(causes: Partial<Record<StressCause, number>> | undefined): string {
@@ -327,7 +317,7 @@ export function endWeek(level: LineState, sim: SimState): LevelResult<WeekResult
   const applied = applyEffects(sim, w.effects);
   if (!applied.ok) return { ok: false, error: `the simulation rejected the week: ${applied.error.message}` };
   const log = [...applied.log];
-  tallyProgress(s, log);
+  tallyProgress(s, log, true);
 
   // Final evaluations from last period are settled this week, answered or not.
   s.heldEvaluations = s.heldEvaluations.filter((h) => !s.moments.some((m) => m.week === week && m.kind === 'finalEvaluation' && m.ref === h.personId));

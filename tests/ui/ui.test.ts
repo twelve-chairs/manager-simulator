@@ -970,7 +970,7 @@ describe('review and end', () => {
     expect(heldBack([])).toBe('Every measure was on target or better; exceeds takes more of them above target.');
     // each measure that held it back, with what moves it; a goal has none
     const levers = (ids: string[]) => $$(makeApp({ run: { ...r, review: { ...r.review!, rating: 'meets', standing: { promotion: { kind: 'twoInARow', reviewsLeft: 2 }, heldBack: ids } } } }).root, '[data-field=levers] li').map((li) => li.textContent);
-    expect(levers(['stress', 'oneOnOneShare'])).toEqual([`Team stress: ${lineManagerRenderer.measureLever('stress')}.`, `1:1s held: ${lineManagerRenderer.measureLever('oneOnOneShare')}.`]);
+    expect(levers(['stress', 'oneOnOneShare'])).toEqual([`Team stress: ${lineManagerRenderer.measureLever('stress', lineManagerLevel.view(r.level as LineState, r.sim))}.`, `1:1s held: ${lineManagerRenderer.measureLever('oneOnOneShare')}.`]);
     expect(levers(['goal:g1'])).toEqual([]);
     // @spec UI-REVIEW-005
     // people the player would have kept who left within what the review allows: said, so they don't read as ignored
@@ -983,7 +983,13 @@ describe('review and end', () => {
     expect(losses(0, 'at')).toBeNull();
     expect(losses(3, 'below')).toBeNull();
     // team stress names what raises it and what brings it down, not only the breather
-    expect(lineManagerRenderer.measureLever('stress')).toMatch(/night pages.*approvals an engineer signs.*a breather.*taking pages or approvals yourself/);
+    expect(lineManagerRenderer.measureLever('stress')).toMatch(/work you give them.*routine work.*setbacks.*night pages.*approvals an engineer signs.*a breather.*taking work, pages or approvals yourself/);
+    // @spec UI-REVIEW-006
+    // and once the level has counted what raised it, says that, and what to do about each
+    const said = lineManagerRenderer.measureLever('stress', { stressSources: ['work', 'setbacks'] })!;
+    expect(said).toMatch(/^this quarter most of it came from work you gave them and setbacks on projects\. For work you gave them: .+ For setbacks: .+Light ceremonies raise the risk.+ It counts as it stands at the review, and 45 or less is on target$/);
+    for (const source of ['approvals', 'nightPages', 'work', 'routine', 'newWork', 'rollBack', 'coaching', 'interviewing', 'setbacks', 'trouble']) expect(lineManagerRenderer.measureLever('stress', { stressSources: [source] })).toContain('For ');
+    expect(lineManagerRenderer.measureLever('stress', { stressSources: [] })).toBe(lineManagerRenderer.measureLever('stress'));
     // every level names what moves each of its own measures, and reputation
     const MEASURES = {
       line: [lineManagerRenderer, ['completedOnTime', 'onScheduleShare', 'regrettedQuits', 'motivation', 'stress', 'oneOnOneShare', 'reputation']],

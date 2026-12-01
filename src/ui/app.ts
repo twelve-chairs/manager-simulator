@@ -124,7 +124,7 @@ export interface LevelRenderer {
   /** What keeps a kind of promise at this level (a stay conversation's, by the want it serves), for the recap's promise line. */
   promiseKeeps?(kindId: string): string | undefined;
   /** What moves one of the level's measures, for the review to say beside a measure that held the rating back. */
-  measureLever(id: string): string | undefined;
+  measureLever(id: string, view?: unknown): string | undefined;
   /** The level's lines of the career summary at the end of a run. */
   career(view: unknown): Child;
   /** The level's turn: a week, a month or a quarter. */
@@ -887,7 +887,7 @@ export function createApp(root: HTMLElement, options: AppOptions) {
       h('p', { class: 'outcome' }, h('strong', { 'data-field': 'outcome' }, review.outcome === 'stayed' ? renderer.stayed.outcome : OUTCOMES[review.outcome])),
       h('p', {}, 'Rating: ', h('strong', { 'data-field': 'rating' }, review.rating), ' ', h('small', { class: 'numbers', 'data-field': 'score' }, `score ${review.score.toFixed(2)}, from −1 to 1${bandOf(review.rating)}`)),
       review.ceilingReason ? h('p', { class: 'ceiling', 'data-field': 'ceiling' }, review.ceilingReason) : null,
-      standingLines(review.standing, (id) => renderer.measureName(ctx.view, id) ?? id, (id) => renderer.measureLever(id)),
+      standingLines(review.standing, (id) => renderer.measureName(ctx.view, id) ?? id, (id) => renderer.measureLever(id, ctx.view)),
       lossesLine(review.measures),
       h(
         'table',

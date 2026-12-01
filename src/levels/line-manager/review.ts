@@ -1,3 +1,4 @@
+import { tallyAdvance } from './stress';
 import { compareCodeUnits } from '../../sim';
 import { RATINGS, behindScheduleProjects, overdueProjects, type ChangeLogEntry, type HistoryEntry, type Person, type SimState } from '../../sim';
 import { band, reconcileVacancies, teamEngineers, teamProjects } from './core';
@@ -55,6 +56,7 @@ export function afterAdvance(level: LineState, sim: SimState, log: ChangeLogEntr
     const p = sim.projects[id]!;
     if (p.teamId === s.teamId && p.status === 'completed' && !Object.hasOwn(s.completions, id)) s.completions[id] = playedWeek;
   }
+  tallyAdvance(s, teamEngineers(s, sim), log);
   reconcileVacancies(s, sim);
   s.burnoutWeeks = sim.player.stress >= LINE_TUNING.burnoutThreshold ? s.burnoutWeeks + 1 : 0;
   const burnedOut = s.burnoutWeeks >= LINE_TUNING.burnoutWeeks;

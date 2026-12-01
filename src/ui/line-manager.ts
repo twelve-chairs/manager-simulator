@@ -1,5 +1,5 @@
 import { percentDone } from '../sim';
-import { RATING_WORDS, WANT_LEVERS, WORK_LABELS, band, movedLastWeek, quitLastWeek, shippedLastWeek, watchLastWeek, type Habits, type HabitId, type LineState, type Recap, type View } from '../levels/line-manager';
+import { LINE_TUNING, RATING_WORDS, SOURCE_WORDS, WANT_LEVERS, WORK_LABELS, band, movedLastWeek, quitLastWeek, shippedLastWeek, watchLastWeek, type Habits, type HabitId, type LineState, type Recap, type StressSource, type View } from '../levels/line-manager';
 import type { Run } from '../loop';
 import { bandWord } from './bands';
 import { h, type Child } from './dom';
@@ -30,7 +30,7 @@ const HABITS: Record<HabitId, { label: string; what: string; options: Record<str
   approvals: { label: 'Routine approvals', what: 'Who signs off releases, access and expenses. Those beyond them come to you.', options: { me: 'You' } },
   ceremonies: {
     label: 'Ceremonies',
-    what: 'Stand-ups, planning and retros: in full they give a steady week to those who want one; light gives you time back, and projects drift a little.',
+    what: 'Stand-ups, planning and retros: in full they give a steady week to those who want one; light gives you time back, and raises every project’s risk each week, which brings setbacks that stress the team.',
     options: { full: 'Full', light: 'Light' },
   },
   growth: { label: 'Growth focus', what: 'One engineer you coach each week.', options: { nobody: 'Nobody' } },
@@ -229,10 +229,33 @@ const MEASURE_LEVERS: Record<string, string> = {
   onScheduleShare: "projects move with the engineers working on them, and slip when risk and tech debt bring setbacks; the projects panel shows each deadline",
   regrettedQuits: "people turn restless after long spells of low motivation or high stress, and giving a restless engineer what they want keeps them; the watch line warns first",
   motivation: "serving what each engineer wants lifts it, and you learn their wants at 1:1s",
-  stress: "night pages, approvals an engineer signs, the same person asked again and again, and setbacks raise it; a breather brings one engineer down at a time, and taking pages or approvals yourself spares the team at the cost of your energy",
+  stress: "work you give them and routine work they take on, setbacks on projects, night pages and approvals an engineer signs raise it; a breather brings one engineer down at a time, and taking work, pages or approvals yourself spares the team at the cost of your energy",
   oneOnOneShare: "the 1:1s habit sets how many are held",
   reputation: "projects on track raise it each week, and projects in trouble lower it",
 };
+
+/** What the player can do about each source of the team's stress. */
+const SOURCE_LEVERS: Record<StressSource, string> = {
+  work: 'For work you gave them: take some yourself while your energy allows, offer a smaller change, push back, or give it to whoever is calmest.',
+  routine: 'For reviews and requests the team took on: they come with every active project, so decline new work while anyone is strained, and a breather takes one engineer off them.',
+  nightPages: 'For night pages: taking them yourself takes most of them off the team, at the cost of your energy, and a breather takes one engineer off them; a backup doesn’t lower them. Fewer come when projects’ risk and tech debt are low.',
+  setbacks: 'For setbacks: they come with a project’s risk and tech debt. Light ceremonies raise the risk every week and full ones don’t, re-planning at a check-in lowers it, and fixing the debt first in a design review lowers the rest.',
+  trouble: 'For projects in trouble: they wear on the team every week until they are back on schedule, so cut scope or move the deadline at a check-in.',
+  approvals: 'For signing approvals: sign them yourself, or give them to someone calm.',
+  newWork: 'For new work: decline it while anyone is strained.',
+  rollBack: 'For rollbacks: they fall on whoever was on call.',
+  coaching: 'For coaching: rest the growth focus for a while.',
+  interviewing: 'For interviewing: sit in on interviews yourself.',
+};
+
+/** What moves team stress: what raised it this quarter and what the player can do about each, or the usual sources. */
+// @spec UI-REVIEW-006
+function stressLever(view: unknown): string {
+  const sources = (view as View | null)?.stressSources ?? [];
+  if (!sources.length) return MEASURE_LEVERS.stress!;
+  const { target, tolerance } = LINE_TUNING.review.stress;
+  return `this quarter most of it came from ${sources.map((s) => SOURCE_WORDS[s]).join(' and ')}. ${sources.map((s) => SOURCE_LEVERS[s]).join(' ')} It counts as it stands at the review, and ${target + tolerance} or less is on target`;
+}
 
 /** The engineer a hand-off or interview choice names, if it names one. */
 function engineerOf(choiceId: string): string | undefined {
@@ -358,6 +381,6 @@ export const lineManagerRenderer: LevelRenderer = {
   },
   measureName: (view, id) => MEASURE_NAMES[id] ?? (view as View).goals.find((g) => `goal:${g.id}` === id)?.text,
   measureValue,
-  measureLever: (id) => MEASURE_LEVERS[id],
+  measureLever: (id, view) => (id === 'stress' ? stressLever(view) : MEASURE_LEVERS[id]),
   career,
 };

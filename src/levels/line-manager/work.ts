@@ -1,6 +1,7 @@
 import type { ChangeLogEntry, Effect, SimState } from '../../sim';
 import { WANT_WORDS, band, playerEffect, personEffect, projectEffect, random, randomInt, rule, subjectValid, teamEngineers, teamProjects, weeksWithout, workServes } from './core';
 import { ACCEPT_INTAKE, DELEGATE, HABIT_CAUSE, INTERVIEW, LINE_TUNING, ON_CALL, PAY_DOWN, ROLL_BACK, WORK_KINDS } from './tuning';
+import { countStress } from './stress';
 import type { LevelProgressCause, LineState, MomentChoice, StressCause, WorkItem, WorkKind } from './types';
 
 const EXPIRED_RULE = 'line-manager.work-expired';
@@ -36,14 +37,16 @@ const STRESS_CAUSES: Record<string, StressCause> = {
  * week's count, for the recap.
  */
 // @spec LINE-RECAP-002, LINE-RECAP-005
-export function tallyProgress(s: LineState, log: ChangeLogEntry[]): void {
+export function tallyProgress(s: LineState, log: ChangeLogEntry[], weekEnd = false): void {
   for (const e of log) {
     if (e.target.kind === 'person' && e.field === 'stress' && e.cause.kind === 'action') {
-      const cause = STRESS_CAUSES[e.cause.actionId];
+      // At a week's end nobody is handed anything: the hand-offs there are routine work the team took on by itself.
+      const cause = weekEnd && e.cause.actionId === DELEGATE ? 'routine' : STRESS_CAUSES[e.cause.actionId];
       const rise = Number(e.after) - Number(e.before);
       if (cause && rise > 0) {
         const counts = (s.weekStart.stress[e.target.id] ??= {});
         counts[cause] = (counts[cause] ?? 0) + rise;
+        countStress(s, cause, rise);
       }
       continue;
     }

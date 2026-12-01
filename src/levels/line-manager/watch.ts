@@ -3,7 +3,7 @@ import { WANT_WORDS, band, teamEngineers, teamProjects } from './core';
 import { breatherOf } from './habits';
 import { LEVEL } from './start';
 import { LINE_TUNING } from './tuning';
-import { STRESS_CAUSE_WORDS } from './week';
+import { STRESS_CAUSE_WORDS } from './stress';
 import type { LineState, StressCause, Watch, WatchCause } from './types';
 
 /** Weeks within which the same warning about the same subject is not repeated. */

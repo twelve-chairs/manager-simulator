@@ -2,7 +2,7 @@ import { compareCodeUnits, type Effect, type SimState } from '../../sim';
 import { action, band, isEngineer, listOf, nameOf, personEffect, playerEffect, projectEffect, teamEngineers, teamProjects } from './core';
 import { STRESS_WORDS } from './goals';
 import { HABIT_CAUSE, LINE_TUNING } from './tuning';
-import { STRESS_CAUSE_WORDS } from './week';
+import { STRESS_CAUSE_WORDS } from './stress';
 import type { HabitId, Habits, LevelResult, LineState, StressCause } from './types';
 
 const OPTIONS: Record<HabitId, readonly string[] | 'engineer'> = {
