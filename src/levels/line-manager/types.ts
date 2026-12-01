@@ -139,6 +139,8 @@ export interface LineState {
   /** How many of this week's choices in the level's moments raised the player's stress; a week with none is quiet. */
   energySpent: number;
   goals: Goal[];
+  /** The period's goals as the last advance left them, for the recap. */
+  goalsTold?: { text: string; progress: string }[];
   /** How much each source has raised the engineers' stress since the review period began. */
   periodStress?: Partial<Record<StressSource, number>>;
   /** The first week of the review period the goals belong to; -1 before any are set. */
@@ -205,7 +207,6 @@ export interface Recap {
   habitChanges: string[];
   moments: { momentId: string; ref: string; text: string }[];
   expired: { itemId: string; kind: WorkKind; subject: WorkItem['subject'] }[];
-  goals: { id: string; text: string }[];
   people: { personId: string; name: string; changes: string[]; notes: string[] }[];
   /** Engineers the level rated at the end of a review period, on what they delivered. */
   evaluations: { personId: string; name: string; rating: Rating }[];

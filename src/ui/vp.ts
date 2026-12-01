@@ -3,7 +3,7 @@ import { headsLostLastQuarter, lossTrendLastQuarter, priorityLastQuarter, quitLa
 import type { Run } from '../loop';
 import { bandWord } from './bands';
 import { h, type Child } from './dom';
-import { SCHEDULE_WORDS, careerLines, dueWords, habitControls as habitControlsOf, habitsPanel, headcountChips, leaderCard, leaderChips, leaderLine, outsiderCard, playerChips, recapPart, sharedMeasureValue, stayChoices, trustChips, unitCard , orgLastTurn } from './org';
+import { SCHEDULE_WORDS, careerLines, dueWords, habitControls as habitControlsOf, habitsPanel, headcountChips, leaderCard, leaderChips, leaderLine, outsiderCard, playerChips, plural, recapPart, sharedMeasureValue, stayChoices, trustChips, unitCard , orgLastTurn } from './org';
 import { championCard, fitLines, headcount } from './director';
 import { headsChangeLine, headsLostLine, lossesAheadLine, lossTrendLine, quitLine, shareWord } from './text';
 import type { Chip, LevelRenderer, MomentDetails, ScreenContext } from './app';
@@ -85,7 +85,7 @@ function panels(ctx: ScreenContext): Child {
       h('h2', {}, 'The leadership team'),
       h('p', { 'data-part': 'help', class: 'help' }, PANEL_HELP.leadership),
       // @spec UI-VP-018
-      v.leadership.map((u) => (u.account ? h('div', { 'data-account': u.id }, outsiderCard(u, { executive: 'your CEO', peer: 'a peer VP' }), h('ul', { 'data-field': 'account', class: 'facts' }, u.account.map((line) => h('li', {}, line)))) : outsiderCard(u, { executive: 'your CEO', peer: 'a peer VP' }))),
+      v.leadership.map((u) => outsiderCard(u, { executive: 'your CEO', peer: 'a peer VP' }, u.account)),
     ),
     plan(v, due),
     habitsPanel(ctx, PANEL_HELP.habits, habitControls(ctx, false)),
@@ -104,7 +104,7 @@ function momentDetail(v: VpView, m: VpView['moments'][number]): Child {
     const behind = asked.projects.filter((p) => p.schedule !== 'onSchedule').length;
     const peer = v.leadership.find((u) => u.id === m.personId);
     return h('ul', { 'data-detail': 'peer-ask', class: 'facts' },
-      h('li', {}, `${asked.name}${lead ? `, under ${lead.name}` : ''}: ${bandWord('motivation', asked.motivation)} and ${bandWord('stress', asked.stress)} at the survey; ${asked.projects.length} ${asked.projects.length === 1 ? 'project' : 'projects'}, ${behind || 'none'} behind.`),
+      h('li', {}, `${asked.name}${lead ? `, under ${lead.name}` : ''}: ${bandWord('motivation', asked.motivation)} and ${bandWord('stress', asked.stress)} at the survey; ${asked.projects.length ? `${plural(asked.projects.length, 'project', 'projects')}, ${behind || 'none'} behind` : 'no projects'}.`),
       ...(peer?.account ?? []).map((line) => h('li', {}, `${peer!.name}: ${line.charAt(0).toLowerCase()}${line.slice(1)}.`)));
   }
   if (m.voices?.length) return h('ul', { 'data-detail': 'cuts', class: 'asks' }, m.voices.map((v) =>
@@ -196,7 +196,7 @@ function recap(run: Run, value: unknown): { changes: Child; routine: Child } {
       recapPart('recap-peers', 'Between you and your peers', (c.peers ?? []).map((line) => h('li', {}, line))),
       recapPart('recap-leadership', 'The leadership team', c.leadership.map((u) => h('li', { 'data-outsider': u.id }, `${u.name} ${u.change}.`))),
     ],
-    routine: [recapPart('recap-habits', 'Your habits', r.routine.habits.map((line) => h('li', {}, line))), recapPart('recap-goals', 'Goals', r.routine.goals.map((g) => h('li', {}, `${g.text}: ${g.progress}`)))],
+    routine: [recapPart('recap-habits', 'Your habits', r.routine.habits.map((line) => h('li', {}, line))), recapPart('recap-goals', 'Goals', ((run.level as VpState).goalsTold ?? []).map((g) => h('li', {}, `${g.text}: ${g.progress}`)))],
   };
 }
 

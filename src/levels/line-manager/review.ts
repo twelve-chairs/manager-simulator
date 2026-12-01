@@ -58,6 +58,8 @@ export function afterAdvance(level: LineState, sim: SimState, log: ChangeLogEntr
   }
   tallyAdvance(s, teamEngineers(s, sim), log);
   reconcileVacancies(s, sim);
+  // @spec LINE-RECAP-013
+  s.goalsTold = s.goals.map((g) => goalStatus(g, s, sim)).map(({ text, progress }) => ({ text, progress }));
   s.burnoutWeeks = sim.player.stress >= LINE_TUNING.burnoutThreshold ? s.burnoutWeeks + 1 : 0;
   const burnedOut = s.burnoutWeeks >= LINE_TUNING.burnoutWeeks;
   watchAfterAdvance(s, sim, burnedOut);

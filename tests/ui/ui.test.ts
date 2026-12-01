@@ -768,7 +768,7 @@ describe('line manager panels', () => {
   // @spec UI-LINE-008
   it('adds the level’s part to the recap: what changed at once, habits and goals in the whole week', () => {
     const r = answerAndEnd(playing());
-    const recap = r.lastWeek!.recap as { habits: string[]; people: { personId: string }[]; expired: { itemId: string }[]; goals: { id: string; text: string }[] };
+    const recap = r.lastWeek!.recap as { habits: string[]; people: { personId: string }[]; expired: { itemId: string }[] };
     const { root } = makeApp({ run: r });
     const changes = $(root, '[data-part=recap-changes]');
     const whole = $(root, '[data-part=recap-whole-week]');
@@ -777,7 +777,8 @@ describe('line manager panels', () => {
     expect($$(changes, '[data-part=recap-people] li').map((li) => li.dataset.person)).toEqual(recap.people.map((p) => p.personId));
     expect($$(whole, '[data-part=recap-habits] li').map((li) => li.textContent)).toEqual(recap.habits);
     expect($$(changes, '[data-part=recap-slipped] li')).toHaveLength(recap.expired.length);
-    expect($$(whole, '[data-part=recap-goals] li').map((li) => li.textContent)).toEqual(recap.goals.map((g) => g.text));
+    expect($$(whole, '[data-part=recap-goals] li').map((li) => li.textContent)).toEqual((r.level as LineState).goalsTold!.map((g) => `${g.text}: ${g.progress}.`));
+    expect($$(whole, '[data-part=recap-goals] li').length).toBeGreaterThan(0);
     // A week where nothing changed says so, in place of the empty parts.
     const quiet = structuredClone(r);
     Object.assign(quiet.lastWeek!.recap as object, { people: [], evaluations: [], habitChanges: [], expired: [], held: [], assigned: [] });

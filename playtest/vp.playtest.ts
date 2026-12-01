@@ -5,9 +5,11 @@ import { momentKind } from './metrics';
 const TRUST = ['wary', 'guarded', 'neutral', 'trusting', 'loyal'];
 const SOUND = ['plan', 'together', 'once', 'truth', 'promote', 'letGo'];
 
-// @spec PLAY-RUN-001, PLAY-RUN-010, UI-VP-013
+// At phone width, so every level's screens are checked for sideways scrolling as they are played.
+// @spec PLAY-RUN-001, PLAY-RUN-010, PLAY-RUN-011, UI-VP-013
 test('a sound player promoted to VP hands over by the rule and plays sound practice through the quarters', async ({ page }, testInfo) => {
   test.setTimeout(600_000);
+  await page.setViewportSize({ width: 390, height: 844 });
   const problems = watch(page);
   // Which seeds a scripted sound run takes to the VP moves with tuning and content, so the search is wide.
   const seeds = [101, 102, 103, 104, 105, 106, 107, 108, 11, 12, 13, 14, ...Array.from({ length: 48 }, (_, i) => 109 + i)];

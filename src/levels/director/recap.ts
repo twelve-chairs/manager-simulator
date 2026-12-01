@@ -1,6 +1,5 @@
 import type { SimState } from '../../sim';
 import { firstTeamLine, lossesAhead, moved, type Recalled } from '../org';
-import { goalStatus } from './goals';
 import type { DirectorState, QuarterStart } from './types';
 import { directorView } from './view';
 import { DIRECTOR_TUNING as T } from './tuning';
@@ -40,7 +39,7 @@ export interface DirectorRecap {
     /** What has become of someone from the player's first team. */
     firstTeam?: string;
   };
-  routine: { habits: string[]; goals: { text: string; progress: string }[] };
+  routine: { habits: string[] };
 }
 
 const TIME = { organization: 'Your time went to your organization.', balanced: 'Your time was split between your organization and the room above.', upward: 'Your time went to your executive and peers.' } as const;
@@ -90,6 +89,6 @@ export function quarterRecap(level: DirectorState, sim: SimState, start: Quarter
   // @spec DIR-RECAP-010
   const g = level.credited && view.groups.find((x) => x.id === level.credited!.groupId);
   const credited = g && { groupId: g.id, name: g.name, lead: sim.people[level.credited!.leadId]?.name ?? 'Its senior manager', motivation: g.motivation };
-  return { changes: { seniorManagers, survey, heads, moved: reorganized, bets, upward, ...(first && { firstTeam: first.line }), ...(credited && { credited }), lossesAhead: lossesAhead(sim, level.groupIds, T.weeksPerQuarter), ...(level.promisesTold?.length && { promises: level.promisesTold }), ...(level.heard?.length && { heard: level.heard }) }, routine: { habits, goals: level.goals.map((g) => goalStatus(g, level, sim)).map(({ text, progress }) => ({ text, progress })) } };
+  return { changes: { seniorManagers, survey, heads, moved: reorganized, bets, upward, ...(first && { firstTeam: first.line }), ...(credited && { credited }), lossesAhead: lossesAhead(sim, level.groupIds, T.weeksPerQuarter), ...(level.promisesTold?.length && { promises: level.promisesTold }), ...(level.heard?.length && { heard: level.heard }) }, routine: { habits } };
 }
 

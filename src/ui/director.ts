@@ -271,7 +271,7 @@ function recap(run: Run, value: unknown): { changes: Child; routine: Child } {
       part('recap-bets', 'Bets', c.bets.map((line) => h('li', {}, `${line}.`))),
       part('recap-upward', 'Above and beside you', c.upward.map((u) => h('li', { 'data-outsider': u.id }, `${u.name} ${u.change}.`))),
     ],
-    routine: [part('recap-habits', 'Your habits', r.routine.habits.map((line) => h('li', {}, line))), part('recap-goals', 'Goals', r.routine.goals.map((g) => h('li', {}, `${g.text}: ${g.progress}`)))],
+    routine: [part('recap-habits', 'Your habits', r.routine.habits.map((line) => h('li', {}, line))), part('recap-goals', 'Goals', ((run.level as DirectorState).goalsTold ?? []).map((g) => h('li', {}, `${g.text}: ${g.progress}`)))],
   };
 }
 

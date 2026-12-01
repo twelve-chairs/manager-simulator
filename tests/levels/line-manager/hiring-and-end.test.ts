@@ -330,8 +330,12 @@ describe('goals', () => {
     expect(byId.has('goal:g-grow-gone')).toBe(false);
     const quitting = patch(at13, (s) => Object.assign(s.people[engineers(sim)[2]!]!, { status: 'departed', departure: { week: 8, reason: 'quit' } }));
     expect(verdictOf(new Map(assess({ ...level, goals, goalsPeriod: 0 }, quitting).measures.map((m) => [m.id, m])).get('goal:g-keep')!)).toBe('below');
-    const recap = end({ ...level, goals, goalsPeriod: 0, items: [], moments: [] }, at13).recap;
-    expect(recap.goals.some((g) => g.id === 'g-grow-gone' && /left/.test(g.text))).toBe(true);
+    // @spec LINE-RECAP-013
+    // The recap's goals count who quit as the simulation advanced.
+    const told = (sim: SimState) => afterAdvance({ ...level, goals, goalsPeriod: 0 }, sim).level.goalsTold!.map((g) => g.progress);
+    expect(told(at13).some((p) => /left/.test(p))).toBe(true);
+    expect(told(at13)).toContain('Nobody has quit');
+    expect(told(quitting)).toContain(`${sim.people[engineers(sim)[2]!]!.name} quit`);
   });
 });
 
@@ -354,7 +358,7 @@ describe('goals and moved deadlines', () => {
 
 describe('recap', () => {
   // @spec LINE-RECAP-001
-  it('reports habits, answered moments, expiries and goals', () => {
+  it('reports habits, answered moments and expiries', () => {
     const q = quietRun(1);
     const p = { kind: 'project' as const, id: projects(q.sim)[0]! };
     let level: LineState = { ...q.level, items: [
@@ -367,7 +371,6 @@ describe('recap', () => {
     expect(recap.habits.length).toBeGreaterThan(0);
     expect(recap.moments.map((m) => m.ref)).toContain('answered');
     expect(recap.expired.map((e) => e.itemId)).toContain('left');
-    expect(recap.goals).toHaveLength(answered.level.goals.length);
   });
 
   // @spec LINE-RECAP-002

@@ -203,6 +203,8 @@ export interface VpState {
   leaderlessEnds: Record<string, number>;
   /** The review period's goals, and the week the period began. */
   goals: VpGoal[];
+  /** The period's goals as the last advance left them, for the recap. */
+  goalsTold?: { text: string; progress: string }[];
   periodStart: number;
   /** Each division's rating counts as the level last saw them, so heads lost from them can be counted. */
   knownRatings: Record<string, RatingCounts>;

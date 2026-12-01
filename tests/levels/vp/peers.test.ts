@@ -53,6 +53,42 @@ describe('a peer’s ask', () => {
     expect(JSON.stringify(vpView(s, sim))).not.toMatch(/square|sharp|manner/);
   });
 
+  // @spec VP-PEER-001
+  it('never words an ask’s line as the ask before it did, even from a peer alike in manner and personality', () => {
+    for (const manner of ['square', 'sharp'] as const) {
+      const { s, sim, m } = asked(manner);
+      const alike = edit(sim, (x) => s.peerIds.forEach((id) => (x.people[id]!.personality = 'eager')));
+      const line = (text: string) => /“.*”/.exec(text)![0];
+      let last = line(m.text);
+      const level = structuredClone(s);
+      for (let i = 0; i < 6; i++) {
+        let next = null;
+        while (!next) next = drawPeerAsk(level, alike);
+        expect(line(next.text)).not.toBe(last);
+        last = line(next.text);
+      }
+    }
+  });
+
+  // @spec VP-PEER-003
+  it('says projects slow only where there are some, and reads as a sentence whatever is owed', () => {
+    const { s, sim, m } = asked();
+    const label = (x: { choices: { id: string; label: string }[] }, id: string) => x.choices.find((c) => c.id === id)!.label;
+    expect(label(m, 'for:cut')).toMatch(/^Lend them, for their taking part of your cut, if the company asks for one\./);
+    const slows = (status: 'active' | 'completed') => {
+      const at = edit(sim, (x) => {
+        for (const p of Object.values(x.projects)) p.status = 'completed';
+        const any = Object.values(x.projects)[0]!;
+        for (const d of s.divisionIds) x.projects[`p-${d}`] = { ...any, id: `p-${d}`, teamId: d, status };
+      });
+      let next = null;
+      while (!next) next = drawPeerAsk(structuredClone(s), at);
+      return label(next, 'give');
+    };
+    expect(slows('active')).toContain('gets busier and its projects slow');
+    expect(slows('completed')).toMatch(/gets busier$/);
+  });
+
   // @spec VP-PEER-001, VP-MOMENT-001
   it('comes only in a quarter with no dispute', () => {
     let seen = 0;
@@ -81,6 +117,7 @@ describe('a peer’s ask', () => {
     for (const p of Object.values(sim.projects)) if (p.teamId === g && p.status === 'active') expect(r.sim.projects[p.id]!.progress).toBe(p.progress - Math.min(Math.floor(p.progress), Math.round(p.scope * P.slow)));
     expect(notes(r.sim, lead).at(-1)).toBe(`Lent ${m.lend!.count} people to ${sim.people[peer]!.name}`);
     expect(notes(r.sim, peer).at(-1)).toContain('owes you backing for your heads');
+    expect(r.reaction).toMatch(/you are owed backing for your heads at annual planning\.$/);
     const given = ok(chooseVp(s, sim, 'm', 'give'));
     expect([given.level.deals ?? [], trust(given.sim, peer)]).toEqual([[], 50 + P.giveTrust]);
     const no = ok(chooseVp(s, sim, 'm', 'refuse'));

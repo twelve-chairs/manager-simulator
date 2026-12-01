@@ -1,7 +1,7 @@
 import { STARTING_ORGANIZATION_RULE, applyEffects, correspondingRating, planOf, type ChangeLogEntry, type Effect, type HistoryEntry, type SimState } from '../../sim';
 import { RATING_WORDS, action, band, calmRisk, generateProject, isEngineer, nameOf, personEffect, playerEffect, projectNames, reconcileVacancies, rule, subjectValid, teamEngineers, teamProjects, withCount } from './core';
 import { recallInRecap } from './callbacks';
-import { setGoals, goalStatus } from './goals';
+import { setGoals } from './goals';
 import { STRESS_CAUSE_WORDS } from './stress';
 import { fallBack, habitEffects } from './habits';
 import { LOW, addMoments, backupEngineer, oneMoreQuarter } from './moments';
@@ -289,7 +289,7 @@ function peopleRecap(s: LineState, sim: SimState, after: SimState, week: number,
 export function endWeek(level: LineState, sim: SimState): LevelResult<WeekResult> {
   const s = structuredClone(level);
   const week = sim.week;
-  const recap: Recap = { habits: [], habitChanges: [], moments: [], expired: [], goals: [], people: [], evaluations: [], assigned: [], held: [] };
+  const recap: Recap = { habits: [], habitChanges: [], moments: [], expired: [], people: [], evaluations: [], assigned: [], held: [] };
   reconcileVacancies(s, sim);
   recap.habitChanges.push(...s.habitNotes, ...fallBack(s, sim));
   s.habitNotes = [];
@@ -332,10 +332,6 @@ export function endWeek(level: LineState, sim: SimState): LevelResult<WeekResult
   if (week % LINE_TUNING.reviewEveryWeeks === 0) s.overwhelmedWeeks = 0;
   if (band(teamStress) >= LINE_TUNING.stretchedTeamBand) s.overwhelmedWeeks++;
 
-  for (const goal of s.goals) {
-    const status = goalStatus(goal, s, after);
-    recap.goals.push({ id: goal.id, text: `${status.text}: ${status.progress}.` });
-  }
   peopleRecap(s, sim, after, week, recap);
   const recalled = recallInRecap(s, after, teamEngineers(s, after));
   if (recalled) recap.recalled = recalled;

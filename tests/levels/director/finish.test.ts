@@ -167,6 +167,10 @@ describe('senior managers who quit', () => {
     a.motivation = 30;
     a.stress = 20;
     const advanced = afterAdvanceDirector(level, after).level;
+    // @spec DIR-RECAP-016
+    // The recap's goals count the same people, though they left as the simulation advanced.
+    const counting = { ...level, goals: [{ id: 'kept', kind: 'zeroRegretted' as const, week: level.startWeek }] };
+    expect(afterAdvanceDirector(counting, after).level.goalsTold).toEqual([{ text: expect.stringContaining('people you would want to keep'), progress: "1 person you'd have kept left this period" }]);
     expect(headsLostLastQuarter(advanced, after)).toEqual([{ groupId: g1, name: sim.teams[g1]!.name, count: 2, regretted: 1, cause: 'motivation' }]);
     expect(headsLostLastQuarter(advanced, after).some((x) => x.groupId === g2)).toBe(false);
     expect(headsLostLastQuarter(advanced, { ...after, week: after.week + T.weeksPerQuarter })).toEqual([]);

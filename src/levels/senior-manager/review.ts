@@ -124,6 +124,8 @@ export function afterAdvanceSenior(level: SeniorState, sim: SimState): { level: 
   if (regretted > 0) s.regretted.push({ week: played, count: regretted });
   // Heads lost to attrition are noticed now, before any of the month's choices remembers the teams as they are.
   for (const t of s.teamIds) noticeTeam(s, sim, t);
+  // @spec SENIOR-RECAP-010
+  s.goalsTold = s.goals.map((g) => goalStatus(g, s, sim)).map(({ text, progress }) => ({ text, progress }));
   s.burnoutMonths = sim.player.stress >= LINE_TUNING.burnoutThreshold ? s.burnoutMonths + 1 : 0;
   return { level: s, burnedOut: s.burnoutMonths >= LINE_TUNING.burnoutWeeks };
 }

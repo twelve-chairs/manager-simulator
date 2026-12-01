@@ -341,7 +341,7 @@ function recap(run: Run, recapValue: unknown): { changes: Child; routine: Child 
     routine: [
       part('recap-habits', 'Your habits', r.habits.map((line) => h('li', {}, line))),
       part('recap-projects', 'Projects', moved.map((m) => h('li', { 'data-project': m.projectId }, moveLine(m)))),
-      part('recap-goals', 'Goals', r.goals.map((g) => h('li', {}, g.text))),
+      part('recap-goals', 'Goals', ((run.level as LineState).goalsTold ?? []).map((g) => h('li', {}, `${g.text}: ${g.progress}.`))),
     ],
   };
 }

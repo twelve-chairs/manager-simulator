@@ -288,6 +288,10 @@ describe('engineers who left a team', () => {
       a.stress = 20;
     });
     const advanced = afterAdvanceSenior(level, after).level;
+    // @spec SENIOR-RECAP-010
+    // The recap's goals count the same people, though they left as the simulation advanced.
+    const counting = { ...level, goals: [{ id: 'kept', kind: 'zeroRegretted' as const, week: level.startWeek }] };
+    expect(afterAdvanceSenior(counting, after).level.goalsTold).toEqual([{ text: expect.stringContaining('people you would want to keep'), progress: "1 person you'd have kept left this period" }]);
     expect(headsLostLastMonth(advanced, after)).toEqual([{ teamId: t1, name: sim.teams[t1]!.name, count: 2, regretted: 1, cause: 'motivation' }]);
     expect(headsLostLastMonth(advanced, after).some((x) => x.teamId === t2)).toBe(false);
     // a month later, nothing new

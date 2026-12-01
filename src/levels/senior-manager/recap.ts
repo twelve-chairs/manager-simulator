@@ -3,7 +3,6 @@ import { firstTeamLine } from '../org';
 import { leadOf } from './core';
 import { EVERYDAY_ISSUES } from './moments';
 import { SENIOR_TUNING as T } from './tuning';
-import { goalStatus } from './goals';
 import type { MonthStart, SeniorState } from './types';
 import { seniorView } from './view';
 
@@ -49,7 +48,7 @@ export interface SeniorRecap {
     /** Frictions a skip-level raised lately that the player's answer left unsettled. */
     stillOpen?: { teamId: string; team: string; text: string; month: number; above: string | null }[];
   };
-  routine: { habits: string[]; goals: { text: string; progress: string }[] };
+  routine: { habits: string[] };
 }
 
 const moved = (was: number, now: number, up: string, down: string): string[] => {
@@ -151,5 +150,5 @@ export function monthRecap(level: SeniorState, sim: SimState, start: MonthStart)
   // @spec SENIOR-RECAP-009
   const month = Math.round((sim.week - level.startWeek) / T.weeksPerMonth);
   const first = month % T.formerEveryMonths === 0 ? firstTeamLine(sim, level.firstTeam, month / T.formerEveryMonths, sim.week - T.formerEveryMonths * T.weeksPerMonth) : undefined;
-  return { changes: { managers, teams, heads, slipped, assigned: [], followUps, recovered, stillOpen: stillOpen(level, sim), ...(heard.length && { heard }), ...(first && { firstTeam: first.line }), ...(energy?.over && { energy: energy.line }) }, routine: { habits, goals: level.goals.map((g) => goalStatus(g, level, sim)).map(({ text, progress }) => ({ text, progress })) } };
+  return { changes: { managers, teams, heads, slipped, assigned: [], followUps, recovered, stillOpen: stillOpen(level, sim), ...(heard.length && { heard }), ...(first && { firstTeam: first.line }), ...(energy?.over && { energy: energy.line }) }, routine: { habits } };
 }

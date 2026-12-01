@@ -41,7 +41,10 @@ export function afterAdvanceVp(level: VpState, sim: SimState): { level: VpState;
   s.knownRatings = knownRatings(s.divisionIds, sim);
   // @spec VP-ASK-005
   settleYear(s, sim);
-  return { level: s, burnedOut: s.burnoutQuarters >= T.burnoutQuarters, sim: settlePriority(s, sim) };
+  const settled = settlePriority(s, sim);
+  // @spec VP-RECAP-010
+  s.goalsTold = s.goals.map((g) => goalStatus(g, s, settled)).map(({ text, progress }) => ({ text, progress }));
+  return { level: s, burnedOut: s.burnoutQuarters >= T.burnoutQuarters, sim: settled };
 }
 
 /** The function's divisions that lost heads while the simulation advanced the quarter just played: how many, and how many they would have kept. */

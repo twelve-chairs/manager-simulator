@@ -10,28 +10,28 @@ const ACTION = 'vp.peerAsk';
 const value = (kind: 'person' | 'team' | 'project', id: string, field: string, amount: number, historyNote?: string): Effect => ({ type: 'value', target: { kind, id }, field, amount, cause: { kind: 'action', actionId: ACTION }, ...(historyNote && { historyNote }) });
 const nameOf = (sim: SimState, id: string) => sim.people[id]?.name ?? 'They';
 
-/** How a peer says they would repay, by whether they do so squarely or only where it suits them. */
-const VOICES: Record<'square' | 'sharp', Record<Personality, string>> = {
+/** How a peer says they would repay, by whether they do so squarely or only where it suits them, worded by turns so no ask repeats the one before. */
+const VOICES: Record<'square' | 'sharp', Record<Personality, readonly [string, string]>> = {
   square: {
-    ambitious: '“I pay what I owe. Ask anyone I’ve owed.”',
-    quiet: '“I’ll remember it.”',
-    eager: '“I’d owe you one, and I mean it. Write it down!”',
-    steady: '“Name what you’d want for it, and I’ll stand by it.”',
-    blunt: '“Fair’s fair. Tell me what you want back.”',
-    anxious: '“I’d make it right. I hate owing people.”',
+    ambitious: ['“I pay what I owe. Ask anyone I’ve owed.”', '“I settle up before anyone has to ask.”'],
+    quiet: ['“I’ll remember it.”', '“I won’t forget. I never have.”'],
+    eager: ['“I’d owe you one, and I mean it. Write it down!”', '“Tell me what it’s worth to you and it goes in my plan today!”'],
+    steady: ['“Name what you’d want for it, and I’ll stand by it.”', '“When you need it back, come to me, and it’s done.”'],
+    blunt: ['“Fair’s fair. Tell me what you want back.”', '“I don’t like owing, so I’ll pay.”'],
+    anxious: ['“I’d make it right. I hate owing people.”', '“I’d keep a note of it until it was paid back.”'],
   },
   sharp: {
-    ambitious: '“Do this and we both look good. We can talk about the rest later.”',
-    quiet: '“We’ll see, after.”',
-    eager: '“You’re the best! We’ll sort out the details some other time!”',
-    steady: '“I can’t say what the year will bring, but I’d try.”',
-    blunt: '“I need them. What I can do for you, we’ll see.”',
-    anxious: '“I’d promise, but everything changes so fast.”',
+    ambitious: ['“Do this and we both look good. We can talk about the rest later.”', '“It puts us both in a strong position. Let’s not get into terms yet.”'],
+    quiet: ['“We’ll see, after.”', '“Let’s see how things go.”'],
+    eager: ['“You’re the best! We’ll sort out the details some other time!”', '“You’d be saving me! I’m sure we’ll work something out!”'],
+    steady: ['“I can’t say what the year will bring, but I’d try.”', '“Things move around a lot here, so I’d rather not put a date on anything.”'],
+    blunt: ['“I need them. What I can do for you, we’ll see.”', '“Don’t ask me to promise much.”'],
+    anxious: ['“I’d promise, but everything changes so fast.”', '“I want to say yes to something back, but who knows where I’ll be by then?”'],
   },
 };
 
 /** The words of a peer who repays only where it suits them, for a reader of them. */
-export const SHARP_VOICES: readonly string[] = Object.values(VOICES.sharp);
+export const SHARP_VOICES: readonly string[] = Object.values(VOICES.sharp).flat();
 
 /** What a peer needs people for, in turn. */
 const NEEDS = ['a launch that is slipping', 'a migration nobody left understands', 'an audit that has come early', 'a gap three leavers made', 'a customer about to walk'] as const;
@@ -39,7 +39,7 @@ const NEEDS = ['a launch that is slipping', 'a migration nobody left understands
 const WHAT: Record<DealKind, { ask: string; owes: string; kept: string; broken: string }> = {
   heads: { ask: 'their backing for your heads at the next annual planning', owes: 'backing for your heads at annual planning', kept: 'backed your heads at annual planning, as agreed', broken: 'said nothing for your heads at annual planning, though they owed it' },
   help: { ask: 'people for your company priority, if it runs late', owes: 'people for your company priority, if it runs late', kept: 'lent people to your company priority, as agreed', broken: 'kept their people when your company priority ran late, though they owed some' },
-  cut: { ask: 'to take part of your cut, if the company asks for one', owes: 'a part of your cut, if the company asks for one', kept: 'took part of your cut, as agreed', broken: 'left your cut to you, though they owed a part of it' },
+  cut: { ask: 'their taking part of your cut, if the company asks for one', owes: 'a part of your cut, if the company asks for one', kept: 'took part of your cut, as agreed', broken: 'left your cut to you, though they owed a part of it' },
 };
 
 /** Whether a peer repays squarely, or only where it suits them; theirs for good, drawn once and never shown. */
@@ -77,14 +77,16 @@ export function drawPeerAsk(s: VpState, sim: SimState): Draft | null {
   const who = nameOf(sim, peer);
   const p = sim.people[peer]!;
   const manner = mannerOf(s, peer);
-  const voice = (VOICES[manner][(p.personality ?? 'steady') as Personality] ?? VOICES[manner].steady);
   const team = sim.teams[g]!;
   const count = Math.max(2, Math.round(team.aggregate!.headcount * T.peerAsk.share));
-  const need = NEEDS[(s.peerAsks = (s.peerAsks ?? 0) + 1) % NEEDS.length]!;
+  const turn = (s.peerAsks = (s.peerAsks ?? 0) + 1);
+  const need = NEEDS[turn % NEEDS.length]!;
+  const voice = (VOICES[manner][(p.personality ?? 'steady') as Personality] ?? VOICES[manner].steady)[turn % 2]!;
   const tired = lentLately(s, sim, g);
   const owing = new Set(owedBy(s, peer).map((d) => d.what));
   const kinds = (['heads', 'help', 'cut'] as const).filter((k) => !owing.has(k) && (k !== 'cut' || !s.cut.asked));
-  const cost = `${team.name} gets busier and its projects slow${tired ? ', twice as much: it lent people already this year' : ''}`;
+  const busy = Object.values(sim.projects).some((x) => x.status === 'active' && x.teamId === g);
+  const cost = `${team.name} gets busier${busy ? ' and its projects slow' : ''}${tired ? ', twice as much: it lent people already this year' : ''}`;
   const refused = letDown(s, peer)
     ? { id: 'owed', label: `Not until ${who} makes good on what they owed: they can’t hold it against you` }
     : { id: 'refuse', label: `Refuse: ${who} trusts you less` };
@@ -123,7 +125,7 @@ export function answerPeerAsk(s: VpState, sim: SimState, m: VpMoment, choiceId: 
   const what = choiceId.slice('for:'.length) as DealKind;
   s.deals = [...(s.deals ?? []), { peerId: peer, week: sim.week, what, divisionId: g, outcome: 'open' }];
   effects.push(value('person', peer, 'trust', t.dealTrust, `Was lent ${count} of ${team.name}’s people, and owes you ${WHAT[what].owes}`));
-  return { effects, reaction: `${who} shakes on it. ${team.name} makes do without them, and you are owed.` };
+  return { effects, reaction: `${who} shakes on it. ${team.name} makes do without them, and you are owed ${WHAT[what].owes}.` };
 }
 
 /** Whether a peer repays now: one who repays squarely unless they have stopped trusting the player, one who doesn't only while they trust them. */

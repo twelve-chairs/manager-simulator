@@ -45,6 +45,8 @@ export function afterAdvanceDirector(level: DirectorState, sim: SimState): { lev
   // @spec DIR-HEAD-013
   // Here rather than as the quarter begins: a planning quarter follows a review, whose screen carries the recap.
   settlePromises(s, sim);
+  // @spec DIR-RECAP-016
+  s.goalsTold = s.goals.map((g) => goalStatus(g, s, sim)).map(({ text, progress }) => ({ text, progress }));
   return { level: s, burnedOut: s.burnoutQuarters >= T.burnoutQuarters };
 }
 

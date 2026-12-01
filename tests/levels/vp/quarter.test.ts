@@ -799,7 +799,6 @@ describe('the recap', () => {
     // Heads cut are not reported as having left.
     expect(r.recap.changes.heads.every((h) => h.change >= 0)).toBe(true);
     expect(r.recap.routine.habits[0]).toBe('You put your function first.');
-    expect(r.recap.routine.goals).toHaveLength(begun.goals.length);
     expect(r.recap.changes.leadership.every((u) => ['trusts you more', 'trusts you less'].includes(u.change))).toBe(true);
   });
 });
@@ -833,6 +832,10 @@ describe('directors who quit', () => {
     a.motivation = 90;
     a.stress = 80;
     const advanced = afterAdvanceVp(level, after).level;
+    // @spec VP-RECAP-010
+    // The recap's goals count the same people, though they left as the simulation advanced.
+    const counting = { ...level, goals: [{ id: 'kept', kind: 'fewRegretted' as const, week: level.startWeek }] };
+    expect(afterAdvanceVp(counting, after).level.goalsTold).toEqual([{ text: expect.stringContaining('people you would want to keep'), progress: "1 person you'd have kept left this period" }]);
     expect(headsLostLastQuarter(advanced, after)).toEqual([{ divisionId: d1, name: sim.teams[d1]!.name, count: 2, regretted: 1, cause: 'stress' }]);
     expect(headsLostLastQuarter(advanced, after).some((x) => x.divisionId === d2)).toBe(false);
     expect(headsLostLastQuarter(advanced, { ...after, week: after.week + T.weeksPerQuarter })).toEqual([]);

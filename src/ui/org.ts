@@ -152,13 +152,14 @@ export interface OutsiderCard {
 }
 
 /** Someone above or beside the player: their role in words, how much they trust the player, their want and memory. */
-export function outsiderCard(u: OutsiderCard, roles: { executive: string; peer: string }): Child {
+export function outsiderCard(u: OutsiderCard, roles: { executive: string; peer: string }, account?: string[]): Child {
   return h(
     'article',
     { 'data-outsider': u.id, class: 'person' },
     h('div', { class: 'who' }, h('strong', { 'data-field': 'name' }, u.name), h('span', { class: 'role' }, h('span', { 'data-field': 'role' }, roles[u.role]), ' · ', h('span', { 'data-field': 'personality' }, u.personality ?? ''))),
     h('p', { class: 'facts' }, 'Trusts you: ', h('span', { 'data-field': 'trust' }, bandWord('trust', u.trust)), ' · wants ', h('span', { 'data-field': 'want' }, u.want)),
     u.memory.length ? h('ul', { 'data-part': 'memory', class: 'memory' }, u.memory.map((note) => h('li', {}, note))) : null,
+    account ? h('ul', { 'data-field': 'account', class: 'account' }, account.map((line) => h('li', {}, line))) : null,
   );
 }
 

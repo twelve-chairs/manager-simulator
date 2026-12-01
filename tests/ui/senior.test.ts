@@ -422,14 +422,15 @@ describe('the senior manager renderer', () => {
     const run = senior(10);
     const ended = endMonth(level(run), run.sim);
     if (!ended.ok) throw new Error(ended.error);
-    const part = seniorManagerRenderer.recap(run, ended.recap);
+    const goalsTold = [{ text: 'Keep people', progress: 'One left' }];
+    const part = seniorManagerRenderer.recap({ ...run, level: { ...level(run), goalsTold } }, ended.recap);
     const holder = document.createElement('div');
     const append = (c: unknown) => (Array.isArray(c) ? c.forEach(append) : c instanceof Node ? holder.append(c) : null);
     append(part.changes);
     const routine = document.createElement('div');
     for (const c of [part.routine].flat(3)) if (c instanceof Node) routine.append(c);
     expect(routine.querySelector('[data-part=recap-habits] li')).not.toBeNull();
-    expect($$(routine, '[data-part=recap-goals] li')).toHaveLength(level(run).goals.length);
+    expect($$(routine, '[data-part=recap-goals] li').map((x) => x.textContent)).toEqual(['Keep people: One left']);
     const quiet = seniorManagerRenderer.recap(run, { changes: { managers: [], teams: [], heads: [], slipped: [], assigned: [] }, routine: { habits: [], goals: [] } });
     const q = document.createElement('div');
     for (const c of [quiet.changes].flat(3)) if (c instanceof Node) q.append(c);

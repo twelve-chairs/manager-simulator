@@ -1,7 +1,7 @@
 import { firstTeamLine, lossesAhead, moved, type Recalled } from '../org';
 import { VP_TUNING as T } from './tuning';
 import type { SimState } from '../../sim';
-import { goalStatus, goalViews } from './goals';
+import { goalViews } from './goals';
 import type { VpQuarterStart, VpState } from './types';
 import { vpView } from './view';
 
@@ -39,7 +39,7 @@ export interface VpRecap {
     /** What has become of someone from the player's first team. */
     firstTeam?: string;
   };
-  routine: { habits: string[]; goals: { text: string; progress: string }[] };
+  routine: { habits: string[] };
 }
 
 const FIRST_TEAM = { function: 'You put your function first.', leadership: 'You put the leadership team first.' } as const;
@@ -79,5 +79,5 @@ export function quarterRecap(level: VpState, sim: SimState, start: VpQuarterStar
   // @spec VP-RECAP-006
   const quarter = Math.round((sim.week - level.startWeek) / T.weeksPerQuarter);
   const first = quarter % T.formerEveryQuarters === 0 ? firstTeamLine(sim, level.firstTeam, quarter / T.formerEveryQuarters, sim.week - T.formerEveryQuarters * T.weeksPerQuarter) : undefined;
-  return { changes: { directors, survey, heads, cut, priority, leadership, lossesAhead: lossesAhead(sim, level.divisionIds, T.weeksPerQuarter), ...(hands && { hands }), ...(level.promisesTold?.length && { promises: level.promisesTold }), ...(level.peersTold?.length && { peers: level.peersTold }), ...(first && { firstTeam: first.line }) }, routine: { habits, goals: level.goals.map((g) => goalStatus(g, level, sim)).map(({ text, progress }) => ({ text, progress })) } };
+  return { changes: { directors, survey, heads, cut, priority, leadership, lossesAhead: lossesAhead(sim, level.divisionIds, T.weeksPerQuarter), ...(hands && { hands }), ...(level.promisesTold?.length && { promises: level.promisesTold }), ...(level.peersTold?.length && { peers: level.peersTold }), ...(first && { firstTeam: first.line }) }, routine: { habits } };
 }

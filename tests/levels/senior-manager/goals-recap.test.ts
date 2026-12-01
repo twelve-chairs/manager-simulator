@@ -140,12 +140,11 @@ describe('the month’s recap', () => {
     if (!answered.ok) throw new Error(answered.error);
     const r = endMonth(answered.level, answered.sim);
     if (!r.ok) throw new Error(r.error);
-    const recap = r.recap as { changes: { teams: { id: string; changes: string[] }[]; managers: unknown[]; heads: unknown[]; slipped: unknown[] }; routine: { habits: string[]; goals: { text: string; progress: string }[] } };
+    const recap = r.recap as { changes: { teams: { id: string; changes: string[] }[]; managers: unknown[]; heads: unknown[]; slipped: unknown[] }; routine: { habits: string[] } };
     expect(recap.changes.teams.find((x) => x.id === t)!.changes.join(' ')).toMatch(/stress/i);
     expect(Array.isArray(recap.changes.managers)).toBe(true);
     expect(Array.isArray(recap.changes.heads)).toBe(true);
     expect(Array.isArray(recap.changes.slipped)).toBe(true);
     expect(recap.routine.habits.length).toBeGreaterThan(0);
-    expect(recap.routine.goals.map((g) => g.text)).toEqual(r.level.goals.map((g) => seniorView(r.level, r.sim).goals.find((x) => x.id === g.id)!.text));
   });
 });

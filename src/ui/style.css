@@ -66,11 +66,11 @@ select { font: inherit; color: var(--ink); background: var(--surface); border: 1
 
 /* Layout */
 .layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(16rem, 22rem); gap: 20px; align-items: start; }
-@media (max-width: 760px) { .layout { grid-template-columns: 1fr; } }
-.stage { display: grid; gap: 14px; }
+@media (max-width: 760px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+.stage { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
 
 /* The scene */
-.scene { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: clamp(16px, 3vw, 28px); display: grid; gap: 12px; }
+.scene { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: clamp(16px, 3vw, 28px); display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
 .scene p { margin: 0; max-width: 62ch; }
 .where { font-family: var(--mono); font-size: 0.8rem; color: var(--accent-ink); text-transform: uppercase; letter-spacing: 0.06em; }
 .choices { display: flex; flex-direction: column; gap: 8px; }
@@ -96,6 +96,7 @@ select { font: inherit; color: var(--ink); background: var(--surface); border: 1
 .person .restless { color: var(--bad); font-weight: 600; }
 .who strong { font-family: var(--display); display: block; }
 .role { font-size: 0.8rem; color: var(--muted); }
+.account { font-size: 0.88rem; margin: 0.3rem 0 0; padding-left: 1rem; }
 .memory { font-size: 0.8rem; color: var(--muted); font-style: italic; margin: 0.3rem 0 0; padding-left: 1rem; }
 details.habits, details.help { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
 details summary { cursor: pointer; font-weight: 600; }

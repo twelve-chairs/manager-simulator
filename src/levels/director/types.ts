@@ -239,6 +239,8 @@ export interface DirectorState {
   escalated: Record<string, number>;
   /** The review period's goals, and the week the period began. */
   goals: DirectorGoal[];
+  /** The period's goals as the last advance left them, for the recap. */
+  goalsTold?: { text: string; progress: string }[];
   periodStart: number;
   /** The organization's headcount when the review period began, which sets how many regretted losses it can absorb. */
   periodHeads: number;

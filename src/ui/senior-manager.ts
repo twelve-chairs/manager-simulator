@@ -397,7 +397,7 @@ function recap(run: Run, value: unknown): { changes: Child; routine: Child } {
       part('recap-recovered', 'Back on schedule', recovered.map((p) => h('li', {}, `${p.name} is back on schedule (${p.team}).`))),
       part('recap-assigned', 'New work', c.assigned.map((x) => h('li', { 'data-team': x.teamId }, `Your manager gave ${x.project} to ${x.name}${x.byRule ? ', by your rule' : ''}.`))),
     ],
-    routine: [part('recap-habits', 'Your habits', r.routine.habits.map((line) => h('li', {}, line))), part('recap-goals', 'Goals', r.routine.goals.map((g) => h('li', {}, `${g.text}: ${g.progress}`)))],
+    routine: [part('recap-habits', 'Your habits', r.routine.habits.map((line) => h('li', {}, line))), part('recap-goals', 'Goals', ((run.level as SeniorState).goalsTold ?? []).map((g) => h('li', {}, `${g.text}: ${g.progress}`)))],
   };
 }
 
