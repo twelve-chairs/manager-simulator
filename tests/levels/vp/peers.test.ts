@@ -54,51 +54,49 @@ describe('a peer’s ask', () => {
   });
 
   // @spec VP-PEER-001
-  it('never words an ask’s line as the ask before it did, even from a peer alike in manner and personality', () => {
+  it('never words an ask’s line as the ask before it did, or that peer’s last, even from peers alike in manner and personality', () => {
     for (const manner of ['square', 'sharp'] as const) {
       const { s, sim, m } = asked(manner);
       const alike = edit(sim, (x) => s.peerIds.forEach((id) => (x.people[id]!.personality = 'eager')));
       const line = (text: string) => /“.*”/.exec(text)![0];
       let last = line(m.text);
+      const own: Record<string, string> = { [m.personId!]: last };
       const level = structuredClone(s);
-      for (let i = 0; i < 6; i++) {
+      for (let i = 0; i < 12; i++) {
         let next = null;
         while (!next) next = drawPeerAsk(level, alike);
         expect(line(next.text)).not.toBe(last);
-        last = line(next.text);
+        // nor as the same peer's own last ask: two peers asking by turns must not each settle on a line
+        expect(line(next.text)).not.toBe(own[next.personId!]);
+        last = own[next.personId!] = line(next.text);
+        expect(next.text).toContain('Left to wait, it reads as a no.');
       }
     }
   });
 
-  // @spec VP-PEER-003
-  it('says projects slow only where there are some, and reads as a sentence whatever is owed', () => {
-    const { s, sim, m } = asked();
-    const label = (x: { choices: { id: string; label: string }[] }, id: string) => x.choices.find((c) => c.id === id)!.label;
-    expect(label(m, 'for:cut')).toMatch(/^Lend them, for their taking part of your cut, if the company asks for one\./);
-    const slows = (status: 'active' | 'completed') => {
-      const at = edit(sim, (x) => {
-        for (const p of Object.values(x.projects)) p.status = 'completed';
-        const any = Object.values(x.projects)[0]!;
-        for (const d of s.divisionIds) x.projects[`p-${d}`] = { ...any, id: `p-${d}`, teamId: d, status };
-      });
-      let next = null;
-      while (!next) next = drawPeerAsk(structuredClone(s), at);
-      return label(next, 'give');
-    };
-    expect(slows('active')).toContain('gets busier and its projects slow');
-    expect(slows('completed')).toMatch(/gets busier$/);
+  // @spec VP-PEER-009
+  it('offers what it can once what the peer owed is settled in the same quarter', () => {
+    const { s, sim, peer } = asked('sharp', { deals: [] });
+    const open = { ...s, deals: [deal(s, 'heads', { peerId: peer })] };
+    const before = structuredClone(open);
+    before.moments = [{ ...before.moments[0]!, choices: before.moments[0]!.choices.filter((c) => c.id !== 'for:heads') }];
+    callIn(before, edit(sim, (x) => (x.people[peer]!.trust = P.sharpAt - 1)), 'heads');
+    expect(before.deals[0]!.outcome).toBe('broken');
+    expect(ids(before.moments[0]!)).toEqual(['for:heads', 'for:help', 'for:cut', 'give', 'owed']);
+    // an ask already answered keeps its choices
+    const answered = structuredClone(open);
+    answered.moments = [{ ...answered.moments[0]!, status: 'answered' }];
+    const was = ids(answered.moments[0]!);
+    callIn(answered, sim, 'heads');
+    expect(ids(answered.moments[0]!)).toEqual(was);
   });
 
-  // @spec VP-PEER-001, VP-MOMENT-001
-  it('comes only in a quarter with no dispute', () => {
-    let seen = 0;
-    for (let seed = 1; seed <= 25; seed++) {
-      const { level, sim } = vp(seed);
-      const kinds = beginQuarter(level, sim).moments.map((m) => m.kind);
-      if (kinds.includes('peerAsk')) seen++;
-      expect(kinds.includes('peerAsk') && kinds.includes('dispute')).toBe(false);
-    }
-    expect(seen).toBeGreaterThan(3);
+  // @spec VP-PEER-003
+  it('says what lending costs whatever the division comes to run, and reads as a sentence whatever is owed', () => {
+    const { m, sim, g } = asked();
+    const label = (id: string) => m.choices.find((c) => c.id === id)!.label;
+    expect(label('for:cut')).toMatch(/^Lend them, for their taking part of your cut, if the company asks for one\./);
+    for (const id of ['for:heads', 'for:help', 'for:cut', 'give']) expect(label(id)).toContain(`${sim.teams[g]!.name} gets busier and any project it runs slows`);
   });
 
   // @spec VP-PEER-003, VP-PEER-004

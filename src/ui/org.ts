@@ -3,6 +3,7 @@ import { headcountWords, moverInto } from './chips';
 import { bandWord } from './bands';
 import { h, type Child } from './dom';
 import type { Chip, ScreenContext } from './app';
+import { promisesAt } from '../levels/promises';
 import type { UsualView } from '../levels/org/usual';
 
 /**
@@ -48,13 +49,22 @@ export function usualAnswers(ctx: ScreenContext): Child {
       ctx.errorFor(`usual:${u.kind}`)))));
 }
 
-export function habitsPanel(ctx: ScreenContext, help: string, controls: Child): Child {
+/** The open stay promises, with what keeps each, beside the habits that may be what keeps them. */
+// @spec UI-PROMISE-006
+export function restingPromises(ctx: ScreenContext, keeps: Record<string, string>): Child {
+  const open = promisesAt(ctx.run.sim, ctx.run.sim.week).open.filter((x) => keeps[x.kindId]);
+  if (!open.length) return null;
+  return h('div', { 'data-part': 'resting' }, h('h3', {}, 'Promises resting on this'), h('ul', {}, open.map((x) => h('li', { 'data-person': x.personId }, `${x.name}: ${x.promise}, while ${keeps[x.kindId]}.`))));
+}
+
+export function habitsPanel(ctx: ScreenContext, help: string, controls: Child, keeps: Record<string, string>): Child {
   return h(
     'details',
     { 'data-panel': 'habits', class: 'habits', open: ctx.drafts.get('habits')?.open === 'true', onToggle: (e: Event) => ctx.drafts.set('habits', { open: String((e.target as HTMLDetailsElement).open) }) },
     h('summary', {}, 'Your habits'),
     h('p', { 'data-part': 'help', class: 'help' }, help),
     controls,
+    restingPromises(ctx, keeps),
     usualAnswers(ctx),
   );
 }

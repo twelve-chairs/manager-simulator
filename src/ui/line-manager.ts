@@ -34,7 +34,7 @@ const HABITS: Record<HabitId, { label: string; what: string; options: Record<str
     options: { full: 'Full', light: 'Light' },
   },
   growth: { label: 'Growth focus', what: 'One engineer you coach each week.', options: { nobody: 'Nobody' } },
-  breather: { label: 'Breather', what: 'One engineer off routine work and night pages, recovering each week until they’re rested, when the breather frees itself. The others cover for them, and projects move a little slower.', options: { nobody: 'Nobody' } },
+  breather: { label: 'Breather', what: 'One engineer off routine work and night pages, recovering each week until they’re rested, when it frees itself or moves on. The others cover for them, and projects move a little slower.', options: { nobody: 'Nobody', mostStressed: 'Whoever is most stressed' } },
 };
 const HABIT_IDS = Object.keys(HABITS) as HabitId[];
 const NAMES_ENGINEERS = new Set<HabitId>(['approvals', 'growth', 'breather']);
@@ -319,10 +319,13 @@ function recap(run: Run, recapValue: unknown): { changes: Child; routine: Child 
     return kind === 'project' ? (run.sim.projects[id]?.name ?? id) : (run.sim.teams[id]?.name ?? id);
   };
   const part = (name: string, title: string, items: Child[]) => (items.length ? h('div', { 'data-part': name }, h('h3', {}, title), h('ul', {}, items)) : h('div', { 'data-part': name }));
-  const quiet = !(r.recalled || r.people.length || r.evaluations.length || r.habitChanges.length || r.expired.length || r.held.length || r.assigned.length || shipped.length || quits.length || lostGround.length);
+  const halfway = (run.level as LineState).halfway ?? [];
+  const quiet = !(halfway.length || r.recalled || r.people.length || r.evaluations.length || r.habitChanges.length || r.expired.length || r.held.length || r.assigned.length || shipped.length || quits.length || lostGround.length);
   return {
     changes: [
       quiet ? h('p', { 'data-part': 'recap-quiet', class: 'quiet' }, 'A quiet week.') : null,
+      // @spec UI-LINE-015
+      part('recap-halfway', 'Halfway to your review', halfway.map((id) => h('li', {}, `Your manager says that as it stands the team’s ${id} would hold your review back: ${MEASURE_LEVERS[id]}.`))),
       part('recap-shipped', 'Shipped', shipped.map((p) => h('li', {}, `${p.name} shipped ${lateness(p.weeksLate)}.`))),
       part('recap-left', 'Who left', quits.map((q) => h('li', { 'data-person': q.personId }, quitLine(q)))),
       recapPeople(r),

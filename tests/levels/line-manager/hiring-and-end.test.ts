@@ -697,3 +697,22 @@ describe('shipped projects', () => {
     expect(shippedLastWeek(afterAdvance(after, nextWeek).level, nextWeek)).toEqual([]);
   });
 });
+
+describe('halfway to the review', () => {
+  // @spec LINE-RECAP-014
+  it('records what the review would score below target as the team stands, in the one week', () => {
+    const { level, sim } = quietRun(1);
+    const at = (week: number, stress: number, motivation: number) =>
+      afterAdvance(level, patch(sim, (st) => {
+        st.week = week;
+        for (const id of engineers(st)) Object.assign(st.people[id]!, { stress, motivation });
+      })).level.halfway;
+    expect(at(7, 46, 54)).toEqual(['motivation', 'stress']);
+    expect(at(7, 46, 60)).toEqual(['stress']);
+    expect(at(7, 45, 55)).toBeUndefined();
+    expect(at(20, 46, 60)).toEqual(['stress']);
+    for (const week of [6, 8, 13]) expect(at(week, 90, 10)).toBeUndefined();
+    const told = { ...level, halfway: ['stress' as const] };
+    expect(afterAdvance(told, patch(sim, (st) => (st.week = 8))).level.halfway).toBeUndefined();
+  });
+});

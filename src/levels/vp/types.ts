@@ -185,6 +185,8 @@ export interface VpState {
   lent?: Record<string, number>;
   lastPeerAsk?: string;
   peerAsks?: number;
+  /** The line the last ask carried, and each peer's own last, so neither is said again next. */
+  peerSaid?: { last?: string; own: Record<string, string> };
   /** What peers did about what they owed this quarter, for the recap. */
   peersTold?: string[];
   /** Directors on a plan whose third low rating is held for a final evaluation. */

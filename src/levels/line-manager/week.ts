@@ -3,7 +3,7 @@ import { RATING_WORDS, action, band, calmRisk, generateProject, isEngineer, name
 import { recallInRecap } from './callbacks';
 import { setGoals } from './goals';
 import { STRESS_CAUSE_WORDS } from './stress';
-import { fallBack, habitEffects } from './habits';
+import { MOST_STRESSED, breatherOf, fallBack, habitEffects } from './habits';
 import { LOW, addMoments, backupEngineer, oneMoreQuarter } from './moments';
 import { DELEGATE, HABIT_CAUSE, LINE_TUNING, ROUTINE_KINDS } from './tuning';
 import { EXPIRED, WORK_LABELS, arriveWork, consequence, intakeWaiting, tallyProgress, teamStretched } from './work';
@@ -16,6 +16,7 @@ export function beginWeek(level: LineState, sim: SimState): LineState {
   reconcileVacancies(s, sim);
   // Someone who left between weeks stops being named at once, so the habits shown are the habits that apply.
   s.habitNotes = fallBack(s, sim);
+  if (s.habits.breather === MOST_STRESSED) s.autoBreather = breatherOf(s, sim);
   arriveWork(s, sim);
   setGoals(s, sim);
   s.weekStart = {

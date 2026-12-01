@@ -28,7 +28,7 @@ export interface Habits {
   ceremonies: 'full' | 'light';
   /** `nobody`, or the id of the engineer being coached. */
   growth: string;
-  /** `nobody`, or the id of the engineer given a breather: no routine work or night pages, and time to recover. */
+  /** `nobody`, `mostStressed`, or the id of the engineer given a breather: no routine work or night pages, and time to recover. */
   breather: string;
 }
 
@@ -104,6 +104,10 @@ export interface LineState {
   items: WorkItem[];
   moments: LevelMoment[];
   vacancies: Vacancy[];
+  /** Whom the breather rests while it follows whoever is most stressed. */
+  autoBreather?: string | undefined;
+  /** What of the team the review would score below target, told once halfway to it. */
+  halfway?: ('motivation' | 'stress')[] | undefined;
   /** The engineer whose breather is running, the week it began and their stress then, so the recap can say how it is going. */
   breatherFrom?: { id: string; week: number; stress: number } | null;
   /** Person id to the want the player learned at a 1:1, and the week. */

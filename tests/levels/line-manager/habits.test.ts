@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { LINE_TUNING, setHabit } from '../../../src/levels/line-manager';
 import { beginWeek } from '../../../src/levels/line-manager';
+import { breatherOf } from '../../../src/levels/line-manager/habits';
 import { onCallEngineer } from '../../../src/levels/line-manager/moments';
 import { begin, end, engineers, expectRefused, habit, nextWeek, patch, projects, quietRun, run, withItem } from './fixtures';
 
@@ -346,6 +347,40 @@ describe('ceremonies and growth focus', () => {
     // off the night pages rota, and passed over for routine work
         expect(onCallEngineer(level, s)).toBe(a);
     expect(onCallEngineer(habit(level, s, 'breather', a), s)).not.toBe(a);
+  });
+
+  // @spec LINE-HABIT-023
+  it('rests whoever is most stressed until they are rested, then the next, with the habit left set', () => {
+    const { level, sim } = quietRun(1);
+    const [a, b, c] = engineers(sim) as [string, string, string];
+    const s = patch(sim, (st) => {
+      for (const id of engineers(st)) st.people[id]!.stress = 20;
+      st.people[a]!.stress = 50;
+      st.people[b]!.stress = 60;
+    });
+    const auto = habit(level, s, 'breather', 'mostStressed');
+    expect(breatherOf(auto, s)).toBe(b);
+    // sticks with them though another passes them
+    const begun = beginWeek(auto, s);
+    const passed = patch(s, (st) => (st.people[a]!.stress = 75));
+    expect(breatherOf(begun, passed)).toBe(b);
+    // set over someone already resting, it keeps them
+    expect(breatherOf(habit(habit(level, s, 'breather', a), s, 'breather', 'mostStressed'), s)).toBe(a);
+    const calm = patch(passed, (st) => (st.people[b]!.stress = 30));
+    const ended = end(beginWeek(begun, calm), calm);
+    expect(ended.level.habits.breather).toBe('mostStressed');
+    expect(ended.recap.habitChanges.some((l) => l.endsWith('is rested, their stress steady, so the breather goes next to whoever is most stressed.'))).toBe(true);
+    expect(ended.recap.breather).toBeUndefined();
+    expect(breatherOf(ended.level, calm)).toBe(a);
+    // nobody while nobody is busy, and no one who has left
+    const steady = patch(s, (st) => engineers(st).forEach((id) => (st.people[id]!.stress = 39)));
+    expect(breatherOf(auto, steady)).toBeUndefined();
+    const gone = patch(passed, (st) => Object.assign(st.people[b]!, { status: 'departed', departure: { week: 0, reason: 'quit' } }));
+    expect(breatherOf(beginWeek(begun, gone), gone)).toBe(a);
+    expect(beginWeek(begun, gone).habits.breather).toBe('mostStressed');
+    // naming someone afterwards forgets it
+    expect(breatherOf(habit(begun, s, 'breather', c), s)).toBe(c);
+    expect(breatherOf(habit(habit(begun, s, 'breather', 'nobody'), s, 'breather', 'mostStressed'), passed)).toBe(a);
   });
 
   // @spec LINE-HABIT-022

@@ -92,7 +92,7 @@ function panels(ctx: ScreenContext): Child {
               h('p', {}, h('small', { 'data-field': 'stakes' }, stakes(b.landing, b.failing)))))
         : h('p', { class: 'quiet' }, 'No bet is funded.'),
     ),
-    habitsPanel(ctx, PANEL_HELP.habits, habitControls(ctx, false)),
+    habitsPanel(ctx, PANEL_HELP.habits, habitControls(ctx, false), PROMISE_KEEPS),
   ];
 }
 

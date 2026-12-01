@@ -765,6 +765,21 @@ describe('line manager panels', () => {
     expect(text(root, '[data-part=recap-changes] [data-part=recap-left]')).toContain(`${quit!.name} quit, for reasons of their own.`);
   });
 
+  // @spec UI-LINE-015
+  it('says halfway to the review what would hold it back, with the review’s own lever, as something that changed', () => {
+    const r = structuredClone(answerAndEnd(playing()));
+    (r.level as LineState).halfway = ['stress'];
+    const part = $(makeApp({ run: r }).root, '[data-part=recap-changes]').querySelector('[data-part=recap-halfway]')!;
+    expect(part.textContent).toMatch(/^Halfway to your review.*Your manager says that as it stands the team’s stress would hold your review back: work you give them.*\.$/);
+    expect($(makeApp({ run: answerAndEnd(playing()) }).root, '[data-part=recap-changes]').querySelector('[data-part=recap-halfway] li')).toBeNull();
+  });
+
+  // @spec UI-LINE-006
+  it('offers the breather to whoever is most stressed', () => {
+    const { root } = makeApp({ run: playing() });
+    expect([...root.querySelectorAll('[data-habit=breather] option')].map((o) => o.textContent)).toContain('Whoever is most stressed');
+  });
+
   // @spec UI-LINE-008
   it('adds the level’s part to the recap: what changed at once, habits and goals in the whole week', () => {
     const r = answerAndEnd(playing());

@@ -6,7 +6,7 @@ import { LEVEL } from './start';
 import { goalStatus } from './goals';
 import { watchAfterAdvance } from './watch';
 import { HABIT_CAUSE, LINE_TUNING } from './tuning';
-import type { Assessment, Measure } from '../../review';
+import { verdictOf, type Assessment, type Measure } from '../../review';
 import type { LevelProgressCause, LineState, ProgressCause, ProjectMove, Scorecard } from './types';
 
 const LEVEL_CAUSES: LevelProgressCause[] = ['payDown', 'rollBack', 'approvals'];
@@ -58,12 +58,22 @@ export function afterAdvance(level: LineState, sim: SimState, log: ChangeLogEntr
   }
   tallyAdvance(s, teamEngineers(s, sim), log);
   reconcileVacancies(s, sim);
+  s.halfway = halfway(s, sim);
   // @spec LINE-RECAP-013
   s.goalsTold = s.goals.map((g) => goalStatus(g, s, sim)).map(({ text, progress }) => ({ text, progress }));
   s.burnoutWeeks = sim.player.stress >= LINE_TUNING.burnoutThreshold ? s.burnoutWeeks + 1 : 0;
   const burnedOut = s.burnoutWeeks >= LINE_TUNING.burnoutWeeks;
   watchAfterAdvance(s, sim, burnedOut);
   return { level: s, burnedOut };
+}
+
+/** Halfway through a review period: which of the team's motivation and stress the review would score below target as they stand. */
+// @spec LINE-RECAP-014
+function halfway(level: LineState, sim: SimState): LineState['halfway'] {
+  if (sim.week % LEVEL.reviewEveryWeeks !== Math.ceil(LEVEL.reviewEveryWeeks / 2)) return undefined;
+  const below = assess(level, sim).measures.filter((m) => verdictOf(m) === 'below').map((m) => m.id);
+  const told = (['motivation', 'stress'] as const).filter((id) => below.includes(id));
+  return told.length ? told : undefined;
 }
 
 /** Someone who quit, with what the departure rule weighs, in terms the player could read on their card, and the last thing between you. */

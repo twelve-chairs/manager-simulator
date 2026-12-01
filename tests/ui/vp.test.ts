@@ -4,6 +4,7 @@ import { directorLevel } from '../../src/levels/director';
 import { lineManagerLevel } from '../../src/levels/line-manager';
 import { seniorManagerLevel } from '../../src/levels/senior-manager';
 import { VP_TUNING as T, vpLevel, type VpState } from '../../src/levels/vp';
+import { PROMISES } from '../../src/levels/promises';
 import { newRun, type Dependencies, type Run } from '../../src/loop';
 import { BAND_WORDS } from '../../src/ui/bands';
 import { VP_HELP_TOPICS, vpRenderer } from '../../src/ui/vp';
@@ -177,6 +178,17 @@ describe('the VP’s week screen', () => {
     const recap = document.createElement('div');
     for (const c of [vpRenderer.recap(run, { changes, routine: { habits: [], goals: [] } }).changes].flat(3)) if (c instanceof Node) recap.append(c);
     expect($$(recap, '[data-part=recap-peers] li').map((x) => x.textContent)).toEqual(changes.peers);
+  });
+
+  // @spec UI-PROMISE-006
+  it('lists beside the habits the promises that rest on them', () => {
+    const run = structuredClone(vp(4));
+    expect(makeApp({ run, deps: all() }).root.querySelector('[data-panel=habits] [data-part=resting]')).toBeNull();
+    const id = lvl(run).divisionIds.map((g) => run.sim.teams[g]!.leader as { id: string })[0]!.id;
+    const kind = PROMISES.find((p) => p.id === 'stay:recognition')!;
+    run.sim.people[id]!.history.push({ week: run.sim.week, note: kind.made, cause: { kind: 'action', actionId: 'x' } } as never);
+    const { root } = makeApp({ run, deps: all() });
+    expect($$(root, '[data-panel=habits] [data-part=resting] li').map((x) => x.textContent)).toEqual([`${run.sim.people[id]!.name}: ${kind.promise}, while your function comes first, or your all-hands speaks to its work.`]);
   });
 
   // @spec UI-VP-011

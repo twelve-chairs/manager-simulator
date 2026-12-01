@@ -88,7 +88,7 @@ function panels(ctx: ScreenContext): Child {
       v.leadership.map((u) => outsiderCard(u, { executive: 'your CEO', peer: 'a peer VP' }, u.account)),
     ),
     plan(v, due),
-    habitsPanel(ctx, PANEL_HELP.habits, habitControls(ctx, false)),
+    habitsPanel(ctx, PANEL_HELP.habits, habitControls(ctx, false), PROMISE_KEEPS),
   ];
 }
 

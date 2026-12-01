@@ -10,23 +10,23 @@ const ACTION = 'vp.peerAsk';
 const value = (kind: 'person' | 'team' | 'project', id: string, field: string, amount: number, historyNote?: string): Effect => ({ type: 'value', target: { kind, id }, field, amount, cause: { kind: 'action', actionId: ACTION }, ...(historyNote && { historyNote }) });
 const nameOf = (sim: SimState, id: string) => sim.people[id]?.name ?? 'They';
 
-/** How a peer says they would repay, by whether they do so squarely or only where it suits them, worded by turns so no ask repeats the one before. */
-const VOICES: Record<'square' | 'sharp', Record<Personality, readonly [string, string]>> = {
+/** How a peer says they would repay, by whether they do so squarely or only where it suits them, worded so that no ask repeats the one before, or that peer's own last. */
+const VOICES: Record<'square' | 'sharp', Record<Personality, readonly string[]>> = {
   square: {
-    ambitious: ['“I pay what I owe. Ask anyone I’ve owed.”', '“I settle up before anyone has to ask.”'],
-    quiet: ['“I’ll remember it.”', '“I won’t forget. I never have.”'],
-    eager: ['“I’d owe you one, and I mean it. Write it down!”', '“Tell me what it’s worth to you and it goes in my plan today!”'],
-    steady: ['“Name what you’d want for it, and I’ll stand by it.”', '“When you need it back, come to me, and it’s done.”'],
-    blunt: ['“Fair’s fair. Tell me what you want back.”', '“I don’t like owing, so I’ll pay.”'],
-    anxious: ['“I’d make it right. I hate owing people.”', '“I’d keep a note of it until it was paid back.”'],
+    ambitious: ['“I pay what I owe. Ask anyone I’ve owed.”', '“I settle up before anyone has to ask.”', '“You’ll see it back, and people will hear you helped.”'],
+    quiet: ['“I’ll remember it.”', '“I won’t forget. I never have.”', '“You’ll have it back.”'],
+    eager: ['“I’d owe you one, and I mean it. Write it down!”', '“Tell me what it’s worth to you and it goes in my plan today!”', '“Help me now and I’ll be first in line when you need it!”'],
+    steady: ['“Name what you’d want for it, and I’ll stand by it.”', '“When you need it back, come to me, and it’s done.”', '“I keep a list of what I owe, and I clear it.”'],
+    blunt: ['“Fair’s fair. Tell me what you want back.”', '“I don’t like owing, so I’ll pay.”', '“Help me and I’ll help you. That’s the deal.”'],
+    anxious: ['“I’d make it right. I hate owing people.”', '“I’d keep a note of it until it was paid back.”', '“I won’t sleep until I’ve paid you back.”'],
   },
   sharp: {
-    ambitious: ['“Do this and we both look good. We can talk about the rest later.”', '“It puts us both in a strong position. Let’s not get into terms yet.”'],
-    quiet: ['“We’ll see, after.”', '“Let’s see how things go.”'],
-    eager: ['“You’re the best! We’ll sort out the details some other time!”', '“You’d be saving me! I’m sure we’ll work something out!”'],
-    steady: ['“I can’t say what the year will bring, but I’d try.”', '“Things move around a lot here, so I’d rather not put a date on anything.”'],
-    blunt: ['“I need them. What I can do for you, we’ll see.”', '“Don’t ask me to promise much.”'],
-    anxious: ['“I’d promise, but everything changes so fast.”', '“I want to say yes to something back, but who knows where I’ll be by then?”'],
+    ambitious: ['“Do this and we both look good. We can talk about the rest later.”', '“It puts us both in a strong position. Let’s not get into terms yet.”', '“Think of how this looks upstairs. The rest will follow.”'],
+    quiet: ['“We’ll see, after.”', '“Let’s see how things go.”', '“Maybe. Ask me then.”'],
+    eager: ['“You’re the best! We’ll sort out the details some other time!”', '“You’d be saving me! I’m sure we’ll work something out!”', '“Amazing, I knew I could count on you! Details later!”'],
+    steady: ['“I can’t say what the year will bring, but I’d try.”', '“Things move around a lot here, so I’d rather not put a date on anything.”', '“I’ll do what I can, when I know what that is.”'],
+    blunt: ['“I need them. What I can do for you, we’ll see.”', '“Don’t ask me to promise much.”', '“I’m short now. Later is later.”'],
+    anxious: ['“I’d promise, but everything changes so fast.”', '“I want to say yes to something back, but who knows where I’ll be by then?”', '“I’d want to help back, if nothing else comes up, and something always does.”'],
   },
 };
 
@@ -79,26 +79,42 @@ export function drawPeerAsk(s: VpState, sim: SimState): Draft | null {
   const manner = mannerOf(s, peer);
   const team = sim.teams[g]!;
   const count = Math.max(2, Math.round(team.aggregate!.headcount * T.peerAsk.share));
-  const turn = (s.peerAsks = (s.peerAsks ?? 0) + 1);
-  const need = NEEDS[turn % NEEDS.length]!;
-  const voice = (VOICES[manner][(p.personality ?? 'steady') as Personality] ?? VOICES[manner].steady)[turn % 2]!;
+  const need = NEEDS[(s.peerAsks = (s.peerAsks ?? 0) + 1) % NEEDS.length]!;
+  const voice = voiceOf(s, peer, manner, (p.personality ?? 'steady') as Personality);
   const tired = lentLately(s, sim, g);
+  return {
+    kind: 'peerAsk', personId: peer, divisionId: g, lend: { count, tired }, title: `${who} asks for help`,
+    text: `${who} has ${need}, and asks for ${count} of ${team.name}’s people for half a year. ${voice} Left to wait, it reads as a no.`,
+    choices: askChoices(s, sim, peer, g, tired),
+  };
+}
+
+/** The line a peer's ask carries: the first in their manner and personality that neither the last ask nor their own last one used. */
+// @spec VP-PEER-001, VP-PEER-002
+function voiceOf(s: VpState, peer: string, manner: 'square' | 'sharp', personality: Personality): string {
+  const lines = VOICES[manner][personality] ?? VOICES[manner].steady;
+  const said = s.peerSaid ?? { own: {} };
+  const line = lines.find((l) => l !== said.last && l !== said.own[peer]) ?? lines[0]!;
+  s.peerSaid = { last: line, own: { ...said.own, [peer]: line } };
+  return line;
+}
+
+/** What the player can answer an ask: lend for something the peer does not owe already, lend for nothing, or refuse. */
+// @spec VP-PEER-003
+function askChoices(s: VpState, sim: SimState, peer: string, g: string, tired: boolean): VpMoment['choices'] {
+  const who = nameOf(sim, peer);
+  const team = sim.teams[g]!;
   const owing = new Set(owedBy(s, peer).map((d) => d.what));
   const kinds = (['heads', 'help', 'cut'] as const).filter((k) => !owing.has(k) && (k !== 'cut' || !s.cut.asked));
-  const busy = Object.values(sim.projects).some((x) => x.status === 'active' && x.teamId === g);
-  const cost = `${team.name} gets busier${busy ? ' and its projects slow' : ''}${tired ? ', twice as much: it lent people already this year' : ''}`;
+  const cost = `${team.name} gets busier and any project it runs slows${tired ? ', twice as much: it lent people already this year' : ''}`;
   const refused = letDown(s, peer)
     ? { id: 'owed', label: `Not until ${who} makes good on what they owed: they can’t hold it against you` }
     : { id: 'refuse', label: `Refuse: ${who} trusts you less` };
-  return {
-    kind: 'peerAsk', personId: peer, divisionId: g, lend: { count, tired }, title: `${who} asks for help`,
-    text: `${who} has ${need}, and asks for ${count} of ${team.name}’s people for half a year. ${voice}`,
-    choices: [
-      ...kinds.map((k) => ({ id: `for:${k}`, label: `Lend them, for ${WHAT[k].ask}. ${cost}` })),
-      { id: 'give', label: `Lend them and ask for nothing: ${who} trusts you much more. ${cost}` },
-      refused,
-    ],
-  };
+  return [
+    ...kinds.map((k) => ({ id: `for:${k}`, label: `Lend them, for ${WHAT[k].ask}. ${cost}` })),
+    { id: 'give', label: `Lend them and ask for nothing: ${who} trusts you much more. ${cost}` },
+    refused,
+  ];
 }
 
 /** Lends a division's people, for something or for nothing, or refuses. */
@@ -146,6 +162,10 @@ export function callIn(s: VpState, sim: SimState, what: DealKind): { kept: strin
     s.peersTold = [...(s.peersTold ?? []), `${who} ${words}.`];
     return { ...d, outcome: kept ? 'kept' : 'broken' };
   });
+  // @spec VP-PEER-009
+  // An ask of theirs still open was drawn before this was settled: what they owe, and whether they let the player down, have changed.
+  const settled = new Set(s.deals.filter((d) => d.what === what && d.outcome !== 'open').map((d) => d.peerId));
+  for (const m of s.moments) if (m.kind === 'peerAsk' && m.status === 'open' && settled.has(m.personId!) && sim.teams[m.divisionId!]?.aggregate) m.choices = askChoices(s, sim, m.personId!, m.divisionId!, m.lend?.tired ?? false);
   return out;
 }
 

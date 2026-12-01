@@ -14,6 +14,8 @@ const OPTIONS: Record<HabitId, readonly string[] | 'engineer'> = {
   breather: 'engineer',
 };
 /** The setting of a habit that names an engineer when it names nobody. */
+/** The breather's setting that follows whoever is most stressed, each until rested. */
+export const MOST_STRESSED = 'mostStressed';
 const NOBODY = { approvals: 'me', growth: 'nobody', breather: 'nobody' } as const;
 
 export const DEFAULT_HABITS: Habits = { nightPages: 'rotation', oneOnOnes: 'fortnightly', approvals: 'me', ceremonies: 'full', growth: 'nobody', breather: 'nobody' };
@@ -26,9 +28,12 @@ export function setHabit(level: LineState, sim: SimState, habit: HabitId, value:
   if (typeof value !== 'string') return { ok: false, error: `${habit}: a habit setting must be a string` };
   const options = OPTIONS[habit];
   if (options === 'engineer') {
-    if (value !== NOBODY[habit as keyof typeof NOBODY] && !isEngineer(level, sim, value)) return { ok: false, error: `${habit}: ${value} is not an active engineer on the team` };
+    const follows = habit === 'breather' && value === MOST_STRESSED;
+    if (!follows && value !== NOBODY[habit as keyof typeof NOBODY] && !isEngineer(level, sim, value)) return { ok: false, error: `${habit}: ${value} is not an active engineer on the team` };
   } else if (!options.includes(value)) return { ok: false, error: `${habit}: unknown option ${value}` };
   const s = structuredClone(level);
+  // @spec LINE-HABIT-023
+  if (habit === 'breather') s.autoBreather = value === MOST_STRESSED ? breatherOf(s, sim) : undefined;
   (s.habits as unknown as Record<string, string>)[habit] = value;
   return { ok: true, level: s };
 }
@@ -45,7 +50,7 @@ export function fallBack(s: LineState, sim: SimState): string[] {
     changes.push(`${nameOf(sim, s.habits.growth)} has left, so nobody is your growth focus now.`);
     s.habits.growth = NOBODY.growth;
   }
-  if (s.habits.breather !== NOBODY.breather && !isEngineer(s, sim, s.habits.breather)) {
+  if (s.habits.breather !== NOBODY.breather && s.habits.breather !== MOST_STRESSED && !isEngineer(s, sim, s.habits.breather)) {
     changes.push(`${nameOf(sim, s.habits.breather)} has left, so nobody has a breather now.`);
     s.habits.breather = NOBODY.breather;
   }
@@ -88,9 +93,25 @@ function breatherPace(s: LineState, sim: SimState, id: string, from: { week: num
   return ` Other things are adding as much as the breather takes off${top ? `, mostly ${STRESS_CAUSE_WORDS[top[0] as StressCause]}` : ''}.`;
 }
 
-/** The engineer the breather habit names, while they are on the team. */
-export const breatherOf = (level: LineState, sim: SimState): string | undefined =>
-  level.habits.breather !== NOBODY.breather && isEngineer(level, sim, level.habits.breather) ? level.habits.breather : undefined;
+/** The stress band from which the breather's *most stressed* setting rests someone: busy, the first that is not rested. */
+const BUSY = 2;
+
+/** The most stressed engineer who is busy or worse. */
+function mostStressed(level: LineState, sim: SimState): string | undefined {
+  const stress = (id: string) => sim.people[id]!.stress;
+  return teamEngineers(level, sim)
+    .filter((id) => band(stress(id)) >= BUSY)
+    .sort((x, y) => stress(y) - stress(x) || compareCodeUnits(x, y))[0];
+}
+
+/** The engineer the breather habit rests, named or followed, while they are on the team. */
+// @spec LINE-HABIT-020, LINE-HABIT-023
+export function breatherOf(level: LineState, sim: SimState): string | undefined {
+  const { breather } = level.habits;
+  if (breather === NOBODY.breather) return undefined;
+  if (breather !== MOST_STRESSED) return isEngineer(level, sim, breather) ? breather : undefined;
+  return level.autoBreather !== undefined && isEngineer(level, sim, level.autoBreather) ? level.autoBreather : mostStressed(level, sim);
+}
 
 /** Engineers due a 1:1 this week under the cadence. */
 export function dueOneOnOnes(level: LineState, sim: SimState): string[] {
@@ -148,8 +169,10 @@ export function habitEffects(s: LineState, sim: SimState): { effects: Effect[]; 
   const began = resting ? (s.weekStart.week === sim.week ? s.weekStart.people[resting]?.stress : undefined) ?? sim.people[resting]!.stress : undefined;
   if (resting && began !== undefined && band(began) <= 1) {
     // A habit that changed, shown at once, not folded into the week's routine.
-    changes.push(`${nameOf(sim, resting)} is rested, their stress ${STRESS_WORDS[band(began)]}, so the breather is free for someone else.`);
-    s.habits.breather = NOBODY.breather;
+    const follows = s.habits.breather === MOST_STRESSED;
+    changes.push(`${nameOf(sim, resting)} is rested, their stress ${STRESS_WORDS[band(began)]}, so the breather ${follows ? 'goes next to whoever is most stressed' : 'is free for someone else'}.`);
+    if (follows) delete s.autoBreather;
+    else s.habits.breather = NOBODY.breather;
     resting = undefined;
   }
   if (resting) {
