@@ -186,7 +186,7 @@ function calibration(ctx: ScreenContext, moment: SeniorView['moments'][number]):
   const v = viewOf(ctx);
   // Settled over the curve: what is left is the room's question, asked by the moment's own choices.
   if (moment.overCurve) {
-    return h('p', { 'data-part': 'over-curve' }, `Your teams hold ${curveGap(moment.overCurve.held, moment.overCurve.room)}. Argue for an exception, or let the room trim to the curve.`, ' ', h('small', {}, `(${moment.overCurve.held} top ratings, exceeds and outstanding, against ${moment.overCurve.room})`));
+    return h('p', { 'data-part': 'over-curve' }, `Your teams hold ${curveGap(moment.overCurve.held, moment.overCurve.room)}. ${moment.choices.some((c) => c.id === 'argue') ? 'Argue for an exception, or let' : 'Let'} the room trim to the curve.`, ' ', h('small', {}, `(${moment.overCurve.held} top ratings, exceeds and outstanding, against ${moment.overCurve.room})`));
   }
   const key = `calibration:${moment.id}`;
   const moves = draftObject<{ from: Rating; to: Rating; count: number }[]>(ctx.drafts.get(key)?.moves);
@@ -212,6 +212,7 @@ function calibration(ctx: ScreenContext, moment: SeniorView['moments'][number]):
     return n + shown.exceeds + shown.outstanding;
   }, 0);
   const deliveredTop = moment.calibration!.reduce((n, entry) => n + entry.delivered.exceeds + entry.delivered.outstanding, 0);
+  const overNext = moment.curveChoices?.some((c) => c.id === 'argue') ? OVER_CURVE_NEXT : OVER_CURVE_TRIM;
   const setAllDelivered = () => {
     for (const entry of moment.calibration!) moves[entry.teamId] = movesToDelivered(entry.proposed, entry.delivered);
     save();
@@ -221,7 +222,7 @@ function calibration(ctx: ScreenContext, moment: SeniorView['moments'][number]):
       ? h(
           'p',
           { 'data-part': 'curve', class: held > moment.curve ? 'over' : undefined },
-          h('span', { 'data-field': 'curve-words' }, `As the moves stand, your teams hold ${curveGap(held, moment.curve)}. Set to what they delivered, they would hold ${curveGap(deliveredTop, moment.curve, true)}.${held > moment.curve ? OVER_CURVE_NEXT : ''}`),
+          h('span', { 'data-field': 'curve-words' }, `As the moves stand, your teams hold ${curveGap(held, moment.curve)}. Set to what they delivered, they would hold ${curveGap(deliveredTop, moment.curve, true)}.${held > moment.curve ? overNext : ''}`),
         )
       : null,
     moment.curve !== undefined
@@ -234,7 +235,7 @@ function calibration(ctx: ScreenContext, moment: SeniorView['moments'][number]):
           h('strong', { 'data-curve-delivered': '' }, String(deliveredTop)),
           ' set to what they delivered.'))
       : null,
-    h('p', { 'data-part': 'cut-cost', class: 'help' }, 'A head rated below what it delivered costs its team motivation, more on a small team, and its manager trust. A team already likely to lose people can least afford it.'),
+    h('p', { 'data-part': 'cut-cost', class: 'help' }, 'A head rated below what it delivered costs its team motivation, more on a small team, and its manager trust. Whose it is matters: someone who can wait costs little, and someone who went without last time, or may leave, costs more. Whoever goes without is asked about again next time.'),
     h('button', { 'data-action': 'set-all-delivered', onClick: setAllDelivered }, 'Set every team to what it delivered'),
     moment.calibration!.map((entry) => {
       const shown = shownOf(entry);
@@ -261,8 +262,11 @@ function calibration(ctx: ScreenContext, moment: SeniorView['moments'][number]):
         team
           ? h('p', { 'data-field': 'bears' }, `${team.headcount} people · risk of losing people ${bandWord('risk', team.attritionRisk)}`)
           : null,
+        // Whose the last one is, and their manager's word for them.
+        // @spec UI-SENIOR-016
+        entry.case ? h('p', { 'data-field': 'case' }, `The last top rating it earned is ${entry.case.name}’s.${entry.case.voice ? ` ${manager?.name ?? 'Their manager'}: ${entry.case.voice}` : ''}`) : null,
         // The cut itself, in one move: one earned top rating fewer here.
-        back.length ? h('button', { 'data-hold-back': entry.teamId, onClick: hold }, 'Hold one top rating back') : null,
+        back.length ? h('button', { 'data-hold-back': entry.teamId, onClick: hold }, entry.case && shown.exceeds + shown.outstanding === entry.delivered.exceeds + entry.delivered.outstanding ? `Hold ${entry.case.name}’s back` : 'Hold one top rating back') : null,
         // One move undoes the manager's inflation, at the same cost as moving each head.
         h('button', { 'data-set-delivered': entry.teamId, onClick: () => { moves[entry.teamId] = movesToDelivered(entry.proposed, entry.delivered); save(); } }, 'Set to what it delivered'),
         fold(`ratings:${entry.teamId}`, 'Every rating, head by head', h(
@@ -432,6 +436,8 @@ const PROMISE_KEEPS: Record<string, string> = {
 
 /** Said while the moves stand over the curve, so the player knows the exception is chosen with the settlement. */
 export const OVER_CURVE_NEXT = ' Settle over it, and choose here whether to argue for an exception or let the room trim to the curve.';
+/** The same when the room would not hold an exception. */
+export const OVER_CURVE_TRIM = ' Settle over it, and the room trims to the curve.';
 
 const MEASURE_LEVERS: Record<string, string> = {
   completedOnTime: "teams deliver what they can carry: give new work to a team with room, and answer a manager who escalates a slipping project",

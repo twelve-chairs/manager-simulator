@@ -2,6 +2,7 @@ import type { LineState } from '../line-manager';
 import type { CareerLevel } from '../../loop/types';
 import type { SimState } from '../../sim';
 import { RATINGS } from '../../sim';
+import { casesLine } from './cases';
 import { acceptRemaining, calibrateTeam, overCurveLine, settleCurve, type CalibrationMove } from './calibration';
 import { handoverChoices, takeOver } from './handover';
 import { setSeniorHabit, endMonth } from './month';
@@ -76,7 +77,7 @@ function settle(level: SeniorState, sim: SimState, momentId: string, json: strin
     if (!room.ok) return room;
     return { ok: true, level: room.level, sim: room.sim, log: [...log, ...rest.log, ...room.log], reaction: `Each team is settled.${over} ${room.reaction}` };
   }
-  return { ok: true, level: rest.level, sim: rest.sim, log: [...log, ...rest.log], reaction: over ? `Each team is settled.${over}` : 'Calibration is done. Each manager takes the ratings back to their team.' };
+  return { ok: true, level: rest.level, sim: rest.sim, log: [...log, ...rest.log], reaction: over ? `Each team is settled.${over}` : `Calibration is done. Each manager takes the ratings back to their team.${casesLine(rest.level.moments.find((x) => x.id === momentId)!.calibration!)}` };
 }
 
 /** The senior manager level as the turn loop sees it. */

@@ -1,4 +1,5 @@
 import { PERFORMANCE_LEVELS, RATINGS, applyEffects, type ChangeLogEntry, type Effect, type Rating, type SimState } from '../../sim';
+import { caseEffects, casesLine, gaveWay, rememberCases } from './cases';
 import { leadOf } from './core';
 import { remember } from './review';
 import { SENIOR_TUNING } from './tuning';
@@ -96,7 +97,7 @@ export function curveOf(level: SeniorState, sim: SimState, shortfall: number = T
 
 /** What letting the room trim costs, and what it doesn't. */
 // @spec SENIOR-CAL-014
-const TRIM_LABEL = 'Let the room trim to the curve: the teams that lose top ratings lose some motivation, and their managers some trust';
+const TRIM_LABEL = 'Let the room trim to the curve: it picks whose go without asking, and those teams lose more motivation, and their managers more trust, than if you had chosen';
 
 /** The choices once calibration is settled over the curve. */
 export const CURVE_CHOICES = [
@@ -105,15 +106,18 @@ export const CURVE_CHOICES = [
   { id: 'trim', label: TRIM_LABEL },
 ];
 
-/** The same, after an argument at the last calibration, which the room remembers. */
+/** The same, after an argument at the last calibration: the room doesn't hold one twice running. */
 // @spec SENIOR-CAL-009
-export const CURVE_CHOICES_AGAIN = [
-  { id: 'argue', label: 'Argue for an exception again: you argued at the last calibration, and the room remembers' },
-  { id: 'trim', label: TRIM_LABEL },
-];
+export const CURVE_CHOICES_AGAIN = [{ id: 'trim', label: TRIM_LABEL }];
+
+/** What calibration says when the room would not hold an exception. */
+// @spec SENIOR-CAL-009
+export const arguedLine = (level: SeniorState, week: number) => (arguedRecently(level, week) ? ' You argued for an exception last time, and the room won’t hold one twice running: what goes over the curve, someone gives up.' : '');
 
 /** Whether the player argued for an exception recently enough that the room remembers it. */
-const arguedRecently = (level: SeniorState, week: number) => week - level.lastArgued < T.curveMemoryWeeks;
+function arguedRecently(level: SeniorState, week: number) {
+  return week - level.lastArgued < T.curveMemoryWeeks;
+}
 
 /** The choices the room would offer if calibration were settled over the curve now. */
 // @spec SENIOR-CAL-009, SENIOR-CAL-012
@@ -172,6 +176,7 @@ function finish(level: SeniorState, moment: SeniorMoment, week: number) {
     return;
   }
   moment.status = 'answered';
+  rememberCases(level, entries, week);
   record(level, moment, week);
 }
 
@@ -204,6 +209,12 @@ function roomTrim(sim: SimState, moment: SeniorMoment): { effects: Effect[]; los
     if (after !== before) effects.push({ type: 'value', target: { kind: 'team', id: e.teamId }, field: 'motivation', amount: before - after, cause: CALIBRATION_CAUSE });
     const m = e.was.managerId;
     if (m && sim.people[m]?.status === 'active') effects.push({ type: 'value', target: { kind: 'person', id: m }, field: 'trust', amount: -cut * T.calTrustPerHead, cause: CALIBRATION_CAUSE });
+    // @spec SENIOR-CAL-017
+    // Whoever the team's last top rating is: when the player had not already held it back, the room just did.
+    if (gaveWay(e, e.counts)) {
+      const already = gaveWay(e, e.was.final!);
+      effects.push(...caseEffects(sim, already ? { ...e.was, case: undefined } : e.was, true, true));
+    }
     e.was.final = e.counts;
     lost.push(`${sim.teams[e.teamId]!.name} loses ${topRatings(cut)}`);
   }
@@ -219,26 +230,26 @@ export function settleCurve(level: SeniorState, sim: SimState, momentId: string,
   const moment = s.moments.find((m) => m.id === momentId)!;
   const argued = choice === 'argue';
   const again = arguedRecently(level, sim.week);
-  // Arguing again costs twice as much: the room remembers, whatever the player's standing.
-  const cost = again ? 2 * T.curveExceptionCost : T.curveExceptionCost;
-  const effects: Effect[] = argued ? [{ type: 'value', target: { kind: 'player' }, field: 'reputation', amount: -cost, cause: CALIBRATION_CAUSE }] : [];
-  const needed = again ? T.curveExceptionAgainReputation : T.curveExceptionReputation;
-  const holds = argued && sim.player.reputation >= needed;
+  const effects: Effect[] = argued ? [{ type: 'value', target: { kind: 'player' }, field: 'reputation', amount: -T.curveExceptionCost, cause: CALIBRATION_CAUSE }] : [];
+  const holds = argued && !again && sim.player.reputation >= T.curveExceptionReputation;
   if (argued) s.lastArgued = sim.week;
-  let reaction = 'It costs you in the room, but the exception holds: every top rating stands.';
+  let reaction = 'It costs you in the room, but the exception holds: every top rating you settled on stands.';
   if (!holds) {
     const trimmed = roomTrim(sim, moment);
     effects.push(...trimmed.effects);
     const heard = argued ? 'The room hears you out and holds the curve. ' : '';
     reaction = `${heard}The room trims to the curve: ${trimmed.lost.join(', ')}.`;
   }
+  // Those held back last time who keep theirs are known only now.
+  for (const e of moment.calibration!) if (!gaveWay(e, e.final!)) effects.push(...caseEffects(sim, e, false, false));
   const r = applyEffects(sim, effects);
   if (!r.ok) return { ok: false, error: r.error.message };
   moment.status = 'answered';
   delete moment.overCurve;
+  rememberCases(s, moment.calibration!, sim.week);
   record(s, moment, sim.week);
   remember(s, r.state);
-  return { ok: true, level: s, sim: r.state, log: r.log, reaction };
+  return { ok: true, level: s, sim: r.state, log: r.log, reaction: `${reaction}${casesLine(moment.calibration!)}` };
 }
 
 export type CalibrationMove = { from: Rating; to: Rating; count: number };
@@ -265,13 +276,16 @@ export function calibrateTeam(level: SeniorState, sim: SimState, momentId: strin
   const corrected = down > 0 && m !== null && (s.leniency[m] ?? 0) > 0 && sim.people[m]?.status === 'active';
   const learns = corrected && sim.people[m]!.trust >= T.correctionTrust;
   if (learns) s.leniency[m] = s.leniency[m]! - 1;
-  const effects = [...reRates(sim, teamId, final), ...settlementEffects(sim, settled, final, moves.length, down, learns)];
+  const effects = [...reRates(sim, teamId, final), ...settlementEffects(sim, settled, final, moves.length, down, learns), ...(gaveWay(settled, final) ? caseEffects(sim, settled, true, false) : [])];
   const r = applyEffects(sim, effects);
   if (!r.ok) return { ok: false, error: r.error.message };
   finish(s, moment, sim.week);
-  remember(s, r.state);
+  const kept = moment.status === 'answered' ? moment.calibration!.filter((e) => !gaveWay(e, e.final!)).flatMap((e) => caseEffects(r.state, e, false, false)) : [];
+  const done = applyEffects(r.state, kept);
+  if (!done.ok) return { ok: false, error: done.error.message };
+  remember(s, done.state);
   const who = settled.managerId ? r.state.people[settled.managerId]!.name : 'The team';
-  return { ok: true, level: s, sim: r.state, log: r.log, reaction: settledReaction(who, moves.length, down, corrected ? learns : undefined) };
+  return { ok: true, level: s, sim: done.state, log: [...r.log, ...done.log], reaction: `${settledReaction(who, moves.length, down, corrected ? learns : undefined)}${moment.status === 'answered' ? casesLine(moment.calibration!) : ''}` };
 }
 
 /** A team's proposal with the player's moves applied, one rating at a time, and how many heads went down; or why a move is refused. */

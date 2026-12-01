@@ -41,6 +41,7 @@ Design: [balance-design.md](balance-design.md)
 - [x] **BAL-SENIOR-006**: The balance harness shall fail if, at the senior manager, sound practice's managed-out share exceeds the maximum sound managed-out share.
 - [x] **BAL-SENIOR-007**: When the balance report runs, it shall print the senior manager's table beside the line manager's.
 - [x] **BAL-SENIOR-008**: When a senior manager strategy meets a presented situation, idle shall let it wait, hero and the delegator shall pick the first offered choice, the contrarian the last, and sound practice, with or without skip-levels, the situation's better choice from the better-choice table, or the first offered choice when that one is not offered.
+- [x] **BAL-SENIOR-009**: The balance harness shall check, over the suite's seeds and at least `calibrationSeeds`, that sound practice, which settles on the evidence and holds back those who can best bear it first, exceeds by at least `calibrationMargin` in average review score, and in its teams' final motivation, sound practice that lets the room trim at every calibration and sound practice that holds back those who can least bear it, and report it beside arguing whenever it can.
 
 ## The director
 

@@ -82,7 +82,9 @@ export function readPage(page: Page): Promise<PageState> {
               const id = table.dataset.calibration!;
               const team = (q('h3', table)?.textContent ?? id).trim();
               const ratings = ['below', 'partial', 'meets', 'exceeds', 'outstanding'];
-              return [{ id: `${id}:delivered`, label: `${team}: set to what it delivered` }, ...ratings.flatMap((r, i) => [
+              const hold = q('[data-hold-back]', table);
+              // The scene's own control for the cut, which names whose the rating is.
+              return [{ id: `${id}:delivered`, label: `${team}: set to what it delivered` }, ...(hold ? [{ id: `${id}:hold`, label: `${team}: ${words(hold)}` }] : []), ...ratings.flatMap((r, i) => [
                 ...(i > 0 ? [{ id: `${id}:${r}:${ratings[i - 1]}`, label: `${team}: ${r} down to ${ratings[i - 1]}` }] : []),
                 ...(i < ratings.length - 1 ? [{ id: `${id}:${r}:${ratings[i + 1]}`, label: `${team}: ${r} up to ${ratings[i + 1]}` }] : []),
               ])];
@@ -116,7 +118,7 @@ async function fund(page: Page, bets: Record<string, string>) {
 /** Clicks a move once per head, stopping when its row has emptied and the move disappears. */
 async function moveHeads(page: Page, move: string, count: number) {
   for (let i = 0; i < count; i++) {
-    const button = page.locator(`[data-move="${move}"]`);
+    const button = page.locator(move.endsWith(':hold') ? `[data-hold-back="${move.slice(0, -':hold'.length)}"]` : `[data-move="${move}"]`);
     if ((await button.count()) === 0) return;
     await button.first().click();
   }

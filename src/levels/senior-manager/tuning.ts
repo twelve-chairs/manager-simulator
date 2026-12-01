@@ -140,6 +140,19 @@ export const SENIOR_TUNING = {
   calAcceptMotivation: 3,
   calTrustPerHead: 2,
   calUnfairMotivation: 6,
+  /** What holding back a team's last top rating costs its motivation and its manager's trust, and adds to its risk of losing people, by whose it is; and the motivation a team gains when someone held back last time keeps theirs. */
+  calCase: {
+    again: { motivation: 5, trust: 4, risk: 4 },
+    leaving: { motivation: 2, trust: 1, risk: 10 },
+    unseen: { motivation: 3, trust: 2, risk: 0 },
+    waits: { motivation: 0, trust: 0, risk: 0 },
+  },
+  calCaseKept: 3,
+  /** How long a team remembers who gave one up: the next calibration. */
+  calCaseWeeks: 32,
+  /** What the room's trimming costs a team's motivation and its manager's trust beyond the player's own choice. */
+  calRoomMotivation: 2,
+  calRoomTrust: 2,
   /** The group's curve: the share of its heads that may hold a top rating, the reputation an exception needs to hold, and what arguing for one costs. */
   curveShare: 0.4,
   /** The most heads the room ever cuts from what an exceptionally strong group delivered: it stretches the curve to this far short of it. */
@@ -150,9 +163,8 @@ export const SENIOR_TUNING = {
   /** Where the good reputation band begins, so the scene can name it. */
   curveExceptionReputation: 60,
   curveExceptionCost: 4,
-  /** After an argument: the weeks the room remembers it, and the reputation the next exception takes, where the excellent band begins. */
+  /** Weeks the room remembers an argument, and won't hold another: the next calibration. */
   curveMemoryWeeks: 26,
-  curveExceptionAgainReputation: 80,
   /** Delivery: the score thresholds for partial, meets, exceeds and outstanding, between which a team's heads climb, and the share of heads a rating either side. Set so a well-run group delivers a few more top ratings than the curve holds. */
   deliveryThresholds: [20, 50, 82, 96] as const,
   deliverySpread: 0.2,

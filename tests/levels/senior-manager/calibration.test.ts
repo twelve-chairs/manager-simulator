@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CURVE_CHOICES, SENIOR_TUNING, assessSenior, beginMonth, calibrateTeam, chooseSenior, curveOf, deliveredRatings, endMonth, seniorManagerLevel, seniorScorecard, type SeniorState } from '../../../src/levels/senior-manager';
+import { CURVE_CHOICES, SENIOR_TUNING, settleCurve, withCases, calibrationEntries, assessSenior, beginMonth, calibrateTeam, chooseSenior, curveOf, deliveredRatings, endMonth, seniorManagerLevel, seniorScorecard, type SeniorState } from '../../../src/levels/senior-manager';
 import { RATINGS, type SimState } from '../../../src/sim';
 import { senior } from './fixtures';
 
@@ -94,7 +94,7 @@ describe('calibration', () => {
   // @spec SENIOR-CAL-014
   it('says what letting the room trim costs, and leaves how calibration is scored to the player', () => {
     const trim = CURVE_CHOICES.find((c) => c.id === 'trim')!;
-    expect(trim.label).toBe('Let the room trim to the curve: the teams that lose top ratings lose some motivation, and their managers some trust');
+    expect(trim.label).toBe('Let the room trim to the curve: it picks whose go without asking, and those teams lose more motivation, and their managers more trust, than if you had chosen');
     expect(trim.label).not.toMatch(/marked down/);
   });
 
@@ -259,37 +259,29 @@ describe('calibration', () => {
   });
 
   // @spec SENIOR-CAL-007, SENIOR-CAL-009
-  it('remembers an argument at the last calibration: the next exception takes an excellent reputation, and says so', () => {
-    const settle = (lastArgued: number, reputation: number) => {
-      const { level, sim, moment } = calibrationAt('strong', 7);
+  it('won’t hold an exception twice running: it isn’t offered after one at the last calibration, and the card says so', () => {
+    const { level, sim, moment } = calibrationAt('strong', 7);
+    const settle = (lastArgued: number) => {
       const l = { ...level, lastArgued };
-      const settled = ok(chooseSenior(l, edit(sim, (s) => (s.player.reputation = reputation)), moment.id, 'acceptAll'));
-      return { settled, moment, level, label: settled.level.moments.find((m) => m.id === moment.id)!.choices.find((c) => c.id === 'argue')!.label };
+      const rich = edit(sim, (s) => (s.player.reputation = 95));
+      return { text: beginMonth({ ...l, moments: [] }, rich).moments.find((m) => m.kind === 'calibration')!.text, ...ok(chooseSenior(l, rich, moment.id, 'acceptAll')) };
     };
-    const recently = (sim: SimState) => sim.week - T.curveMemoryWeeks + 1;
-    const { sim } = calibrationAt('strong', 7);
-    // argued at the last calibration: good is not enough, excellent is
-    const good = settle(recently(sim), 70);
-    expect(good.label).toMatch(/you argued at the last calibration/i);
-    expect(good.label).toMatch(/the room remembers/);
-    // the reputation it holds for is the player's to remember from the line manager's calibration
-    expect(good.label).not.toMatch(/excellent|good reputation/);
-    const trimmed = ok(chooseSenior(good.settled.level, good.settled.sim, good.moment.id, 'argue'));
-    expect(groupTop(trimmed.sim, good.level.teamIds)).toBe(good.moment.curve);
-    // and arguing again costs twice the reputation
-    expect(trimmed.sim.player.reputation).toBe(70 - 2 * T.curveExceptionCost);
-    const excellent = settle(recently(sim), T.curveExceptionAgainReputation);
-    const held = groupTop(excellent.settled.sim, excellent.level.teamIds);
-    expect(groupTop(ok(chooseSenior(excellent.settled.level, excellent.settled.sim, excellent.moment.id, 'argue')).sim, excellent.level.teamIds)).toBe(held);
-    // long enough ago, or never: good holds, and the label says nothing of it
-    const long = settle(sim.week - T.curveMemoryWeeks - 1, 70);
-    expect(long.label).not.toMatch(/argued at the last/i);
-    const fresh = ok(chooseSenior(long.settled.level, long.settled.sim, long.moment.id, 'argue'));
-    expect(groupTop(fresh.sim, long.level.teamIds)).toBe(groupTop(long.settled.sim, long.level.teamIds));
-    expect(fresh.sim.player.reputation).toBe(70 - T.curveExceptionCost);
-    // arguing is remembered for the next one
-    expect(ok(chooseSenior(long.settled.level, long.settled.sim, long.moment.id, 'argue')).level.lastArgued).toBe(sim.week);
-    expect(T.curveExceptionAgainReputation).toBe(80);
+    const choices = (r: { level: SeniorState }) => r.level.moments.find((m) => m.id === moment.id)!.choices.map((c) => c.id);
+    const recent = settle(sim.week - T.curveMemoryWeeks + 1);
+    expect(choices(recent)).toEqual(['trim']);
+    expect(recent.text).toContain('the room won’t hold one twice running');
+    expect(chooseSenior(recent.level, recent.sim, moment.id, 'argue').ok).toBe(false);
+    // an argument sent anyway, as an older save may, is heard and not held, at what it costs
+    const sent = ok(settleCurve(recent.level, recent.sim, moment.id, 'argue'));
+    expect(groupTop(sent.sim, level.teamIds)).toBe(moment.curve);
+    expect(sent.sim.player.reputation).toBe(95 - T.curveExceptionCost);
+    // long enough ago: offered, held, and remembered for the next one
+    const long = settle(sim.week - T.curveMemoryWeeks - 1);
+    expect(choices(long)).toEqual(['argue', 'trim']);
+    expect(long.text).not.toContain('twice running');
+    const held = ok(chooseSenior(long.level, long.sim, moment.id, 'argue'));
+    expect(groupTop(held.sim, level.teamIds)).toBe(groupTop(long.sim, level.teamIds));
+    expect(held.level.lastArgued).toBe(sim.week);
   });
 
   // @spec SENIOR-CAL-008
@@ -315,7 +307,10 @@ describe('calibration', () => {
     expect(after.outstanding).toBe(before.outstanding - Math.max(0, cut - before.exceeds));
     expect(after.meets).toBe(before.meets + cut);
     for (const id of level.teamIds.slice(1)) expect(trimmed.sim.teams[id]!.aggregate!.ratings).toEqual(settled.sim.teams[id]!.aggregate!.ratings);
-    expect(trimmed.sim.people[lenientManager]!.trust).toBe(settled.sim.people[lenientManager]!.trust - cut * T.calTrustPerHead);
+    // and, where the team's last earned rating went too, what that costs when the room takes it (SENIOR-CAL-017)
+    const e = settled.level.moments.find((m) => m.id === moment.id)!.calibration!.find((c) => c.teamId === lenientTeam)!;
+    const gave = e.case && after.exceeds + after.outstanding < e.delivered.exceeds + e.delivered.outstanding;
+    expect(trimmed.sim.people[lenientManager]!.trust).toBe(settled.sim.people[lenientManager]!.trust - cut * T.calTrustPerHead - (gave ? T.calCase[e.case!.ground].trust + T.calRoomTrust : 0));
     expect(trimmed.reaction).toContain(sim.teams[lenientTeam!]!.name);
   });
 
@@ -375,3 +370,87 @@ describe('a lenient manager learning from a correction', () => {
   });
 });
 
+describe('whose rating it is', () => {
+  const TOPS = (c: Record<string, number>) => c.exceeds! + c.outstanding!;
+  /** A strong group at calibration with no leniency, and one team's state changed before it begins. */
+  const at = (change: (s: SimState, teamIds: string[]) => void = () => {}, more: Partial<SeniorState> = {}) => {
+    const { level, sim } = senior(7);
+    const l0: SeniorState = { ...level, ...more, leniency: Object.fromEntries(Object.keys(level.leniency).map((m) => [m, 0])) };
+    const s = health(edit(sim, (x) => (x.week = level.startWeek + 20)), level.teamIds, 'strong');
+    change(s, level.teamIds);
+    const l = beginMonth(l0, s);
+    return { level: l, sim: s, moment: l.moments.find((m) => m.kind === 'calibration')!, teams: level.teamIds };
+  };
+  const only = (teamId: string, l: SeniorState) => l.moments.find((m) => m.kind === 'calibration')!.calibration!.find((c) => c.teamId === teamId)!;
+  const hold = [{ from: 'outstanding' as const, to: 'exceeds' as const, count: 1 }, { from: 'exceeds' as const, to: 'meets' as const, count: 1 }];
+
+  // @spec SENIOR-CAL-016
+  it('names who each team’s last top rating is, with what stands behind it from the team, in their manager’s words', () => {
+    const { level, sim, teams } = at((s, ids) => {
+      s.teams[ids[1]!]!.aggregate!.attritionRisk = 60;
+    }, {});
+    const held = { [teams[0]!]: { week: sim.week - 24, name: 'Ada Held' } };
+    const again = withCases({ ...structuredClone(level), heldBack: held }, sim, calibrationEntries(level, sim));
+    expect(again[0]!.case).toMatchObject({ name: 'Ada Held', ground: 'again' });
+    expect(again[0]!.case!.voice).toMatch(/Ada Held/);
+    expect(only(teams[1]!, level).case!.ground).toBe('leaving');
+    expect(only(teams[0]!, level).case!.ground).toBe('waits');
+    const low = at((s, ids) => Object.assign(s.teams[ids[0]!]!.aggregate!, { motivation: 50, skill: 100, stress: 0, attritionRisk: 0 }));
+    if (TOPS(only(low.teams[0]!, low.level).delivered)) expect(only(low.teams[0]!, low.level).case!.ground).toBe('unseen');
+    // long ago is forgotten, and nobody is named for a team that earned no top rating
+    const old = withCases({ ...structuredClone(level), heldBack: { [teams[0]!]: { week: sim.week - T.calCaseWeeks - 1, name: 'Ada Held' } } }, sim, calibrationEntries(level, sim));
+    expect(old[0]!.case).toMatchObject({ ground: 'waits' });
+    expect(old[0]!.case!.name).not.toBe('Ada Held');
+    const none = calibrationEntries(level, sim).map((e) => ({ ...e, delivered: { ...e.delivered, exceeds: 0, outstanding: 0 } }));
+    expect(withCases(structuredClone(level), sim, none).every((e) => !e.case)).toBe(true);
+    const names = level.moments.find((m) => m.kind === 'calibration')!.calibration!.map((e) => e.case!.name);
+    expect(new Set(names).size).toBe(names.length);
+    // one of the player's first team while they are in it
+    const mine = Object.values(sim.people).find((p) => p.status === 'active' && p.teamId === teams[0] && p.id !== leader(sim, teams[0]));
+    if (mine) expect(withCases({ ...structuredClone(level), firstTeam: [mine.id] }, sim, calibrationEntries(level, sim))[0]!.case!.name).toBe(mine.name);
+  });
+
+  // @spec SENIOR-CAL-017
+  it('costs by whose rating gives way, and more when the room takes it', () => {
+    const cost = (ground: 'again' | 'leaving' | 'unseen' | 'waits') => {
+      const { level, sim, moment, teams } = at();
+      const l = structuredClone(level);
+      only(teams[0]!, l).case = { name: 'Ada Held', ground, voice: '' };
+      const gave = ok(calibrateTeam(l, sim, moment.id, teams[0]!, hold));
+      l.moments.find((m) => m.id === moment.id)!.calibration!.forEach((e) => { if (e.teamId === teams[0]) delete e.case; });
+      const plain = ok(calibrateTeam(l, sim, moment.id, teams[0]!, hold));
+      const a = (r: { sim: SimState }) => r.sim.teams[teams[0]!]!.aggregate!;
+      const m = leader(sim, teams[0]!);
+      return { motivation: a(plain).motivation - a(gave).motivation, risk: a(gave).attritionRisk - a(plain).attritionRisk, trust: plain.sim.people[m]!.trust - gave.sim.people[m]!.trust };
+    };
+    for (const g of ['again', 'leaving', 'unseen', 'waits'] as const) expect(cost(g)).toEqual(T.calCase[g]);
+    const { level, sim, moment, teams } = at();
+    const accepted = ok(chooseSenior(level, sim, moment.id, 'acceptAll'));
+    const room = ok(chooseSenior(accepted.level, accepted.sim, moment.id, 'trim'));
+    const lost = teams.filter((t) => TOPS(room.sim.teams[t]!.aggregate!.ratings) < TOPS(only(t, level).delivered));
+    expect(lost.length).toBeGreaterThan(0);
+    for (const t of lost) {
+      const cut = TOPS(only(t, level).delivered) - TOPS(room.sim.teams[t]!.aggregate!.ratings);
+      const c = T.calCase[only(t, level).case!.ground];
+      const m = leader(sim, t);
+      expect(accepted.sim.people[m]!.trust - room.sim.people[m]!.trust).toBe(cut * T.calTrustPerHead + c.trust + T.calRoomTrust);
+    }
+  });
+
+  // @spec SENIOR-CAL-016, SENIOR-CAL-017, SENIOR-CAL-018
+  it('remembers who went without, and says when someone held back last time keeps theirs, which lifts their team', () => {
+    const { level, sim, moment, teams } = at();
+    const moves = JSON.stringify({ [teams[0]!]: hold });
+    const settled = ok(seniorManagerLevel.choose(level, sim, moment.id, `settle+trim:${moves}`));
+    const l = settled.level;
+    const name = only(teams[0]!, level).case!.name;
+    expect(l.heldBack![teams[0]!]).toEqual({ week: sim.week, name });
+    expect(settled.reaction).toContain(`${name} goes without, and takes it well.`);
+    const next = at(() => {}, { heldBack: { [teams[0]!]: { week: sim.week - 24, name: 'Ada Held' } } });
+    const accepted = ok(chooseSenior(next.level, edit(next.sim, (x) => (x.player.reputation = 95)), next.moment.id, 'acceptAll'));
+    const kept = ok(chooseSenior(accepted.level, accepted.sim, next.moment.id, 'argue'));
+    expect(kept.reaction).toContain('Ada Held, who went without last time, keeps theirs.');
+    expect(kept.sim.teams[teams[0]!]!.aggregate!.motivation).toBe(Math.min(100, accepted.sim.teams[teams[0]!]!.aggregate!.motivation + T.calCaseKept));
+    expect(kept.level.heldBack![teams[0]!]).toBeUndefined();
+  });
+});

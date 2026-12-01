@@ -44,7 +44,28 @@ function movesTo(proposed: Counts, target: Counts): { from: Rating; to: Rating; 
 const overCurve = (m: SeniorMoment) => m.kind === 'calibration' && m.choices.some((c) => c.id === 'trim');
 
 /** Settles calibration on the evidence: every team's heads at what it delivered. */
-const settleOnEvidence = (m: SeniorMoment) => `settle:${JSON.stringify(Object.fromEntries(m.calibration!.map((c) => [c.teamId, movesTo(c.proposed, c.delivered)])))}`;
+export const settleOnEvidence = (m: SeniorMoment) => `settle:${JSON.stringify(Object.fromEntries(m.calibration!.map((c) => [c.teamId, movesTo(c.proposed, c.delivered)])))}`;
+
+/** How dear holding a team's last top rating back is, by whose it is. */
+const CASE_ORDER = ['waits', 'unseen', 'leaving', 'again'] as const;
+
+/** Settles on the evidence, then holds back as many of the teams' last top ratings as the curve needs, in an order of whose they are. */
+export function settleByCase(m: SeniorMoment, order: readonly string[] = CASE_ORDER) {
+  const tops = (c: { exceeds: number; outstanding: number }) => c.exceeds + c.outstanding;
+  let over = m.curve === undefined ? 0 : m.calibration!.reduce((n, c) => n + tops(c.delivered), 0) - m.curve;
+  const first = [...m.calibration!].filter((c) => c.case).sort((a, b) => order.indexOf(a.case!.ground) - order.indexOf(b.case!.ground) || (a.teamId < b.teamId ? -1 : 1));
+  const held = new Set<string>();
+  for (const c of first) if (over > 0) {
+    held.add(c.teamId);
+    over -= 1;
+  }
+  const down = (c: (typeof first)[number]) => (c.delivered.exceeds > 0 ? [{ from: 'exceeds', to: 'meets', count: 1 }] : [{ from: 'outstanding', to: 'exceeds', count: 1 }, { from: 'exceeds', to: 'meets', count: 1 }]);
+  return `settle:${JSON.stringify(Object.fromEntries(m.calibration!.map((c) => [c.teamId, [...movesTo(c.proposed, c.delivered), ...(held.has(c.teamId) ? down(c) : [])]])))}`;
+}
+
+/** Sound practice in everything but calibration, answered by one rule. */
+// @spec BAL-SENIOR-009
+export const blindCalibration = (name: string, settle: (m: SeniorMoment) => string, room: 'argue' | 'trim' = 'trim'): SeniorStrategy => ({ ...seniorSound, name, choose: (seen, m) => (m.source !== 'situation' && overCurve(m) ? prefer(m, [room, 'trim']) : m.source !== 'situation' && m.kind === 'calibration' ? settle(m) : seniorSound.choose(seen, m)) });
 
 /** Marks every team down a rating from its proposal. */
 function markDown(m: SeniorMoment) {
@@ -75,7 +96,7 @@ export const seniorContrarian: SeniorStrategy = {
   naive: true,
   choose(_seen, m) {
     if (m.source === 'situation') return last(m);
-    if (overCurve(m)) return 'argue';
+    if (overCurve(m)) return prefer(m, ['argue', 'trim']);
     if (m.kind === 'calibration') return markDown(m);
     return prefer(m, ['decline', 'refuse', 'decide', 'letThem', 'hire', 'letGo', 'release', 'leave']);
   },
@@ -86,7 +107,7 @@ export const seniorContrarian: SeniorStrategy = {
 function soundChoice(seen: SeniorSeen, m: SeniorMoment): string {
   if (m.source === 'situation') return better(m);
   if (overCurve(m)) return 'trim';
-  if (m.kind === 'calibration') return settleOnEvidence(m);
+  if (m.kind === 'calibration') return settleByCase(m);
   // A problem above the manager is the player's to move: coaching them through it changes nothing.
   if (m.kind === 'surfaced' && EVERYDAY_ISSUES.some((x) => x.above && m.text.includes(x.text))) return 'stepIn';
   // A slipping project due too soon for coaching to pull back: step in.

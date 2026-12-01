@@ -3,7 +3,8 @@ import { STRESS_WORDS } from '../line-manager/goals';
 import { addTeam, applyEffects, behindScheduleProjects, percentDone, type ChangeLogEntry, type Effect, type SimState } from '../../sim';
 import { generateManager, leadOf, monthNumber, nextId, randomInt, rule, unusedName } from './core';
 import { restlessLeaders, stayAnswer, stayDraft } from '../org';
-import { acceptRemaining, calibrationEntries, curveOf, overCurveLine, settleCurve } from './calibration';
+import { withCases } from './cases';
+import { acceptRemaining, arguedLine, calibrationEntries, curveOf, overCurveLine, settleCurve } from './calibration';
 import { snapshotMonth } from './recap';
 import { calibrationNextMonth, monthOf, periodEndsThisMonth, remember } from './review';
 import { SENIOR_TUNING } from './tuning';
@@ -209,8 +210,8 @@ function leadershipDrafts(s: SeniorState, sim: SimState): Draft[] {
     drafts.push({
       kind: 'calibration',
       title: 'Calibration',
-      text: `Your managers bring their proposed ratings for the period. Set each team’s beside what it delivered.${asked}`,
-      calibration: calibrationEntries(s, sim),
+      text: `Your managers bring their proposed ratings for the period. Set each team’s beside what it delivered.${asked}${arguedLine(s, sim.week)}`,
+      calibration: withCases(s, sim, calibrationEntries(s, sim)),
       curve: curveOf(s, sim, randomInt(s, T.curveShortfall[0], T.curveShortfall[1])),
       choices: CHOICES.calibration,
       commit: () => {

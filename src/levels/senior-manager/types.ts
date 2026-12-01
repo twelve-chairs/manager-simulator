@@ -39,6 +39,16 @@ export type SeniorMomentKind =
   | 'restructuring'
   | 'stay';
 
+/** What stands behind a team's last top rating: they gave one up last time, may leave, carried work nobody saw, or can wait. */
+export type CaseGround = 'again' | 'leaving' | 'unseen' | 'waits';
+
+/** The person a team's last top rating is, and their manager's word for them. */
+export interface RatingCase {
+  name: string;
+  ground: CaseGround;
+  voice: string;
+}
+
 /** One team in the calibration moment: what it delivered, what its manager proposes, and what the player settled on. */
 export interface CalibrationEntry {
   teamId: string;
@@ -46,6 +56,8 @@ export interface CalibrationEntry {
   delivered: RatingCounts;
   proposed: RatingCounts;
   final: RatingCounts | null;
+  /** Whose the team's last top rating is, when it earned any. */
+  case?: RatingCase;
 }
 
 export type GoalKind = 'growManager' | 'zeroRegretted' | 'shipProject' | 'unstrainTeam';
@@ -171,6 +183,8 @@ export interface SeniorState {
   followUps?: { week: number; text: string }[];
   /** Whether the player took the last new work offered (gave it or spread it), so the manager keeps sending ordinary work between offers. */
   newWorkTaken?: boolean;
+  /** Per team: who gave up a top rating they had earned, when last one did. */
+  heldBack?: Record<string, { week: number; name: string }>;
   /** The week the player last set expectations with the managers before a calibration. */
   calibrationPrepared?: number;
   /** Managers once asked for a case they didn't have, who bring one with them since. */

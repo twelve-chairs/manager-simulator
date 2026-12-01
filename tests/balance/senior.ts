@@ -8,6 +8,10 @@ import { commandFor, endingOf, type RunResult } from './harness';
 
 /** The senior manager's harness tuning: the whole level, six reviews, and the checks' thresholds. */
 export const SENIOR_BALANCE_TUNING = {
+  /** Fewest seeds the calibration check plays. */
+  calibrationSeeds: 80,
+  /** How far sound practice's score exceeds letting the room trim, or holding back whoever can least bear it, at every calibration. */
+  calibrationMargin: 0.02,
   months: 36,
   scoreMargin: 0.3,
   minSoundPromotionShare: 0.3,
@@ -36,6 +40,7 @@ export interface SeniorMoment {
   choices: { id: string; label: string }[];
   kind?: SeniorView['moments'][number]['kind'];
   calibration?: NonNullable<SeniorView['moments'][number]['calibration']>;
+  curve?: number;
   teamId?: string;
 }
 
@@ -48,7 +53,7 @@ export interface SeniorStrategy {
   choose(seen: SeniorSeen, moment: SeniorMoment): string;
 }
 
-export type SeniorRunResult = RunResult & { months: number };
+export type SeniorRunResult = RunResult & { months: number; last: Run };
 
 /** Plays the senior manager level from a seed: a line manager run handed straight to an outside hire, then up to 36 months. */
 // @spec BAL-SENIOR-001, BAL-SENIOR-002, BAL-SENIOR-003
@@ -90,6 +95,7 @@ export function playSeniorRun(strategy: SeniorStrategy, seed: number, content: S
     ending: endingOf(run),
     ratings: reviews.map((r) => r.rating),
     regrettedQuits: (level.regretted ?? []).reduce((n, r) => n + r.count, 0),
+    last: run,
   };
 }
 
@@ -100,5 +106,5 @@ function momentOf(run: Run, view: SeniorView, id: string): SeniorMoment {
     return structuredClone({ id, source: 'situation', situationId: p.situationId, title: entry.title, text: p.text, choices: p.choices });
   }
   const m = view.moments.find((x) => x.id === id)!;
-  return structuredClone({ id, source: 'level', title: m.title, text: m.text, choices: m.choices, kind: m.kind, ...(m.calibration && { calibration: m.calibration }), ...(m.teamId && { teamId: m.teamId }) });
+  return structuredClone({ id, source: 'level', title: m.title, text: m.text, choices: m.choices, kind: m.kind, ...(m.calibration && { calibration: m.calibration }), ...(m.curve !== undefined && { curve: m.curve }), ...(m.teamId && { teamId: m.teamId }) });
 }

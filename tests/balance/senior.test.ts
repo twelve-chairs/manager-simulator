@@ -2,9 +2,10 @@
 import { describe, expect, it } from 'vitest';
 import { realContent, summarize, table, type Summary } from './harness';
 import { SENIOR_BALANCE_TUNING, playSeniorRun, type SeniorSeen, type SeniorStrategy } from './senior';
-import { SENIOR_STRATEGIES, seniorContrarian, seniorDelegator, seniorHero, seniorIdle, seniorSound, seniorSoundSkip } from './senior-strategies';
+import { SENIOR_STRATEGIES, blindCalibration, settleByCase, settleOnEvidence, seniorContrarian, seniorDelegator, seniorHero, seniorIdle, seniorSound, seniorSoundSkip } from './senior-strategies';
 import { BETTER_CHOICES } from './strategies';
 import type { SeniorMoment } from './senior';
+import type { SeniorState } from '../../src/levels/senior-manager';
 
 const CONTENT = realContent();
 const SEEDS = Array.from({ length: Number(process.env.BALANCE_SEEDS ?? 40) }, (_, i) => i + 1);
@@ -83,6 +84,31 @@ describe('senior manager balance', { timeout: Math.max(120_000, SEEDS.length * S
     expect(of('sound').promoted).toBeGreaterThanOrEqual(T.minSoundPromotionShare);
     for (const n of naive()) expect({ strategy: n.strategy, promoted: n.promoted <= T.maxNaivePromotionShare }).toEqual({ strategy: n.strategy, promoted: true });
     expect(of('sound').burnout).toBeLessThanOrEqual(T.maxSoundBurnoutShare);
+  });
+
+  // @spec BAL-SENIOR-009
+  it('pays sound practice for choosing whose rating gives way, over letting the room trim or taking it from whoever can least bear it', () => {
+    const seeds = Array.from({ length: Math.max(SEEDS.length, T.calibrationSeeds) }, (_, i) => i + 1);
+    const measured = (s: SeniorStrategy) => {
+      const runs = seeds.map((seed) => playSeniorRun(s, seed, CONTENT));
+      const mean = (f: (r: (typeof runs)[number]) => number[]) => {
+        const all = runs.flatMap(f);
+        return all.reduce((n, x) => n + x, 0) / Math.max(1, all.length);
+      };
+      return {
+        score: summarize(s as never, runs).score,
+        motivation: mean((r) => Object.values(r.last.sim.teams).flatMap((t) => (t.aggregate ? [t.aggregate.motivation] : []))),
+        trust: mean((r) => (r.last.level as SeniorState).teamIds.flatMap((t) => { const l = r.last.sim.teams[t]?.leader; return l?.kind === 'person' ? [r.last.sim.people[l.id]!.trust] : []; })),
+      };
+    };
+    const rows = {
+      sound: measured(seniorSound),
+      trim: measured(blindCalibration('trim', settleOnEvidence)),
+      argue: measured(blindCalibration('argue', settleOnEvidence, 'argue')),
+      dearest: measured(blindCalibration('dearest', (m) => settleByCase(m, ['again', 'leaving', 'unseen', 'waits']))),
+    };
+    for (const [name, x] of Object.entries(rows)) console.log(`Calibration ${name}, ${seeds.length} seeds: score ${x.score.toFixed(3)}, motivation ${x.motivation.toFixed(1)}, manager trust ${x.trust.toFixed(1)}`);
+    for (const name of ['trim', 'dearest'] as const) expect({ vs: name, margin: rows.sound.score - rows[name].score >= T.calibrationMargin, motivation: rows.sound.motivation > rows[name].motivation }).toEqual({ vs: name, margin: true, motivation: true });
   });
 
   // @spec BAL-SENIOR-006
