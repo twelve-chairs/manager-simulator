@@ -62,6 +62,8 @@ export const LINE_TUNING = {
   callbackWeeks: 8,
   /** How far ahead the recap's watch line looks for a deadline, and how many weeks back it reads a cause or a project's pace. */
   watchWeeks: 4,
+  /** Weeks a known want goes unserved before its engineer's card says so. */
+  wantShownWeeks: 8,
   /** Points of stress below the band that holds the high stress line within which the watch line warns that someone is close to it. */
   approachStressPoints: 8,
   /** The same engineer asked again: how many weeks back their design reviews or customer requests count, how many before another wears on them, and the stress it adds. */

@@ -139,6 +139,7 @@ export function view(level: LineState, sim: SimState): View {
         stress: band(p.stress),
         skill: band(p.skill),
         want: Object.hasOwn(level.learnedWants, id) ? level.learnedWants[id]!.want : ('unknown' as const),
+        ...(level.learnedWants[id]?.want === p.want && sim.week - p.wantServedWeek >= LINE_TUNING.wantShownWeeks && { wantWeeks: sim.week - p.wantServedWeek }),
         memory: collapsed(remembered(p.history).map((h) => h.note!).reverse()).slice(0, 3),
         notes: remembered(p.history).length,
         lastNote: remembered(p.history).at(-1)?.note ?? null,

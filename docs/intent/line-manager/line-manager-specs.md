@@ -19,7 +19,7 @@ Design: [line-manager-design.md](line-manager-design.md)
 
 - [x] **LINE-VIS-001**: When the player's view is requested, the line manager level shall show each active engineer on the player's team with their name, role, tenure, personality and performance level.
 - [x] **LINE-VIS-002**: The line manager level shall show a person's motivation, stress and skill only as bands, never as numbers.
-- [x] **LINE-VIS-003**: The line manager level shall show a person's want as unknown until a 1:1 with them has been held, and from then on as their want.
+- [x] **LINE-VIS-003**: The line manager level shall show a person's want as unknown until a 1:1 with them has been held, and from then on as their want, with the weeks since it was last served once there are at least `wantShownWeeks` and the want the player learned is still theirs.
 - [x] **LINE-VIS-004**: The line manager level shall not show a person's trust.
 - [x] **LINE-VIS-005**: The line manager level shall show each of the team's active projects with its progress, deadline and whether it is on schedule, behind or overdue, and its risk and tech debt only as bands.
 - [x] **LINE-VIS-006**: The line manager level shall show the player's energy, the inverse of their stress, and their reputation only as bands.

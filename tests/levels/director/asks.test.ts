@@ -82,13 +82,26 @@ describe('asks for heads', () => {
     }
     expect(JSON.stringify(directorView(level, sim))).not.toMatch(/"asking"|"need"/);
     for (const kind of ['deliver', 'ease', 'keep', 'more'] as const) {
-      const lines = PERSONALITIES.flatMap((p) => [0, 1].map((voice) => askVoice(ask({ kind, voice, size: 4, project: 'Atlas' }), p)));
-      expect(new Set(lines).size, kind).toBe(12);
+      const lines = PERSONALITIES.flatMap((p) => Array.from({ length: kind === 'ease' ? 2 : 3 }, (_, voice) => askVoice(ask({ kind, voice, size: 4, project: 'Atlas' }), p)));
+      expect(new Set(lines).size, kind).toBe(kind === 'ease' ? 12 : 18);
       for (const l of lines) expect(l).not.toMatch(/[{}]/);
     }
     expect(askVoice(ask({ size: 1, project: 'Atlas' }), 'steady')).toContain('1 person');
-    for (const kind of ['deliver', 'ease', 'keep', 'more'] as const) for (const p of PERSONALITIES) for (const voice of [0, 1]) expect(askVoice(ask({ kind, voice, size: 1, project: 'Atlas' }), p)).not.toMatch(/1 (more )?people/);
+    for (const kind of ['deliver', 'ease', 'keep', 'more'] as const) for (const p of PERSONALITIES) for (const voice of [0, 1, 2]) expect(askVoice(ask({ kind, voice, size: 1, project: 'Atlas' }), p)).not.toMatch(/1 (more )?people/);
     expect(askVoice(ask({ project: 'Atlas' }), undefined)).toBe(askVoice(ask({ project: 'Atlas' }), 'steady'));
+  });
+
+  // @spec DIR-HEAD-010
+  it('take their lines in turn across everyone of a personality, so two of one kind never say the same thing in a row', () => {
+    const base = asking();
+    const same = structuredClone(base.sim);
+    for (const a of base.asks) same.people[a.leadId]!.personality = 'blunt';
+    const drawn = drawAsks({ ...structuredClone(base.level), linesSaid: {} }, same, 50).filter((a) => a.kind === 'deliver');
+    expect(drawn.length).toBeGreaterThan(1);
+    expect(drawn.map((a) => a.voice)).toEqual(drawn.map((_, i) => i));
+    const refused = Object.fromEntries(base.asks.map((a) => [a.leadId, { week: -30, count: 2 }]));
+    const opens = drawAsks({ ...structuredClone(base.level), linesSaid: {}, refused }, same, 50).map((a) => a.opens);
+    expect(opens).toEqual(opens.map((_, i) => i));
   });
 
   // @spec DIR-HEAD-010

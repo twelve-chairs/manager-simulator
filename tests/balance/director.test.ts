@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { realContent, summarize, table, type Summary } from './harness';
 import type { DirectorState } from '../../src/levels/director';
 import { DIRECTOR_BALANCE_TUNING, playDirectorRun, type DirectorSeen, type DirectorStrategy } from './director';
-import { DIRECTOR_STRATEGIES, blindAt, directorContrarian, directorHero, directorIdle, directorSound, loudestAsk, neediestAsk, safestAsk } from './director-strategies';
+import { DIRECTOR_STRATEGIES, blindAt, directorContrarian, directorHero, directorIdle, directorSound, loudestAsk, neediestAsk, safestAsk, turnAsk } from './director-strategies';
 
 const CONTENT = realContent();
 const SEEDS = Array.from({ length: Number(process.env.BALANCE_SEEDS ?? 40) }, (_, i) => i + 1);
@@ -84,12 +84,20 @@ describe('director balance', { timeout: Math.max(180_000, SEEDS.length * DIRECTO
 
   // @spec BAL-DIR-008
   it('pays sound practice for reading who asks for heads: it keeps more of its promises than any rule that does not', () => {
+    // A run holds two or three promises the player chose, so a share of them needs more runs than a rating does.
+    const seeds = Array.from({ length: Math.max(SEEDS.length, T.askSeeds) }, (_, i) => i + 1);
+    const asked = seeds.filter((seed) => {
+      let cards = 0;
+      playDirectorRun({ ...directorSound, choose: (seen, m) => { if (m.kind === 'headcount') cards++; return directorSound.choose(seen, m); } }, seed, CONTENT);
+      return cards > 0;
+    });
+    expect(asked.length / seeds.length).toBeGreaterThanOrEqual(T.askCardRuns);
     const kept = (strategy: DirectorStrategy) => {
-      const settled = SEEDS.flatMap((seed) => ((playDirectorRun(strategy, seed, CONTENT).last.level as DirectorState).promises ?? []).filter((p) => p.outcome !== 'open' && !p.routine));
+      const settled = seeds.flatMap((seed) => ((playDirectorRun(strategy, seed, CONTENT).last.level as DirectorState).promises ?? []).filter((p) => p.outcome !== 'open' && !p.routine));
       return settled.filter((p) => p.outcome === 'kept').length / Math.max(1, settled.length);
     };
     const sound = kept(directorSound);
-    for (const [name, answer] of [['biggest ask', loudestAsk], ['most stressed', neediestAsk], ['calmest', safestAsk]] as const) {
+    for (const [name, answer] of [['biggest ask', loudestAsk], ['most stressed', neediestAsk], ['calmest', safestAsk], ['last refused', turnAsk]] as const) {
       expect({ vs: name, margin: sound - kept(blindAt(name, answer)) >= T.askMargin }).toEqual({ vs: name, margin: true });
     }
   });

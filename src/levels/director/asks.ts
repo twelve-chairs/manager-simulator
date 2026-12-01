@@ -60,6 +60,22 @@ function offeredWork(s: DirectorState, sim: SimState, g: string, size: number, b
   return { project, scope: Math.max(50, Math.round(perWeek * T.ask.workWeeks * share)) };
 }
 
+/** The next of the lines said one way for one thing: how many times it has been said. */
+function nextLine(s: DirectorState, key: string): number {
+  const said = (s.linesSaid ??= {});
+  const n = said[key] ?? 0;
+  said[key] = n + 1;
+  return n;
+}
+
+/** What someone asking has to say first: that they were refused since their last promise, or how one just due came out. */
+export function openingOf(s: DirectorState, leadId: string): 'refused' | 'kept' | 'broken' | undefined {
+  const last = lastPromise(s, leadId);
+  const no = s.refused?.[leadId];
+  if (no && (!last || no.week > last.week)) return 'refused';
+  return last && last.outcome !== 'open' && !last.heard ? last.outcome : undefined;
+}
+
 /** Each senior manager's ask for heads, one at most, shaded by how they ask. */
 // @spec DIR-HEAD-009, DIR-HEAD-010
 export function drawAsks(s: DirectorState, sim: SimState, heads: number): Ask[] {
@@ -71,11 +87,13 @@ export function drawAsks(s: DirectorState, sim: SimState, heads: number): Ask[] 
     const n = needOf(s, sim, g);
     if (!n) return [];
     const size = clamp(n.need + bias, 1, Math.max(1, Math.min(T.ask.most, heads)));
-    const made = (s.asksMade ??= {});
-    const voice = made[leadId] ?? 0;
-    made[leadId] = voice + 1;
+    const personality = sim.people[leadId]!.personality ?? 'steady';
+    // Counted by what is said and how, not by who says it: two senior managers of one personality share their lines.
+    const voice = nextLine(s, `${n.kind}:${personality}`);
+    const opening = openingOf(s, leadId);
+    const opens = opening ? nextLine(s, `${opening}:${personality}`) : 0;
     const work = n.kind === 'more' ? offeredWork(s, sim, g, size, bias, taken) : {};
-    return [{ groupId: g, leadId, kind: n.kind, need: n.need, size, voice, ...(n.projectId && { projectId: n.projectId, project: sim.projects[n.projectId]!.name }), ...work }];
+    return [{ groupId: g, leadId, kind: n.kind, need: n.need, size, voice, opens, ...(n.projectId && { projectId: n.projectId, project: sim.projects[n.projectId]!.name }), ...work }];
   });
 }
 
@@ -123,16 +141,16 @@ export function promisesSettled(level: DirectorState, sim: SimState): { leadId: 
     .map((p) => ({ leadId: p.leadId, text: `${sim.people[p.leadId]?.name ?? 'Their senior manager'} promised ${promiseWords(p)} for ${p.count} ${p.count === 1 ? 'head' : 'heads'}. ${p.outcome === 'kept' ? 'It held.' : 'It didn’t hold.'}` }));
 }
 
-type Voices = Record<Personality, readonly [string, string]>;
-/** How each kind of senior manager asks for heads, in turn; `{n}` is the number and `{project}` the work it is about. */
+type Voices = Record<Personality, readonly string[]>;
+/** How each kind of senior manager asks for heads, in turn across everyone of that kind; `{n}` is the number and `{project}` the work it is about. */
 const VOICES: Record<AskKind, Voices> = {
   deliver: {
-    ambitious: ['"Give me {n} and {project} is back on schedule by the next planning. I’ll put my name on that."', '"{project} is winnable. {n} people wins it."'],
-    quiet: ['"{project} is slipping. {n} would help. I should have said so earlier."', '"I’ve gone through it twice. It’s {n} people, for {project}."'],
-    eager: ['"We can turn {project} around! {n} people and we’re back on it."', '"The team wants {project} to land as much as you do. {n}, and it does."'],
-    steady: ['"{project} is behind, and it isn’t effort. {n} people would put it back on schedule."', '"Same plan, {n} more people to carry it. {project} comes back on schedule."'],
-    blunt: ['"{project} slips without {n} people. I’d rather you heard that now."', '"Either {project} lands when we said or you keep the heads."'],
-    anxious: ['"I keep looking at {project} and it doesn’t add up. I think {n}. Maybe I should ask for more."', '"Please don’t think we’ve been slow. {project} needs {n} people, I’m fairly sure."'],
+    ambitious: ['"Give me {n} and {project} is back on schedule by the next planning. I’ll put my name on that."', '"{project} is winnable. {n} people wins it."', '"{project} is recoverable. Not with who I have: {n} more."'],
+    quiet: ['"{project} is slipping. {n} would help. I should have said so earlier."', '"I’ve gone through it twice. It’s {n} people, for {project}."', '"I can’t see {project} coming back without {n}."'],
+    eager: ['"We can turn {project} around! {n} people and we’re back on it."', '"The team wants {project} to land as much as you do. {n}, and it does."', '"Give {project} one good push with us! {n} would be the push."'],
+    steady: ['"{project} is behind, and it isn’t effort. {n} people would put it back on schedule."', '"Same plan, {n} more people to carry it. {project} comes back on schedule."', '"The dates for {project} were fair. The staffing wasn’t. {n}."'],
+    blunt: ['"{project} slips without {n} people. I’d rather you heard that now."', '"Either {project} lands when we said or you keep the heads."', '"{project} is late. {n} fixes it. Nothing cheaper does."'],
+    anxious: ['"I keep looking at {project} and it doesn’t add up. I think {n}. Maybe I should ask for more."', '"Please don’t think we’ve been slow. {project} needs {n} people, I’m fairly sure."', '"I’ve moved everyone I can onto {project}. I’d still need {n}."'],
   },
   ease: {
     ambitious: ['"My people are carrying two teams’ work. {n} more and they’re carrying one."', '"We’re strained because we’re good. {n}, and we stay good."'],
@@ -143,31 +161,31 @@ const VOICES: Record<AskKind, Voices> = {
     anxious: ['"I’m worried about two of them in particular. {n} would let me take things off them."', '"I don’t sleep much over this. {n} people would help me too, honestly."'],
   },
   keep: {
-    ambitious: ['"We lost good people and nobody backfilled them. {n}, and the leaving stops."', '"I can’t grow a group that’s leaking. {n} to plug it."'],
-    quiet: ['"The ones who left were the ones the others asked. {n} would fill some of that."', '"It’s quieter than it was. I’d like {n} people back."'],
-    eager: ['"Let’s show the rest we’re building again! {n} and they’ll stay."', '"New faces would lift everyone. {n}?"'],
-    steady: ['"Those who stayed picked up what the others left. {n} would give it back."', '"We’re down people and no work went with them. {n} to make it even."'],
-    blunt: ['"People left and you didn’t replace them. {n}, or I lose more."', '"I’ve stopped telling them backfills are coming. Make it true: {n}."'],
-    anxious: ['"I think someone else is about to go. {n} might hold it."', '"Every resignation makes the next one easier. {n}, before there’s another."'],
+    ambitious: ['"We lost good people and nobody backfilled them. {n}, and the leaving stops."', '"I can’t grow a group that’s leaking. {n} to plug it."', '"I’m rebuilding what walked out. {n}, and I’ll stop having to."'],
+    quiet: ['"The ones who left were the ones the others asked. {n} would fill some of that."', '"It’s quieter than it was. I’d like {n} people back."', '"There are desks nobody sits at. {n} of them, if I could choose."'],
+    eager: ['"Let’s show the rest we’re building again! {n} and they’ll stay."', '"New faces would lift everyone. {n}?"', '"Let’s say hello to someone for a change! Could it be {n}?"'],
+    steady: ['"Those who stayed picked up what the others left. {n} would give it back."', '"We’re down people and no work went with them. {n} to make it even."', '"The group is smaller than its work. {n} closes the gap."'],
+    blunt: ['"People left and you didn’t replace them. {n}, or I lose more."', '"I’ve stopped telling them backfills are coming. Make it true: {n}."', '"We’re losing people faster than you’re hiring. {n} evens it out."'],
+    anxious: ['"I think someone else is about to go. {n} might hold it."', '"Every resignation makes the next one easier. {n}, before there’s another."', '"They ask me who’s next. {n}, so I can say nobody."'],
   },
   more: {
-    ambitious: ['"We’ve got room, and {project} is sitting there. {n} and it’s ours."', '"Put {project} with us. {n} people, and you’ll be presenting it."'],
-    quiet: ['"We could take {project}. With {n}, I’d be comfortable."', '"The group is ready for something. {project}, perhaps, with {n} more."'],
-    eager: ['"Let us have {project}! {n} people and we start Monday."', '"They’re asking me what’s next. Can it be {project}, and {n} to do it with?"'],
-    steady: ['"We have capacity. {project} fits it with {n} more."', '"{project} is the sensible next thing for us. {n} people covers it."'],
-    blunt: ['"My people are under-used. Give us {project} and {n} heads, or lend them out."', '"{project}. {n}. We’d deliver it."'],
-    anxious: ['"I’m afraid they’ll drift if we stay this quiet. {project} would do it, with {n}, I think."', '"We could manage {project}. I’d want {n}, to be safe."'],
+    ambitious: ['"We’ve got room, and {project} is sitting there. {n} and it’s ours."', '"Put {project} with us. {n} people, and you’ll be presenting it."', '"{project} needs an owner, and I want it. {n} with it."'],
+    quiet: ['"We could take {project}. With {n}, I’d be comfortable."', '"The group is ready for something. {project}, perhaps, with {n} more."', '"If {project} is still open, we’d take it. {n} would do."'],
+    eager: ['"Let us have {project}! {n} people and we start Monday."', '"They’re asking me what’s next. Can it be {project}, and {n} to do it with?"', '"Ooh, {project}. Please! {n} and we’ll make you proud."'],
+    steady: ['"We have capacity. {project} fits it with {n} more."', '"{project} is the sensible next thing for us. {n} people covers it."', '"There’s slack here, and {project} would use it. {n} on top."'],
+    blunt: ['"My people are under-used. Give us {project} and {n} heads, or lend them out."', '"{project}. {n}. We’d deliver it."', '"You have {project} and nobody on it. I have a group. {n}."'],
+    anxious: ['"I’m afraid they’ll drift if we stay this quiet. {project} would do it, with {n}, I think."', '"We could manage {project}. I’d want {n}, to be safe."', '"If {project} goes elsewhere I think we’ll lose heart. {n} would let us try."'],
   },
 };
 
 /** How someone refused last time opens, before asking again. */
 const REFUSED: Voices = {
-  ambitious: ['"You passed on us last time. I’d like you to see what you’re passing on."', '"Second time of asking. I don’t usually need one."'],
-  quiet: ['"I asked before. It’s still true."', '"Nothing has changed since the last one, I’m afraid."'],
-  eager: ['"We made do last time! I’d rather not again."', '"Trying again, because they keep asking me!"'],
-  steady: ['"Same ask as before, for the same reason."', '"We carried on without them. It cost what I said it would."'],
-  blunt: ['"You said no. This is what no looks like."', '"I told you last time. I’m telling you again."'],
-  anxious: ['"I know you said no before. I didn’t want to ask twice."', '"I wasn’t sure whether to bring this back to you."'],
+  ambitious: ['"You passed on us last time. I’d like you to see what you’re passing on."', '"Second time of asking. I don’t usually need one."', '"We’re still here, and so is the ask."'],
+  quiet: ['"I asked before. It’s still true."', '"Nothing has changed since the last one, I’m afraid."', '"I’ll ask once more, then I’ll stop."'],
+  eager: ['"We made do last time! I’d rather not again."', '"Trying again, because they keep asking me!"', '"Not giving up on this one!"'],
+  steady: ['"Same ask as before, for the same reason."', '"We carried on without them. It cost what I said it would."', '"You turned this down before. I’d make the same case."'],
+  blunt: ['"You said no. This is what no looks like."', '"I told you last time. I’m telling you again."', '"We’ve been here. You passed."'],
+  anxious: ['"I know you said no before. I didn’t want to ask twice."', '"I wasn’t sure whether to bring this back to you."', '"I nearly didn’t come back with this."'],
 };
 
 /** How someone whose promise came due with this planning opens, when it held and when it didn't. */
@@ -190,23 +208,19 @@ const SETTLED: Record<'kept' | 'broken', Voices> = {
   },
 };
 
-/** What someone whose promise just came due says before asking again. */
+/** What someone asking says first: that they were refused since their last promise, or how one that just came due came out. */
 // @spec DIR-HEAD-010
-export function settledVoice(ask: Ask, outcome: 'kept' | 'broken', personality: string | undefined): string {
-  return (SETTLED[outcome][(personality ?? 'steady') as Personality] ?? SETTLED[outcome].steady)[ask.voice % 2]!;
-}
-
-/** What someone who was refused since their last promise says before asking again. */
-// @spec DIR-HEAD-010
-export function refusedVoice(ask: Ask, personality: string | undefined): string {
-  return (REFUSED[(personality ?? 'steady') as Personality] ?? REFUSED.steady)[ask.voice % 2]!;
+export function openingVoice(ask: Ask, opening: 'refused' | 'kept' | 'broken', personality: string | undefined): string {
+  const voices = opening === 'refused' ? REFUSED : SETTLED[opening];
+  const lines = voices[(personality ?? 'steady') as Personality] ?? voices.steady;
+  return lines[(ask.opens ?? 0) % lines.length]!;
 }
 
 /** An ask in its senior manager's own words. */
 // @spec DIR-HEAD-010
 export function askVoice(ask: Ask, personality: string | undefined): string {
   const lines = VOICES[ask.kind][(personality ?? 'steady') as Personality] ?? VOICES[ask.kind].steady;
-  return lines[ask.voice % 2]!.replaceAll(/\{n\} (more )?people/g, (_, more?: string) => `${ask.size} ${more ?? ''}${ask.size === 1 ? 'person' : 'people'}`).replaceAll('{n}', String(ask.size)).replaceAll('{project}', ask.project ?? 'it');
+  return lines[ask.voice % lines.length]!.replaceAll(/\{n\} (more )?people/g, (_, more?: string) => `${ask.size} ${more ?? ''}${ask.size === 1 ? 'person' : 'people'}`).replaceAll('{n}', String(ask.size)).replaceAll('{project}', ask.project ?? 'it');
 }
 
 /** The sets of asks the heads can cover, each whole, that leave out only asks that no longer fit. */

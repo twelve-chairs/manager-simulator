@@ -97,7 +97,7 @@ function panels(ctx: ScreenContext): Child {
           restlessSign(p.restless),
           h('p', { class: 'facts' },
             'Skill ', h('span', { 'data-field': 'skill' }, bandWord('skill', p.skill)),
-            ' · wants ', h('span', { 'data-field': 'want' }, p.want),
+            ' · wants ', h('span', { 'data-field': 'want' }, p.want), p.wantWeeks ? h('span', { 'data-field': 'want-weeks' }, `, ${p.wantWeeks} weeks without it`) : null,
             ' · ', h('span', { 'data-field': 'performance' }, p.performance),
             ' · ', h('span', { 'data-field': 'tenure' }, `${p.tenureWeeks} ${p.tenureWeeks === 1 ? 'week' : 'weeks'} here`)),
           p.memory.length ? h('ul', { 'data-part': 'memory', class: 'memory' }, p.memory.map((note) => h('li', {}, note))) : null,

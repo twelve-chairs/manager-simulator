@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { band, view } from '../../../src/levels/line-manager';
+import { LINE_TUNING, band, view } from '../../../src/levels/line-manager';
 import { begin, end, engineers, habit, nextWeek, patch, projects, quietRun, run, withItem } from './fixtures';
 
 describe('the player view', () => {
@@ -78,6 +78,16 @@ describe('the player view', () => {
     const v = view(after.level, after.sim);
     expect(v.people.find((p) => p.id === first)!.want).toBe(sim.people[first]!.want);
     expect(v.people.find((p) => p.id === second)!.want).toBe('unknown');
+    // and how long it has gone unserved, once it has for a while and the player knows it
+    const after8 = structuredClone(after.sim);
+    const weeks = (id: string, n: number, level2 = after.level) => {
+      const s = structuredClone(after8);
+      s.week = s.people[id]!.wantServedWeek + n;
+      return view(level2, s).people.find((p) => p.id === id)!.wantWeeks;
+    };
+    expect([weeks(first, LINE_TUNING.wantShownWeeks - 1), weeks(first, LINE_TUNING.wantShownWeeks), weeks(second, 30)]).toEqual([undefined, LINE_TUNING.wantShownWeeks, undefined]);
+    const changed = { ...after.level, learnedWants: { [first]: { want: sim.people[first]!.want === 'growth' ? ('stability' as const) : ('growth' as const), week: 0 } } };
+    expect(weeks(first, 30, changed)).toBeUndefined();
   });
 
   // @spec LINE-VIS-004

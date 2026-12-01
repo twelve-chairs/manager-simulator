@@ -30,6 +30,8 @@ function backBest(m: DirectorMomentSeen, score: (a: AskSeen) => number): string 
 // @spec BAL-DIR-008
 export const loudestAsk = (m: DirectorMomentSeen) => backBest(m, (a) => a.size ** 3);
 export const neediestAsk = (m: DirectorMomentSeen) => backBest(m, (a) => 10 ** a.stress);
+/** Taking turns: whoever was told no last time. */
+export const turnAsk = (m: DirectorMomentSeen) => backBest(m, (a) => (a.refused === undefined ? 1 : 100));
 export const safestAsk = (m: DirectorMomentSeen) => backBest(m, (a) => 10 ** (4 - a.stress));
 
 /** Sound practice: what the group's work and people show, against whether this person's word held. */

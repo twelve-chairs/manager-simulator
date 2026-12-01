@@ -17,6 +17,10 @@ export const DIRECTOR_BALANCE_TUNING = {
   maxSoundManagedOutShare: 0.1,
   /** How much larger a share of its promises for heads sound practice keeps than any rule blind to who asks. */
   askMargin: 0.04,
+  /** Fewest seeds the headcount check plays. */
+  askSeeds: 160,
+  /** Share of sound runs that hold at least one headcount planning with a choice. */
+  askCardRuns: 0.75,
 } as const;
 
 export const DIRECTOR_DEPS: Dependencies = { levels: [lineManagerLevel, seniorManagerLevel, directorLevel], review: conductReview };

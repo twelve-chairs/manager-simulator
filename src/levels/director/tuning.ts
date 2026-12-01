@@ -54,7 +54,7 @@ export const DIRECTOR_TUNING = {
   formerEveryQuarters: 2,
   /** Weeks a listening-tour friction a group had settled stays settled before the tour can raise it again. */
   tourSettledWeeks: 52,
-  head: { base: 1.75, perTrust: 0.02, perReputation: 0.015, max: 3, onboardingStress: 2, heldTrust: 2 },
+  head: { base: 1.75, perTrust: 0.02, perReputation: 0.015, max: 2.5, onboardingStress: 2, heldTrust: 2 },
   /**
    * Asks for heads: how far above or below their need a senior manager asks, the most one asks for, the losses in half a
    * year and the projects below which they ask to backfill or for more; for new work, the share of what the group could

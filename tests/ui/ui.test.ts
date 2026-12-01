@@ -653,6 +653,11 @@ describe('line manager panels', () => {
     expect(text(card, '[data-field=stress]')).toBe(word('stress', p.stress));
     expect(text(card, '[data-field=skill]')).toBe(word('skill', p.skill));
     expect(text(card, '[data-field=want]')).toBe('unknown');
+    expect(card.querySelector('[data-field=want-weeks]')).toBeNull();
+    const known = structuredClone(r);
+    known.sim.week = known.sim.people[ids[0]!]!.wantServedWeek + 12;
+    (known.level as LineState).learnedWants = { [ids[0]!]: { want: p.want, week: 0 } };
+    expect(text($(makeApp({ run: known }).root, `[data-panel=team] [data-person="${ids[0]}"]`), '[data-field=want-weeks]')).toBe(', 12 weeks without it');
     expect($$(card, '[data-part=memory] li').map((li) => li.textContent)).toEqual(['Fixed the build']);
   });
 

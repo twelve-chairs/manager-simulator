@@ -58,7 +58,7 @@ Design: [ui-design.md](ui-design.md)
 
 ## Line manager panels and scenes
 
-- [x] **UI-LINE-001**: When the week screen is shown for the line manager, the UI shall show a card for each engineer with name, role, personality, tenure ("1 week here", otherwise "N weeks here"), performance level, motivation, stress and skill as band words, their want or that it is unknown, and their memory notes, newest first.
+- [x] **UI-LINE-001**: When the week screen is shown for the line manager, the UI shall show a card for each engineer with name, role, personality, tenure ("1 week here", otherwise "N weeks here"), performance level, motivation, stress and skill as band words, their want or that it is unknown, followed by ", {n} weeks without it" when the level reports the weeks, and their memory notes, newest first.
 - [x] **UI-LINE-002**: When the week screen is shown for the line manager, the UI shall list each active project with name, progress against scope, deadline week, schedule status as on schedule, behind or overdue, and risk and tech debt as band words.
 - [x] **UI-LINE-005**: When the week screen is shown for the line manager, the UI shall show each open vacancy with its interview count ("1 interview so far", otherwise "N interviews so far").
 - [x] **UI-LINE-006**: When the week screen is shown for the line manager, the UI shall show a habits panel, folded by default after week 0 and keeping the player's choice to open or close it across redraws, with a control per habit that sends a plan command changing it at once, offering the team's engineers by name for a habit that names one.

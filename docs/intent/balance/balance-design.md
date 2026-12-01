@@ -100,7 +100,7 @@ A strategy sees what the player sees (the director's view: senior managers, grou
 
 A sixth strategy, **sound practice with a listening tour**, plays as sound practice with the quarterly listening tour, and is reported and checked against nothing.
 
-Headcount is also checked by itself, since one lever moves a whole run's rating little: sound practice keeps a larger share of the promises its backed asks make than sound practice in everything else that backs the biggest ask, the most stressed group's or the calmest group's every time, by at least `askMargin`. The check is what says that reading who asks, and what their group shows, pays.
+Headcount is also checked by itself, since one lever moves a whole run's rating little: sound practice keeps a larger share of the promises its backed asks make than sound practice in everything else that backs the biggest ask, the most stressed group's, whoever was refused last time (taking turns) or the calmest group's every time, by at least `askMargin`. The check is what says that reading who asks, and what their group shows, pays.
 
 The measures are the line manager's, over six review slots; regretted attrition counts heads rated meets or above lost from the organization's groups. The checks are the senior manager's five, against thresholds in the director's own harness tuning.
 

@@ -134,7 +134,7 @@ Committing obligates:
 - an offer to ask for the case only where the player has reason to doubt, since offered on every ask it would be the safe answer every time;
 - a trait for how a leader asks, drawn like leniency, which shows in what they ask and is never shown as a number;
 - a **champion** for each bet, and bets and the company priority led by a person rather than carried by a unit;
-- the level's headcount and bet specs, their screens and their balance strategies rewritten, with a naive strategy for each way of not reading the person (back the loudest, the neediest, the safest);
+- the level's headcount and bet specs, their screens and their balance strategies rewritten, with a naive strategy for each way of not reading the person (back the loudest, the neediest, the safest, or whoever was refused last);
 - lines for each ask by personality, need and history, enough that a run repeats none;
 - the retirement of the steppers, the placement recap and the headcount card's list of what the last heads did, whose job the promise takes over.
 
@@ -152,7 +152,7 @@ Saves hold commands, so a run saved at an upper level before this replays with t
 
 **What would show it has failed**, measured after the first part:
 
-- *Free, from scripted play*: over the balance harness's seeds, sound practice does not keep a clearly larger share of its promises than one that backs the biggest ask, the most stressed group's or the calmest group's every time. A whole run's rating is too blunt a measure for one lever.
+- *Free, from scripted play*: over the balance harness's seeds, sound practice does not keep a clearly larger share of its promises than one that backs the biggest ask, the most stressed group's, the calmest group's or the last refused's every time. A whole run's rating is too blunt a measure for one lever.
 - *From players*, asked about a time they decided who got something: fewer than two in three can name someone an answer affected; or headcount is still called arithmetic, dry or a spreadsheet by more than one in three.
 
 If the first part fails on players but passes on scripted play, the idea is right and the writing is not. If it fails on both, *ask less often* is the fallback.

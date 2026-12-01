@@ -240,6 +240,8 @@ export interface View {
     stress: number;
     skill: number;
     want: Want | 'unknown';
+    /** Weeks since it was last served, once there are enough to say. */
+    wantWeeks?: number;
     /** Their three latest history notes, newest first. */
     memory: string[];
     /** How many history notes they have, so a new note shows even when it repeats an earlier one. */

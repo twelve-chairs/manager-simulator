@@ -4,7 +4,7 @@ import { memoryOf } from '../org';
 import { leaderOf, quarterOf } from './core';
 import { goalStatus } from './goals';
 import { DIRECTOR_TUNING as T } from './tuning';
-import { askVoice, coverable, joinedLately, lastPromise, lostLately, promiseWords, promisesSettled, refusedVoice, settledVoice, standing, wordOf } from './asks';
+import { askVoice, coverable, joinedLately, lastPromise, lostLately, promiseWords, promisesSettled, openingOf, openingVoice, standing, wordOf } from './asks';
 import type { Ask, AskKind, BetOffer, DirectorMoment, DirectorState } from './types';
 
 
@@ -218,7 +218,8 @@ function askViews(level: DirectorState, sim: SimState, asks: Ask[]): AskView[] {
     const last = lastPromise(level, a.leadId);
     const no = level.refused?.[a.leadId];
     const refusedSince = no && (!last || no.week > last.week) ? no : undefined;
-    const opening = refusedSince ? `${refusedVoice(a, lead.personality)} ` : last && !last.heard && last.outcome !== 'open' ? `${settledVoice(a, last.outcome, lead.personality)} ` : '';
+    const first = openingOf(level, a.leadId);
+    const opening = first ? `${openingVoice(a, first, lead.personality)} ` : '';
     return {
       groupId: a.groupId,
       group: sim.teams[a.groupId]!.name,

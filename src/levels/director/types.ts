@@ -57,6 +57,8 @@ export interface Ask {
   size: number;
   /** Which of their lines they ask in, so they do not repeat themselves. */
   voice: number;
+  /** Which of their opening lines they ask in, when they open with a refusal or a promise that came due. */
+  opens?: number;
   /** The work the ask is about: a slipping project, or one they offer to take on. */
   projectId?: string;
   project?: string;
@@ -221,9 +223,9 @@ export interface DirectorState {
   peerAsks?: number;
   /** The week each group last received heads, so its people don't say nobody has done anything about a shortage. */
   headsPlaced?: Record<string, number>;
-  /** Per senior manager: how far above or below their need they ask, drawn once; how many asks they have made; and when they were last refused. */
+  /** Per senior manager: how far above or below their need they ask, drawn once; how often each of their lines has been said; and when they were last refused. */
   asking?: Record<string, number>;
-  asksMade?: Record<string, number>;
+  linesSaid?: Record<string, number>;
   refused?: Record<string, { week: number; count: number }>;
   /** Promises made for heads, oldest first. */
   promises?: HeadPromise[];
