@@ -91,6 +91,9 @@ choices:
             target: other
             field: motivation
             amount: 3
+            wantTags:
+              serves: [recognition]
+            historyNote: Had their part in a launch written up by name
           - type: value
             target: player
             field: stress

@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest';
-import { band, lineManagerLevel, type LineState, type View } from '../../src/levels/line-manager';
+import { WANT_LEVERS, band, lineManagerLevel, type LineState, type View } from '../../src/levels/line-manager';
 import { newRun, type AnyLevel, type Dependencies, type Run } from '../../src/loop';
 import { BAND_WORDS } from '../../src/ui/bands';
 import { emphasis } from '../../src/ui/text';
@@ -657,7 +657,10 @@ describe('line manager panels', () => {
     const known = structuredClone(r);
     known.sim.week = known.sim.people[ids[0]!]!.wantServedWeek + 12;
     (known.level as LineState).learnedWants = { [ids[0]!]: { want: p.want, week: 0 } };
-    expect(text($(makeApp({ run: known }).root, `[data-panel=team] [data-person="${ids[0]}"]`), '[data-field=want-weeks]')).toBe(', 12 weeks without it');
+    const waiting = $(makeApp({ run: known }).root, `[data-panel=team] [data-person="${ids[0]}"]`);
+    expect(text(waiting, '[data-field=want-weeks]')).toBe(', 12 weeks without it');
+    expect(text(waiting, '[data-field=want-lever]')).toBe(WANT_LEVERS[p.want]);
+    expect(card.querySelector('[data-field=want-lever]')).toBeNull();
     expect($$(card, '[data-part=memory] li').map((li) => li.textContent)).toEqual(['Fixed the build']);
   });
 

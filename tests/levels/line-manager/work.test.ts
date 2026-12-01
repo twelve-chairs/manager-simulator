@@ -2,7 +2,8 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { PERSONALITIES } from '../../../src/personalities';
 import { CALLBACKS, LINE_TUNING, NAMES, WORK_KINDS, beginWeek, chooseMoment, view, type LineState, type WorkItem } from '../../../src/levels/line-manager';
-import type { SimState } from '../../../src/sim';
+import { workChoices } from '../../../src/levels/line-manager/work';
+import type { Person, SimState } from '../../../src/sim';
 import { begin, choose, end, engineers, expectRefused, momentFor, patch, projects, quietRun, run, seeds, teamOf, withItem } from './fixtures';
 
 /** Average number of work items of a kind arriving in one week, over many seeds, for a state shaped by `shape`. */
@@ -564,6 +565,32 @@ describe('the same engineer asked again', () => {
 });
 
 describe('trades in routine work', () => {
+  // @spec LINE-WORK-021
+  it('also offers work to whoever has waited longest for what it would give them, and says so', () => {
+    const { level, sim, id } = oneReview(50, (s) => {
+      const [a, b, c, d, ...rest] = Object.keys(s.people).sort();
+      for (const x of rest) Object.assign(s.people[x]!, { skill: 10, stress: 50 });
+      for (const x of [a!, b!]) Object.assign(s.people[x]!, { skill: 80, stress: 70 });
+      Object.assign(s.people[c!]!, { skill: 20, stress: 10 });
+      Object.assign(s.people[d!]!, { skill: 20, stress: 20, want: 'growth' });
+      s.projects[project(s).id]!.techDebt = 0;
+    });
+    const d = engineers(sim)[3]!;
+    const item = level.items.find((w) => w.id === id)!;
+    const week = sim.people[d]!.wantServedWeek + LINE_TUNING.wantShownWeeks;
+    const known = { ...level, learnedWants: { [d]: { want: 'growth' as const, week: 0 } } };
+    const labels = (l: LineState, s: SimState) => workChoices(l, s, item).filter((x) => x.id === `give:${d}`).map((x) => x.label);
+    const later = { ...structuredClone(sim), week };
+    expect(labels(known, later)).toEqual([`Give it to ${sim.people[d]!.name}: a chance to grow, after ${LINE_TUNING.wantShownWeeks} weeks without`]);
+    expect(workChoices(known, later, item).filter((x) => x.id.startsWith('give:')).at(-1)!.id).toBe(`give:${d}`);
+    // not before, nor when the player doesn't know, nor to someone strained, nor for a want it wouldn't serve
+    expect(labels(known, { ...later, week: week - 1 })).toEqual([]);
+    expect(labels({ ...known, learnedWants: {} }, later)).toEqual([]);
+    const changed = (over: Partial<Person>) => { const s = structuredClone(later); Object.assign(s.people[d]!, over); return s; };
+    expect(labels(known, changed({ stress: 70 }))).toEqual([]);
+    expect(labels({ ...known, learnedWants: { [d]: { want: 'recognition', week: 0 } } }, changed({ want: 'recognition' }))).toEqual([]);
+  });
+
   // @spec LINE-WORK-002, LINE-WORK-008
   it('offers fixing the debt a design review touches once the project’s tech debt reaches the band, before pushing back', () => {
     const P = LINE_TUNING.payDown;

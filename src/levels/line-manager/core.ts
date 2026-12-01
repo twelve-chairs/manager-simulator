@@ -120,6 +120,22 @@ export const personEffect = (id: string, field: string, amount: number, cause: C
   ...(extra.serves && { wantTags: { serves: extra.serves } }),
   ...(extra.note && { historyNote: extra.note }),
 });
+/** What each want is, as a line says someone has gone without it. */
+export const WANT_WORDS: Record<Want, string> = {
+  growth: 'a chance to grow',
+  recognition: 'recognition for their work',
+  stability: 'a steady week',
+  autonomy: 'room to work their own way',
+};
+
+/** Weeks an engineer's want has gone unserved, once the player knows it and there are enough to say. */
+// @spec LINE-VIS-003
+export function weeksWithout(level: LineState, sim: SimState, id: string): number | undefined {
+  const p = sim.people[id]!;
+  const weeks = sim.week - p.wantServedWeek;
+  return level.learnedWants[id]?.want === p.want && weeks >= LINE_TUNING.wantShownWeeks ? weeks : undefined;
+}
+
 /** The wants being given a piece of work serves: the one who meets a customer is recognized by it. */
 // @spec LINE-INBOX-005
 export const workServes = (kind: string): Want[] => (kind === 'customerRequest' ? ['growth', 'autonomy', 'recognition'] : ['growth', 'autonomy']);

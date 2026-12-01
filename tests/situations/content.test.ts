@@ -752,4 +752,10 @@ describe('a process the player fixed', () => {
     expect(after('speak-up')).toBe(true);
     expect(after('write-first')).toBe(false);
   });
+
+  it('counts writing up what two people did as recognition for both of them', () => {
+    const sit = realContent().find((x) => x.id === 'calm-credit')!;
+    const effects = sit.choices.find((c) => c.id === 'specific')!.outcomes[0]!.effects;
+    for (const target of ['engineer', 'other']) expect(effects.find((e) => e.type === 'value' && e.target === target && e.field === 'motivation'), target).toMatchObject({ wantTags: { serves: ['recognition'] }, historyNote: 'Had their part in a launch written up by name' });
+  });
 });

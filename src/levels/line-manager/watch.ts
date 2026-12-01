@@ -1,5 +1,5 @@
 import { TUNING, behindScheduleProjects, compareCodeUnits, overdueProjects, type SimState, type Want } from '../../sim';
-import { band, teamEngineers, teamProjects } from './core';
+import { WANT_WORDS, band, teamEngineers, teamProjects } from './core';
 import { breatherOf } from './habits';
 import { LEVEL } from './start';
 import { LINE_TUNING } from './tuning';
@@ -8,14 +8,6 @@ import type { LineState, StressCause, Watch, WatchCause } from './types';
 
 /** Weeks within which the same warning about the same subject is not repeated. */
 const REPEAT_WEEKS = 3;
-
-/** What each want is, as the watch line says someone has gone without it. */
-const WANT_WORDS: Record<Want, string> = {
-  growth: 'a chance to grow',
-  recognition: 'recognition for their work',
-  stability: 'a steady week',
-  autonomy: 'room to work their own way',
-};
 
 /** What serves each want, among what the player does every week. */
 // @spec LINE-RECAP-012

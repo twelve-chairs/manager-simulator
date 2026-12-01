@@ -1,5 +1,5 @@
 import { percentDone } from '../sim';
-import { RATING_WORDS, WORK_LABELS, band, movedLastWeek, quitLastWeek, shippedLastWeek, watchLastWeek, type Habits, type HabitId, type LineState, type Recap, type View } from '../levels/line-manager';
+import { RATING_WORDS, WANT_LEVERS, WORK_LABELS, band, movedLastWeek, quitLastWeek, shippedLastWeek, watchLastWeek, type Habits, type HabitId, type LineState, type Recap, type View } from '../levels/line-manager';
 import type { Run } from '../loop';
 import { bandWord } from './bands';
 import { h, type Child } from './dom';
@@ -100,6 +100,7 @@ function panels(ctx: ScreenContext): Child {
             ' · wants ', h('span', { 'data-field': 'want' }, p.want), p.wantWeeks ? h('span', { 'data-field': 'want-weeks' }, `, ${p.wantWeeks} weeks without it`) : null,
             ' · ', h('span', { 'data-field': 'performance' }, p.performance),
             ' · ', h('span', { 'data-field': 'tenure' }, `${p.tenureWeeks} ${p.tenureWeeks === 1 ? 'week' : 'weeks'} here`)),
+          p.wantWeeks && p.want !== 'unknown' ? h('p', { 'data-field': 'want-lever', class: 'facts' }, WANT_LEVERS[p.want]) : null,
           p.memory.length ? h('ul', { 'data-part': 'memory', class: 'memory' }, p.memory.map((note) => h('li', {}, note))) : null,
         ),
       ),

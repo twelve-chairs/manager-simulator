@@ -1,5 +1,5 @@
 import type { ChangeLogEntry, Effect, SimState } from '../../sim';
-import { band, playerEffect, personEffect, projectEffect, random, randomInt, rule, subjectValid, teamEngineers, teamProjects } from './core';
+import { WANT_WORDS, band, playerEffect, personEffect, projectEffect, random, randomInt, rule, subjectValid, teamEngineers, teamProjects, weeksWithout, workServes } from './core';
 import { ACCEPT_INTAKE, DELEGATE, HABIT_CAUSE, INTERVIEW, LINE_TUNING, ON_CALL, PAY_DOWN, ROLL_BACK, WORK_KINDS } from './tuning';
 import type { LevelProgressCause, LineState, MomentChoice, StressCause, WorkItem, WorkKind } from './types';
 
@@ -188,16 +188,23 @@ export function repeatAsks(sim: SimState, id: string, item: WorkItem): number {
   return n >= R.count ? n : 0;
 }
 
-/** The label of a choice giving work to an engineer: with how often they were asked lately, when it wears on them. */
-function giveLabel(sim: SimState, id: string, item: WorkItem): string {
+/** Weeks an engineer has waited for what this work would give them, when it would: work that wears on them gives nothing. */
+// @spec LINE-WORK-021
+function waitedFor(level: LineState, sim: SimState, id: string, item: WorkItem): number | undefined {
+  return workServes(item.kind).includes(sim.people[id]!.want) && !repeatAsks(sim, id, item) ? weeksWithout(level, sim, id) : undefined;
+}
+
+/** The label of a choice giving work to an engineer: with how often they were asked lately, when it wears on them, or how long they have waited for what it gives. */
+function giveLabel(level: LineState, sim: SimState, id: string, item: WorkItem): string {
   const name = sim.people[id]!.name;
   const n = repeatAsks(sim, id, item);
-  if (!n) return `Give it to ${name}`;
+  const waited = waitedFor(level, sim, id, item);
+  if (!n) return waited ? `Give it to ${name}: ${WANT_WORDS[sim.people[id]!.want]}, after ${waited} weeks without` : `Give it to ${name}`;
   return `Give it to ${name}: their ${ORDINALS[n] ?? `${n + 1}th`} ${WORK_LABELS[item.kind]} in ${LINE_TUNING.repeat.weeks} weeks, and it wears on them more than it grows them`;
 }
 
 /** The choices a work moment offers: do it, a safe pair of hands, a stretch, or push back; take or decline for work intake. */
-// @spec LINE-WORK-002
+// @spec LINE-WORK-002, LINE-WORK-021
 export function workChoices(level: LineState, sim: SimState, item: WorkItem): MomentChoice[] {
   if (item.kind === 'workIntake') return [{ id: 'take', label: 'Take it on' }, { id: 'decline', label: 'Decline' }];
   const needed = band(item.difficulty);
@@ -205,9 +212,13 @@ export function workChoices(level: LineState, sim: SimState, item: WorkItem): Mo
   const candidates = teamEngineers(level, sim).filter((id) => id !== requester);
   const safe = leastStressed(sim, candidates.filter((id) => band(sim.people[id]!.skill) >= needed));
   const stretch = leastStressed(sim, candidates.filter((id) => band(sim.people[id]!.skill) < needed));
+  // Someone else who has waited longest for what this would give them, if they aren't strained: the lever their card names.
+  const waiting = candidates
+    .filter((id) => id !== safe && id !== stretch && band(sim.people[id]!.stress) < 3 && waitedFor(level, sim, id, item) !== undefined)
+    .sort((a, b) => waitedFor(level, sim, b, item)! - waitedFor(level, sim, a, item)! || (a < b ? -1 : 1))[0];
   return [
     { id: 'self', label: 'Do it yourself' },
-    ...[safe, stretch].filter((id): id is string => id !== undefined).map((id) => ({ id: `give:${id}`, label: giveLabel(sim, id, item) })),
+    ...[safe, stretch, waiting].filter((id): id is string => id !== undefined).map((id) => ({ id: `give:${id}`, label: giveLabel(level, sim, id, item) })),
     ...trade(sim, item),
     { id: 'pushBack', label: 'Push back' },
   ];
