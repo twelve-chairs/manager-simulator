@@ -61,7 +61,8 @@ export const directorHero: DirectorStrategy = {
   choose(seen, m) {
     if (m.source === 'situation') return first(m);
     if (m.kind === 'bets') {
-      const groups = seen.view.groups.map((g) => g.id);
+      const groups = seen.view.groups.map((g) => g.id).filter((g) => !m.leads || m.leads.some((l) => l.groupId === g));
+      if (!groups.length) return 'none';
       return `fund:${JSON.stringify(Object.fromEntries((m.offers ?? []).slice(0, 2).map((o, i) => [o.id, groups[i % groups.length]])))}`;
     }
     if (m.kind === 'headcount') return loudestAsk(m);
@@ -82,17 +83,51 @@ export const directorContrarian: DirectorStrategy = {
   choose: (_seen, m) => (m.source === 'situation' ? last(m) : prefer(m, ['hold', 'none', 'replace', 'refuse', 'wins', 'claim', 'hire', 'letGo', 'leave', 'release'])),
 };
 
+const RANK = { easily: 0, 'within reach': 1, 'a stretch': 2, 'too much': 3 } as const;
+type Pair = { offer: NonNullable<DirectorMomentSeen['offers']>[number]; group: string };
+
+/** Funds up to two bets, the best pairs of a bet and who leads it by a score above zero, no one leading two of them. */
+function fundBest(seen: DirectorSeen, m: DirectorMomentSeen, score: (p: Pair) => number, most = 2): string {
+  const pairs = (m.offers ?? []).flatMap((offer) => calmest(seen).filter((g) => !m.leads || m.leads.some((l) => l.groupId === g)).map((group) => ({ offer, group, score: score({ offer, group }) })));
+  const plan: Record<string, string> = {};
+  for (const p of pairs.filter((x) => x.score > 0).sort((a, b) => b.score - a.score)) {
+    if (Object.keys(plan).length < most && !plan[p.offer.id] && !Object.values(plan).includes(p.group)) plan[p.offer.id] = p.group;
+  }
+  return Object.keys(plan).length ? `fund:${JSON.stringify(plan)}` : 'none';
+}
+const fitOf = (m: DirectorMomentSeen, p: Pair) => RANK[m.fit?.[p.offer.id]?.[p.group] ?? 'within reach'];
+const leadOf = (m: DirectorMomentSeen, group: string) => m.leads?.find((l) => l.groupId === group);
+const perWeek = (p: Pair) => p.offer.scope / p.offer.deadlineWeeks / 1000;
+
+/** Sound practice: what the group could carry, whether its senior manager wants it, means it and leads one already. */
+// @spec BAL-DIR-009
+export function soundBets(seen: DirectorSeen, m: DirectorMomentSeen): string {
+  return fundBest(seen, m, (p) => {
+    const fit = fitOf(m, p);
+    const lead = leadOf(m, p.group);
+    const c = m.champions?.[p.offer.id];
+    const wants = c && !c.peer && c.id === lead?.id;
+    const oversells = wants && c.claims && RANK[c.claims] < fit;
+    return [2, 1.2, 0.2, -1.5][fit]! + (wants ? (oversells ? -0.4 : 1) : -1) - 1.5 * (lead?.leading.length ?? 0) - perWeek(p);
+  });
+}
+/** Ways of placing bets without reading who leads them: whoever asks, the easiest fit, the calmest hands. */
+// @spec BAL-DIR-009
+export const askerBets = (seen: DirectorSeen, m: DirectorMomentSeen) => fundBest(seen, m, (p) => { const c = m.champions?.[p.offer.id]; return c && !c.peer && c.id === leadOf(m, p.group)?.id ? 1 : 0; });
+export const easiestBets = (seen: DirectorSeen, m: DirectorMomentSeen) => fundBest(seen, m, (p) => [3, 2, 0, 0][fitOf(m, p)]! - perWeek(p));
+export const sameHandsBets = (seen: DirectorSeen, m: DirectorMomentSeen) => {
+  const g = calmest(seen).find((x) => !m.leads || m.leads.some((l) => l.groupId === x));
+  const offers = [...(m.offers ?? [])].filter((o) => g && RANK[m.fit?.[o.id]?.[g] ?? 'within reach'] <= 1).slice(0, 2);
+  return g && offers.length ? `fund:${JSON.stringify(Object.fromEntries(offers.map((o) => [o.id, g])))}` : 'none';
+};
+
 /** Sound practice at the director: the rules in the balance design. */
 // @spec BAL-DIR-004
 function soundChoice(seen: DirectorSeen, m: DirectorMomentSeen): string {
   if (m.source === 'situation') return better(m);
   if (m.kind === 'headcount') return soundAsk(m);
   if (m.kind === 'bets') {
-    // The bet a group can carry, as the screen says it: the offer and group it calls easiest, then the least work per week.
-    const rank = { easily: 0, 'within reach': 1, 'a stretch': 2, 'too much': 3 } as const;
-    const pairs = (m.offers ?? []).flatMap((o) => calmest(seen).map((g) => ({ o, g, fit: rank[m.fit?.[o.id]?.[g] ?? 'within reach'] })));
-    const best = pairs.filter((x) => x.fit <= 1).sort((a, b) => a.fit - b.fit || a.o.scope / a.o.deadlineWeeks - b.o.scope / b.o.deadlineWeeks)[0];
-    return best ? `fund:${JSON.stringify({ [best.o.id]: best.g })}` : 'none';
+    return soundBets(seen, m);
   }
   // Build a peer's trust before trading with them: negotiating with a peer who doesn't trust you costs more of it.
   if (m.kind === 'peerAsk') {
@@ -124,6 +159,10 @@ const soundTime = (seen: DirectorSeen) => ({ time: peerGoalOpen(seen) ? 'upward'
 export const directorSound: DirectorStrategy = { name: 'sound', naive: false, habits: (seen) => habits(seen, soundTime(seen)), choose: soundChoice };
 
 export const directorSoundTour: DirectorStrategy = { name: 'sound-tour', naive: false, habits: (seen) => habits(seen, { ...soundTime(seen), listeningTour: 'quarterly' }), choose: soundChoice };
+
+/** Sound practice in everything but bets, placed by a rule that does not read who leads them. */
+// @spec BAL-DIR-009
+export const blindBets = (name: string, answer: (seen: DirectorSeen, m: DirectorMomentSeen) => string): DirectorStrategy => ({ ...directorSound, name, choose: (seen, m) => (m.source === 'level' && m.kind === 'bets' ? answer(seen, m) : soundChoice(seen, m)) });
 
 /** Sound practice in everything but headcount, answered by a rule that does not read who asks. */
 // @spec BAL-DIR-008

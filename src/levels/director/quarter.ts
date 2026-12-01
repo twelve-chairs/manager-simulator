@@ -6,6 +6,7 @@ import { periodEndsThisQuarter, quartersPlayed, remember } from './review';
 import { quarterRecap, snapshotQuarter, type DirectorRecap } from './recap';
 import { takeSurvey } from './survey';
 import { standing } from './asks';
+import { betOutcome, betPeople, leadership } from './champions';
 import { backAsks, refuseAsks, routineReview } from './moments';
 import { DIRECTOR_TUNING as T } from './tuning';
 import type { DirectorHabits, DirectorState } from './types';
@@ -54,6 +55,7 @@ function waitedMoments(s: DirectorState, sim: SimState): Effect[] {
   for (const m of s.moments) {
     if (m.status !== 'open') continue;
     if (m.kind === 'headcount' && m.heads) effects.push(value('person', s.executiveId, 'trust', -m.heads * T.head.heldTrust, 'director.headcount'), ...refuseAsks(s, sim, standing(sim, m.asks)));
+    if (m.kind === 'bets') effects.push(...betPeople(s, sim, m.offers ?? [], {}));
     if (m.kind === 'finalEvaluation') s.heldEvaluations = s.heldEvaluations.filter((id) => id !== m.personId);
     // A quiet quarter's review left waiting says nothing: there was nothing to tell straight.
     if (m.kind === 'review' && troubledIds(s, sim).length) {
@@ -100,6 +102,8 @@ function betProgress(s: DirectorState, sim: SimState): Effect[] {
     const p = sim.projects[bet.projectId];
     const a = sim.teams[bet.groupId]?.aggregate;
     if (p?.status !== 'active' || !a) continue;
+    const led = Math.round(p.scope * leadership(s, sim, bet));
+    if (led) effects.push(value('project', p.id, 'progress', led, 'director.bets'));
     if (band(a.stress) >= 3) effects.push(value('project', p.id, 'progress', -b.strainedSlow, 'director.bets'));
     if (bet.peerId && (sim.people[bet.peerId]?.trust ?? 0) >= b.peerTrust) effects.push(value('project', p.id, 'progress', b.peerSpeed, 'director.bets'));
   }
@@ -116,7 +120,11 @@ function settleBets(s: DirectorState, sim: SimState): Effect[] {
     const landed = p?.status === 'completed' && (s.completions[bet.projectId] ?? sim.week) <= p.deadlineWeek;
     const failed =
       !p || p.status === 'cancelled' || (p.status === 'completed' && !landed) || (p.status === 'active' && sim.week > p.deadlineWeek + b.grace) || !sim.teams[bet.groupId] || (s.leaderlessEnds[bet.groupId] ?? 0) >= 2;
-    if (landed || failed) s.betResults.push({ week: sim.week, projectId: bet.projectId, landed });
+    if (landed || failed) {
+      const out = betOutcome(sim, bet, landed);
+      s.betResults.push({ week: sim.week, projectId: bet.projectId, landed, ...(out.leadId && { leadId: out.leadId }) });
+      effects.push(...out.effects);
+    }
     if (landed) effects.push(energyless('reputation', bet.landing, 'director.bets'), value('person', s.executiveId, 'trust', bet.landing, 'director.bets'));
     else if (failed) {
       effects.push(energyless('reputation', -bet.failing, 'director.bets'), value('person', s.executiveId, 'trust', -bet.failing, 'director.bets'));

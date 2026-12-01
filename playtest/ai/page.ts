@@ -92,7 +92,7 @@ export function readPage(page: Page): Promise<PageState> {
         }),
         ...(bets && {
           funding: {
-            offers: qa('[data-offer]', bets).map((o) => ({ id: o.dataset.offer!, label: words(o).split('\n').filter((l) => !l.startsWith('Carried by')).join(' · ') })),
+            offers: qa('[data-offer]', bets).map((o) => ({ id: o.dataset.offer!, label: words(o).split('\n').filter((l) => !l.startsWith('Led by')).join(' · ') })),
             groups: firstPicker ? [...firstPicker.options].filter((o) => o.value).map((o) => ({ id: o.value, label: o.textContent ?? o.value })) : [],
           },
         }),

@@ -16,6 +16,9 @@ describe('who left', () => {
   // @spec UI-QUIT-006
   it('says how many engineers a unit lost, how many you would have kept, and what drove it', () => {
     expect(headsLostLine({ name: 'Checkout', count: 3, regretted: 2, cause: 'motivation' })).toBe("Checkout lost 3 engineers, 2 of them ones you'd have kept. Mostly it was motivation, not workload.");
+    // with the names of those the player may know
+    expect(headsLostLine({ name: 'Checkout', count: 3, regretted: 0, cause: 'stress', named: ['Ada Brennan'] })).toBe('Checkout lost 3 engineers, Ada Brennan among them. Mostly it was the strain.');
+    expect(headsLostLine({ name: 'Checkout', count: 1, regretted: 1, cause: 'stress', named: ['Ada Brennan'] })).toBe("Checkout lost 1 engineer: Ada Brennan, one you'd have kept. Mostly it was the strain.");
     expect(headsLostLine({ name: 'Search', count: 1, regretted: 0, cause: 'stress' })).toBe('Search lost 1 engineer. Mostly it was the strain.');
     expect(headsLostLine({ name: 'Platform', count: 1, regretted: 1, cause: 'stress' })).toBe("Platform lost 1 engineer, one you'd have kept. Mostly it was the strain.");
   });

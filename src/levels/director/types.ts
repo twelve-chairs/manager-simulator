@@ -20,6 +20,8 @@ export interface Bet {
   failing: number;
   /** The peer whose organization the bet's work touches. */
   peerId: string | null;
+  /** The senior manager who wanted to lead it. */
+  championId?: string;
 }
 
 
@@ -41,7 +43,14 @@ export interface BetOffer {
   landing: number;
   failing: number;
   peerId: string | null;
+  /** Who wants it: a senior manager to lead it, or the peer it touches to have it done; and which of their lines they say. */
+  championId?: string;
+  voice?: number;
+  why?: number;
 }
+
+/** How a group could carry a bet on offer by its deadline, beside the work it already has. */
+export type BetFit = 'easily' | 'within reach' | 'a stretch' | 'too much';
 
 /** What a senior manager asks for heads to do: bring slipping work back, ease a strained group, stop the leaving, or take on new work. */
 export type AskKind = 'deliver' | 'ease' | 'keep' | 'more';
@@ -211,7 +220,7 @@ export interface DirectorState {
   riskSeen?: Record<string, number[]>;
   /** Bets funded and how they ended, by week. */
   funded: { week: number; projectId: string }[];
-  betResults: { week: number; projectId: string; landed: boolean }[];
+  betResults: { week: number; projectId: string; landed: boolean; leadId?: string }[];
   /** What the player could see as the quarter began. */
   quarterStart: QuarterStart | null;
   /** Senior managers who joined after the handover, and those the player let go, for the career summary. */

@@ -89,7 +89,7 @@ describe('the AI playtester', () => {
     for (const id of ['move-on', '`ask`', 'oneOnOnes', 'fortnightly', 'weekly`']) expect(m).not.toContain(id);
     const bets = decisionMessage(moment({ funding: { offers: [{ id: 'bo1', label: 'Atlas' }], groups: [{ id: 'g1', label: 'Payments' }] } }), '', '');
     expect(bets).toMatch(/Bets on offer:\n- `B1`: Atlas/);
-    expect(bets).toMatch(/Groups that could carry one:\n- `G1`: Payments/);
+    expect(bets).toMatch(/Who could lead one:\n- `G1`: Payments/);
     expect(bets).not.toMatch(/bo1|`g1`/);
     expect(bets).toContain('To fund bets, use the "fund" action');
     const cal = decisionMessage(moment({ calibration: { moves: [{ id: 't1:outstanding:exceeds', label: 'Platform: outstanding down to exceeds' }] } }), '', '');

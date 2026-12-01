@@ -2,8 +2,8 @@
 import { describe, expect, it } from 'vitest';
 import { realContent, summarize, table, type Summary } from './harness';
 import type { DirectorState } from '../../src/levels/director';
-import { DIRECTOR_BALANCE_TUNING, playDirectorRun, type DirectorSeen, type DirectorStrategy } from './director';
-import { DIRECTOR_STRATEGIES, blindAt, directorContrarian, directorHero, directorIdle, directorSound, loudestAsk, neediestAsk, safestAsk, turnAsk } from './director-strategies';
+import { DIRECTOR_BALANCE_TUNING, playDirectorRun, type DirectorMomentSeen, type DirectorSeen, type DirectorStrategy } from './director';
+import { DIRECTOR_STRATEGIES, askerBets, blindAt, blindBets, directorContrarian, directorHero, directorIdle, directorSound, easiestBets, loudestAsk, neediestAsk, safestAsk, sameHandsBets, turnAsk } from './director-strategies';
 
 const CONTENT = realContent();
 const SEEDS = Array.from({ length: Number(process.env.BALANCE_SEEDS ?? 40) }, (_, i) => i + 1);
@@ -53,8 +53,16 @@ describe('playing director runs', () => {
     const view = { groups: [{ id: 'g2', stress: 1 }, { id: 'g1', stress: 1 }, { id: 'g3', stress: 0 }], habits: { time: 'balanced', staffMeeting: 'weekly', listeningTour: 'none' } };
     const seen = { quarter: 1, view, reviews: [] } as unknown as DirectorSeen;
     const bets = { id: 'm', source: 'level' as const, title: 't', text: 't', kind: 'bets' as const, choices: [{ id: 'none', label: '' }], offers: [{ id: 'bo1', name: 'x', scope: 30, deadlineWeeks: 1, landing: 1, failing: 1, peerId: null }, { id: 'bo2', name: 'y', scope: 20, deadlineWeeks: 1, landing: 1, failing: 1, peerId: null }] };
-    // sound practice funds the bet with the least work per week, on the calmest group
-    expect(directorSound.choose(seen, bets)).toBe(`fund:${JSON.stringify({ bo2: 'g3' })}`);
+    // sound practice gives the bet with the least work per week to the calmest hands, and another to someone else
+    expect(directorSound.choose(seen, bets)).toBe(`fund:${JSON.stringify({ bo2: 'g3', bo1: 'g1' })}`);
+    // it takes a stretch from someone who wants it and claims no more than the card shows, over an easier one nobody asked for
+    const leads = ['g1', 'g2', 'g3'].map((groupId) => ({ groupId, id: `p${groupId}`, name: groupId, group: groupId, leading: [] as string[] }));
+    const fit = Object.fromEntries(['bo1', 'bo2'].map((o) => [o, { g1: 'a stretch', g2: 'too much', g3: 'within reach' }]));
+    const champion = (claims: string) => ({ bo1: { id: 'pg1', name: 'x', peer: false, voice: '', claims, led: { landed: 0, of: 0 } } });
+    const wanted = { ...bets, fit, leads, champions: champion('a stretch') } as unknown as DirectorMomentSeen;
+    expect(directorSound.choose(seen, wanted)).toContain('"bo1":"g1"');
+    expect(directorSound.choose(seen, { ...wanted, champions: champion('within reach') } as unknown as DirectorMomentSeen)).not.toContain('"bo1":"g1"');
+    expect(directorSound.choose(seen, { ...wanted, leads: leads.map((l) => ({ ...l, leading: ['Atlas'] })) })).toBe('none');
     expect(directorHero.choose(seen, bets)).toBe(`fund:${JSON.stringify({ bo1: 'g2', bo2: 'g1' })}`);
     const review = { id: 'r', source: 'level' as const, title: 't', text: 't', kind: 'review' as const, choices: ['straight', 'wins', 'promise'].map((id) => ({ id, label: '' })) };
     expect([directorSound, directorHero, directorContrarian].map((s) => s.choose(seen, review))).toEqual(['straight', 'promise', 'wins']);
@@ -80,6 +88,19 @@ describe('director balance', { timeout: Math.max(180_000, SEEDS.length * DIRECTO
   // @spec BAL-DIR-006
   it('does not manage sound practice out often', () => {
     expect(of('sound').managedOut).toBeLessThanOrEqual(T.maxSoundManagedOutShare);
+  });
+
+  // @spec BAL-DIR-009
+  it('pays sound practice for reading who leads a bet: more land than fail, by more than under any rule that does not', () => {
+    const seeds = Array.from({ length: Math.max(SEEDS.length, T.askSeeds) }, (_, i) => i + 1);
+    const net = (strategy: DirectorStrategy) => {
+      const results = seeds.flatMap((seed) => (playDirectorRun(strategy, seed, CONTENT).last.level as DirectorState).betResults);
+      return results.reduce((n, r) => n + (r.landed ? 1 : -1), 0) / seeds.length;
+    };
+    const sound = net(directorSound);
+    for (const [name, answer] of [['whoever asks', askerBets], ['easiest fit', easiestBets], ['calmest hands', sameHandsBets]] as const) {
+      expect({ vs: name, margin: sound - net(blindBets(name, answer)) >= T.betMargin }).toEqual({ vs: name, margin: true });
+    }
   });
 
   // @spec BAL-DIR-008

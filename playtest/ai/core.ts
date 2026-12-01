@@ -241,7 +241,7 @@ export function decisionMessage(screen: Screen, notebook: string, lastRead: stri
   // The scene's own controls for bets are actions, not listed choices, so the message says how to use them.
   if (screen.calibration) lines.push(`Calibration moves (each moves one head; give a count to move several; moves apply in the order given, so a head moved into a row can be moved on from it):\n${list(h.moves)}`);
   if (h.settles.length) lines.push(`As the moves stand, the group is over the curve, so settling also answers the room. Ways to settle (give one in "choice" with the "calibrate" action):\n${list(h.settles)}`);
-  if (screen.funding) lines.push(`Bets on offer:\n${list(h.bets)}\nGroups that could carry one:\n${list(h.groups)}\nTo fund bets, use the "fund" action with up to two bets, each with the group to carry it; the listed choice declines them all.`);
+  if (screen.funding) lines.push(`Bets on offer:\n${list(h.bets)}\nWho could lead one:\n${list(h.groups)}\nTo fund bets, use the "fund" action with up to two bets, each with the group to carry it; the listed choice declines them all.`);
   return lines.join('\n\n');
 }
 

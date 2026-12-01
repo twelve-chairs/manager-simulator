@@ -611,6 +611,8 @@ function playInPage(options: InPage): PlaySummary {
       const picker = q('[data-scene] [data-offer] select') as HTMLSelectElement | null;
       if (!calmest || !picker) return prefer(['none']);
       picker.value = calmest.id;
+      // A group with no senior manager can't be given one.
+      if (picker.value !== calmest.id) return prefer(['none']);
       picker.dispatchEvent(new Event('change', { bubbles: true }));
       return q('[data-action=fund-bets]');
     };

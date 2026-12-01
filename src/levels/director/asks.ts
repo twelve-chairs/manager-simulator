@@ -24,6 +24,13 @@ export function lostLately(level: DirectorState, sim: SimState, g: string) {
   return { count: left.reduce((n, x) => n + x.count, 0), cause: over('motivation') >= over('stress') ? ('motivation' as const) : ('stress' as const) };
 }
 
+/** The people with names a group lost since a week, as engineers who quit, in the order they left. */
+// @spec DIR-RECAP-015
+export const namedLeavers = (sim: SimState, g: string, since: number): string[] => Object.values(sim.people)
+  .filter((p) => p.teamId === g && p.role === 'engineer' && p.status === 'departed' && p.departure?.reason === 'quit' && p.departure.week >= since)
+  .sort((a, b) => a.departure!.week - b.departure!.week || (a.id < b.id ? -1 : 1))
+  .map((p) => p.name);
+
 /** The heads that joined a group at the last planning. */
 export const joinedLately = (s: DirectorState, sim: SimState, g: string) => (s.promises ?? []).filter((p) => p.groupId === g && sim.week - p.week <= T.headcountEveryQuarters * T.weeksPerQuarter).reduce((n, p) => n + p.count, 0);
 
@@ -61,7 +68,7 @@ function offeredWork(s: DirectorState, sim: SimState, g: string, size: number, b
 }
 
 /** The next of the lines said one way for one thing: how many times it has been said. */
-function nextLine(s: DirectorState, key: string): number {
+export function nextLine(s: DirectorState, key: string): number {
   const said = (s.linesSaid ??= {});
   const n = said[key] ?? 0;
   said[key] = n + 1;
@@ -215,6 +222,20 @@ export function openingVoice(ask: Ask, opening: 'refused' | 'kept' | 'broken', p
   const lines = voices[(personality ?? 'steady') as Personality] ?? voices.steady;
   return lines[(ask.opens ?? 0) % lines.length]!;
 }
+
+/** How each kind of senior manager names someone who left, asking for heads to stop the leaving. */
+const ONE_OF_THEM: Record<Personality, string> = {
+  ambitious: '"{name} was going to be my next lead."',
+  quiet: '"{name} was one of them."',
+  eager: '"We all miss {name}!"',
+  steady: '"{name} carried more than the numbers show."',
+  blunt: '"{name} went. You’ll have noticed."',
+  anxious: '"I keep thinking about {name}."',
+};
+
+/** An ask to stop the leaving, naming someone who left when the group knows one. */
+// @spec DIR-HEAD-019
+export const leaverVoice = (names: readonly string[], personality: string | undefined): string => (names.length ? ` ${(ONE_OF_THEM[(personality ?? 'steady') as Personality] ?? ONE_OF_THEM.steady).replace('{name}', names.at(-1)!)}` : '');
 
 /** An ask in its senior manager's own words. */
 // @spec DIR-HEAD-010

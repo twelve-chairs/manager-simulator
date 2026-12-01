@@ -35,6 +35,18 @@ const begun = (seed = 2) => {
   const d = director(seed);
   return { level: beginQuarter(d.level, d.sim), sim: d.sim };
 };
+/** The groups' projects all but done, so each has room to carry a bet. */
+const roomy = (sim: SimState): SimState => {
+  const s = structuredClone(sim);
+  for (const p of Object.values(s.projects)) if (p.status === 'active') p.progress = p.scope - 1;
+  return s;
+};
+/** A begun quarter that holds strategy bets. */
+const betting = (seed = 2) => {
+  const d = director(seed);
+  const sim = roomy(d.sim);
+  return { level: beginQuarter(d.level, sim), sim };
+};
 const find = (level: DirectorState, kind: DirectorMoment['kind']) => level.moments.find((m) => m.kind === kind)!;
 const choose = (level: DirectorState, sim: SimState, kind: DirectorMoment['kind'], choice: string) => ok(chooseDirector(level, sim, find(level, kind).id, choice));
 const trust = (sim: SimState, id: string) => sim.people[id]!.trust;
@@ -57,10 +69,17 @@ const begunHeld = (seed = 2) => {
   return { level: beginQuarter(earnedAll(d.level, d.sim), d.sim), sim: d.sim };
 };
 
+/** The same, with room in every group for a bet. */
+const bettingHeld = (seed = 2) => {
+  const d = director(seed);
+  const sim = roomy(d.sim);
+  return { level: beginQuarter(earnedAll(d.level, sim), sim), sim };
+};
+
 describe('a quarter’s moments', () => {
   // @spec DIR-MOMENT-001, DIR-MOMENT-002
   it('offers bets in a period’s first quarter, closes with the quarterly review, in order through the quarter', () => {
-    const { level } = begunHeld();
+    const { level } = bettingHeld();
     const kinds = level.moments.map((m) => m.kind);
     expect(kinds).toContain('bets');
     expect(kinds.at(-1)).toBe('review');
@@ -338,7 +357,7 @@ describe('strategy bets', () => {
   // @spec DIR-BET-001
   it('never offers two bets with the same name, nor the same peer’s twice running', () => {
     for (let seed = 1; seed <= 25; seed++) {
-      const { level } = begun(seed);
+      const { level } = betting(seed);
       const offers = find(level, 'bets').offers!;
       expect(new Set(offers.map((o) => o.name)).size).toBe(offers.length);
       expect(new Set(offers.map((o) => o.peerId)).size).toBe(Math.min(offers.length, level.peerIds.length));
@@ -347,7 +366,7 @@ describe('strategy bets', () => {
 
   // @spec DIR-BET-001
   it('offers two or three bets, each with scope, deadline, stakes and the peer it touches', () => {
-    const offers = find(begun().level, 'bets').offers!;
+    const offers = find(betting().level, 'bets').offers!;
     expect(offers.length).toBeGreaterThanOrEqual(2);
     expect(offers.length).toBeLessThanOrEqual(3);
     for (const o of offers) expect(o).toMatchObject({ id: expect.any(String), name: expect.any(String), scope: expect.any(Number), deadlineWeeks: expect.any(Number), landing: expect.any(Number), failing: expect.any(Number) });
@@ -355,7 +374,7 @@ describe('strategy bets', () => {
 
   // @spec DIR-BET-002, DIR-BET-005
   it('funds up to two bets on named groups, or none, and rejects more, unknown bets or groups', () => {
-    const { level, sim } = begun();
+    const { level, sim } = betting();
     const m = find(level, 'bets');
     const [a, b, c] = m.offers!;
     const two = ok(chooseDirector(level, sim, m.id, `fund:${JSON.stringify({ [a!.id]: level.groupIds[0], [b!.id]: level.groupIds[1] })}`));
@@ -367,7 +386,7 @@ describe('strategy bets', () => {
   });
 
   const funded = () => {
-    const { level, sim } = begun(6);
+    const { level, sim } = betting(6);
     const m = find(level, 'bets');
     return ok(chooseDirector(level, sim, m.id, `fund:${JSON.stringify({ [m.offers![0]!.id]: level.groupIds[1] })}`));
   };
@@ -426,7 +445,7 @@ describe('the quarterly review', () => {
 
   // @spec DIR-QBR-001
   it('presents the quarter as it stands when the review is shown, counting a bet funded during it', () => {
-    const { level, sim } = begunHeld();
+    const { level, sim } = bettingHeld();
     const before = directorView(level, sim).moments.find((x) => x.kind === 'review')!.text;
     const funded = choose(level, sim, 'bets', `fund:${JSON.stringify({ [find(level, 'bets').offers![0]!.id]: level.groupIds[0] })}`);
     const after = directorView(funded.level, funded.sim).moments.find((x) => x.kind === 'review')!.text;
@@ -492,7 +511,7 @@ describe('the quarterly review', () => {
   // @spec DIR-QBR-008
   // @spec DIR-QBR-009
   it('credits at the next review what a group shipped, or the bet it landed, in the quarter the simulation just played', () => {
-    const { level: l6, sim: s6 } = begun(6);
+    const { level: l6, sim: s6 } = betting(6);
     const offer = find(l6, 'bets');
     const raw = ok(chooseDirector(l6, s6, offer.id, `fund:${JSON.stringify({ [offer.offers![0]!.id]: l6.groupIds[1] })}`));
     const f = { ...raw, level: { ...raw.level, moments: [] } };
@@ -611,7 +630,7 @@ describe('the quarterly review', () => {
 
   // @spec DIR-QBR-004
   it('raises every funded bet’s stakes when promising more', () => {
-    const { level, sim } = begunHeld();
+    const { level, sim } = bettingHeld();
     const m = find(level, 'bets');
     const f = ok(chooseDirector(level, sim, m.id, `fund:${JSON.stringify({ [m.offers![0]!.id]: level.groupIds[0] })}`));
     const promised = choose(f.level, f.sim, 'review', 'promise');

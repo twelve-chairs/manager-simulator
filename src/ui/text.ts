@@ -92,8 +92,10 @@ export function lossesAheadLine(x: { name: string; count: number; cause?: 'motiv
 
 /** A unit that lost heads: how many, how many of them the player would have kept, and what drove its losses. */
 // @spec UI-QUIT-006
-export function headsLostLine(x: { name: string; count: number; regretted: number; cause: AttritionDriver }): string {
-  const lost = `${x.name} lost ${x.count} engineer${x.count === 1 ? '' : 's'}`;
+export function headsLostLine(x: { name: string; count: number; regretted: number; cause: AttritionDriver; named?: string[] }): string {
+  const names = x.named ?? [];
+  const who = !names.length ? '' : names.length === x.count ? `: ${names.join(' and ')}` : `, ${names.join(' and ')} among them`;
+  const lost = `${x.name} lost ${x.count} engineer${x.count === 1 ? '' : 's'}${who}`;
   const why = x.cause === 'stress' ? ' Mostly it was the strain.' : ' Mostly it was motivation, not workload.';
   if (x.regretted === 0) return `${lost}.${why}`;
   if (x.count === 1) return `${lost}, one you'd have kept.${why}`;

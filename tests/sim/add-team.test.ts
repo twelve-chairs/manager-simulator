@@ -78,3 +78,19 @@ describe('hiring a manager into an aggregate team', () => {
     expect(led.people.m8).toBeUndefined();
   });
 });
+
+describe('naming some of a new team’s heads', () => {
+  // @spec SIM-TEAM-017
+  it('adds them as aggregated engineers among its unrated heads, and rejects more than it has or anyone already there', () => {
+    const before = fresh();
+    const named = ['n1', 'n2'].map((id) => ({ ...manager(id), role: 'engineer' as const }));
+    const r = addTeam(before, { team: team(), manager: manager(), named }, ACTION);
+    if (!r.ok) throw new Error(r.error);
+    expect(r.state.teams.t9!.aggregate!.headcount).toBe(5);
+    for (const p of named) expect(r.state.people[p.id]).toMatchObject({ role: 'engineer', status: 'aggregated', teamId: 't9', performance: 'unrated' });
+    const ids = (n: number) => Array.from({ length: n }, (_, i) => ({ ...manager(`n${i}`), role: 'engineer' as const }));
+    expect(addTeam(before, { team: team(), named: ids(6) }, ACTION).ok).toBe(false);
+    expect(addTeam(before, { team: team(), named: [named[0]!, named[0]!] }, ACTION).ok).toBe(false);
+    expect(addTeam(before, { team: team(), manager: manager('n1'), named }, ACTION).ok).toBe(false);
+  });
+});

@@ -17,7 +17,7 @@ function fakeClient(): AiClient & { asked: string[] } {
       asked.push(user);
       if (user.includes('The facilitator asks you')) return schema.parse({ answers: [{ heading: 'Promotion changes the job', answer: 'A fake answer.' }] });
       const choice = /Choices[^\n]*:\n- `([^`]+)`/.exec(user)?.[1] ?? '';
-      const bet = /Bets on offer:\n- `([^`]+)`[\s\S]*Groups that could carry one:\n- `([^`]+)`/.exec(user);
+      const bet = /Bets on offer:\n- `([^`]+)`[\s\S]*Who could lead one:\n- `([^`]+)`/.exec(user);
       const move = /Calibration moves[^\n]*\n- `([^`]+)`/.exec(user);
       // Over the curve, the last way to settle: letting the room trim.
       const settle = /Ways to settle[^\n]*\n(?:- `[^`]+`[^\n]*\n)*- `([^`]+)`/.exec(user)?.[1] ?? '';

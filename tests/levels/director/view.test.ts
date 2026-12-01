@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { band } from '../../../src/levels/line-manager';
-import { betFit, betQuarters, directorView, quarterOf } from '../../../src/levels/director';
+import { betFit, betQuarters, directorView, leaderOf, quarterOf } from '../../../src/levels/director';
 import { applyEffects } from '../../../src/sim';
 import { director } from './fixtures';
 
@@ -65,7 +65,7 @@ describe('what a director sees', () => {
     const project = Object.values(sim.projects).find((p) => p.teamId === level.groupIds[2] && p.status === 'active')!;
     const withBet = { ...level, bets: [{ projectId: project.id, groupId: level.groupIds[2]!, landing: 6, failing: 9, peerId: level.peerIds[0]! }] };
     expect(directorView(withBet, sim).bets).toEqual([
-      { projectId: project.id, name: project.name, groupId: level.groupIds[2], progress: project.progress, scope: project.scope, deadlineWeek: project.deadlineWeek, schedule: expect.any(String), landing: 6, failing: 9, done: false },
+      { projectId: project.id, name: project.name, groupId: level.groupIds[2], progress: project.progress, scope: project.scope, deadlineWeek: project.deadlineWeek, schedule: expect.any(String), landing: 6, failing: 9, lead: sim.people[leaderOf(sim, level.groupIds[2]!)!]!.name, done: false },
     ]);
   });
 
@@ -95,6 +95,10 @@ describe('how a group could carry a bet', () => {
       expect(at).toBeGreaterThanOrEqual(last);
       last = at;
     }
+    // work that ends inside the bet's weeks leaves the rest of them free
+    const ending = structuredClone(sim);
+    for (const p of Object.values(ending.projects)) if (p.teamId === g && p.status === 'active') Object.assign(p, { deadlineWeek: ending.week + 1, progress: 0, scope: 40 });
+    expect(betFit(level, ending, [offer(300, 52)]).o![g]).not.toBe('too much');
     expect(Object.keys(betFit(level, sim, [offer(10, 26)]).o!)).toEqual(level.groupIds.filter((x) => sim.teams[x]));
   });
 

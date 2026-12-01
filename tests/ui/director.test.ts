@@ -5,7 +5,7 @@ import { lineManagerLevel } from '../../src/levels/line-manager';
 import { seniorManagerLevel } from '../../src/levels/senior-manager';
 import { newRun, type Dependencies, type Run } from '../../src/loop';
 import { BAND_WORDS, bandWord } from '../../src/ui/bands';
-import { DIRECTOR_HELP_TOPICS, creditLine, directorRenderer } from '../../src/ui/director';
+import { championLine, fitLines, DIRECTOR_HELP_TOPICS, creditLine, directorRenderer } from '../../src/ui/director';
 import { endWeeks, step, stubReview } from '../loop/fixtures';
 import { $, $$, CONTENT, click, makeApp, select, text } from './fixtures';
 import { askFacts, askHistory, lossTrendLine } from '../../src/ui/text';
@@ -31,12 +31,7 @@ function promotedTwice(seed = 1): Run {
 const director = (seed = 1, outcome: 'promote' | 'continue' | 'stayed' = 'continue'): Run => step(promotedTwice(seed), { kind: 'handover', choice: 'hire' }, all(outcome));
 const scene = (root: ParentNode) => $(root, '[data-scene]').dataset.scene;
 const lvl = (run: Run) => run.level as DirectorState;
-/** Plays on from the first quarter's opening scene to its first moment of the given kind. */
 const showing = (root: ParentNode, kind: string) => root.querySelector(`[data-scene] [data-detail=${kind}]`) !== null;
-function toMoment(root: ParentNode, kind: string) {
-  click(root, '[data-action=start-week]');
-  for (let i = 0; i < 20 && scene(root) === 'moment' && !showing(root, kind); i++) click(root, '[data-action=wait]');
-}
 
 describe('the director’s handover', () => {
   // @spec UI-DIR-015
@@ -166,10 +161,34 @@ describe('the director’s scenes', () => {
   });
 
   // @spec UI-DIR-008
+  it('says in words what a champion claims, how their bets came out, and that a second slows both', () => {
+    const c = { id: 'p', name: 'Rosa Tanaka', peer: false, group: 'Search', voice: '"x"', claims: 'a stretch' as const, led: { landed: 1, of: 2, last: { name: 'Atlas', landed: false } } };
+    expect(championLine(c)).toBe('They say it would be a stretch. The last bet they led, Atlas, failed. 1 of the 2 they led landed.');
+    expect(championLine({ ...c, led: { landed: 0, of: 0 } })).toBe('They say it would be a stretch. They haven’t led a bet for you.');
+    expect(championLine({ id: 'k', name: 'Kofi', peer: true, voice: '"x"', led: { landed: 0, of: 0 } })).toBe('');
+    const lead = { groupId: 'g1', id: 'p', name: 'Rosa Tanaka', group: 'Search', leading: ['Atlas'] };
+    expect(fitLines([lead], { g1: 'easily' })).toEqual(['Rosa Tanaka (Search) could carry it easily; they lead Atlas already, and a second slows both.']);
+  });
+
+  // @spec UI-DIR-005
+  it('names who leads a funded bet', () => {
+    const run = structuredClone(director(4));
+    const level = run.level as DirectorState;
+    const p = Object.values(run.sim.projects).find((x) => level.groupIds.includes(x.teamId) && x.status === 'active')!;
+    level.bets = [{ projectId: p.id, groupId: p.teamId, landing: 6, failing: 9, peerId: level.peerIds[0]! }];
+    const { root } = makeApp({ run, deps: all() });
+    expect(text(root, `[data-panel=bets] [data-bet="${p.id}"] [data-field=lead]`)).toBe(`, led by ${run.sim.people[leaderOf(run.sim, p.teamId)!]!.name}`);
+  });
+
+  // @spec UI-DIR-008
   it('funds bets with a group chosen for each, at most two', () => {
-    const { root, app } = makeApp({ run: director(4), deps: all() });
-    toMoment(root, 'bets');
-    for (let i = 0; i < 10 && !showing(root, 'bets'); i++) click(root, '[data-action=wait]');
+    const run = structuredClone(director(4));
+    for (const p of Object.values(run.sim.projects)) if (p.status === 'active') p.progress = p.scope - 1;
+    run.level = directorLevel.beginWeek({ ...(run.level as DirectorState), moments: [] }, run.sim);
+    const card = (run.level as DirectorState).moments.find((x) => x.kind === 'bets')!;
+    run.week = [{ source: 'level', id: card.id, day: 0, time: 'morning', title: card.title, status: 'open' }];
+    const { root, app } = makeApp({ run, deps: all() });
+    if (scene(root) !== 'moment') click(root, '[data-action=start-week]');
     expect(showing(root, 'bets')).toBe(true);
     const offers = $$(root, '[data-offer]');
     expect(offers.length).toBeGreaterThanOrEqual(2);
@@ -178,13 +197,20 @@ describe('the director’s scenes', () => {
     const touching = offers.map((o) => o.textContent ?? '').filter((t) => t.includes('touches '));
     for (const t of touching) expect(t).toMatch(/touches (.+)'s organization: \1 (trusts you enough to speed it|doesn't trust you enough yet to speed it)/);
     // what a group can carry: its stress as last seen and its projects, and what speeds or slows a bet
-    expect(text(root, '[data-part=bet-capacity]')).toMatch(/strained group carries a bet slowly/);
+    expect(text(root, '[data-part=bet-capacity]')).toMatch(/Whoever wanted a bet drives it.*anyone leading two.*strained group carries a bet slowly/);
     // how each group could carry it, in words, and its size only in small print
-    expect(text(offers[0]!, '[data-field=fit]')).toMatch(/^(.+ could(n’t)? carry it( easily| only as a stretch| by its deadline)?)(; .+ could(n’t)? carry it( easily| only as a stretch| by its deadline)?){2}\.$/);
+    const fits = $$(offers[0]!, '[data-field=fit] li').map((x) => x.textContent ?? '');
+    expect(fits).toHaveLength(3);
+    for (const f of fits) expect(f).toMatch(/^.+ \(.+\) could(n’t)? carry it( easily| only as a stretch| by its deadline)?\.$/);
+    // who wants it, in their words, and what they claim
+    for (const o of offers) {
+      expect(text(o, '[data-field=champion] strong')).toMatch(/ wants (to lead it|it done)$/);
+      expect(text(o, '[data-field=voice]')).toMatch(/^".+"$/);
+    }
     expect(text(offers[0]!, '[data-field=due]')).toMatch(/^Due in (half a quarter|\d+(\.5)? quarters?) \(\d+ weeks\)/);
     expect(text(offers[0]!, '[data-field=size]')).toMatch(/^About (half a quarter|\d+(\.5)? quarters?) of a group's work$/);
     const option = (($$(root, '[data-offer] select')[0] as unknown as HTMLSelectElement).options[1]!.textContent ?? '');
-    expect(option).toMatch(/^.+: (calm|steady|busy|strained|overwhelmed), \d+ projects?$/);
+    expect(option).toMatch(/^.+, .+: (calm|steady|busy|strained|overwhelmed), \d+ projects?$/);
     const pickers = $$(root, '[data-offer] select');
     const group = (pickers[0] as unknown as HTMLSelectElement).options[1]!.value;
     (pickers[0] as unknown as HTMLSelectElement).value = group;

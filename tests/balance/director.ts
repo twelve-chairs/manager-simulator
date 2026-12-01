@@ -17,6 +17,8 @@ export const DIRECTOR_BALANCE_TUNING = {
   maxSoundManagedOutShare: 0.1,
   /** How much larger a share of its promises for heads sound practice keeps than any rule blind to who asks. */
   askMargin: 0.04,
+  /** How many more bets a run sound practice lands, net of those that fail, than a rule that does not read who leads them. */
+  betMargin: 0.25,
   /** Fewest seeds the headcount check plays. */
   askSeeds: 160,
   /** Share of sound runs that hold at least one headcount planning with a choice. */
@@ -40,6 +42,8 @@ export interface DirectorMomentSeen {
   kind?: DirectorView['moments'][number]['kind'];
   offers?: NonNullable<DirectorView['moments'][number]['offers']>;
   fit?: NonNullable<DirectorView['moments'][number]['fit']>;
+  champions?: NonNullable<DirectorView['moments'][number]['champions']>;
+  leads?: NonNullable<DirectorView['moments'][number]['leads']>;
   heads?: number;
   asks?: NonNullable<DirectorView['moments'][number]['asks']>;
   groupId?: string;
@@ -82,6 +86,8 @@ function momentOf(run: Run, view: DirectorView, id: string): DirectorMomentSeen 
     kind: m.kind,
     ...(m.offers && { offers: m.offers }),
     ...(m.fit && { fit: m.fit }),
+    ...(m.champions && { champions: m.champions }),
+    ...(m.leads && { leads: m.leads }),
     ...(m.heads !== undefined && { heads: m.heads }), ...(m.asks && { asks: m.asks }),
     ...(m.groupId && { groupId: m.groupId }),
     ...(m.personId && { personId: m.personId }),

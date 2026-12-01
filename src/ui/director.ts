@@ -19,7 +19,7 @@ export const DIRECTOR_HELP_TOPICS = [
   { id: 'how-to-play', title: 'How to play', text: 'Each quarter is a run of moments. Your senior managers run the groups; you decide whose ask for heads to back, place the bets and answer to your executive. Pick what you do, or let it wait. A recap ends the quarter.' },
   { id: 'room-above', title: 'The room above', text: 'Your executive and your peers each trust you more or less. Time with them earns headcount and backing; time away from your organization costs it.' },
   { id: 'survey', title: 'The survey', text: 'You see your groups’ mood as the last engagement survey measured it, twice a year. A listening tour shows one group as it is now.' },
-  { id: 'bets-review', title: 'Bets and the review', text: 'Fund bets your groups can carry. When something is in trouble, or more than one group earned the credit, you tell your executive how the quarter went; what you leave out tends to come back.' },
+  { id: 'bets-review', title: 'Bets and the review', text: 'Fund bets someone can lead: whoever wants one drives it, and one who claims more than their group can do tends to fall short. When something is in trouble, or more than one group earned the credit, you tell your executive how the quarter went; what you leave out tends to come back.' },
   { id: 'energy', title: 'Energy', text: 'Your energy falls with what you take on yourself. Two quarters in a row at the edge and you burn out.' },
   { id: 'reviews', title: 'Reviews', text: 'Every two quarters your executive reviews you: the bets, delivery, retention, your groups’ health and their confidence in you. From your third review on, two of your reviews in a row rated exceeds or better get you promoted. After three years without one, the run ends.' },
   { id: 'usual', title: 'Usual answers', text: 'Give the quarterly review the same answer twice running, and it offers to make that answer your usual one. A usual answer is given for you at the quarter’s end and listed in the recap, until it costs you something you can see; then the card comes back to you. Your habits lists your usual answers, and you can drop any of them there.' },
@@ -86,8 +86,8 @@ function panels(ctx: ScreenContext): Child {
               h('strong', { 'data-field': 'name' }, b.name),
               // @spec UI-DIR-018
               b.done
-                ? h('p', {}, h('span', { 'data-field': 'group' }, groupNames.get(b.groupId) ?? 'a group'), ' · ', h('span', { 'data-field': 'schedule' }, 'Done ahead of its deadline: it lands when the quarter ends.'))
-                : h('p', {}, h('span', { 'data-field': 'group' }, groupNames.get(b.groupId) ?? 'a group'), ' · ', h('span', { 'data-field': 'progress' }, `${percentDone(b)}% done`), ', ', h('span', { 'data-field': 'deadline' }, due(b.deadlineWeek)),
+                ? h('p', {}, h('span', { 'data-field': 'group' }, groupNames.get(b.groupId) ?? 'a group'), b.lead ? h('span', { 'data-field': 'lead' }, `, led by ${b.lead}`) : null, ' · ', h('span', { 'data-field': 'schedule' }, 'Done ahead of its deadline: it lands when the quarter ends.'))
+                : h('p', {}, h('span', { 'data-field': 'group' }, groupNames.get(b.groupId) ?? 'a group'), b.lead ? h('span', { 'data-field': 'lead' }, `, led by ${b.lead}`) : null, ' · ', h('span', { 'data-field': 'progress' }, `${percentDone(b)}% done`), ', ', h('span', { 'data-field': 'deadline' }, due(b.deadlineWeek)),
                   ' · ', h('span', { 'data-field': 'schedule' }, SCHEDULE_WORDS[b.schedule])),
               h('p', {}, h('small', { 'data-field': 'stakes' }, stakes(b.landing, b.failing)))))
         : h('p', { class: 'quiet' }, 'No bet is funded.'),
@@ -110,9 +110,24 @@ function headcount(m: DirectorView['moments'][number]): Child {
 
 const FIT_WORDS: Record<BetFit, string> = { easily: 'could carry it easily', 'within reach': 'could carry it', 'a stretch': 'could carry it only as a stretch', 'too much': 'couldn’t carry it by its deadline' };
 
-/** How each group could carry an offer, in words: "Search could carry it easily; Payments could carry it only as a stretch." */
-function fitLine(groups: DirectorView['groups'], fit: Record<string, BetFit>): string {
-  return `${groups.filter((g) => fit[g.id]).map((g) => `${g.name} ${FIT_WORDS[fit[g.id]!]}`).join('; ')}.`;
+type BetLead = NonNullable<DirectorView['moments'][number]['leads']>[number];
+
+/** Who could lead an offer, in words: "Rosa Tanaka (Search) could carry it easily, but leads Atlas: a second slows both". */
+// @spec UI-DIR-008
+export function fitLines(leads: readonly BetLead[], fit: Record<string, BetFit>): string[] {
+  return leads.filter((l) => fit[l.groupId]).map((l) => `${l.name} (${l.group}) ${FIT_WORDS[fit[l.groupId]!]}${l.leading.length ? `; they lead ${l.leading.join(' and ')} already, and a second slows both` : ''}.`);
+}
+
+const CLAIM_WORDS: Record<BetFit, string> = { easily: 'They say they could carry it easily.', 'within reach': 'They say they could carry it.', 'a stretch': 'They say it would be a stretch.', 'too much': 'They say it may be too much.' };
+
+type Champion = NonNullable<DirectorView['moments'][number]['champions']>[string];
+
+/** What a bet's champion says they could carry, and how the bets they led came out. */
+// @spec UI-DIR-008
+export function championLine(c: Champion): string {
+  const claim = c.claims ? CLAIM_WORDS[c.claims] : '';
+  const last = c.led.last ? `The last bet they led, ${c.led.last.name}, ${c.led.last.landed ? 'landed' : 'failed'}.${c.led.of > 1 ? ` ${c.led.landed} of the ${c.led.of} they led landed.` : ''}` : c.peer ? '' : 'They haven’t led a bet for you.';
+  return [claim, last].filter(Boolean).join(' ');
 }
 
 /** A bet's deadline in quarters, the unit its size is in, with the weeks beside it. */
@@ -131,7 +146,15 @@ function quartersLine(q: number | undefined): string {
   return `About ${q} ${q === 1 ? 'quarter' : 'quarters'} of a group's work`;
 }
 
-/** Strategy bets: each offer, with a group to carry it or none. */
+/** A bet's champion: who wants it, in their words, and what they claim beside how their last one went. */
+function champion(c: Champion | undefined): Child {
+  if (!c) return null;
+  return h('div', { 'data-field': 'champion' },
+    h('p', {}, h('strong', {}, c.peer ? `${c.name} wants it done` : `${c.name}${c.group ? `, ${c.group},` : ''} wants to lead it`), ' ', h('span', { 'data-field': 'voice' }, c.voice)),
+    championLine(c) ? h('p', { 'data-field': 'claim', class: 'facts' }, championLine(c)) : null);
+}
+
+/** Strategy bets: each offer, with someone to lead it or none. */
 // @spec UI-DIR-008
 function bets(ctx: ScreenContext, m: DirectorView['moments'][number]): Child {
   const v = viewOf(ctx);
@@ -147,16 +170,17 @@ function bets(ctx: ScreenContext, m: DirectorView['moments'][number]): Child {
   return h(
     'div',
     { 'data-detail': 'bets', class: 'bets' },
-    h('p', { 'data-part': 'bet-capacity', class: 'help' }, 'A strained group carries a bet slowly; a peer who trusts you speeds the work that touches their organization.'),
+    h('p', { 'data-part': 'bet-capacity', class: 'help' }, 'Whoever wanted a bet drives it; whoever didn’t ask leads it slower, and so does anyone leading two. A strained group carries a bet slowly; a peer who trusts you speeds the work that touches their organization.'),
     (m.offers ?? []).map((o) =>
       h('div', { 'data-offer': o.id, class: 'offer' },
         h('strong', { 'data-field': 'name' }, o.name),
         h('p', { 'data-field': 'due' }, dueLine(o.deadlineWeeks), o.peerId ? touches(o.peerId) : ''),
         // @spec UI-DIR-008
-        m.fit?.[o.id] ? h('p', { 'data-field': 'fit' }, fitLine(v.groups, m.fit[o.id]!)) : null,
+        champion(m.champions?.[o.id]),
+        m.fit?.[o.id] ? h('ul', { 'data-field': 'fit', class: 'facts' }, fitLines(m.leads ?? [], m.fit[o.id]!).map((line) => h('li', {}, line))) : null,
         h('p', {}, h('small', { 'data-field': 'size' }, quartersLine(m.quarters?.[o.id]))),
         h('p', {}, h('small', { 'data-field': 'stakes' }, stakes(o.landing, o.failing))),
-        h('label', {}, 'Carried by ',
+        h('label', {}, 'Led by ',
           h('select', {
             value: picks[o.id] ?? '',
             onChange: (e: Event) => {
@@ -165,7 +189,10 @@ function bets(ctx: ScreenContext, m: DirectorView['moments'][number]): Child {
               else delete picks[o.id];
               ctx.drafts.set(key, { picks: JSON.stringify(picks) });
             },
-          }, h('option', { value: '' }, 'Not funded'), v.groups.map((g) => h('option', { value: g.id }, `${g.name}: ${bandWord('stress', g.stress)}, ${plural(g.projects.length, 'project', 'projects')}`)))))),
+          }, h('option', { value: '' }, 'Not funded'), (m.leads ?? []).map((l) => {
+            const g = v.groups.find((x) => x.id === l.groupId)!;
+            return h('option', { value: l.groupId }, `${l.name}, ${l.group}: ${bandWord('stress', g.stress)}, ${plural(g.projects.length, 'project', 'projects')}`);
+          }))))),
     h('button', { 'data-action': 'fund-bets', class: 'primary', onClick: () => ctx.send({ kind: 'answer', momentId: m.id, choiceId: `fund:${JSON.stringify(picks)}` }, `moment:${m.id}`) }, 'Fund these bets'),
   );
 }

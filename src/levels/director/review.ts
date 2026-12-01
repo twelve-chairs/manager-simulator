@@ -2,7 +2,7 @@ import { LINE_TUNING, quitsIn, type Quit } from '../line-manager';
 import type { AttritionDriver, SimState } from '../../sim';
 import type { Assessment, Measure } from '../../review';
 import { goalStatus, regrettedTarget } from './goals';
-import { settlePromises } from './asks';
+import { namedLeavers, settlePromises } from './asks';
 import { DIRECTOR_TUNING as T } from './tuning';
 import { headsLostSince, knownRatings, lossTrend, regrettedSince, rememberRisk } from '../org';
 import type { DirectorState } from './types';
@@ -55,11 +55,14 @@ function recordHeadsLost(s: DirectorState, sim: SimState) {
 
 /** The player's groups that lost heads while the simulation advanced the quarter just played: how many, and how many they would have kept. */
 // @spec DIR-RECAP-004
-export function headsLostLastQuarter(level: DirectorState, sim: SimState): { groupId: string; name: string; count: number; regretted: number; cause: AttritionDriver }[] {
+export function headsLostLastQuarter(level: DirectorState, sim: SimState): { groupId: string; name: string; count: number; regretted: number; cause: AttritionDriver; named?: string[] }[] {
   const played = sim.week - WEEKS;
   return level.headsLost
     .filter((x) => x.week === played)
-    .map((x) => ({ groupId: x.groupId, name: sim.teams[x.groupId]?.name ?? x.groupId, count: x.count, regretted: x.regretted, cause: x.cause }));
+    .map((x) => {
+      const named = namedLeavers(sim, x.groupId, played).slice(0, x.count);
+      return { groupId: x.groupId, name: sim.teams[x.groupId]?.name ?? x.groupId, count: x.count, regretted: x.regretted, cause: x.cause, ...(named.length && { named }) };
+    });
 }
 
 /** Each group that lost two or more heads over the last four quarters, with each quarter's losses and its risk's direction. */

@@ -232,6 +232,8 @@ describe('the whole view', () => {
   // @spec DIR-VIS-005
   it('gives the habits, the quarter’s moments, the player’s energy and reputation, the goals and the career summary', () => {
     const { level, sim } = director(2);
+    // room in every group, so the quarter holds bets
+    for (const p of Object.values(sim.projects)) if (p.status === 'active') p.progress = p.scope - 1;
     const begun = beginQuarter(level, sim);
     const v = directorView(begun, sim);
     expect(v.moments.map((m) => m.id)).toEqual(begun.moments.map((m) => m.id));

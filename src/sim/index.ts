@@ -134,8 +134,8 @@ export type AddTeamResult = ({ ok: true } & OperationResult) | { ok: false; erro
 
 /** Adds an aggregate team, and optionally a new manager to lead it, as a higher level does when it takes over a run. */
 // @spec SIM-TEAM-006, SIM-TEAM-007
-export function addTeam(state: SimState, input: { team: NewAggregateTeam; manager?: NewPerson }, cause: Cause): AddTeamResult {
-  const { team, manager } = input;
+export function addTeam(state: SimState, input: { team: NewAggregateTeam; manager?: NewPerson; named?: NewPerson[] }, cause: Cause): AddTeamResult {
+  const { team, manager, named = [] } = input;
   const a = team.aggregate;
   if (state.teams[team.id]) return { ok: false, error: `team ${team.id} already exists` };
   if (manager && state.people[manager.id]) return { ok: false, error: `person ${manager.id} already exists` };
@@ -146,6 +146,11 @@ export function addTeam(state: SimState, input: { team: NewAggregateTeam; manage
   const ratings = a.ratings ? { ...a.ratings } : { ...emptyRatings(), unrated: a.headcount };
   if (PERFORMANCE_LEVELS.reduce((n, l) => n + ratings[l], 0) !== a.headcount) return { ok: false, error: `team ${team.id}: rating counts must sum to its headcount` };
 
+  const ids = [...named, ...(manager ? [manager] : [])].map((p) => p.id);
+  const repeated = ids.find((id, i) => state.people[id] !== undefined || ids.indexOf(id) !== i);
+  if (repeated !== undefined) return { ok: false, error: `person ${repeated} already exists` };
+  if (named.length > ratings.unrated) return { ok: false, error: `team ${team.id} names more people than its unrated heads` };
+
   const ctx: Ctx = { s: structuredClone(state), log: [] };
   ctx.s.teams[team.id] = {
     id: team.id,
@@ -155,20 +160,26 @@ export function addTeam(state: SimState, input: { team: NewAggregateTeam; manage
     aggregate: { headcount: a.headcount, skill: a.skill, motivation: a.motivation, stress: a.stress, attritionRisk: attritionRiskOf(a.motivation, a.stress), ratings },
   };
   record(ctx, cause, { kind: 'team', id: team.id }, 'form', undefined, 'aggregate');
+  const joining = (p: NewPerson, role: Person['role'], status: Person['status']): Person => ({
+    ...p,
+    role,
+    teamId: team.id,
+    performance: 'unrated',
+    joinedWeek: ctx.s.week,
+    wantServedWeek: ctx.s.week,
+    lowMotivationWeeks: 0,
+    highStressWeeks: 0,
+    restlessSince: null,
+    status,
+    history: [],
+  });
+  // @spec SIM-TEAM-017
+  for (const p of named) {
+    ctx.s.people[p.id] = joining(p, 'engineer', 'aggregated');
+    record(ctx, cause, { kind: 'person', id: p.id }, 'status', undefined, 'aggregated');
+  }
   if (manager) {
-    ctx.s.people[manager.id] = {
-      ...manager,
-      role: 'manager',
-      teamId: team.id,
-      performance: 'unrated',
-      joinedWeek: ctx.s.week,
-      wantServedWeek: ctx.s.week,
-      lowMotivationWeeks: 0,
-      highStressWeeks: 0,
-      restlessSince: null,
-      status: 'active',
-      history: [],
-    };
+    ctx.s.people[manager.id] = joining(manager, 'manager', 'active');
     record(ctx, cause, { kind: 'person', id: manager.id }, 'status', undefined, 'active');
     record(ctx, cause, { kind: 'team', id: team.id }, 'leader', null, { kind: 'person', id: manager.id });
   }

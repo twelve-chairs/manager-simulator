@@ -4,8 +4,11 @@ import { memoryOf } from '../org';
 import { leaderOf, quarterOf } from './core';
 import { goalStatus } from './goals';
 import { DIRECTOR_TUNING as T } from './tuning';
-import { askVoice, coverable, joinedLately, lastPromise, lostLately, promiseWords, promisesSettled, openingOf, openingVoice, standing, wordOf } from './asks';
-import type { Ask, AskKind, BetOffer, DirectorMoment, DirectorState } from './types';
+import { askVoice, coverable, joinedLately, lastPromise, leaverVoice, lostLately, namedLeavers, promiseWords, promisesSettled, openingOf, openingVoice, standing, wordOf } from './asks';
+import { betsLed, betsLedBy, championVoice, claimed } from './champions';
+import type { Ask, AskKind, BetFit, BetOffer, DirectorMoment, DirectorState } from './types';
+
+export type { BetFit } from './types';
 
 
 export interface SeniorManagerView {
@@ -59,12 +62,12 @@ export interface BetView {
   schedule: Schedule;
   landing: number;
   failing: number;
+  /** Who leads it: the group's senior manager now. */
+  lead?: string;
   /** Its project is complete: the bet lands when the quarter ends. */
   done: boolean;
 }
 
-/** How a group could carry a bet on offer by its deadline, beside the work it already has. */
-export type BetFit = 'easily' | 'within reach' | 'a stretch' | 'too much';
 
 /**
  * How each group could carry each offer: the offer's work a week against what the group can do a week, at its headcount,
@@ -72,19 +75,22 @@ export type BetFit = 'easily' | 'within reach' | 'a stretch' | 'too much';
  */
 // @spec DIR-VIS-008
 export function betFit(level: DirectorState, sim: SimState, offers: readonly BetOffer[]): Record<string, Record<string, BetFit>> {
-  const spare: Record<string, number> = {};
+  const groups: Record<string, { capacity: number; committed: { left: number; weeks: number }[] }> = {};
   for (const g of level.groupIds) {
     const team = sim.teams[g]?.aggregate;
-    if (!team) continue;
+    // A bet is led by someone: a group with no senior manager carries none.
+    if (!team || !leaderOf(sim, g)) continue;
     const { mood } = seenMood(level, sim, g);
-    const capacity = team.headcount * SIM.workPerPersonPerWeek * outputFactor(team.skill, mood.motivation, mood.stress) * 0.85;
-    const committed = Object.values(sim.projects)
-      .filter((p) => p.teamId === g && p.status === 'active')
-      .reduce((n, p) => n + Math.max(0, p.scope - p.progress) / Math.max(1, p.deadlineWeek - sim.week), 0);
-    spare[g] = capacity - committed;
+    groups[g] = {
+      capacity: team.headcount * SIM.workPerPersonPerWeek * outputFactor(team.skill, mood.motivation, mood.stress) * 0.85,
+      committed: Object.values(sim.projects).filter((p) => p.teamId === g && p.status === 'active').map((p) => ({ left: Math.max(0, p.scope - p.progress), weeks: Math.max(1, p.deadlineWeek - sim.week) })),
+    };
   }
-  return Object.fromEntries(offers.map((o) => [o.id, Object.fromEntries(Object.entries(spare).map(([g, room]) => {
-    const share = o.scope / Math.max(1, o.deadlineWeeks) / Math.max(room, 0.1);
+  return Object.fromEntries(offers.map((o) => [o.id, Object.fromEntries(Object.entries(groups).map(([g, { capacity, committed }]) => {
+    // Over the bet's weeks, what the group can do less what its projects need in them: work done early frees the rest.
+    const weeks = Math.max(1, o.deadlineWeeks);
+    const room = capacity * weeks - committed.reduce((n, p) => n + p.left * Math.min(1, weeks / p.weeks), 0);
+    const share = o.scope / Math.max(room, 0.1 * weeks);
     return [g, share <= 0.5 ? 'easily' : share <= 1 ? 'within reach' : share <= 1.5 ? 'a stretch' : 'too much'];
   }))]));
 }
@@ -147,6 +153,29 @@ export interface DirectorMomentView {
   fit?: Record<string, Record<string, BetFit>>;
   /** For strategy bets: each offer's size, in quarters of a group's work. */
   quarters?: Record<string, number>;
+  /** For strategy bets: who wants each, in their words, and who could lead each. */
+  champions?: Record<string, ChampionView>;
+  leads?: BetLeadView[];
+}
+
+/** Who wants a bet: what they say, how well they say their group could carry it, and how the bets they led came out. */
+export interface ChampionView {
+  id: string;
+  name: string;
+  peer: boolean;
+  group?: string;
+  voice: string;
+  claims?: BetFit;
+  led: { landed: number; of: number; last?: { name: string; landed: boolean } };
+}
+
+/** A senior manager who could lead a bet, and those they lead already. */
+export interface BetLeadView {
+  groupId: string;
+  id: string;
+  name: string;
+  group: string;
+  leading: string[];
 }
 
 export interface DirectorView {
@@ -200,6 +229,38 @@ function behindIn(sim: SimState, g: string): number {
   return Object.values(sim.projects).filter((p) => p.status === 'active' && p.teamId === g && troubled.has(p.id)).length;
 }
 
+/** Who wants each bet on offer, while they are still here to want it. */
+// @spec DIR-VIS-010
+function championViews(level: DirectorState, sim: SimState, offers: readonly BetOffer[]): Record<string, ChampionView> {
+  const fit = betFit(level, sim, offers);
+  return Object.fromEntries(offers.flatMap((o): [string, ChampionView][] => {
+    const p = o.championId ? sim.people[o.championId] : undefined;
+    if (p?.status !== 'active') return [];
+    const led = betsLed(level, p.id);
+    const last = led.at(-1);
+    const groupId = level.groupIds.find((g) => sim.teams[g] && leaderOf(sim, g) === p.id);
+    const could = groupId ? fit[o.id]?.[groupId] : undefined;
+    return [[o.id, {
+      id: p.id,
+      name: p.name,
+      peer: p.role === 'peer',
+      ...(groupId && { group: sim.teams[groupId]!.name }),
+      voice: championVoice(sim, o),
+      ...(could && { claims: claimed(level, p.id, could) }),
+      led: { landed: led.filter((r) => r.landed).length, of: led.length, ...(last && { last: { name: sim.projects[last.projectId]?.name ?? 'a bet', landed: last.landed } }) },
+    }]];
+  }));
+}
+
+/** Who could lead a bet, and the bets each leads already. */
+// @spec DIR-VIS-010
+function betLeads(level: DirectorState, sim: SimState): BetLeadView[] {
+  return level.groupIds.flatMap((g) => {
+    const id = sim.teams[g] ? leaderOf(sim, g) : null;
+    return id ? [{ groupId: g, id, name: sim.people[id]!.name, group: sim.teams[g]!.name, leading: betsLedBy(level, sim, id).map((b) => sim.projects[b.projectId]!.name) }] : [];
+  });
+}
+
 /** Promises that came due with this planning from senior managers who ask for nothing at it. */
 // @spec DIR-HEAD-018
 function settledBesides(level: DirectorState, sim: SimState, asks: Ask[]): { settled?: string[] } {
@@ -227,7 +288,7 @@ function askViews(level: DirectorState, sim: SimState, asks: Ask[]): AskView[] {
       lead: lead.name,
       size: a.size,
       kind: a.kind,
-      voice: a.cased ? `"It comes to ${a.size}. For that I’d promise ${promiseWords(a)}."` : `${opening}${askVoice(a, lead.personality)}`,
+      voice: a.cased ? `"It comes to ${a.size}. For that I’d promise ${promiseWords(a)}."` : `${opening}${askVoice(a, lead.personality)}${a.kind === 'keep' ? leaverVoice(namedLeavers(sim, a.groupId, sim.week - 2 * T.weeksPerQuarter), lead.personality) : ''}`,
       cased: a.cased === true,
       stress: band(mood.stress),
       motivation: band(mood.motivation),
@@ -349,7 +410,7 @@ export function directorView(level: DirectorState, sim: SimState): DirectorView 
     .map((p) => ({ id: p!.id, name: p!.name, personality: p!.personality ?? null, role: p!.role as 'executive' | 'peer', trust: band(p!.trust), want: want(p!.id), memory: memoryOf(p!.history) }));
   const bets = level.bets.flatMap((b): BetView[] => {
     const p = sim.projects[b.projectId];
-    return p ? [{ projectId: p.id, name: p.name, groupId: b.groupId, progress: p.progress, scope: p.scope, deadlineWeek: p.deadlineWeek, schedule: schedule(p.id), landing: b.landing, failing: b.failing, done: p.status === 'completed' }] : [];
+    return p ? [{ projectId: p.id, name: p.name, groupId: b.groupId, progress: p.progress, scope: p.scope, deadlineWeek: p.deadlineWeek, schedule: schedule(p.id), landing: b.landing, failing: b.failing, ...(leaderOf(sim, b.groupId) && { lead: sim.people[leaderOf(sim, b.groupId)!]!.name }), done: p.status === 'completed' }] : [];
   });
   // @spec DIR-VIS-005
   const moments: DirectorMomentView[] = level.moments.map((m) => ({
@@ -363,7 +424,7 @@ export function directorView(level: DirectorState, sim: SimState): DirectorView 
     ...(m.personId && { personId: m.personId }),
     ...(m.heads !== undefined && { heads: m.heads }),
     ...(m.asks && { asks: askViews(level, sim, m.asks), ...settledBesides(level, sim, m.asks) }),
-    ...(m.offers && { offers: m.offers, fit: betFit(level, sim, m.offers), quarters: betQuarters(level, sim, m.offers) }),
+    ...(m.offers && { offers: m.offers, fit: betFit(level, sim, m.offers), quarters: betQuarters(level, sim, m.offers), champions: championViews(level, sim, m.offers), leads: betLeads(level, sim) }),
   }));
   const named = (ids: string[]) => ids.map((id) => sim.people[id]?.name ?? id);
   return {

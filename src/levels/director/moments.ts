@@ -17,8 +17,9 @@ import { quartersPlayed, remember } from './review';
 import { setGoals } from './goals';
 import { snapshotQuarter } from './recap';
 import { askBias, contested, coverable, drawAsks, promiseWords, shortOfPeople, standing } from './asks';
-import { REVIEW_CHOICES, creditsEarned, headcountChoices, holdsReview, reviewChoices, reviewText } from './view';
+import { betFit, REVIEW_CHOICES, creditsEarned, headcountChoices, holdsReview, reviewChoices, reviewText } from './view';
 import { DIRECTOR_TUNING as T } from './tuning';
+import { betPeople, carryable, drawChampions } from './champions';
 import type { Ask, Bet, BetOffer, DirectorMoment, DirectorState } from './types';
 
 type Result<X> = ({ ok: true } & X) | { ok: false; error: string };
@@ -176,7 +177,12 @@ function betsListeningAndTrouble(s: DirectorState, sim: SimState): Draft[] {
   const drafts: Draft[] = [];
   if (Math.floor(quartersPlayed(s, sim)) % T.reviewEveryQuarters === 0) {
     const offers = betOffers(s, sim);
-    drafts.push({ kind: 'bets', offers, title: 'Strategy bets', text: `Your executive has ${offers.length} bets on the table, and room to fund two. Each needs a group to carry it.`, choices: CHOICES.bets });
+    const fit = betFit(s, sim, offers);
+    // @spec DIR-BET-011
+    if (carryable(fit)) {
+      drawChampions(s, sim, offers, fit);
+      drafts.push({ kind: 'bets', offers, title: 'Strategy bets', text: `Your executive has ${offers.length} bets on the table, and room to fund two. Each needs someone to lead it.`, choices: CHOICES.bets });
+    }
   }
   const troubled = inTrouble(sim);
   for (const x of s.surfaced) {
@@ -361,10 +367,12 @@ function fund(s: DirectorState, sim: SimState, m: DirectorMoment, plan: Record<s
     const offer = m.offers?.find((o) => o.id === offerId);
     if (!offer) return { ok: false, error: `${offerId} is not on offer` };
     if (typeof groupId !== 'string' || !s.groupIds.includes(groupId) || !sim.teams[groupId]) return { ok: false, error: `${String(groupId)} is not one of your groups` };
+    if (!leaderOf(sim, groupId)) return { ok: false, error: `${groupId} has no senior manager to lead a bet` };
     const projectId = nextId(s, 'project', 'bp', sim.projects);
     effects.push({ type: 'startProject', project: { id: projectId, name: offer.name, teamId: groupId, scope: offer.scope, risk: 30, techDebt: 20, deadlineWeek: sim.week + offer.deadlineWeeks }, cause: { kind: 'action', actionId: 'director.bets' } });
-    bets.push({ projectId, groupId, landing: offer.landing, failing: offer.failing, peerId: offer.peerId });
+    bets.push({ projectId, groupId, landing: offer.landing, failing: offer.failing, peerId: offer.peerId, ...(offer.championId && { championId: offer.championId }) });
   }
+  effects.push(...betPeople(s, sim, m.offers ?? [], plan as Record<string, string>));
   const next = apply(sim, effects, log);
   s.bets.push(...bets);
   s.funded.push(...bets.map((b) => ({ week: sim.week, projectId: b.projectId })));
@@ -485,12 +493,19 @@ function askForCase(s: DirectorState, sim0: SimState, m: DirectorMoment, ask: As
 }
 
 function chooseBets({ s, sim0, m, choiceId, log }: Ctx): Handled {
-  if (choiceId === 'none') return { ok: true, sim: sim0, reaction: 'You fund none of them this time.' };
+  if (choiceId === 'none') return { ok: true, sim: apply(sim0, betPeople(s, sim0, m.offers ?? [], {}), log), reaction: 'You fund none of them this time, and whoever wanted one hears it.' };
   const plan = parse(choiceId.slice('fund:'.length));
   if (!plan) return { ok: false, error: 'a funding must be JSON naming bets and groups' };
   const r = fund(s, sim0, m, plan, log);
   if (!r.ok) return r;
-  return { ok: true, sim: r.sim, reaction: 'The bets are on. Your executive will be watching them.' };
+  const said = (m.offers ?? []).flatMap((o) => {
+    const group = plan[o.id];
+    const lead = typeof group === 'string' ? leaderOf(sim0, group) : null;
+    if (!lead) return [];
+    const wanted = o.championId && o.championId !== lead && sim0.people[o.championId]?.role !== 'peer' && sim0.people[o.championId]?.status === 'active' ? `, and ${name(sim0, o.championId)}, who wanted it, hears who got it` : '';
+    return [`${name(sim0, lead)} takes ${o.name}${o.championId === lead ? ', glad of it' : ''}${wanted}.`];
+  });
+  return { ok: true, sim: r.sim, reaction: said.length ? `${said.join(' ')} Your executive will be watching.` : 'You fund none of them this time, and whoever wanted one hears it.' };
 }
 
 /** A problem the listening tour surfaced: a group in trouble's answers, but coaching can't settle what sits above the senior manager. */

@@ -62,7 +62,7 @@ Friday, the recap tells you who's more stressed, who learned something, and what
 
 - senior managers as people, and groups whose mood you see through a twice-yearly survey, or a listening tour;
 - your executive and two peer directors, whose trust shapes your headcount and your bets;
-- senior managers who each ask for heads, and promise something for them, twice a year beside the strategy bets you fund, groups to split or merge, and a quarterly review where you choose how honestly to tell a hard quarter, or who gets the credit for a good one;
+- senior managers who each ask for heads, and promise something for them, twice a year beside the strategy bets you give someone to lead, groups to split or merge, and a quarterly review where you choose how honestly to tell a hard quarter, or who gets the credit for a good one;
 - written situations about running an organization: a peer taking credit, the executive's pet project, a specialty group asking for time, a leak from your staff meeting.
 
 **VP**, at the top: you choose who leads your old organization, then run three divisions through their directors, a quarter at a time, from a seat on the leadership team:

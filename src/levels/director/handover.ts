@@ -1,7 +1,7 @@
 import type { SeniorState } from '../senior-manager';
 import { addOutsider, applyEffects, pastCompletions, type Effect, type SimState, type Want } from '../../sim';
 import { addUnit, foldUnits, must } from '../org';
-import { generateOutsider, generateSeniorManager, leaderOf, randomInt, rule } from './core';
+import { generateOutsider, generateKnown, generateSeniorManager, leaderOf, randomInt, rule } from './core';
 import { DEFAULT_DIRECTOR_HABITS } from './habits';
 import { takeSurvey } from './survey';
 import { remember } from './review';
@@ -105,7 +105,8 @@ export function takeOver(senior: SeniorState, seniorSim: SimState, choice: strin
 
   const shape = { size: T.groupSize, skill: T.groupSkill, motivation: T.groupMotivation, stress: T.groupStress, projectDeadline: T.groupProjectDeadline, projectScopePerWeek: T.groupProjectScopePerWeek };
   for (let i = 0; i < 2; i++) {
-    const added = addUnit(level, sim, { unit: 'g', project: 'gp' }, generateSeniorManager(level, sim), shape, HANDOVER, level.pastNames);
+    const leader = generateSeniorManager(level, sim);
+    const added = addUnit(level, sim, { unit: 'g', project: 'gp' }, leader, shape, HANDOVER, level.pastNames, generateKnown(level, sim, leader));
     sim = added.sim;
     level.groupIds.push(added.unitId);
   }
