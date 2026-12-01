@@ -13,6 +13,10 @@ export const VP_BALANCE_TUNING = {
   quarters: 12,
   scoreMargin: 0.3,
   minSoundPromotionShare: 0.3,
+  /** Fewest seeds the checks on one lever play; and how much larger a share of promises and priorities sound practice keeps and lands. */
+  askSeeds: 160,
+  askMargin: 0.06,
+  leadMargin: 0.04,
   maxNaivePromotionShare: 0.2,
   maxSoundBurnoutShare: 0.1,
   maxSoundManagedOutShare: 0.1,
@@ -23,6 +27,8 @@ export const VP_DEPS: Dependencies = { levels: [lineManagerLevel, seniorManagerL
 export type VpSeen = QuarterSeen<VpView>;
 
 /** The current moment as the scene shows it: the level's own, from its view, or a presented situation. */
+type Shown = VpView['moments'][number];
+
 export interface VpMomentSeen {
   id: string;
   source: 'level' | 'situation';
@@ -34,6 +40,12 @@ export interface VpMomentSeen {
   divisionId?: string;
   personId?: string;
   otherId?: string;
+  heads?: number;
+  asks?: Shown['asks'];
+  champion?: Shown['champion'];
+  fit?: Shown['fit'];
+  leads?: Shown['leads'];
+  voices?: Shown['voices'];
 }
 
 export type VpStrategy = QuarterStrategy<VpView, VpMomentSeen>;
@@ -45,7 +57,7 @@ function momentOf(run: Run, view: VpView, id: string): VpMomentSeen {
     return structuredClone({ id, source: 'situation', situationId: p.situationId, title: entry.title, text: p.text, choices: p.choices });
   }
   const m = view.moments.find((x) => x.id === id)!;
-  return structuredClone({ id, source: 'level', title: m.title, text: m.text, choices: m.choices, kind: m.kind, ...(m.divisionId && { divisionId: m.divisionId }), ...(m.personId && { personId: m.personId }), ...(m.otherId && { otherId: m.otherId }) });
+  return structuredClone({ id, source: 'level', title: m.title, text: m.text, choices: m.choices, kind: m.kind, ...(m.divisionId && { divisionId: m.divisionId }), ...(m.personId && { personId: m.personId }), ...(m.otherId && { otherId: m.otherId }), ...(m.heads !== undefined && { heads: m.heads }), ...(m.asks && { asks: m.asks }), ...(m.champion && { champion: m.champion }), ...(m.fit && { fit: m.fit }), ...(m.leads && { leads: m.leads }), ...(m.voices && { voices: m.voices }) });
 }
 
 const VP_PLAY: QuarterLevelPlay<VpView, VpMomentSeen> = {

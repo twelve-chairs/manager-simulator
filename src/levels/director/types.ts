@@ -72,8 +72,28 @@ export interface Ask {
   projectId?: string;
   project?: string;
   scope?: number;
+  /** Asking to stop the leaving: the most who may still leave, where it is more than one. */
+  most?: number;
   /** The player asked for the case, and this is what they came back with. */
   cased?: boolean;
+}
+
+/** What asking for heads needs of a level's state: its units, who they lost, and what has been asked and promised. */
+export interface AskState {
+  rngState: number;
+  groupIds: string[];
+  headsLost: { week: number; groupId: string; count: number; cause: AttritionDriver }[];
+  asking?: Record<string, number>;
+  linesSaid?: Record<string, number>;
+  refused?: Record<string, { week: number; count: number }>;
+  promises?: HeadPromise[];
+  /** How many times a group's heads a unit asks for, and the quarters between plannings, where a level differs. */
+  askScale?: number;
+  askEvery?: number;
+  /** The active projects below which a unit has room for more, where a level differs. */
+  askRoom?: number;
+  /** The share of a unit's work a piece of work offered with no bias is, where a level differs. */
+  askShare?: number;
 }
 
 /** What a senior manager promised for the heads they were backed for, and whether it held by the next planning. */
@@ -87,6 +107,7 @@ export interface HeadPromise {
   kind: AskKind;
   projectId?: string;
   project?: string;
+  most?: number;
   outcome: 'open' | 'kept' | 'broken';
   /** Granted without a card, the heads covering every ask. */
   routine?: true;

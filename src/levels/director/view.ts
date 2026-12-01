@@ -6,7 +6,7 @@ import { goalStatus } from './goals';
 import { DIRECTOR_TUNING as T } from './tuning';
 import { askVoice, coverable, joinedLately, lastPromise, leaverVoice, lostLately, namedLeavers, promiseWords, promisesSettled, openingOf, openingVoice, standing, wordOf } from './asks';
 import { betsLed, betsLedBy, championVoice, claimed } from './champions';
-import type { Ask, AskKind, BetFit, BetOffer, DirectorMoment, DirectorState } from './types';
+import type { Ask, AskKind, AskState, BetFit, BetOffer, DirectorMoment, DirectorState } from './types';
 
 export type { BetFit } from './types';
 
@@ -74,20 +74,27 @@ export interface BetView {
  * seen and an average project's debt, less what its projects need in those weeks; work done early frees the rest.
  */
 // @spec DIR-VIS-008
-export function roomFor(level: DirectorState, sim: SimState, weeks: number): Record<string, number> {
+export const roomFor = (level: DirectorState, sim: SimState, weeks: number): Record<string, number> => roomOf(sim, level.groupIds, (g) => seenMood(level, sim, g).mood, weeks);
+
+/** The same at any level, with a unit's mood as the player sees it. */
+export function roomOf(sim: SimState, unitIds: readonly string[], moodOf: (unit: string) => { motivation: number; stress: number }, weeks: number): Record<string, number> {
   const room: Record<string, number> = {};
-  for (const g of level.groupIds) {
+  for (const g of unitIds) {
     const team = sim.teams[g]?.aggregate;
     // A bet is led by someone: a group with no senior manager carries none.
     if (!team || !leaderOf(sim, g)) continue;
-    const { mood } = seenMood(level, sim, g);
-    const capacity = team.headcount * SIM.workPerPersonPerWeek * outputFactor(team.skill, mood.motivation, mood.stress) * 0.85;
-    const committed = Object.values(sim.projects)
-      .filter((p) => p.teamId === g && p.status === 'active')
-      .reduce((n, p) => n + Math.max(0, p.scope - p.progress) * Math.min(1, weeks / Math.max(1, p.deadlineWeek - sim.week)), 0);
-    room[g] = capacity * weeks - committed;
+    const mood = moodOf(g);
+    const capacity = team.headcount * SIM.workPerPersonPerWeek * outputFactor(team.skill, mood.motivation, mood.stress) * 0.9;
+    // Every project gets a unit's whole output, so what else it carries takes nothing from this.
+    room[g] = capacity * weeks;
   }
   return room;
+}
+
+/** How work of a size fits the room there is for it over some weeks. */
+export function fitOf(scope: number, room: number, weeks: number): BetFit {
+  const share = scope / Math.max(room, 0.1 * weeks);
+  return share <= 0.5 ? 'easily' : share <= 1 ? 'within reach' : share <= 1.5 ? 'a stretch' : 'too much';
 }
 
 /** How each group could carry each offer by its deadline, beside the work it already has. */
@@ -95,10 +102,7 @@ export function roomFor(level: DirectorState, sim: SimState, weeks: number): Rec
 export function betFit(level: DirectorState, sim: SimState, offers: readonly BetOffer[]): Record<string, Record<string, BetFit>> {
   return Object.fromEntries(offers.map((o) => {
     const weeks = Math.max(1, o.deadlineWeeks);
-    return [o.id, Object.fromEntries(Object.entries(roomFor(level, sim, weeks)).map(([g, room]) => {
-      const share = o.scope / Math.max(room, 0.1 * weeks);
-      return [g, share <= 0.5 ? 'easily' : share <= 1 ? 'within reach' : share <= 1.5 ? 'a stretch' : 'too much'];
-    }))];
+    return [o.id, Object.fromEntries(Object.entries(roomFor(level, sim, weeks)).map(([g, room]) => [g, fitOf(o.scope, room, weeks)]))];
   }));
 }
 
@@ -278,10 +282,14 @@ function settledBesides(level: DirectorState, sim: SimState, asks: Ask[]): { set
 
 /** Headcount planning's asks, with what the player can see beside each. */
 // @spec DIR-HEAD-010
-function askViews(level: DirectorState, sim: SimState, asks: Ask[]): AskView[] {
+const askViews = (level: DirectorState, sim: SimState, asks: Ask[]): AskView[] => askViewsOf(level, sim, asks, (g) => seenMood(level, sim, g));
+
+/** Asks for heads at any level that has them, with a unit's mood as the player sees it. */
+// @spec DIR-HEAD-010, VP-ASK-002
+export function askViewsOf(level: AskState, sim: SimState, asks: Ask[], seen: (unit: string) => { toured: boolean; mood: { stress: number; motivation: number } }): AskView[] {
   return standing(sim, asks).map((a) => {
     const lead = sim.people[a.leadId]!;
-    const { toured, mood } = seenMood(level, sim, a.groupId);
+    const { toured, mood } = seen(a.groupId);
     const lost = lostLately(level, sim, a.groupId);
     const last = lastPromise(level, a.leadId);
     const no = level.refused?.[a.leadId];
@@ -313,14 +321,20 @@ function askViews(level: DirectorState, sim: SimState, asks: Ask[]): AskView[] {
 
 /** Headcount's choices: each set of asks the heads can cover, the case behind an ask the player has reason to doubt, or none. */
 // @spec DIR-HEAD-011, DIR-HEAD-016
+/** A choice to back each set of asks the heads can cover. */
+// @spec DIR-HEAD-011, VP-ASK-003
+export function backChoices(sim: SimState, asks: Ask[], heads: number): { id: string; label: string }[] {
+  return coverable(asks, heads).map((set) => {
+    const names = set.map((a) => sim.people[a.leadId]?.name ?? 'them');
+    return { id: `back:${set.map((a) => a.groupId).join('+')}`, label: `Back ${names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`} (${set.reduce((n, a) => n + a.size, 0)} of ${heads} heads)` };
+  });
+}
+
 export function headcountChoices(level: DirectorState, sim: SimState, m: DirectorMoment): { id: string; label: string }[] {
   const asks = standing(sim, m.asks);
   const who = (id: string) => sim.people[id]?.name ?? 'them';
   const heads = m.heads ?? 0;
-  const back = coverable(asks, heads).map((set) => {
-    const names = set.map((a) => who(a.leadId));
-    return { id: `back:${set.map((a) => a.groupId).join('+')}`, label: `Back ${names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`} (${set.reduce((n, a) => n + a.size, 0)} of ${heads} heads)` };
-  });
+  const back = backChoices(sim, asks, heads);
   const doubted = asks.filter((a) => !a.cased && lastPromise(level, a.leadId)?.outcome === 'broken').map((a) => ({ id: `case:${a.groupId}`, label: `Ask ${who(a.leadId)} for the case first: they come back with what they need, and it costs some of their trust, more if they asked for no more than that` }));
   return [...back, ...doubted, { id: 'hold', label: 'Hold the heads back: your executive notices, and everyone who asked hears no' }];
 }

@@ -254,7 +254,7 @@ describe('the company priority', () => {
     const done = structuredClone(started.sim);
     done.projects[pid] = { ...done.projects[pid]!, progress: done.projects[pid]!.scope, status: 'completed' };
     const landed = ok(endQuarter({ ...started.level, completions: { [pid]: sim.week + 5 } }, done));
-    expect(landed.level.priorityResults).toEqual([{ week: done.week, projectId: pid, landed: true }]);
+    expect(landed.level.priorityResults).toEqual([{ week: done.week, projectId: pid, landed: true, leadId: leaderOf(sim, level.divisionIds[0]!) }]);
     expect(landed.level.priority).toBeNull();
     const late = at(started.sim, started.sim.projects[pid]!.deadlineWeek + 1);
     const failed = ok(endQuarter(started.level, late));
@@ -389,25 +389,16 @@ describe('cuts', () => {
   });
 
   // @spec VP-CUT-002, VP-CUT-005
-  it('cuts once from the largest division, cancelling its projects furthest from done, and does not count the heads as attrition', () => {
+  it('cuts once from a division, cancelling its projects furthest from done, and does not count the heads as attrition', () => {
     const { level, sim } = vp(7);
     const s = structuredClone(level);
     const largest = [...level.divisionIds].sort((x, y) => sim.teams[y]!.aggregate!.headcount - sim.teams[x]!.aggregate!.headcount)[0]!;
-    const after = makeCut(s, sim, 6, 'once', []);
+    const after = makeCut(s, sim, 6, `once:${largest}`, []);
     expect(after.teams[largest]!.aggregate!.headcount).toBe(sim.teams[largest]!.aggregate!.headcount - 6);
     expect(Object.values(after.projects).some((p) => p.teamId === largest && p.status === 'cancelled')).toBe(true);
     for (const a of divisions(level, after)) expect(a.motivation).toBeLessThan(100);
     expect(s.cutHeads).toEqual([{ week: sim.week, count: 6, divisions: { [largest]: 6 } }]);
     expect(afterAdvanceVp(s, after).level.regretted).toEqual([]);
-  });
-
-  // @spec VP-CUT-006
-  it('says of cutting once which division all of it comes from', () => {
-    const { level, sim } = vp(7);
-    const largest = [...level.divisionIds].sort((x, y) => sim.teams[y]!.aggregate!.headcount - sim.teams[x]!.aggregate!.headcount)[0]!;
-    const m: VpMoment = { id: 'c', kind: 'cuts', heads: 9, title: 'x', text: 'x', choices: ['once', 'across'].map((id) => ({ id, label: id })), week: 0, day: 0, time: 'morning', status: 'open' };
-    const shown = vpView({ ...level, moments: [m] }, sim).moments[0]!.choices;
-    expect(shown.map((c) => c.label)).toEqual([`once: all 9 from ${sim.teams[largest]!.name}, the largest division`, 'across']);
   });
 
   // @spec VP-CUT-003

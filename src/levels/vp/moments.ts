@@ -1,6 +1,8 @@
 import { band, NAMES } from '../line-manager';
 import { applyLogged, finalEvaluation, knownRatings, leaderOf, newLeader, nextId, pick, placeMoments, projectNames, random, randomInt, restlessLeaders, stayAnswer, stayDraft, unusedName } from '../org';
-import { ALL_HANDS_CHOICES, allHandsChoices, allHandsText, largestDivision, shippedLastQuarter, untoldNews } from './view';
+import { backYear, drawLead, givenUp, priorityFit, priorityPeople, yearAsks, yearStanding } from './leads';
+import { ALL_HANDS_CHOICES, allHandsChoices, allHandsText, cutChoices, planningChoices, priorityChoices, shippedLastQuarter, untoldNews } from './view';
+import type { Ask } from '../director';
 import type { Cause, ChangeLogEntry, Effect, SimState } from '../../sim';
 import { generateDirector, quarterOf, yearOf } from './core';
 import { setGoals } from './goals';
@@ -17,7 +19,7 @@ const CHOICES: Record<Exclude<VpMoment['kind'], 'stay'>, { id: string; label: st
   newDirector: [{ id: 'promote', label: 'Promote one of the division’s senior managers' }, { id: 'hire', label: 'Hire from outside' }],
   planning: [{ id: 'plan', label: 'Ask for what the plan needs' }, { id: 'more', label: 'Ask for more than it needs' }, { id: 'give', label: 'Give part of your share to a peer’s priority' }],
   priority: [{ id: 'spread', label: 'Spread it across the divisions' }, { id: 'push', label: 'Push back: the function’s commitments come first' }],
-  cuts: [{ id: 'once', label: 'Cut once, whole projects, and say why' }, { id: 'across', label: 'Cut across every division' }, { id: 'waves', label: 'Cut in waves, a few each quarter' }],
+  cuts: [{ id: 'across', label: 'Cut across every division' }, { id: 'waves', label: 'Cut in waves, a few each quarter' }],
   dispute: [{ id: 'company', label: 'Settle it on what the company needs' }, { id: 'function', label: 'Side with your function' }, { id: 'trade', label: 'Broker a trade' }],
   odds: [{ id: 'together', label: 'Have them settle it together' }, { id: 'decide', label: 'Decide it yourself' }, { id: 'leave', label: 'Leave it' }],
   allHands: ALL_HANDS_CHOICES,
@@ -68,22 +70,28 @@ function firstDrafts(s: VpState, sim: SimState): Draft[] {
     const planned = plannedHeads(s, sim);
     const peer = s.peerIds.find((id) => sim.people[id]?.status === 'active');
     const theirs = peer ? `, and ${name(sim, peer)} has a priority that needs people too` : '';
-    first.push({ kind: 'planning', planned, ...(peer && { personId: peer }), title: 'Annual planning', text: `The leadership team divides next year's budget. Your plan needs ${plural(planned, 'new head', 'new heads')}${theirs}.`, choices: CHOICES.planning });
+    // @spec VP-ASK-001
+    const asks = yearAsks(s, sim);
+    const total = asks.reduce((n, a) => n + a.size, 0);
+    const asked = total ? ` Your directors ask for ${total} between them.` : '';
+    first.push({ kind: 'planning', planned, asks, ...(peer && { personId: peer }), title: 'Annual planning', text: `The leadership team divides next year's budget. Your plan needs ${plural(planned, 'new head', 'new heads')}${theirs}.${asked}`, choices: CHOICES.planning });
   }
   return first;
 }
 
 /** The half's company priority, the company's cuts, a leadership dispute, and directors at odds, in that order. */
-function laterDrafts(s: VpState, sim: SimState): Draft[] {
+function laterDrafts(s: VpState, sim: SimState, asks: readonly Ask[]): Draft[] {
   const drafts: Draft[] = [];
   if (opensHalf(s, sim) && !s.priority) {
-    const divisions = led(s, sim);
-    const choices = [...divisions.map((g) => ({ id: `one:${g}`, label: `Put ${divisionName(sim, g)} on it` })), ...CHOICES.priority];
+    const choices = [...led(s, sim).map((g) => ({ id: `one:${g}`, label: `Give it to ${name(sim, leaderOf(sim, g)!)}, ${divisionName(sim, g)}` })), ...CHOICES.priority];
     // @spec VP-PRIO-001
     // Named as the moment is made, so the card says what the CEO asks for and by when before the player places it.
     const t = T.priority;
     const weeks = randomInt(s, t.deadline);
-    const priority = { name: unusedName(s, NAMES.programmes, projectNames(sim)), weeks, scope: weeks * randomInt(s, t.scopePerWeek), stake: randomInt(s, t.stake) };
+    // Work a director offers to take on at annual planning is not the priority's name either.
+    const offered = asks.flatMap((a) => (a.project ? [a.project] : []));
+    const named = { name: unusedName(s, NAMES.programmes, [...projectNames(sim), ...offered]), weeks, scope: weeks * randomInt(s, t.scopePerWeek), stake: randomInt(s, t.stake) };
+    const priority = { ...named, ...drawLead(s, sim, priorityFit(s, sim, named)) };
     const due = quarterOf(s, { ...sim, week: sim.week + weeks });
     drafts.push({ kind: 'priority', priority, title: 'The company priority', text: `Your CEO names what the company needs from your function this half: ${priority.name}, due by the end of quarter ${due}. Landing it on time raises your standing and your CEO's trust; missing it costs both.`, choices });
   }
@@ -145,7 +153,7 @@ export function beginQuarter(level: VpState, sim: SimState): VpState {
   if ((sim.week - s.startWeek) % (T.reviewEveryQuarters * T.weeksPerQuarter) === 0) setGoals(s, sim);
   // In this order: the level's generator is drawn on along the way, so the order is part of the run.
   const first = firstDrafts(s, sim);
-  const later = laterDrafts(s, sim);
+  const later = laterDrafts(s, sim, first.flatMap((d) => d.asks ?? []));
   delete s.named;
   delete s.cameBack;
   delete s.routineHands;
@@ -168,7 +176,8 @@ export function spreadYear(heads: number): number[] {
 }
 
 type Ctx = { s: VpState; sim0: SimState; m: VpMoment; choiceId: string; log: ChangeLogEntry[] };
-type Handled = Result<{ sim: SimState; reaction: string }>;
+/** `further` when the moment has a second part still to answer. */
+type Handled = Result<{ sim: SimState; reaction: string; further?: true }>;
 
 function chooseFinalEvaluation({ s, sim0, m, choiceId, log }: Ctx): Handled {
   const lead = m.personId!;
@@ -185,7 +194,9 @@ function chooseNewDirector({ s, sim0, m, choiceId, log }: Ctx): Handled {
 
 /** Sets the year's headcount by how the player argued for it. */
 // @spec VP-BUDGET-002, VP-BUDGET-003, VP-BUDGET-004
-function choosePlanning({ s, sim0, m, choiceId, log }: Ctx): Handled {
+function choosePlanning(ctx: Ctx): Handled {
+  const { s, sim0, m, choiceId, log } = ctx;
+  if (m.heads !== undefined) return chooseYear(ctx);
   const p = T.planning;
   const planned = m.planned ?? plannedHeads(s, sim0);
   const effects: Effect[] = [];
@@ -203,7 +214,24 @@ function choosePlanning({ s, sim0, m, choiceId, log }: Ctx): Handled {
     reaction = `${name(sim0, m.personId)} gets the people their priority needs. Your CEO saw who offered.`;
   }
   s.year = { quarter: quarterOf(s, sim0), given, arrived: 0, due: spreadYear(given), askedMore: choiceId === 'more' };
-  return { ok: true, sim: apply(sim0, effects, log), reaction };
+  const asks = yearStanding(sim0, m);
+  if (!asks.length) return { ok: true, sim: apply(sim0, effects, log), reaction };
+  // Heads enough for every ask leave nothing to choose.
+  if (asks.reduce((n, a) => n + a.size, 0) <= given) return { ok: true, sim: apply(sim0, [...effects, ...backYear(s, sim0, asks, asks, true)], log), reaction: `${reaction} There are enough for every director who asked.` };
+  m.heads = given;
+  return { ok: true, sim: apply(sim0, effects, log), reaction: `${reaction} It comes to ${given}, and your directors asked for more.`, further: true };
+}
+
+/** Who the year's heads go to: the directors backed, or whichever division is most strained as they come. */
+// @spec VP-ASK-003, VP-ASK-004
+function chooseYear({ s, sim0, m, choiceId, log }: Ctx): Handled {
+  const asks = yearStanding(sim0, m);
+  const picked = choiceId.startsWith('back:') ? new Set(choiceId.slice('back:'.length).split('+')) : new Set<string>();
+  const backed = asks.filter((a) => picked.has(a.groupId));
+  const sim = apply(sim0, backYear(s, sim0, asks, backed), log);
+  const who = backed.map((a) => name(sim0, a.leadId)).join(' and ');
+  const refused = asks.filter((a) => !backed.includes(a)).map((a) => name(sim0, a.leadId)).join(' and ');
+  return { ok: true, sim, reaction: backed.length ? `${who} can plan on it.${refused ? ` ${refused} ${asks.length - backed.length > 1 ? 'hear' : 'hears'} no.` : ''}` : 'The heads will go wherever the strain is highest. Everyone who asked hears no.' };
 }
 
 /** Starts the half's company priority on one division or spread across them, or pushes back. */
@@ -213,7 +241,8 @@ function choosePriority({ s, sim0, m, choiceId, log }: Ctx): Handled {
   if (choiceId === 'push') {
     const strained = s.divisionIds.some((g) => sim0.teams[g] && band(sim0.teams[g].aggregate!.stress) >= 3);
     const sim = strained ? sim0 : apply(sim0, [value('person', s.ceoId, 'trust', -t.pushTrust, 'vp.priority')], log);
-    return { ok: true, sim, reaction: strained ? 'Your CEO looks at how stretched the function is, and agrees.' : 'Your CEO hears you out, and is not pleased.' };
+    const passed = m.priority ? apply(sim, priorityPeople(sim, m.priority, null), log) : sim;
+    return { ok: true, sim: passed, reaction: strained ? 'Your CEO looks at how stretched the function is, and agrees.' : 'Your CEO hears you out, and is not pleased.' };
   }
   const one = choiceId.startsWith('one:') ? choiceId.slice('one:'.length) : null;
   // A division without a director can still carry the work; only naming one asks a director to own it.
@@ -221,17 +250,24 @@ function choosePriority({ s, sim0, m, choiceId, log }: Ctx): Handled {
   const g = one ?? [...divisions].sort((x, y) => sim0.teams[x]!.aggregate!.stress - sim0.teams[y]!.aggregate!.stress)[0];
   if (!g || !divisions.includes(g)) return { ok: false, error: `${String(g)} is not one of your divisions` };
   // A moment made before the priority was named on its card draws it now, as it always did.
-  const named = m.priority ?? (() => {
+  const named: NonNullable<VpMoment['priority']> = m.priority ?? (() => {
     const weeks = randomInt(s, t.deadline);
     return { name: unusedName(s, NAMES.programmes, projectNames(sim0)), weeks, scope: weeks * randomInt(s, t.scopePerWeek), stake: randomInt(s, t.stake) };
   })();
   const { weeks, scope, stake } = named;
   const projectId = nextId(s, 'project', 'pp', sim0.projects);
   const effects: Effect[] = [{ type: 'startProject', project: { id: projectId, name: named.name, teamId: g, scope, risk: 30, techDebt: 20, deadlineWeek: sim0.week + weeks }, cause: { kind: 'action', actionId: 'vp.priority' } }];
-  if (one) effects.push(value('team', g, 'stress', t.oneStress, 'vp.priority'));
+  const leadId = one ? leaderOf(sim0, g) : null;
+  const again = leadId !== null && leadId === s.lastPriorityLead;
+  if (one) effects.push(value('team', g, 'stress', t.oneStress + (again ? T.lead.againStress : 0), 'vp.priority'));
+  effects.push(...priorityPeople(sim0, named, leadId));
   const sim = apply(sim0, effects, log);
-  s.priority = { projectId, divisionId: g, stake, week: sim0.week, spreadSlow: one ? 0 : Math.round((scope / weeks) * T.weeksPerQuarter * t.spreadShare) };
-  return { ok: true, sim, reaction: one ? `${divisionName(sim, g)} takes it on, and feels the weight.` : 'Every division takes a piece of it.' };
+  s.priority = { projectId, divisionId: g, stake, week: sim0.week, spreadSlow: one ? 0 : Math.round((scope / weeks) * T.weeksPerQuarter * t.spreadShare), ...(leadId && { led: true as const }), ...(named.championId && { championId: named.championId }) };
+  if (leadId) s.lastPriorityLead = leadId;
+  else delete s.lastPriorityLead;
+  if (!leadId) return { ok: true, sim, reaction: 'Every division takes a piece of it.' };
+  const wanted = named.championId && named.championId !== leadId && sim0.people[named.championId]?.status === 'active' ? ` ${name(sim0, named.championId)}, who wanted it, hears who got it.` : '';
+  return { ok: true, sim, reaction: `${name(sim0, leadId)} takes ${named.name}${named.championId === leadId ? ', glad of it' : ''}, and ${divisionName(sim, g)} feels the weight.${wanted}` };
 }
 
 /** Each division's share of the heads cut, by headcount, the largest remainders taking what is left. */
@@ -257,20 +293,13 @@ export function cutEffects(s: VpState, sim: SimState, heads: number, motivation:
   return effects;
 }
 
-/** A single cut: whole projects of the largest division, furthest from done first, until its heads are covered. */
-function cutOnce(s: VpState, sim: SimState, heads: number): Effect[] {
-  const g = largestDivision(s, sim)!;
+/** A single cut: whole projects of one division, furthest from done first, until its heads are covered, and its director's trust. */
+function cutOnce(s: VpState, sim: SimState, heads: number, g: string): Effect[] {
   const a = sim.teams[g]!.aggregate!;
-  const projects = Object.values(sim.projects).filter((p) => p.teamId === g && p.status === 'active' && p.id !== s.priority?.projectId);
-  const perProject = projects.length ? a.headcount / (projects.length + 1) : 0;
-  const effects: Effect[] = [];
-  let covered = 0;
-  for (const p of [...projects].sort((x, y) => x.progress / x.scope - y.progress / y.scope || (x.id < y.id ? -1 : 1))) {
-    if (covered >= heads) break;
-    effects.push({ type: 'cancelProject', projectId: p.id, cause: { kind: 'action', actionId: 'vp.cuts' } });
-    covered += perProject;
-  }
+  const leadId = leaderOf(sim, g);
+  const effects: Effect[] = givenUp(s, sim, g, heads).map((p) => ({ type: 'cancelProject', projectId: p.id, cause: { kind: 'action', actionId: 'vp.cuts' } }));
   effects.push(value('team', g, 'headcount', -Math.min(heads, a.headcount), 'vp.cuts'));
+  if (leadId) effects.push({ type: 'value', target: { kind: 'person', id: leadId }, field: 'trust', amount: -T.cuts.givenTrust, cause: { kind: 'action', actionId: 'vp.cuts' }, historyNote: `Gave up ${plural(heads, 'person', 'people')} in the cut, so the others didn't have to` });
   for (const d of s.divisionIds) if (sim.teams[d]) effects.push(value('team', d, 'motivation', -T.cuts.onceMotivation, 'vp.cuts'));
   return effects;
 }
@@ -281,7 +310,8 @@ export function makeCut(s: VpState, sim0: SimState, heads: number, how: string, 
   const c = T.cuts;
   let effects: Effect[];
   let now = heads;
-  if (how === 'once') effects = cutOnce(s, sim0, heads);
+  const from = how.startsWith('once:') ? how.slice('once:'.length) : null;
+  if (from && sim0.teams[from]) effects = cutOnce(s, sim0, heads, from);
   else if (how === 'waves') {
     now = Math.round(heads / 3);
     const later = heads - now;
@@ -302,7 +332,12 @@ export function makeCut(s: VpState, sim0: SimState, heads: number, how: string, 
 
 function chooseCuts({ s, sim0, m, choiceId, log }: Ctx): Handled {
   const sim = makeCut(s, sim0, m.heads ?? 0, choiceId, log);
-  const reaction = { once: 'You cut once, and say why. It hurts, and then it is over.', across: 'Every division loses people. Every project slows.', waves: 'The first wave goes. Everyone wonders who is next.' }[choiceId] ?? '';
+  if (choiceId.startsWith('once:')) {
+    const g = choiceId.slice('once:'.length);
+    const leadId = leaderOf(sim0, g);
+    return { ok: true, sim, reaction: `You cut once, and say why.${leadId ? ` ${name(sim0, leadId)} tells ${divisionName(sim0, g)} themselves.` : ''} It hurts, and then it is over.` };
+  }
+  const reaction = { across: 'Every division loses people. Every project slows.', waves: 'The first wave goes. Everyone wonders who is next.' }[choiceId] ?? '';
   return { ok: true, sim, reaction };
 }
 
@@ -403,18 +438,35 @@ const HANDLERS: Record<VpMoment['kind'], (ctx: Ctx) => Handled> = {
   stay: chooseStay,
 };
 
+/** What a moment offers as things stand now. */
+function offeredNow(s: VpState, sim: SimState, m: VpMoment): { id: string; label: string }[] {
+  switch (m.kind) {
+    case 'allHands':
+      return allHandsChoices(s, sim);
+    case 'cuts':
+      return cutChoices(s, sim, m);
+    case 'planning':
+      return planningChoices(sim, m);
+    case 'priority':
+      return priorityChoices(s, sim, m);
+    default:
+      return m.choices;
+  }
+}
+
 /** Applies the player's choice for one of the quarter's open moments, and reveals the wants of the people in it. */
 // @spec VP-MOMENT-003, VP-VIS-001, VP-VIS-003, VP-PLAN-003
 export function chooseVp(level: VpState, sim0: SimState, momentId: string, choiceId: string): Choose {
   const s = structuredClone(level);
   const m = s.moments.find((x) => x.id === momentId);
   if (m?.status !== 'open') return { ok: false, error: `moment ${momentId} is not open` };
-  const offered = m.kind === 'allHands' ? allHandsChoices(s, sim0) : m.choices;
+  const offered = offeredNow(s, sim0, m);
   if (!offered.some((c) => c.id === choiceId)) return { ok: false, error: `${choiceId} is not a choice in ${m.title}` };
   const log: ChangeLogEntry[] = [];
   const handled = HANDLERS[m.kind]({ s, sim0, m, choiceId, log });
   if (!handled.ok) return handled;
-  m.status = 'answered';
+  // Arguing for the year's heads leaves who they go to still to answer.
+  if (!handled.further) m.status = 'answered';
   // @spec VP-HANDS-010
   if (m.kind === 'allHands') s.lastHands = { choice: choiceId, quarter: quarterOf(s, sim0), ...(choiceId.startsWith('spotlight:') && { divisionId: choiceId.slice('spotlight:'.length) }) };
   for (const id of [m.personId, m.otherId]) if (id) s.learnedWants[id] = true;
@@ -434,7 +486,12 @@ export function waitMoments(s: VpState, sim0: SimState, log: ChangeLogEntry[]): 
     if (m.status !== 'open') continue;
     const choiceId = WAITED[m.kind];
     if (choiceId) {
-      const handled = HANDLERS[m.kind]({ s, sim0: sim, m, choiceId, log });
+      // Heads argued for but given to nobody go to whoever is most strained, as they come.
+      let handled = HANDLERS[m.kind]({ s, sim0: sim, m, choiceId: m.heads !== undefined && m.kind === 'planning' ? 'strain' : choiceId, log });
+      if (handled.ok && handled.further) {
+        sim = handled.sim;
+        handled = HANDLERS[m.kind]({ s, sim0: sim, m, choiceId: 'strain', log });
+      }
       if (handled.ok) sim = handled.sim;
     }
     m.status = 'waited';

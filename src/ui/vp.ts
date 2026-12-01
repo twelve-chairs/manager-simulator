@@ -1,9 +1,10 @@
 import { percentDone } from '../sim';
-import { headsLostLastQuarter, lossTrendLastQuarter, quitLastQuarter, type VpRecap, type VpState, type VpView } from '../levels/vp';
+import { headsLostLastQuarter, lossTrendLastQuarter, quitLastQuarter, vpPromisesSettled, type VpRecap, type VpState, type VpView } from '../levels/vp';
 import type { Run } from '../loop';
 import { bandWord } from './bands';
 import { h, type Child } from './dom';
 import { SCHEDULE_WORDS, careerLines, dueWords, habitControls as habitControlsOf, habitsPanel, headcountChips, leaderCard, leaderChips, leaderLine, outsiderCard, playerChips, recapPart, sharedMeasureValue, stayChoices, trustChips, unitCard , orgLastTurn } from './org';
+import { championCard, fitLines, headcount } from './director';
 import { headsChangeLine, headsLostLine, lossesAheadLine, lossTrendLine, quitLine, shareWord } from './text';
 import type { Chip, LevelRenderer, MomentDetails, ScreenContext } from './app';
 
@@ -22,7 +23,7 @@ export const VP_HELP_TOPICS = [
 const PANEL_HELP = {
   directors: 'Each division’s mood is from the last survey.',
   leadership: 'How much your CEO and peers trust you shapes the budget and how disputes settle.',
-  plan: 'The year’s heads arrive over its four quarters, to the division that needs them most.',
+  plan: 'The year’s heads arrive over its four quarters, to the directors you backed, and any left over to the division under most strain.',
   habits: 'Changes apply from this quarter’s end, and to moments from next quarter.',
 };
 
@@ -53,7 +54,7 @@ function plan(v: VpView, due: (deadlineWeek: number) => string): Child {
     h('p', { 'data-field': 'heads' }, heads),
     pr
       ? h('article', { 'data-priority': pr.projectId, class: 'project' },
-          h('p', { 'data-field': 'priority' }, h('strong', {}, pr.name), ` · ${division.get(pr.divisionId) ?? 'a division'} · ${percentDone(pr)}% done, ${due(pr.deadlineWeek)} · ${SCHEDULE_WORDS[pr.schedule]}`),
+          h('p', { 'data-field': 'priority' }, h('strong', {}, pr.name), ` · ${division.get(pr.divisionId) ?? 'a division'}${pr.lead ? `, led by ${pr.lead}` : ''} · ${percentDone(pr)}% done, ${due(pr.deadlineWeek)} · ${SCHEDULE_WORDS[pr.schedule]}`),
           h('p', {}, h('small', { 'data-field': 'stake' }, stakeWords(pr.stake))))
       : h('p', { 'data-field': 'priority', class: 'quiet' }, 'No company priority is set.'),
   );
@@ -89,6 +90,17 @@ function panels(ctx: ScreenContext): Child {
   ];
 }
 
+/** What the directors say beside a card: their asks, who wants the priority, or what each would give up. */
+// @spec UI-VP-014, UI-VP-015, UI-VP-016
+function momentDetail(m: VpView['moments'][number]): Child {
+  if (m.asks?.length) return headcount(m);
+  if (m.fit) return h('div', { 'data-detail': 'priority' }, championCard(m.champion, 'company priority'), h('ul', { 'data-field': 'fit', class: 'facts' }, fitLines(m.leads ?? [], m.fit).map((line) => h('li', {}, line))));
+  if (m.voices?.length) return h('ul', { 'data-detail': 'cuts', class: 'asks' }, m.voices.map((v) =>
+    h('li', { 'data-voice': v.divisionId }, h('strong', {}, `${v.lead}, ${v.division}`), ' ', h('span', { 'data-field': 'voice' }, v.voice),
+      h('p', { class: 'facts' }, `${v.division}: ${v.headcount} people, ${bandWord('motivation', v.motivation)} and ${bandWord('stress', v.stress)} at the survey.`))));
+  return null;
+}
+
 /** A VP moment for the scene, with a director's skill beside choices that depend on them. */
 // @spec UI-VP-006
 function moment(ctx: ScreenContext, momentId: string): MomentDetails | undefined {
@@ -102,10 +114,12 @@ function moment(ctx: ScreenContext, momentId: string): MomentDetails | undefined
   const leaderOfDivision = (id: string) => v.divisions.find((d) => d.id === id)?.directorId ?? undefined;
   // @spec UI-PROMISE-005
   if (m.kind === 'stay') return { title: m.title, text: m.text, choices: stayChoices(ctx, m.personId, m.choices, (k) => PROMISE_KEEPS[k]) };
+  const detail = momentDetail(m);
   return {
     title: m.title,
-    text: m.text,
-    choices: m.choices.map((c) => ({ ...c, note: c.id.startsWith('one:') ? skillOf(leaderOfDivision(c.id.slice('one:'.length))) : skillOf(m.personId) })),
+    text: m.kind === 'planning' && m.heads !== undefined ? `The leadership team gave you ${m.heads} new heads for the year. Your directors asked for more than that between them.` : m.text,
+    ...(detail && { detail }),
+    choices: m.choices.map((c) => ({ ...c, note: /^(one|once):/.test(c.id) ? skillOf(leaderOfDivision(c.id.slice(c.id.indexOf(':') + 1))) : skillOf(m.personId) })),
   };
 }
 
@@ -144,7 +158,8 @@ function recap(run: Run, value: unknown): { changes: Child; routine: Child } {
   const ahead = c.lossesAhead ?? [];
   const trend = lossTrendLastQuarter(run.level as VpState, run.sim);
   const said = handsLines(c.hands);
-  const quiet = !(c.firstTeam || c.recalled || said.length || trend.length || c.directors.length || c.survey || c.heads.length || c.cut || quits.length || lost.length || c.priority.length || c.leadership.length || ahead.length);
+  const promises = [...vpPromisesSettled(run.level as VpState, run.sim).map((p) => p.text), ...(c.promises ?? [])];
+  const quiet = !(c.firstTeam || c.recalled || said.length || trend.length || c.directors.length || c.survey || c.heads.length || c.cut || quits.length || lost.length || c.priority.length || c.leadership.length || ahead.length || promises.length);
   return {
     changes: [
       quiet ? h('p', { 'data-part': 'recap-quiet', class: 'quiet' }, 'A quiet quarter.') : null,
@@ -159,6 +174,7 @@ function recap(run: Run, value: unknown): { changes: Child; routine: Child } {
       recapPart('recap-survey', c.survey ? `The survey, quarter ${c.survey.quarter}` : 'The survey', (c.survey?.divisions ?? []).map((g) => h('li', { 'data-division': g.id }, `${g.name}: ${bandWord('motivation', g.motivation)} and ${bandWord('stress', g.stress)}.`))),
       recapPart('recap-heads', 'People', c.heads.map((x) => h('li', {}, headsChangeLine(x)))),
       recapPart('recap-cut', 'Cuts', c.cut ? [h('li', {}, `${c.cut} ${c.cut === 1 ? 'head' : 'heads'} cut.`)] : []),
+      recapPart('recap-promises', 'Promises made for heads', promises.map((line) => h('li', {}, line))),
       recapPart('recap-priority', 'The company priority', c.priority.map((line) => h('li', {}, `${line}.`))),
       recapPart('recap-hands', 'The all-hands', said.map((line) => h('li', {}, line))),
       recapPart('recap-leadership', 'The leadership team', c.leadership.map((u) => h('li', { 'data-outsider': u.id }, `${u.name} ${u.change}.`))),

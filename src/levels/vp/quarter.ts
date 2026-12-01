@@ -2,6 +2,8 @@ import { band } from '../line-manager';
 import { applyLogged, arrivals, attritionEffects, calibrateUnits, driftEffects, knownRatings, leaderOf, randomInt, rateLeaders, recallUpper, rule, surveyUnits, sustained, type Lead } from '../org';
 import type { ChangeLogEntry, Effect, SimState } from '../../sim';
 import { generateDirector, quarterOf, yearOf as year } from './core';
+import { hearPromises } from '../director';
+import { arrivals as arriveAt, askState, priorityOutcome, priorityPace } from './leads';
 import { cutEffects, waitMoments } from './moments';
 import { hardNews, newsWords, shippedLastQuarter, strainedDivisions, untoldNews } from './view';
 import { quarterRecap, snapshotQuarter, type VpRecap } from './recap';
@@ -16,14 +18,22 @@ const player = (field: 'stress' | 'reputation', amount: number, ruleId: string):
 const apply = (sim: SimState, effects: Effect[], log: ChangeLogEntry[]) => applyLogged(sim, effects, log, 'end of quarter');
 const active = (sim: SimState, ids: string[]) => ids.filter((id) => sim.people[id]?.status === 'active');
 
-/** The year's heads due this quarter join the division with the highest stress, with a quarter's onboarding stress. */
+/** The year's heads due this quarter join the divisions backed at planning, then the most stressed, with a quarter's onboarding stress. */
 // @spec VP-DRIFT-005
 function headsArrive(s: VpState, sim: SimState): Effect[] {
   const n = s.year?.due.shift() ?? 0;
-  const g = s.divisionIds.filter((x) => sim.teams[x]).sort((x, y) => sim.teams[y]!.aggregate!.stress - sim.teams[x]!.aggregate!.stress || (x < y ? -1 : 1))[0];
-  if (!n || !g || !s.year) return [];
-  s.year.arrived += n;
-  return [value('team', g, 'headcount', n, 'vp.headcount'), value('team', g, 'stress', n * T.planning.onboardingStress, 'vp.headcount')];
+  if (!n || !s.year) return [];
+  const to = Object.entries(arriveAt(s, sim, n));
+  s.year.arrived += to.reduce((sum, [, x]) => sum + x, 0);
+  return to.flatMap(([g, x]) => [value('team', g, 'headcount', x, 'vp.headcount'), value('team', g, 'stress', x * T.planning.onboardingStress, 'vp.headcount')]);
+}
+
+/** Promises made for heads that came due: by the quarter's end the CEO has heard whether each held. */
+// @spec VP-ASK-006
+function promisesHeard(s: VpState, sim: SimState): Effect[] {
+  const { told, lines } = hearPromises(askState(s), sim, 'Your CEO');
+  s.promisesTold = lines;
+  return told.flatMap((p) => (p.outcome === 'kept' ? [value('person', s.ceoId, 'trust', T.ask.keptTrust, 'vp.planning')] : [value('person', s.ceoId, 'trust', -T.ask.brokenTrust, 'vp.planning'), player('reputation', -T.ask.brokenReputation, 'vp.planning')]));
 }
 
 /** The next wave of a cut made in waves. */
@@ -43,7 +53,7 @@ function priorityProgress(s: VpState, sim: SimState): Effect[] {
   const p = s.priority ? sim.projects[s.priority.projectId] : undefined;
   if (!s.priority || p?.status !== 'active') return [];
   const speed = s.habits.directors === 'review' ? T.directors.prioritySpeed : 0;
-  const change = speed - s.priority.spreadSlow;
+  const change = speed - s.priority.spreadSlow + Math.round(p.scope * priorityPace(s, sim));
   return change ? [value('project', p.id, 'progress', Math.max(-p.progress, change), 'vp.priority')] : [];
 }
 
@@ -56,10 +66,11 @@ function settlePriority(s: VpState, sim: SimState): Effect[] {
   const landed = p?.status === 'completed' && (s.completions[pr.projectId] ?? sim.week) <= p.deadlineWeek;
   const failed = !p || p.status === 'cancelled' || (p.status === 'completed' && !landed) || (p.status === 'active' && sim.week > p.deadlineWeek) || (s.leaderlessEnds[pr.divisionId] ?? 0) >= 2;
   if (!landed && !failed) return [];
-  s.priorityResults.push({ week: sim.week, projectId: pr.projectId, landed });
+  const out = priorityOutcome(s, sim, landed);
+  s.priorityResults.push({ week: sim.week, projectId: pr.projectId, landed, ...(out.leadId && { leadId: out.leadId }), ...(!landed && p?.status === 'completed' && { late: true as const }) });
   s.priority = null;
   const sign = landed ? 1 : -1;
-  const effects = [player('reputation', sign * pr.stake, 'vp.priority'), value('person', s.ceoId, 'trust', sign * pr.stake, 'vp.priority')];
+  const effects = [...out.effects, player('reputation', sign * pr.stake, 'vp.priority'), value('person', s.ceoId, 'trust', sign * pr.stake, 'vp.priority')];
   if (failed && p?.status === 'active') effects.push({ type: 'cancelProject', projectId: p.id, cause: rule('vp.priority') });
   return effects;
 }
@@ -170,7 +181,7 @@ function settleQuarter(s: VpState, sim0: SimState, log: ChangeLogEntry[]): SimSt
   let sim = waitMoments(s, sim0, log);
   sim = apply(sim, routineHands(s, sim), log);
   sim = apply(sim, arrivals(s, sim, (now) => generateDirector(s, now, { skill: randomInt(s, [40, 59]), trust: 50 }), 'vp.newDirector'), log);
-  sim = apply(sim, [...headsArrive(s, sim), ...cutWave(s, sim), ...priorityProgress(s, sim)], log);
+  sim = apply(sim, [...headsArrive(s, sim), ...promisesHeard(s, sim), ...cutWave(s, sim), ...priorityProgress(s, sim)], log);
   for (const g of s.divisionIds) s.leaderlessEnds[g] = sim.teams[g] && !leaderOf(sim, g) ? (s.leaderlessEnds[g] ?? 0) + 1 : 0;
   sim = apply(sim, settlePriority(s, sim), log);
   return apply(sim, [...askedMoreFound(s, sim), ...celebrationFound(s, sim, since), ...warningBorneOut(s, sim, since)], log);

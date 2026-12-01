@@ -90,7 +90,7 @@ describe('who wants a bet', () => {
     expect(carryable({ a: { g: 'too much' }, b: { g: 'a stretch' } })).toBe(true);
     const d = director(2);
     const full = structuredClone(d.sim);
-    for (const p of Object.values(full.projects)) if (p.status === 'active') p.scope = 50_000;
+    for (const g of d.level.groupIds) full.teams[g]!.aggregate!.headcount = 0;
     expect(beginQuarter(d.level, full).moments.some((m) => m.kind === 'bets')).toBe(false);
   });
 });

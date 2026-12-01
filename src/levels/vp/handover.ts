@@ -114,6 +114,8 @@ export function takeOver(director: DirectorState, directorSim: SimState, choice:
   for (const g of level.divisionIds) {
     const lead = leaderOf(sim, g)!;
     level.leniency[lead] = director.leniency[lead] ?? randomInt(level, [0, 2]);
+    // How they ask is theirs for good.
+    if (director.asking?.[lead] !== undefined) (level.asking ??= {})[lead] = director.asking[lead];
   }
   level.survey = { quarter: quarterOf(level, sim), divisions: surveyUnits(level.divisionIds, sim) };
   level.knownRatings = knownRatings(level.divisionIds, sim);

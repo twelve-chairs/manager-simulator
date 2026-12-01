@@ -1,5 +1,6 @@
 import type { Moved, RatingCounts, SurveyEntry, UsualState } from '../org';
 import type { AttritionDriver } from '../../sim';
+import type { Ask, HeadPromise } from '../director';
 
 export type { RatingCounts, SurveyEntry };
 
@@ -42,7 +43,9 @@ export interface VpMoment {
   /** Cuts: the heads the company asks the function to lose. */
   heads?: number;
   /** The company priority: what the CEO names, drawn as the moment is made, so its card can say what it is. */
-  priority?: { name: string; weeks: number; scope: number; stake: number };
+  priority?: { name: string; weeks: number; scope: number; stake: number; championId?: string; voice?: number; why?: number };
+  /** Annual planning: what each director asks of the year's heads. Its `heads` are set once the player has argued for them. */
+  asks?: Ask[];
 }
 
 /** The year's headcount: how many heads the leadership team gave the function, and how many arrive each quarter. */
@@ -55,6 +58,8 @@ export interface YearPlan {
   due: number[];
   /** Whether the player asked for more than the plan needed. */
   askedMore: boolean;
+  /** Per division backed at planning: heads of the year's still owed to it. */
+  to?: Record<string, number>;
 }
 
 /** The half's company priority: a project the function carries, with its stake. */
@@ -66,6 +71,9 @@ export interface Priority {
   week: number;
   /** Progress taken off each quarter's end when it is spread across the divisions; 0 when one division carries it. */
   spreadSlow: number;
+  /** Whether one director leads it, and the one who wanted to. */
+  led?: true;
+  championId?: string;
 }
 
 export type VpGoalKind = 'landPriority' | 'fewRegretted' | 'peerTrust' | 'unstrainDivision';
@@ -119,7 +127,16 @@ export interface VpState {
   /** The half's company priority, while it runs. */
   priority: Priority | null;
   /** Company priorities and how they ended, by week. */
-  priorityResults: { week: number; projectId: string; landed: boolean }[];
+  priorityResults: { week: number; projectId: string; landed: boolean; leadId?: string; late?: true }[];
+  /** The director who led the last company priority. */
+  lastPriorityLead?: string;
+  /** Per director: how far above or below their need they ask; how often each line has been said; and when they were last refused. */
+  asking?: Record<string, number>;
+  linesSaid?: Record<string, number>;
+  refused?: Record<string, { week: number; count: number }>;
+  /** Promises made for heads, oldest first, and what the CEO made of those heard of this quarter. */
+  promises?: HeadPromise[];
+  promisesTold?: string[];
   /** Whether the company has asked for its cut, and the heads of each wave still due, earliest first. */
   cut: { asked: boolean; waves: number[] };
   /** Heads lost to cuts, by week; not attrition. */

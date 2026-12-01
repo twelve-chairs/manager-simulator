@@ -3,22 +3,25 @@ import { behindScheduleProjects, outputFactor, overdueProjects, TUNING as SIM, t
 import type { Personality } from '../../personalities';
 import { leaderOf, randomInt, unusedName } from './core';
 import { DIRECTOR_TUNING as T } from './tuning';
-import type { Ask, AskKind, DirectorState, HeadPromise } from './types';
+import type { Ask, AskKind, AskState, HeadPromise } from './types';
 
+const every = (s: AskState) => (s.askEvery ?? T.headcountEveryQuarters) * T.weeksPerQuarter;
+/** How many times a group's heads a unit at this level asks for. */
+const scale = (s: AskState) => s.askScale ?? 1;
 const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
 const late = (sim: SimState) => new Set([...overdueProjects(sim), ...behindScheduleProjects(sim)].map((p) => p.id));
 const active = (sim: SimState, g: string) => Object.values(sim.projects).filter((p) => p.teamId === g && p.status === 'active').sort((a, b) => (a.id < b.id ? -1 : 1));
 
 /** How far above or below what they need a senior manager asks; theirs for good, drawn once and never shown as a number. */
 // @spec DIR-HEAD-010
-export function askBias(s: DirectorState, leadId: string): number {
+export function askBias(s: AskState, leadId: string): number {
   s.asking ??= {};
   s.asking[leadId] ??= randomInt(s, T.ask.bias);
   return s.asking[leadId];
 }
 
 /** Heads a group lost in the two quarters before now, and what drove most of them. */
-export function lostLately(level: DirectorState, sim: SimState, g: string) {
+export function lostLately(level: AskState, sim: SimState, g: string) {
   const left = level.headsLost.filter((x) => x.groupId === g && x.week >= sim.week - 2 * T.weeksPerQuarter);
   const over = (cause: string) => left.filter((x) => x.cause === cause).reduce((n, x) => n + x.count, 0);
   return { count: left.reduce((n, x) => n + x.count, 0), cause: over('motivation') >= over('stress') ? ('motivation' as const) : ('stress' as const) };
@@ -32,43 +35,43 @@ export const namedLeavers = (sim: SimState, g: string, since: number): string[] 
   .map((p) => p.name);
 
 /** The heads that joined a group at the last planning. */
-export const joinedLately = (s: DirectorState, sim: SimState, g: string) => (s.promises ?? []).filter((p) => p.groupId === g && sim.week - p.week <= T.headcountEveryQuarters * T.weeksPerQuarter).reduce((n, p) => n + p.count, 0);
+export const joinedLately = (s: AskState, sim: SimState, g: string) => (s.promises ?? []).filter((p) => p.groupId === g && sim.week - p.week <= every(s)).reduce((n, p) => n + p.count, 0);
 
 /** What a group really needs heads for now, and how many: the work, the strain, the people lost, or room for more. */
 // @spec DIR-HEAD-009
-function needOf(s: DirectorState, sim: SimState, g: string): { kind: AskKind; need: number; projectId?: string } | null {
+function needOf(s: AskState, sim: SimState, g: string): { kind: AskKind; need: number; projectId?: string } | null {
   const a = sim.teams[g]!.aggregate!;
   const projects = active(sim, g);
   const behind = late(sim);
   const slipping = projects.filter((p) => behind.has(p.id));
-  if (slipping[0]) return { kind: 'deliver', need: clamp(2 + slipping.length, 2, 5), projectId: slipping[0].id };
-  if (band(a.stress) >= 3) return { kind: 'ease', need: 3 };
+  if (slipping[0]) return { kind: 'deliver', need: clamp(2 + slipping.length, 2, 5) * scale(s), projectId: slipping[0].id };
+  if (band(a.stress) >= 3) return { kind: 'ease', need: 3 * scale(s) };
   // Heads that joined at the last planning are people they already have for this.
   const joined = joinedLately(s, sim, g);
   const after = (kind: AskKind, need: number) => (need > joined ? { kind, need: need - joined } : null);
   const lost = lostLately(s, sim, g).count;
-  if (lost >= T.ask.lostFrom) return after('keep', clamp(lost, 2, 4));
-  return projects.length < T.ask.roomBelow ? after('more', projects.length ? 2 : 3) : null;
+  if (lost >= T.ask.lostFrom * scale(s)) return after('keep', clamp(lost, 2 * scale(s), 4 * scale(s)));
+  return projects.length < (s.askRoom ?? T.ask.roomBelow) ? after('more', (projects.length ? 2 : 3) * scale(s)) : null;
 }
 
 /** Whether a group is short of people: it needs heads for what it has, not to take on more. */
-export function shortOfPeople(s: DirectorState, sim: SimState, g: string): boolean {
+export function shortOfPeople(s: AskState, sim: SimState, g: string): boolean {
   const n = needOf(s, sim, g);
   return n !== null && n.kind !== 'more';
 }
 
 /** The work a senior manager offers to take on: more than their group can carry, the more they overstate. */
-function offeredWork(s: DirectorState, sim: SimState, g: string, size: number, bias: number, taken: string[]): { project: string; scope: number } {
+function offeredWork(s: AskState, sim: SimState, g: string, size: number, bias: number, taken: string[]): { project: string; scope: number } {
   const a = sim.teams[g]!.aggregate!;
   const perWeek = (a.headcount + size) * SIM.workPerPersonPerWeek * outputFactor(a.skill, a.motivation, a.stress);
-  const share = Math.max(0.2, T.ask.workShare + T.ask.workPerBias * bias);
+  const share = Math.max(0.2, (s.askShare ?? T.ask.workShare) + T.ask.workPerBias * bias);
   const project = unusedName(s, NAMES.programmes, taken);
   taken.push(project);
   return { project, scope: Math.max(50, Math.round(perWeek * T.ask.workWeeks * share)) };
 }
 
 /** The next of the lines said one way for one thing: how many times it has been said. */
-export function nextLine(s: DirectorState, key: string): number {
+export function nextLine(s: AskState, key: string): number {
   const said = (s.linesSaid ??= {});
   const n = said[key] ?? 0;
   said[key] = n + 1;
@@ -76,7 +79,7 @@ export function nextLine(s: DirectorState, key: string): number {
 }
 
 /** What someone asking has to say first: that they were refused since their last promise, or how one just due came out. */
-export function openingOf(s: DirectorState, leadId: string): 'refused' | 'kept' | 'broken' | undefined {
+export function openingOf(s: AskState, leadId: string): 'refused' | 'kept' | 'broken' | undefined {
   const last = lastPromise(s, leadId);
   const no = s.refused?.[leadId];
   if (no && (!last || no.week > last.week)) return 'refused';
@@ -85,7 +88,7 @@ export function openingOf(s: DirectorState, leadId: string): 'refused' | 'kept' 
 
 /** Each senior manager's ask for heads, one at most, shaded by how they ask. */
 // @spec DIR-HEAD-009, DIR-HEAD-010
-export function drawAsks(s: DirectorState, sim: SimState, heads: number): Ask[] {
+export function drawAsks(s: AskState, sim: SimState, heads: number): Ask[] {
   const taken = Object.values(sim.projects).map((p) => p.name);
   return s.groupIds.flatMap((g): Ask[] => {
     const leadId = sim.teams[g]?.aggregate ? leaderOf(sim, g) : null;
@@ -93,59 +96,71 @@ export function drawAsks(s: DirectorState, sim: SimState, heads: number): Ask[] 
     const bias = askBias(s, leadId);
     const n = needOf(s, sim, g);
     if (!n) return [];
-    const size = clamp(n.need + bias, 1, Math.max(1, Math.min(T.ask.most, heads)));
+    const size = clamp(n.need + bias * scale(s), 1, Math.max(1, Math.min(T.ask.most * scale(s), heads)));
     const personality = sim.people[leadId]!.personality ?? 'steady';
     // Counted by what is said and how, not by who says it: two senior managers of one personality share their lines.
     const voice = nextLine(s, `${n.kind}:${personality}`);
     const opening = openingOf(s, leadId);
     const opens = opening ? nextLine(s, `${opening}:${personality}`) : 0;
     const work = n.kind === 'more' ? offeredWork(s, sim, g, size, bias, taken) : {};
-    return [{ groupId: g, leadId, kind: n.kind, need: n.need, size, voice, opens, ...(n.projectId && { projectId: n.projectId, project: sim.projects[n.projectId]!.name }), ...work }];
+    return [{ groupId: g, leadId, kind: n.kind, need: n.need, size, voice, opens, ...(s.askScale && n.kind === 'keep' && { most: T.ask.keepMost * 2 * s.askScale }), ...(n.projectId && { projectId: n.projectId, project: sim.projects[n.projectId]!.name }), ...work }];
   });
 }
 
 /** A senior manager's latest promise made for heads, once the planning after it has come. */
-export const lastPromise = (s: DirectorState, leadId: string): HeadPromise | undefined => s.promises?.filter((p) => p.leadId === leadId && p.outcome !== 'open').at(-1);
+export const lastPromise = (s: AskState, leadId: string): HeadPromise | undefined => s.promises?.filter((p) => p.leadId === leadId && p.outcome !== 'open').at(-1);
 
 /** How many of a senior manager's settled promises held, of how many. */
-export function wordOf(s: DirectorState, leadId: string): { kept: number; made: number } {
+export function wordOf(s: AskState, leadId: string): { kept: number; made: number } {
   const settled = (s.promises ?? []).filter((p) => p.leadId === leadId && p.outcome !== 'open');
   return { kept: settled.filter((p) => p.outcome === 'kept').length, made: settled.length };
 }
 
 /** Whether a promise made for heads held, as the next planning comes. */
 // @spec DIR-HEAD-013
-function held(s: DirectorState, sim: SimState, p: HeadPromise): boolean {
+function held(s: AskState, sim: SimState, p: HeadPromise): boolean {
   const g = sim.teams[p.groupId]?.aggregate;
   if (!g) return false;
   if (p.kind === 'ease') return band(g.stress) < 3;
-  if (p.kind === 'keep') return s.headsLost.filter((x) => x.groupId === p.groupId && x.week >= p.week).reduce((n, x) => n + x.count, 0) <= T.ask.keepMost;
+  if (p.kind === 'keep') return s.headsLost.filter((x) => x.groupId === p.groupId && x.week >= p.week).reduce((n, x) => n + x.count, 0) <= (p.most ?? T.ask.keepMost);
   const project = p.projectId ? sim.projects[p.projectId] : undefined;
   return project?.status === 'completed' || (project?.status === 'active' && !late(sim).has(project.id));
 }
 
 /** Settles the promises made two quarters ago or more: each has held by now, or not. */
 // @spec DIR-HEAD-013
-export function settlePromises(s: DirectorState, sim: SimState): void {
+export function settlePromises(s: AskState, sim: SimState): void {
   for (const p of s.promises ?? []) {
-    if (p.outcome === 'open' && sim.week - p.week >= T.headcountEveryQuarters * T.weeksPerQuarter) p.outcome = held(s, sim, p) ? 'kept' : 'broken';
+    if (p.outcome === 'open' && sim.week - p.week >= every(s)) p.outcome = held(s, sim, p) ? 'kept' : 'broken';
   }
 }
 
 /** What heads were promised for, in words: "Atlas back on schedule". */
-export function promiseWords(x: { kind: AskKind; project?: string }): string {
+export function promiseWords(x: { kind: AskKind; project?: string; most?: number }): string {
   if (x.kind === 'deliver') return `${x.project ?? 'their project'} back on schedule`;
   if (x.kind === 'ease') return 'their people out of the strain';
-  if (x.kind === 'keep') return 'no more than one more person leaving';
+  if (x.kind === 'keep') return x.most ? `no more than ${x.most} more people leaving` : 'no more than one more person leaving';
   return `${x.project ?? 'the new work'} running to schedule`;
 }
 
 /** Promises made for heads that came due with the planning and the executive has not heard of yet, in words. */
 // @spec DIR-RECAP-012
-export function promisesSettled(level: DirectorState, sim: SimState): { leadId: string; text: string }[] {
+export function promisesSettled(level: AskState, sim: SimState): { leadId: string; text: string }[] {
   return (level.promises ?? [])
     .filter((p) => p.outcome !== 'open' && !p.heard)
     .map((p) => ({ leadId: p.leadId, text: `${sim.people[p.leadId]?.name ?? 'Their senior manager'} promised ${promiseWords(p)} for ${p.count} ${p.count === 1 ? 'head' : 'heads'}. ${p.outcome === 'kept' ? 'It held.' : 'It didn’t hold.'}` }));
+}
+
+/** The promises that came due and whoever the player answers to now hears of, marked heard, with what they make of each. */
+// @spec DIR-HEAD-013, VP-ASK-006
+export function hearPromises(s: AskState, sim: SimState, who: string): { told: HeadPromise[]; lines: string[] } {
+  const told = (s.promises ?? []).filter((p) => p.outcome !== 'open' && !p.heard);
+  const lines = told.map((p) => {
+    p.heard = true;
+    const whose = sim.people[p.leadId] ? `${sim.people[p.leadId]!.name}’s` : 'a leader’s';
+    return p.outcome === 'kept' ? `${who} heard that ${whose} promise held, and trusts you more for it.` : `${who} heard that ${whose} promise didn’t hold. They trust you less for it, and it cost you some standing.`;
+  });
+  return { told, lines };
 }
 
 type Voices = Record<Personality, readonly string[]>;

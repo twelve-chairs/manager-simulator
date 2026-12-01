@@ -3,6 +3,7 @@ import { headsLostSince, knownRatings, lossTrend, regrettedSince, rememberRisk }
 import type { AttritionDriver, SimState } from '../../sim';
 import type { Assessment, Measure } from '../../review';
 import { goalStatus } from './goals';
+import { settleYear } from './leads';
 import { VP_TUNING as T } from './tuning';
 import type { VpState } from './types';
 
@@ -37,6 +38,8 @@ export function afterAdvanceVp(level: VpState, sim: SimState): { level: VpState;
   for (const x of headsLostSince(s.knownRatings, s.divisionIds, sim)) s.headsLost.push({ week: sim.week - WEEKS, divisionId: x.unitId, count: x.count, regretted: x.regretted, cause: x.cause });
   s.riskSeen = rememberRisk(s.riskSeen, s.divisionIds, sim);
   s.knownRatings = knownRatings(s.divisionIds, sim);
+  // @spec VP-ASK-005
+  settleYear(s, sim);
   return { level: s, burnedOut: s.burnoutQuarters >= T.burnoutQuarters };
 }
 

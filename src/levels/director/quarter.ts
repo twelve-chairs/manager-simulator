@@ -5,7 +5,7 @@ import { generateSeniorManager, leaderOf, quarterOf, randomInt, rule } from './c
 import { periodEndsThisQuarter, quartersPlayed, remember } from './review';
 import { quarterRecap, snapshotQuarter, type DirectorRecap } from './recap';
 import { takeSurvey } from './survey';
-import { standing } from './asks';
+import { hearPromises, standing } from './asks';
 import { betOutcome, betPeople, leadership } from './champions';
 import { backAsks, refuseAsks, routineReview } from './moments';
 import { DIRECTOR_TUNING as T } from './tuning';
@@ -74,12 +74,8 @@ const routineHeads = (s: DirectorState, sim: SimState): Effect[] => (s.routineAs
 /** Promises made for heads that came due: by the quarter's end the executive has heard whether each held. */
 // @spec DIR-HEAD-013, DIR-RECAP-013
 function promisesHeard(s: DirectorState, sim: SimState): Effect[] {
-  const told = (s.promises ?? []).filter((p) => p.outcome !== 'open' && !p.heard);
-  s.promisesTold = told.map((p) => {
-    p.heard = true;
-    const whose = sim.people[p.leadId] ? `${sim.people[p.leadId]!.name}’s` : 'a senior manager’s';
-    return p.outcome === 'kept' ? `Your executive heard that ${whose} promise held, and trusts you more for it.` : `Your executive heard that ${whose} promise didn’t hold. They trust you less for it, and it cost you some standing.`;
-  });
+  const { told, lines } = hearPromises(s, sim, 'Your executive');
+  s.promisesTold = lines;
   return told.flatMap((p) => (p.outcome === 'kept' ? [value('person', s.executiveId, 'trust', T.ask.keptTrust, 'director.headcount')] : [value('person', s.executiveId, 'trust', -T.ask.brokenTrust, 'director.headcount'), energyless('reputation', -T.ask.brokenReputation, 'director.headcount')]));
 }
 

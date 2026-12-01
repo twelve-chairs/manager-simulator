@@ -1,6 +1,6 @@
 import { percentDone } from '../sim';
 import { draftObject } from './drafts';
-import { DIRECTOR_TUNING, headsLostLastQuarter, lossTrendLastQuarter, promisesSettled, quitLastQuarter, type DirectorRecap, type DirectorState, type BetFit, type DirectorView } from '../levels/director';
+import { type AskView, DIRECTOR_TUNING, headsLostLastQuarter, lossTrendLastQuarter, promisesSettled, quitLastQuarter, type DirectorRecap, type DirectorState, type BetFit, type DirectorView } from '../levels/director';
 import type { Run } from '../loop';
 import { band } from '../levels/line-manager';
 import { bandWord } from './bands';
@@ -98,7 +98,7 @@ function panels(ctx: ScreenContext): Child {
 
 /** Headcount planning: each senior manager's ask in their words, with what the player can see beside it. */
 // @spec UI-DIR-007
-function headcount(m: DirectorView['moments'][number]): Child {
+export function headcount(m: { settled?: string[]; asks?: AskView[] }): Child {
   const settled = m.settled?.length ? h('div', { 'data-detail': 'settled' }, h('h3', {}, 'Since the last planning'), h('ul', {}, m.settled.map((line) => h('li', {}, line)))) : null;
   return h('div', {}, settled, h('ul', { 'data-detail': 'asks', class: 'asks' }, (m.asks ?? []).map((a) =>
     h('li', { 'data-ask': a.groupId },
@@ -124,9 +124,9 @@ type Champion = NonNullable<DirectorView['moments'][number]['champions']>[string
 
 /** What a bet's champion says they could carry, and how the bets they led came out. */
 // @spec UI-DIR-008
-export function championLine(c: Champion): string {
+export function championLine(c: Champion, work = 'bet'): string {
   const claim = c.claims ? CLAIM_WORDS[c.claims] : '';
-  const last = c.led.last ? `The last bet they led, ${c.led.last.name}, ${c.led.last.landed ? 'landed' : c.led.last.late ? 'shipped too late' : 'failed'}.${c.led.of > 1 ? ` ${c.led.landed} of the ${c.led.of} they led landed.` : ''}` : c.peer ? '' : 'They haven’t led a bet for you.';
+  const last = c.led.last ? `The last ${work} they led, ${c.led.last.name}, ${c.led.last.landed ? 'landed' : c.led.last.late ? 'shipped too late' : 'failed'}.${c.led.of > 1 ? ` ${c.led.landed} of the ${c.led.of} they led landed.` : ''}` : c.peer ? '' : `They haven’t led a ${work} for you.`;
   const now = c.led.now.length ? `They lead ${c.led.now.join(' and ')} now.` : '';
   return [claim, c.led.now.length && !c.led.last ? '' : last, now].filter(Boolean).join(' ');
 }
@@ -148,11 +148,11 @@ function quartersLine(q: number | undefined): string {
 }
 
 /** A bet's champion: who wants it, in their words, and what they claim beside how their last one went. */
-function champion(c: Champion | undefined): Child {
+export function championCard(c: Champion | undefined, work = 'bet'): Child {
   if (!c) return null;
   return h('div', { 'data-field': 'champion' },
     h('p', {}, h('strong', {}, c.peer ? `${c.name} wants it done` : `${c.name}${c.group ? `, ${c.group},` : ''} wants to lead it`), ' ', h('span', { 'data-field': 'voice' }, c.voice)),
-    championLine(c) ? h('p', { 'data-field': 'claim', class: 'facts' }, championLine(c)) : null);
+    championLine(c, work) ? h('p', { 'data-field': 'claim', class: 'facts' }, championLine(c, work)) : null);
 }
 
 /** Strategy bets: each offer, with someone to lead it or none. */
@@ -177,7 +177,7 @@ function bets(ctx: ScreenContext, m: DirectorView['moments'][number]): Child {
         h('strong', { 'data-field': 'name' }, o.name),
         h('p', { 'data-field': 'due' }, dueLine(o.deadlineWeeks), o.peerId ? touches(o.peerId) : ''),
         // @spec UI-DIR-008
-        champion(m.champions?.[o.id]),
+        championCard(m.champions?.[o.id]),
         m.fit?.[o.id] ? h('ul', { 'data-field': 'fit', class: 'facts' }, fitLines(m.leads ?? [], m.fit[o.id]!).map((line) => h('li', {}, line))) : null,
         h('p', {}, h('small', { 'data-field': 'size' }, quartersLine(m.quarters?.[o.id]))),
         h('p', {}, h('small', { 'data-field': 'stakes' }, stakes(o.landing, o.failing))),

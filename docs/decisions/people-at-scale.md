@@ -150,6 +150,8 @@ Saves hold commands, so a run saved at an upper level before this replays with t
 2. **Champions for bets, and named people in the recap.**
 3. **The VP's planning, priority and cuts**, only if the first two hold up.
 
+At the VP, backing the most stressed divisions every time keeps nearly as many promises as reading who asks: a division's strain rarely tells them apart, so the rule becomes backing as many small asks as fit. The other rules are told apart by a clear margin.
+
 **What would show it has failed**, measured after the first part:
 
 - *Free, from scripted play*: over the balance harness's seeds, sound practice does not keep a clearly larger share of its promises than one that backs the biggest ask, the most stressed group's, the calmest group's or the last refused's every time. A whole run's rating is too blunt a measure for one lever.

@@ -51,11 +51,15 @@ export const VP_TUNING = {
   /** Annual planning: the planned heads at neutral standing, more per point of the CEO's trust and of reputation above 50, the most planned, and what asking for more and giving to a peer move. */
   planning: { base: 8, perTrust: 0.1, perReputation: 0.08, max: 16, functionFirst: 2, more: 5, moreAt: 55, morePeerTrust: 8, missedTrust: 10, missedReputation: 8, give: 3, givePeerTrust: 12, giveCeoTrust: 5, onboardingStress: 1 },
   /** The company priority: its scope per week to its deadline, weeks to its deadline within the half, its stake, the stress one division carrying it takes on, the share spreading it slows it by, and the CEO's trust pushing back costs. */
-  priority: { scopePerWeek: [30, 44] as const, deadline: [20, 26] as const, stake: [8, 14] as const, oneStress: 8, spreadShare: 0.35, pushTrust: 8 },
+  priority: { scopePerWeek: [50, 100] as const, deadline: [20, 26] as const, stake: [8, 14] as const, oneStress: 8, spreadShare: 0.35, pushTrust: 8 },
+  /** Asks for the year's heads: how many times a group's heads a division asks for, the active projects below which one has room for more, weeks to the deadline of work a director offers to take on and the share of their division's work it is with no bias, trust backing and refusing move, what heads beyond the need cost, and the CEO's trust and standing a promise kept or broken moves. */
+  ask: { scale: 3, roomBelow: 3, workWeeks: 39, workShare: 0.75, backedTrust: 3, refusedTrust: 4, overSlow: 30, overMotivation: 2, keptTrust: 3, brokenTrust: 6, brokenReputation: 3 },
+  /** Who leads the company priority, as for a director's bet: what being given it, seeing it go to someone else or to nobody moves; its pace a quarter as a share of its scope; the stress carrying a second running adds; and what landing or failing does to them. */
+  lead: { givenTrust: 3, givenMotivation: 5, passedTrust: 4, nobodyTrust: 2, wantedSpeed: 0.03, keenSlow: 0.2, unaskedSlow: 0.1, againStress: 8, landedMotivation: 6, landedSkill: 3, failedMotivation: 6 },
   /** Leadership disputes: how often one comes, the trust each answer moves, and the energy a trade costs and the stress it puts on the division that pays for it. */
   dispute: { chance: 0.6, ceoTrust: 6, loserTrust: 3, functionTrust: 4, peersTrust: 6, tradeAt: 50, tradeTrust: 8, tradeEnergy: 3, tradeStress: 8 },
   /** Cuts: the quarter of the level from which the company may ask, the chance it does each quarter, the share of heads, and what each way of cutting costs. */
-  cuts: { fromQuarter: 5, chance: 0.3, share: [0.08, 0.12] as const, onceMotivation: 6, acrossMotivation: 14, acrossSlow: 0.08, waveMotivation: 5, waveRisk: 6 },
+  cuts: { fromQuarter: 5, chance: 0.3, share: [0.08, 0.12] as const, onceMotivation: 6, acrossMotivation: 14, acrossSlow: 0.08, waveMotivation: 5, waveRisk: 6, givenTrust: 6 },
   /** Directors at odds: how often, the growth settling it together brings, the trust deciding costs, and how much leaving it slows. */
   odds: { chance: 0.4, growth: 3, trust: 6, slow: 0.04 },
   /** The all-hands: motivation telling the truth steadies in a hard quarter, a celebration lifts, a celebration found out costs, what putting one division's work in front of everyone gives it and its director and costs the directors of the others that shipped, what naming the one division that shipped at a routine all-hands gives it, and what hard news lands more softly by on a function told what was hard. */

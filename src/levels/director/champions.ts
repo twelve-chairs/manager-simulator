@@ -46,7 +46,7 @@ export function drawChampions(s: DirectorState, sim: SimState, offers: BetOffer[
 
 /** How well their group could carry a bet, as its champion tells it: better than it is, from one who asks for more than they need. */
 // @spec DIR-BET-006
-export function claimed(s: DirectorState, leadId: string, could: BetFit): BetFit {
+export function claimed(s: Pick<DirectorState, 'asking'>, leadId: string, could: BetFit): BetFit {
   const bias = s.asking?.[leadId] ?? 0;
   return FITS[Math.max(0, Math.min(FITS.length - 1, FITS.indexOf(could) - Math.sign(bias)))]!;
 }
@@ -119,7 +119,7 @@ const NEEDS_IT: Lines = {
 
 /** A bet's champion in their own words. */
 // @spec DIR-BET-006
-export function championVoice(sim: SimState, o: BetOffer): string {
+export function championVoice(sim: SimState, o: Pick<BetOffer, 'name' | 'championId' | 'voice' | 'why'>): string {
   const p = sim.people[o.championId!]!;
   const personality = (p.personality ?? 'steady') as Personality;
   const at = (lines: readonly string[], n = 0) => lines[n % lines.length]!;

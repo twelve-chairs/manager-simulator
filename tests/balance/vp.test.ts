@@ -1,8 +1,9 @@
 /// <reference types="node" />
 import { describe, expect, it } from 'vitest';
 import { realContent, summarize, table, type Summary } from './harness';
+import type { VpState } from '../../src/levels/vp';
 import { VP_BALANCE_TUNING, playVpRun, type VpSeen, type VpStrategy } from './vp';
-import { VP_STRATEGIES, vpContrarian, vpHero, vpIdle, vpSound } from './vp-strategies';
+import { VP_STRATEGIES, vpAsker, vpBlind, vpCalmest, vpContrarian, vpDelegator, vpHero, vpIdle, vpLoudest, vpNeediest, vpSafest, vpSound } from './vp-strategies';
 
 const CONTENT = realContent();
 const SEEDS = Array.from({ length: Number(process.env.BALANCE_SEEDS ?? 40) }, (_, i) => i + 1);
@@ -56,8 +57,18 @@ describe('playing VP runs', () => {
     expect([vpSound, vpHero, vpContrarian].map((s) => s.choose(seen, priority))).toEqual(['one:d1', 'one:d2', 'push']);
     expect(vpSound.choose(seen, moment('dispute', ['company', 'function', 'trade'], { personId: 'x1' }))).toBe('trade');
     expect(vpSound.choose(seen, moment('dispute', ['company', 'function', 'trade'], { personId: 'x2' }))).toBe('company');
-    const cuts = moment('cuts', ['once', 'across', 'waves']);
-    expect([vpSound, vpHero, vpContrarian].map((s) => s.choose(seen, cuts))).toEqual(['once', 'across', 'waves']);
+    const voice = (divisionId: string, motivation: number) => ({ divisionId, division: 'd', lead: 'x', voice: '', headcount: 40, stress: 1, motivation, gives: [] });
+    const cuts = moment('cuts', ['once:d1', 'once:d2', 'across', 'waves'], { voices: [voice('d1', 1), voice('d2', 3)] });
+    expect([vpSound, vpHero, vpContrarian].map((s) => s.choose(seen, cuts))).toEqual(['once:d2', 'across', 'waves']);
+    // the priority goes to one who wants it and means it, over one who could carry it more easily but didn't ask; not to one who oversells it
+    const leads = [{ groupId: 'd1', id: 'p1', name: 'a', group: 'd1', leading: [] }, { groupId: 'd2', id: 'p2', name: 'b', group: 'd2', leading: [] }];
+    const wanted = (claims: string) => ({ ...priority, leads, fit: { d1: 'within reach', d2: 'within reach' }, champion: { id: 'p2', name: 'b', peer: false, voice: '', claims, led: { landed: 0, of: 0, now: [] } } }) as never;
+    expect([vpSound.choose(seen, wanted('within reach')), vpSound.choose(seen, wanted('easily'))]).toEqual(['one:d2', 'one:d1']);
+    // the year's heads: the biggest ask, the calmest division, or what the work calls for
+    const asks = [{ groupId: 'd1', kind: 'deliver', size: 6, stress: 3, motivation: 2, behind: 1, lost: 0, projects: 2 }, { groupId: 'd2', kind: 'more', size: 12, stress: 1, motivation: 4, behind: 0, lost: 0, projects: 0 }];
+    const year = moment('planning', ['back:d1', 'back:d2', 'strain'], { heads: 12, asks }) as never;
+    expect([vpSound, vpHero, vpDelegator, vpContrarian].map((x) => x.choose(seen, year))).toEqual(['back:d1', 'back:d2', 'back:d2', 'strain']);
+    expect(vpNeediest(year)).toBe('back:d1');
     expect(vpSound.habits!(seen)).toEqual([{ kind: 'plan', command: { kind: 'habit', habit: 'firstTeam', value: 'leadership' } }]);
     expect(vpIdle.choose(seen, cuts)).toBe('wait');
   });
@@ -68,6 +79,24 @@ describe('VP balance', { timeout: Math.max(180_000, SEEDS.length * VP_STRATEGIES
   it('reports the VP strategies, sound practice with close review outside every check', () => {
     expect(of('sound-review').naive).toBe(false);
     console.log(`\nVP: ${SEEDS.length} seeds per strategy, ${T.quarters} quarters\n${table(measure())}\n`);
+  });
+
+  // @spec BAL-VP-007, BAL-VP-008
+  it('pays sound practice for reading the directors: more of its promises hold and more of its priorities land than under a rule that does not', () => {
+    const seeds = Array.from({ length: Math.max(SEEDS.length, T.askSeeds) }, (_, i) => i + 1);
+    const measured = (strategy: VpStrategy) => {
+      const levels = seeds.map((seed) => playVpRun(strategy, seed, CONTENT).last.level as VpState);
+      const promises = levels.flatMap((l) => l.promises ?? []).filter((p) => p.outcome !== 'open' && !p.routine);
+      const results = levels.flatMap((l) => l.priorityResults);
+      const kinds = [...new Set(promises.map((p) => p.kind))].map((k) => `${k} ${promises.filter((p) => p.kind === k && p.outcome === 'kept').length}/${promises.filter((p) => p.kind === k).length}`).join(', ');
+      return { promises: promises.length, kinds, kept: promises.filter((p) => p.outcome === 'kept').length / Math.max(1, promises.length), landed: results.filter((r) => r.landed).length / Math.max(1, results.length) };
+    };
+    const sound = measured(vpSound);
+    const shown = (x: { kept: number; landed: number; promises: number; kinds: string }) => `kept ${(100 * x.kept).toFixed(0)}% of ${x.promises} (${x.kinds}), landed ${(100 * x.landed).toFixed(0)}%`;
+    console.log(`VP levers, ${seeds.length} seeds: sound ${shown(sound)}`);
+    for (const [name, answer] of [['biggest', vpLoudest], ['neediest', vpNeediest], ['calmest', vpSafest]] as const) console.log(`VP levers: ${name} ${shown(measured(vpBlind(name, 'asks', (_seen, m) => answer(m))))}`);
+    for (const [name, answer] of [['biggest ask', vpLoudest], ['calmest', vpSafest]] as const) expect({ vs: name, margin: sound.kept - measured(vpBlind(name, 'asks', (_seen, m) => answer(m))).kept >= T.askMargin }).toEqual({ vs: name, margin: true });
+    for (const [name, answer] of [['whoever asks', vpAsker], ['calmest hands', vpCalmest], ['spread', () => 'spread']] as const) expect({ vs: name, margin: sound.landed - measured(vpBlind(name, 'lead', answer)).landed >= T.leadMargin }).toEqual({ vs: name, margin: true });
   });
 
   // @spec BAL-VP-005

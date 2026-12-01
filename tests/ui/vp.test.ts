@@ -111,6 +111,46 @@ describe('the VP’s week screen', () => {
     expect(text(root, '[data-panel=plan] [data-field=stake]')).toMatch(/stake/);
   });
 
+  // @spec UI-VP-014, UI-VP-015, UI-VP-016
+  it('shows the directors’ asks, who wants the priority, and what each would give up in a cut', () => {
+    const run = structuredClone(vp(4));
+    for (const p of Object.values(run.sim.projects)) if (p.status === 'active') p.deadlineWeek = run.sim.week - 1;
+    const begun = vpLevel.beginWeek({ ...lvl(run), moments: [] }, run.sim);
+    const show = (level: VpState, id: string) => makeApp({ run: { ...run, level, week: [{ source: 'level' as const, id, day: 0, time: 'morning' as const, title: 'x', status: 'open' as const }] }, deps: all() });
+    const enter = (root: HTMLElement) => { if (scene(root) !== 'moment') click(root, '[data-action=start-week]'); return root; };
+    const planning = begun.moments.find((m) => m.kind === 'planning')!;
+    const asked = show(begun, planning.id);
+    enter(asked.root);
+    expect($$(asked.root, '[data-detail=asks] [data-ask]')).toHaveLength(3);
+    click(asked.root, '[data-choice=plan]');
+    if (scene(asked.root) === 'reaction') click(asked.root, '[data-action=continue]');
+    expect(text(asked.root, '[data-scene]')).toMatch(/The leadership team gave you \d+ new heads for the year/);
+    expect(asked.root.querySelector('[data-choice=strain]')).not.toBeNull();
+    const priority = begun.moments.find((m) => m.kind === 'priority')!;
+    const led = enter(show(begun, priority.id).root);
+    expect($$(led, '[data-detail=priority] [data-field=fit] li')).toHaveLength(3);
+    const claim = led.querySelector('[data-field=claim]');
+    if (claim) expect(claim.textContent).toContain('They haven’t led a company priority for you.');
+    const cut = { ...begun, moments: [{ ...priority, id: 'c', kind: 'cuts' as const, heads: 9, choices: [{ id: 'across', label: 'Across' }] }] };
+    const cuts = enter(show(cut, 'c').root);
+    expect($$(cuts, '[data-detail=cuts] [data-voice]')).toHaveLength(3);
+    expect(text(cuts, '[data-detail=cuts] .facts')).toMatch(/\d+ people, .+ and .+ at the survey\.$/);
+  });
+
+  // @spec UI-VP-017
+  it('lists promises made for heads in the recap, settled and heard of', () => {
+    const run = structuredClone(vp(4));
+    const l = lvl(run);
+    const g = l.divisionIds[0]!;
+    const leader = run.sim.teams[g]!.leader as { id: string };
+    const level = { ...l, promises: [{ week: run.sim.week - 52, groupId: g, leadId: leader.id, count: 6, needed: 6, kind: 'ease' as const, outcome: 'kept' as const }] };
+    const changes = { directors: [], survey: null, heads: [], cut: 0, priority: [], leadership: [], lossesAhead: [], promises: ['Your CEO heard that Rosa’s promise held, and trusts you more for it.'] };
+    const box = document.createElement('div');
+    for (const c of [vpRenderer.recap({ ...run, level }, { changes, routine: { habits: [], goals: [] } }).changes].flat(3)) if (c instanceof Node) box.append(c);
+    expect($$(box, '[data-part=recap-promises] li').map((x) => x.textContent)).toEqual([`${run.sim.people[leader.id]!.name} promised their people out of the strain for 6 heads. It held.`, changes.promises[0]]);
+    expect(box.querySelector('[data-part=recap-quiet]')).toBeNull();
+  });
+
   // @spec UI-VP-011
   it('holds the VP’s How to play topics and panel help', () => {
     const { root } = makeApp({ run: vp(3), deps: all() });

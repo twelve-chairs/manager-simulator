@@ -64,7 +64,7 @@ export const DIRECTOR_TUNING = {
    */
   ask: { bias: [-1, 2] as const, most: 5, lostFrom: 2, roomBelow: 2, workWeeks: 39, workShare: 0.55, workPerBias: 0.2, keepMost: 1, easeStress: 4, backedTrust: 3, refusedTrust: 4, caseTrust: 3, doubtedTrust: 6, keptTrust: 3, brokenTrust: 6, brokenReputation: 3, overSlow: 45, overMotivation: 4 },
   /** Bets: how many are offered, their scope per week to their deadline at most, that scope as a percentage of one group's room and at least a week, weeks to deadline and stakes, weeks overdue before one fails, progress lost under a strained group, progress a trusting peer adds and the trust that takes, and how far promising more raises stakes. */
-  bets: { offers: [2, 3] as const, scopePerWeek: [24, 40] as const, roomShare: [90, 160] as const, leastPerWeek: 11, deadline: [26, 52] as const, landing: [6, 12] as const, failing: [8, 14] as const, grace: 13, strainedSlow: 20, peerSpeed: 15, peerTrust: 60, promiseFactor: 1.25 },
+  bets: { offers: [2, 3] as const, scopePerWeek: [40, 80] as const, roomShare: [60, 140] as const, leastPerWeek: 15, deadline: [26, 52] as const, landing: [6, 12] as const, failing: [8, 14] as const, grace: 13, strainedSlow: 20, peerSpeed: 15, peerTrust: 60, promiseFactor: 1.25 },
   /** Engineers a group is known for, at the handover. */
   knownFor: 3,
   /**
@@ -72,7 +72,7 @@ export const DIRECTOR_TUNING = {
    * trust when one they wanted is funded or not, its work a quarter as a share of its scope when its lead wanted it, when
    * one who overstates did, when they didn't ask and when they lead a second, and what landing or failing does to them.
    */
-  champion: { givenTrust: 3, givenMotivation: 5, passedTrust: 4, unfundedTrust: 2, peerFunded: 4, peerUnfunded: 3, wantedSpeed: 0.03, keenSlow: 0.4, unaskedSlow: 0.25, secondSlow: 0.3, landedMotivation: 6, landedSkill: 3, failedMotivation: 6 },
+  champion: { givenTrust: 3, givenMotivation: 5, passedTrust: 4, unfundedTrust: 2, peerFunded: 4, peerUnfunded: 3, wantedSpeed: 0.03, keenSlow: 0.2, unaskedSlow: 0.1, secondSlow: 0.15, landedMotivation: 6, landedSkill: 3, failedMotivation: 6 },
   /**
    * The quarterly review: trust telling it straight earns, reputation per thing in trouble, reputation leading with wins
    * earns, what being found out costs, and what promising more earns; in a quarter with nothing in trouble, the motivation
