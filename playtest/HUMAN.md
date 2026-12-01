@@ -32,6 +32,7 @@ The HLD: playtesters complete at least one promotion in their first session.
 - Whether they reach a promotion before stopping, and when. Promotion is possible from the third review (week 39) on, after two strong reviews in a row; How to play and the line under the header say so, but don't point them to either.
 - Whether they read the header's promotion line at all, and when it changes after a review.
 - When their attention drops: skimming, sighing, checking the time.
+- Whether they read *Halfway to your review* in the recap, when it comes, and change anything because of it.
 
 **Ask afterwards**
 - How did you feel about your reviews as they came?
@@ -62,7 +63,8 @@ The HLD: every choice gets a reaction at once, and people bring past choices up 
 - Moments when they notice someone remembers something ("she's still upset about..."), in a reaction or in the recap, where someone sometimes brings up something from an earlier week.
 - Choices they make without reading them.
 - Whether they open *The whole week* in the weekend recap, and what they were looking for when they did.
-- Whether they notice *Your promises* in the recap: what they promised someone, whether it was kept or broken, and what keeps it.
+- Whether they notice *Your promises* in the recap: what they promised someone, whether it was kept or broken, and what keeps it. Above the line manager, whether they look at *Promises resting on this* before they change a habit, and whether a broken promise surprises them.
+- The small cards with no scarce thing in them (an expense, the desk move, a training budget, a hack day): whether they read them, how long they take over them, and whether they expected something to come of one.
 
 **Ask afterwards**
 - Tell me about a choice that turned out to matter.
@@ -76,7 +78,9 @@ The HLD: playtesters describe a session as playing a game. If they describe it a
 
 **Watch for**
 - Words they use for the experience while playing: "game", "story", "quiz", "test", "form".
-- Repetition they comment on ("this again"), and which scene it was.
+- Repetition they comment on ("this again"), and which scene it was; for a customer request, a night page or a design review, whether they still read it the third time, and whether they weigh the person or answer by habit.
+- The breather: how often they change it, whether they find *Whoever is most stressed*, and whether they call it a decision or a chore.
+- Calibration, the director's credit at the quarterly review and the VP's annual planning: whether they talk about the people or the arithmetic, whether they look for the answer the game wants, and, at planning, whether they see that they can back more than one director.
 - New work (a launch, a handover, or a rewrite someone on the team wants): it comes only while someone, the player included, is strained. Whether they see why it costs something to say yes, and why declining costs different things for each kind.
 - Moments of enjoyment or frustration, and what was on screen.
 

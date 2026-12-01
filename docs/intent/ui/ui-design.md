@@ -66,7 +66,7 @@ The screen follows the run's phase:
   2. **Last week's recap**, set at the weekend, after a week has ended, until the player closes it with **Start week N** (see *The Recap*).
   3. The **current moment** (the turn loop's first open moment): where and when it happens ("Tuesday morning", "Wednesday night"), its title and text, and a button per choice. A line manager moment shows its difficulty as a word where it has one, and a choice that gives work or an interview to an engineer shows that engineer's skill and stress words beside it, so the player can choose without leaving the scene. A **Let it wait** button sends the wait command.
   4. After the player answers, the **reaction**: the moment's reaction or aftermath line, the change chips, a line for each later moment the answer made impossible ("Thursday night's night page has passed"), and **Continue**, which moves on to the next moment. An expired moment says the moment passed because something changed.
-  5. When no moment is open: "That's the week", set at the weekend, since a Friday night page can come before it, with **End the week**.
+  5. When no moment is open: "That's the week", set at the weekend, since a Friday night page can come before it, with **End the week**; above the line manager, the words name the month or the quarter.
 
   While a moment or its reaction is showing, an **End the week** button is also available beside the scene; ending early lets the rest of the week wait. The other scenes leave it out: Before Monday and the recap each lead into the week with their own button, and "That's the week" has its own End the week.
 

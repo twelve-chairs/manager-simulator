@@ -180,6 +180,17 @@ describe('the VP’s week screen', () => {
     expect($$(recap, '[data-part=recap-peers] li').map((x) => x.textContent)).toEqual(changes.peers);
   });
 
+  // @spec UI-WEEK-003, UI-WEEK-007
+  it('ends a quarter, not a week', () => {
+    const { root } = makeApp({ run: vp(4), deps: all() });
+    click(root, '[data-action=start-week]');
+    expect(text(root, '[data-action=end-week]')).toBe('End the quarter');
+    for (let i = 0; i < 30 && scene(root) !== 'done'; i++) click(root, scene(root) === 'reaction' ? '[data-action=continue]' : '[data-action=wait]');
+    expect(text(root, '[data-scene]')).toContain("That's the quarter");
+    expect(text(root, '[data-scene]')).toContain('Nothing else needs you this quarter.');
+    expect(text(root, '[data-action=finish-week]')).toBe('End the quarter');
+  });
+
   // @spec UI-PROMISE-006
   it('lists beside the habits the promises that rest on them', () => {
     const run = structuredClone(vp(4));

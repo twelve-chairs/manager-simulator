@@ -54,7 +54,7 @@ export function usualAnswers(ctx: ScreenContext): Child {
 export function restingPromises(ctx: ScreenContext, keeps: Record<string, string>): Child {
   const open = promisesAt(ctx.run.sim, ctx.run.sim.week).open.filter((x) => keeps[x.kindId]);
   if (!open.length) return null;
-  return h('div', { 'data-part': 'resting' }, h('h3', {}, 'Promises resting on this'), h('ul', {}, open.map((x) => h('li', { 'data-person': x.personId }, `${x.name}: ${x.promise}, while ${keeps[x.kindId]}.`))));
+  return h('div', { 'data-part': 'resting' }, h('h3', {}, 'Promises resting on this'), h('ul', { class: 'account' }, open.map((x) => h('li', { 'data-person': x.personId }, `${x.name}: ${x.promise}, while ${keeps[x.kindId]}.`))));
 }
 
 export function habitsPanel(ctx: ScreenContext, help: string, controls: Child, keeps: Record<string, string>): Child {

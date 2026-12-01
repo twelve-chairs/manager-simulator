@@ -714,7 +714,7 @@ export function createApp(root: HTMLElement, options: AppOptions) {
         h('div', { class: 'stage' },
           scene(ctx, renderer, kind),
           kind === 'moment' || kind === 'reaction'
-            ? h('div', { class: 'end-week' }, h('button', { 'data-action': 'end-week', onClick: () => ctx.send({ kind: 'endWeek' }, 'end-week') }, 'End the week'), errorFor('end-week'))
+            ? h('div', { class: 'end-week' }, h('button', { 'data-action': 'end-week', onClick: () => ctx.send({ kind: 'endWeek' }, 'end-week') }, `End the ${renderer.turn}`), errorFor('end-week'))
             : null,
           kind === 'before-monday' ? null : help(ctx, renderer)),
         h('aside', { class: 'side' }, renderer.panels(ctx)),
@@ -830,9 +830,9 @@ export function createApp(root: HTMLElement, options: AppOptions) {
           'section',
           { 'data-scene': 'done', class: 'scene' },
           h('p', { class: 'where' }, 'The weekend'),
-          heading("That's the week"),
-          h('p', {}, 'Nothing else needs you this week.'),
-          h('button', { 'data-action': 'finish-week', class: 'primary', onClick: () => ctx.send({ kind: 'endWeek' }, 'finish-week') }, 'End the week'),
+          heading(`That's the ${renderer.turn}`),
+          h('p', {}, `Nothing else needs you this ${renderer.turn}.`),
+          h('button', { 'data-action': 'finish-week', class: 'primary', onClick: () => ctx.send({ kind: 'endWeek' }, 'finish-week') }, `End the ${renderer.turn}`),
           errorFor('finish-week'),
         );
     }
