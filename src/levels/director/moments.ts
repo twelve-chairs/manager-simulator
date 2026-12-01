@@ -16,7 +16,7 @@ import { finalEvaluation, newLeader, placeMoments, restlessLeaders, stayAnswer, 
 import { quartersPlayed, remember } from './review';
 import { setGoals } from './goals';
 import { snapshotQuarter } from './recap';
-import { askBias, contested, coverable, drawAsks, promiseWords, standing } from './asks';
+import { askBias, contested, coverable, drawAsks, promiseWords, shortOfPeople, standing } from './asks';
 import { REVIEW_CHOICES, creditsEarned, headcountChoices, holdsReview, reviewChoices, reviewText } from './view';
 import { DIRECTOR_TUNING as T } from './tuning';
 import type { Ask, Bet, BetOffer, DirectorMoment, DirectorState } from './types';
@@ -148,16 +148,17 @@ function surfacedIssue(s: DirectorState, sim: SimState, g: string, troubled: Rea
   if (band(a.stress) >= 3) return { key: 'stress', text: 'the group is stretched across more work than it can carry' };
   if (band(a.attritionRisk) >= 2) return { key: 'attrition', text: 'people across the group have started looking around' };
   if (band(a.motivation) <= 1) return { key: 'motivation', text: 'nobody can say any more where the group is headed' };
+  // @spec DIR-MOMENT-013
+  // A shortage is only raised where there is one, and not by a group just given heads.
+  const given = s.headsPlaced?.[g];
+  const untrue = (k: number) => k === HEADCOUNT_ISSUE && ((given !== undefined && sim.week - given <= T.headcountIssueRestWeeks) || !shortOfPeople(s, sim, g));
   // One raised before and left unsettled comes back as itself.
   const record = s.issues?.[g] ?? {};
-  const unsettled = Object.entries(record).find(([k, r]) => k.startsWith(ISSUE) && !r.settled)?.[0];
+  const unsettled = Object.entries(record).find(([k, r]) => k.startsWith(ISSUE) && !r.settled && !untrue(Number(k.slice(ISSUE.length))))?.[0];
   if (unsettled) return { key: unsettled, text: DIRECTOR_ISSUES[Number(unsettled.slice(ISSUE.length))]!.text };
   let i = (Math.floor(sim.week / T.weeksPerQuarter) + Math.max(0, s.groupIds.indexOf(g))) % DIRECTOR_ISSUES.length;
-  // @spec DIR-MOMENT-013
-  // A group just given heads doesn't say nobody has done anything about its shortage: raise the next friction instead.
-  const given = s.headsPlaced?.[g];
   // A friction the group had settled lately rests too.
-  const rests = (k: number) => (k === HEADCOUNT_ISSUE && given !== undefined && sim.week - given <= T.headcountIssueRestWeeks) || (record[`${ISSUE}${k}`]?.settled === true && sim.week - record[`${ISSUE}${k}`]!.week < T.tourSettledWeeks);
+  const rests = (k: number) => untrue(k) || (record[`${ISSUE}${k}`]?.settled === true && sim.week - record[`${ISSUE}${k}`]!.week < T.tourSettledWeeks);
   for (let n = 0; n < DIRECTOR_ISSUES.length && rests(i); n++) i = (i + 1) % DIRECTOR_ISSUES.length;
   return { key: `${ISSUE}${i}`, text: DIRECTOR_ISSUES[i]!.text };
 }

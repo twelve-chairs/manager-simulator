@@ -106,7 +106,7 @@ describe('a quarter’s moments', () => {
   });
 
   /** A group the tour visited, healthy and with no projects, so its people raise an everyday friction; its lead at the skill given. */
-  const toured = (week: number, skill = 30) => {
+  const toured = (week: number, skill = 30, lost = 3) => {
     const d = director(4);
     const g = d.level.groupIds[1]!;
     const lead = leaderOf(d.sim, g)!;
@@ -119,7 +119,8 @@ describe('a quarter’s moments', () => {
     ]);
     sim = structuredClone(sim);
     for (const p of Object.values(sim.projects)) if (p.teamId === g) delete sim.projects[p.id];
-    const first = beginQuarter({ ...d.level, surfaced: [{ groupId: g, week }] }, sim);
+    const headsLost = lost ? [{ week: sim.week - T.weeksPerQuarter, groupId: g, count: lost, regretted: 0, cause: 'motivation' as const }] : [];
+    const first = beginQuarter({ ...d.level, headsLost, surfaced: [{ groupId: g, week }] }, sim);
     // A first telling goes to the recap (DIR-MOMENT-015); left unsettled, it comes back as the moment.
     const told = first.moments.find((m) => m.kind === 'surfaced')?.text ?? `told you ${first.heard![0]!.text}`;
     const level = first.moments.some((m) => m.kind === 'surfaced') ? first : beginQuarter({ ...first, moments: [], surfaced: [{ groupId: g, week }] }, sim);
@@ -166,6 +167,13 @@ describe('a quarter’s moments', () => {
     // long enough ago, it can come up again
     const long = beginQuarter({ ...fresh, headsPlaced: { [g]: sim.week - T.headcountIssueRestWeeks - 1 }, surfaced: [{ groupId: g, week: sim.week }] }, sim);
     expect(raised(long)).toContain('the group has been short of people');
+    // a group with nothing on that has lost nobody wants work, not people: it never says so, nor brings it back
+    for (const w of quarters) expect(toured(w, 30, 0).told).not.toContain('the group has been short of people');
+    const key = Object.keys(first.issues![g]!)[0]!;
+    const again = (headsLost: DirectorState['headsLost']) => raised(beginQuarter({ ...first, moments: [], heard: [], headsLost, surfaced: [{ groupId: g, week: sim.week }] }, sim));
+    expect(first.issues![g]![key]!.settled).toBe(false);
+    expect(again(first.headsLost)).toContain('told you again that the group has been short of people');
+    expect(again([])).not.toContain('the group has been short of people');
   });
 
   // @spec DIR-MOMENT-015, DIR-MOMENT-016

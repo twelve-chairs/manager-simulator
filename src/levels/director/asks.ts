@@ -44,6 +44,12 @@ function needOf(s: DirectorState, sim: SimState, g: string): { kind: AskKind; ne
   return projects.length < T.ask.roomBelow ? after('more', projects.length ? 2 : 3) : null;
 }
 
+/** Whether a group is short of people: it needs heads for what it has, not to take on more. */
+export function shortOfPeople(s: DirectorState, sim: SimState, g: string): boolean {
+  const n = needOf(s, sim, g);
+  return n !== null && n.kind !== 'more';
+}
+
 /** The work a senior manager offers to take on: more than their group can carry, the more they overstate. */
 function offeredWork(s: DirectorState, sim: SimState, g: string, size: number, bias: number, taken: string[]): { project: string; scope: number } {
   const a = sim.teams[g]!.aggregate!;
