@@ -175,7 +175,7 @@ function surfacedIssue(s: DirectorState, sim: SimState, g: string, troubled: Rea
 
 /** How the player answered a listening-tour friction last time, as its return says it. */
 const TOUR_LAST_TIME: Record<'heard' | 'coach' | 'decide' | 'replace', (lead: string) => string> = {
-  heard: (lead) => `heard it on the tour and left it with ${lead}`,
+  heard: (lead) => `heard it, and ${lead} had it`,
   coach: (lead) => `coached ${lead} through it`,
   decide: () => 'took the decision yourself',
   replace: () => 'replaced the senior manager',
@@ -217,8 +217,10 @@ function betsListeningAndTrouble(s: DirectorState, sim: SimState, asks: readonly
       groupId: x.groupId,
       personId: lead,
       issue: issue.key,
-      title: again ? `What ${group} told you again` : `What ${group} told you`,
-      text: again
+      title: again && before.answer !== 'heard' ? `What ${group} told you again` : `What ${group} told you`,
+      text: again && before.answer === 'heard'
+        ? `On your listening tour, people in ${group} told you ${issue.text}. They first raised it in quarter ${quarterOf(s, { ...sim, week: before.week })}. ${name(sim, lead)} has had it since, and it isn't settled.`
+        : again
         ? `On your listening tour, people in ${group} told you again that ${issue.text}. Last time you ${TOUR_LAST_TIME[before.answer](name(sim, lead))}, and it didn't hold.${reach}`
         : `On your listening tour, people in ${group} told you ${issue.text}. ${name(sim, lead)} hasn't brought it to you.`,
       choices: CHOICES.surfaced,

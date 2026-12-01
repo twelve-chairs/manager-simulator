@@ -429,6 +429,9 @@ describe('the leadership team and the directors', () => {
         const next = beginQuarter({ ...first, rngState: first.rngState + q }, at(sim, sim.week + 13 * q)).moments.find((m) => m.kind === 'odds');
         if (next) expect([next.personId, next.otherId]).not.toEqual([card.personId, card.otherId]);
       }
+      // with only those two busy there is no card rather than the same one
+      const busy = { ...sim, projects: Object.fromEntries(Object.entries(sim.projects).filter(([, p]) => p.teamId === sim.people[card.personId!]!.teamId || p.teamId === sim.people[card.otherId!]!.teamId)) };
+      for (let q = 2; q <= 6; q++) expect(beginQuarter({ ...first, rngState: first.rngState + q }, at(busy, sim.week + 13 * q)).moments.some((m) => m.kind === 'odds')).toBe(false);
     }
     expect(seen).toBeGreaterThan(3);
   });

@@ -406,8 +406,12 @@ describe('whose rating it is', () => {
     const names = level.moments.find((m) => m.kind === 'calibration')!.calibration!.map((e) => e.case!.name);
     expect(new Set(names).size).toBe(names.length);
     // one of the player's first team while they are in it
-    const mine = Object.values(sim.people).find((p) => p.status === 'active' && p.teamId === teams[0] && p.id !== leader(sim, teams[0]));
-    if (mine) expect(withCases({ ...structuredClone(level), firstTeam: [mine.id] }, sim, calibrationEntries(level, sim))[0]!.case!.name).toBe(mine.name);
+    const mine = Object.values(sim.people).filter((p) => p.status === 'aggregated' && p.teamId === teams[0]);
+    expect(mine.length, 'engineers kept from the first team').toBeGreaterThan(0);
+    expect(withCases({ ...structuredClone(level), firstTeam: [mine[0]!.id] }, sim, calibrationEntries(level, sim))[0]!.case!.name).toBe(mine[0]!.name);
+    // not once they have left, nor the one who gave theirs up last time, while somebody else can be named
+    const left = edit(sim, (s) => (s.people[mine[0]!.id]!.status = 'departed'));
+    expect(withCases({ ...structuredClone(level), firstTeam: [mine[0]!.id] }, left, calibrationEntries(level, left))[0]!.case!.name).not.toBe(mine[0]!.name);
   });
 
   // @spec SENIOR-CAL-017

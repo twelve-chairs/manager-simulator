@@ -1,7 +1,7 @@
 import { NAMES, band } from '../line-manager';
 import type { Personality } from '../../personalities';
 import type { Effect, SimState } from '../../sim';
-import { leadOf, unusedName } from './core';
+import { unusedName } from './core';
 import { SENIOR_TUNING as T } from './tuning';
 import type { CalibrationEntry, CaseGround, RatingCase, SeniorState } from './types';
 
@@ -62,7 +62,7 @@ function groundOf(s: SeniorState, sim: SimState, teamId: string): CaseGround {
 function nameOf(s: SeniorState, sim: SimState, teamId: string, ground: CaseGround, taken: string[]): string {
   if (ground === 'again') return s.heldBack![teamId]!.name;
   const last = s.heldBack?.[teamId]?.name;
-  const known = (s.firstTeam ?? []).map((id) => sim.people[id]).filter((p) => p?.status === 'active' && p.teamId === teamId && p.id !== leadOf(s, sim, teamId) && p.name !== last && !taken.includes(p.name));
+  const known = (s.firstTeam ?? []).map((id) => sim.people[id]).filter((p) => p?.status === 'aggregated' && p.teamId === teamId && p.name !== last && !taken.includes(p.name));
   const p = known.length ? known[Math.floor(sim.week / T.weeksPerMonth) % known.length] : undefined;
   return p?.name ?? unusedName(s, NAMES.people, [...Object.values(sim.people).map((x) => x.name), ...taken, ...(last ? [last] : [])]);
 }

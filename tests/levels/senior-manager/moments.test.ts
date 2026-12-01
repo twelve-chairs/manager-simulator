@@ -876,7 +876,7 @@ describe('skip-level problems that stay settled', () => {
     const first = answerFriction(4, true, 45, 'coach');
     const manager = first.state.people[first.m]!.name;
     const later = edit(first.r.sim, (s) => {
-      s.week += 4 * T.weeksPerMonth;
+      s.week += T.frictionRestWeeks;
       for (const p of Object.values(s.projects)) Object.assign(p, { startWeek: s.week - 4, deadlineWeek: s.week + 40, progress: p.scope / 2 });
     });
     const again = beginMonth({ ...first.r.level, moments: [], surfaced: [{ teamId: first.t, week: later.week - 4 }] }, later).moments.find((x) => x.kind === 'surfaced')!;
@@ -887,7 +887,7 @@ describe('skip-level problems that stay settled', () => {
   });
 
   // @spec SENIOR-HABIT-016
-  it('brings an everyday friction back as a moment at most once a quarter across the group, leaving the others open', () => {
+  it('brings an everyday friction back as a moment at most every half-year across the group, leaving the others open', () => {
     const first = answerFriction(4, true, 45, 'coach');
     expect(first.r.level.frictionAgain).toBe(first.state.week);
     const again = (weeks: number) => {
@@ -913,10 +913,10 @@ describe('skip-level problems that stay settled', () => {
     expect(settles(10, 'stepIn').settled).toBe(true);
     // left unsettled, it comes back as itself, saying so
     const { r, issue, state, t, m } = settles(10, 'letThem');
-    // four months on, the projects' plans moved with the clock so that nothing is behind
+    // half a year on, the projects' plans moved with the clock so that nothing is behind
     const later = edit(state, (s) => {
-      s.week += 16;
-      for (const p of Object.values(s.projects)) Object.assign(p, { startWeek: p.startWeek + 16, deadlineWeek: p.deadlineWeek + 16 });
+      s.week += T.frictionRestWeeks;
+      for (const p of Object.values(s.projects)) Object.assign(p, { startWeek: p.startWeek + T.frictionRestWeeks, deadlineWeek: p.deadlineWeek + T.frictionRestWeeks });
     });
     const again = surfacedFor(r.level, later, t)!;
     expect(again.issue).toBe(issue);
@@ -991,8 +991,8 @@ describe('skip-level problems that stay settled', () => {
 
     const coached = answerFriction(4, true, 45, 'coach');
     // the first moment, after a telling the player only heard, leaves whose it is to the player
-    expect(coached.moment.title).toMatch(/again/);
-    expect(coached.moment.text).toContain(`Last time you heard it at a skip-level and left it with ${coached.state.people[coached.m]!.name}, and it didn't hold.`);
+    expect(coached.moment.title).not.toMatch(/again/);
+    expect(coached.moment.text).toMatch(new RegExp(`They first raised it in month \\d+\\. ${coached.state.people[coached.m]!.name} has had it since, and it isn't settled\\.$`));
     expect(coached.moment.text).not.toMatch(/can settle alone/);
     expect(coached.settled).toBe(false);
     expect(coached.r.reaction).toMatch(/isn't theirs to fix/);

@@ -192,7 +192,7 @@ describe('a quarter’s moments', () => {
     const key = Object.keys(first.issues![g]!)[0]!;
     const again = (headsLost: DirectorState['headsLost']) => raised(beginQuarter({ ...first, moments: [], heard: [], headsLost, surfaced: [{ groupId: g, week: sim.week }] }, sim));
     expect(first.issues![g]![key]!.settled).toBe(false);
-    expect(again(first.headsLost)).toContain('told you again that the group has been short of people');
+    expect(again(first.headsLost)).toMatch(/told you the group has been short of people.*\. They first raised it in quarter \d+\./);
     expect(again([])).not.toContain('the group has been short of people');
   });
 
@@ -210,8 +210,8 @@ describe('a quarter’s moments', () => {
     // a developing one does not: it comes back as a moment that says so
     const developing = toured(ownWeek, 30);
     expect(developing.first.heard![0]!.inHand).toBe(false);
-    expect(developing.moment.title).toMatch(/told you again$/);
-    expect(developing.moment.text).toContain(`Last time you heard it on the tour and left it with ${developing.sim.people[developing.lead]!.name}, and it didn't hold.`);
+    expect(developing.moment.title).toMatch(/told you$/);
+    expect(developing.moment.text).toMatch(new RegExp(`They first raised it in quarter \\d+\\. ${developing.sim.people[developing.lead]!.name} has had it since, and it isn't settled\\.$`));
     // answered, it is settled or not by what the answer did
     const decided = ok(chooseDirector(developing.level, developing.sim, developing.moment.id, 'decide'));
     expect(decided.level.issues![developing.g]![developing.moment.issue!]).toMatchObject({ settled: true, answer: 'decide' });

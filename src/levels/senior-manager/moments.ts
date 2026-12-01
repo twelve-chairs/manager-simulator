@@ -146,7 +146,7 @@ function newWorkReaction(offer: 'launch' | 'handover' | 'own', choiceId: string,
 /** How the player answered a problem last time, as the engineers' second telling puts it. */
 const LAST_TIME: Record<'coach' | 'stepIn' | 'letThem' | 'escalate' | 'heard', (manager: string) => string> = {
   // @spec SENIOR-HABIT-015
-  heard: (manager) => `heard it at a skip-level and left it with ${manager}`,
+  heard: (manager) => `heard it, and ${manager} had it`,
   coach: (manager) => `coached ${manager} through it`,
   stepIn: () => 'fixed it yourself',
   letThem: (manager) => `left it with ${manager}`,
@@ -272,8 +272,10 @@ function surfacedDrafts(s: SeniorState, sim: SimState, surfaced: ReadonlySet<str
       kind: 'surfaced',
       teamId: t,
       issue: issue.key,
-      title: again ? `What ${name(sim, t)} told you again` : `What ${name(sim, t)} told you`,
-      text: again
+      title: again && before.answer !== 'heard' ? `What ${name(sim, t)} told you again` : `What ${name(sim, t)} told you`,
+      text: again && before.answer === 'heard'
+        ? `At last month's skip-level, ${name(sim, t)}'s engineers told you ${issue.text}. They first raised it in month ${Math.max(1, Math.floor(monthOf(s, { ...sim, week: before.week })) + 1)}. ${manager} has had it since, and it isn't settled.`
+        : again
         ? `At last month's skip-level, ${name(sim, t)}'s engineers told you again that ${issue.text.replace(/^that /, '')}. Last time you ${LAST_TIME[before.answer](manager)}, and it didn't hold.${reach}`
         : `At last month's skip-level, ${name(sim, t)}'s engineers told you ${issue.text}. ${manager} hasn't mentioned it to you.${reach}`,
       choices: issue.key.startsWith('everyday:') ? [...CHOICES.surfaced, ESCALATE] : CHOICES.surfaced,

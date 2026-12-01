@@ -96,7 +96,7 @@ export const SENIOR_TUNING = {
   /** While the player decides each offer of new work, the weeks between offers for a team with room. */
   newWorkOfferWeeks: 24,
   /** The weeks between everyday frictions that come back as moments, across the group. */
-  frictionRestWeeks: 12,
+  frictionRestWeeks: 24,
   /** How many teams besides the idle one a launch or handover is offered to. */
   newWorkOtherTeams: 2,
   /** A launch's risk: the team skill at which it carries its drawn risk, and the risk each point of skill below that adds (above it, takes away). */

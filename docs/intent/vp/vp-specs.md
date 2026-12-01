@@ -113,7 +113,7 @@ The bands a value is shown in are the line manager level's five bands of a 0–1
 
 ## Directors at odds
 
-- [x] **VP-ODDS-001**: When two directors' divisions both have an active project, the VP level shall be able to produce directors at odds, not in the quarter after the last, between two other than the last two while there are others, offering to have them settle it together, decide it yourself, or leave it; settling together shall raise both directors' management skill by a tuned amount when both are at least *developing*, deciding shall lower the losing director's trust by a tuned amount, and leaving it shall slow both divisions' projects by a tuned share.
+- [x] **VP-ODDS-001**: When two directors' divisions both have an active project, the VP level shall be able to produce directors at odds, not in the quarter after the last, between two other than the last two, offering to have them settle it together, decide it yourself, or leave it; settling together shall raise both directors' management skill by a tuned amount when both are at least *developing*, deciding shall lower the losing director's trust by a tuned amount, and leaving it shall slow both divisions' projects by a tuned share.
 
 ## The all-hands
 

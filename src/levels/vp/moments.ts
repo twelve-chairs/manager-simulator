@@ -129,10 +129,13 @@ function laterDrafts(s: VpState, sim: SimState, asks: readonly Ask[]): Draft[] {
   const busy = led(s, sim).filter((g) => Object.values(sim.projects).some((p) => p.teamId === g && p.status === 'active'));
   if (busy.length >= 2 && (!s.lastOdds || sim.week - s.lastOdds.week > T.weeksPerQuarter) && random(s) < T.odds.chance) {
     const pairs = busy.flatMap((x, i) => busy.slice(i + 1).map((y) => [x, y] as const));
-    const others = pairs.filter((p) => p.join('+') !== s.lastOdds?.pair);
-    const [a, b] = (others.length ? others : pairs)[0]!;
-    s.lastOdds = { week: sim.week, pair: `${a}+${b}` };
-    drafts.push({ kind: 'odds', divisionId: a, personId: leaderOf(sim, a)!, otherId: leaderOf(sim, b)!, title: 'Two directors at odds', text: `${name(sim, leaderOf(sim, a)!)} and ${name(sim, leaderOf(sim, b)!)} both say the shared work is the other's to carry.`, choices: CHOICES.odds });
+    // The same two with the same words is one argument on repeat: no card rather than that.
+    const next = pairs.find((p) => p.join('+') !== s.lastOdds?.pair);
+    if (next) {
+      const [a, b] = next;
+      s.lastOdds = { week: sim.week, pair: `${a}+${b}` };
+      drafts.push({ kind: 'odds', divisionId: a, personId: leaderOf(sim, a)!, otherId: leaderOf(sim, b)!, title: 'Two directors at odds', text: `${name(sim, leaderOf(sim, a)!)} and ${name(sim, leaderOf(sim, b)!)} both say the shared work is the other's to carry.`, choices: CHOICES.odds });
+    }
   }
   return drafts;
 }
