@@ -71,7 +71,7 @@ export const LINE_TUNING = {
   work: {
     /** Player stress per unit of size for work done yourself. */
     selfStressPerSize: 1.4,
-    delegateStress: 6,
+    delegateStress: 5,
     stretchSkill: 1,
     declineIntakeReputation: -2,
     /** Offers that differ: a launch's reputation taken and declined; a handover's tech debt, and its decline; a rewrite's motivation for its engineer, taken and declined. */
