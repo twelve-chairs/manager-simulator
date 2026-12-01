@@ -56,8 +56,8 @@ export const VP_TUNING = {
   ask: { scale: 3, roomBelow: 3, workWeeks: 39, workShare: 0.75, backedTrust: 3, refusedTrust: 4, overSlow: 30, overMotivation: 2, keptTrust: 3, brokenTrust: 6, brokenReputation: 3 },
   /** Who leads the company priority, as for a director's bet: what being given it, seeing it go to someone else or to nobody moves; its pace a quarter as a share of its scope; the stress carrying a second running adds; and what landing or failing does to them. */
   lead: { givenTrust: 3, givenMotivation: 5, passedTrust: 4, nobodyTrust: 2, wantedSpeed: 0.03, keenSlow: 0.2, unaskedSlow: 0.1, againStress: 8, landedMotivation: 6, landedSkill: 3, failedMotivation: 6 },
-  /** Leadership disputes: how often one comes, the trust each answer moves, and the energy a trade costs and the stress it puts on the division that pays for it. */
-  dispute: { chance: 0.6, ceoTrust: 6, loserTrust: 3, functionTrust: 4, peersTrust: 6, tradeAt: 50, tradeTrust: 8, tradeEnergy: 3, tradeStress: 8 },
+  /** Leadership disputes: how often one comes, the trust each answer moves, the trust a trade needs (less with the leadership team first), the energy it costs, the stress and the share of each project's scope it costs the division that pays for it and the weeks before that one pays again, and the trust waiting costs. */
+  dispute: { chance: 0.6, ceoTrust: 6, loserTrust: 5, functionTrust: 4, peersTrust: 6, tradeAt: 60, tradeAtFirst: 40, tradeTrust: 6, tradeEnergy: 3, tradeStress: 14, tradeSlow: 0.2, tradeEvery: 52, waitTrust: 8, waitCeo: 8 },
   /** Cuts: the quarter of the level from which the company may ask, the chance it does each quarter, the share of heads, and what each way of cutting costs. */
   cuts: { fromQuarter: 5, chance: 0.3, share: [0.08, 0.12] as const, onceMotivation: 6, acrossMotivation: 14, acrossSlow: 0.08, waveMotivation: 5, waveRisk: 6, givenTrust: 6 },
   /** Directors at odds: how often, the growth settling it together brings, the trust deciding costs, and how much leaving it slows. */

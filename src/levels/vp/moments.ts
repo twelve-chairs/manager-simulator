@@ -116,15 +116,14 @@ function laterDrafts(s: VpState, sim: SimState, asks: readonly Ask[]): Draft[] {
     // @spec VP-LT-003
     const who = name(sim, peer);
     // @spec VP-LT-005
-    const payer = s.divisionIds.filter((g) => sim.teams[g]?.aggregate).sort((x, y) => sim.teams[x]!.aggregate!.stress - sim.teams[y]!.aggregate!.stress || (x < y ? -1 : 1))[0];
-    const price = payer ? `: ${divisionName(sim, payer)} takes on part of their work, and gets busier` : '';
+    const payer = s.divisionIds.filter((g) => sim.teams[g]?.aggregate && sim.week - (s.tradePaid?.[g] ?? -T.dispute.tradeEvery) >= T.dispute.tradeEvery).sort((x, y) => sim.teams[x]!.aggregate!.stress - sim.teams[y]!.aggregate!.stress || (x < y ? -1 : 1))[0];
     const choices = [
       { id: 'company', label: `Settle it on what the company needs: your CEO backs you, and ${who} loses the point` },
       { id: 'function', label: 'Side with your function: your directors back you, and your peers notice' },
       // The player met a trade that rests on trust at the director; here the label leaves the condition to them (VP-LT-005).
-      { id: 'trade', label: `Broker a trade with ${who}${price}` },
+      ...(payer ? [{ id: 'trade', label: `Broker a trade with ${who}: ${divisionName(sim, payer)} takes on part of their work, gets busier, and its projects slow` }] : []),
     ];
-    drafts.push({ kind: 'dispute', personId: peer, ...(payer && { divisionId: payer }), title: `${who} disagrees`, text: `At the leadership meeting, ${who} and you want different things ${subject}.`, choices });
+    drafts.push({ kind: 'dispute', personId: peer, ...(payer && { divisionId: payer }), title: `${who} disagrees`, text: `At the leadership meeting, ${who} and you want different things ${subject}. Left alone, your CEO settles it without you: both of them trust you less for it.`, choices });
   }
   // @spec VP-ODDS-001
   const busy = led(s, sim).filter((g) => Object.values(sim.projects).some((p) => p.teamId === g && p.status === 'active'));
@@ -355,10 +354,16 @@ function chooseDispute({ s, sim0, m, choiceId, log }: Ctx): Handled {
     const effects = [...leads.map((id) => value('person', id, 'trust', d.functionTrust, 'vp.dispute')), ...s.peerIds.filter((id) => sim0.people[id]?.status === 'active').map((id) => value('person', id, 'trust', -d.peersTrust, 'vp.dispute'))];
     return { ok: true, sim: apply(sim0, effects, log), reaction: 'Your directors hear you fought for them. Your peers hear it too, and trust you less for it.' };
   }
-  const works = (sim0.people[peer]?.trust ?? 0) >= d.tradeAt || s.habits.firstTeam === 'leadership';
+  if (choiceId === 'waited') return { ok: true, sim: apply(sim0, [value('person', s.ceoId, 'trust', -d.waitCeo, 'vp.dispute'), value('person', peer, 'trust', -d.waitTrust, 'vp.dispute')], log), reaction: '' };
+  const works = (sim0.people[peer]?.trust ?? 0) >= (s.habits.firstTeam === 'leadership' ? d.tradeAtFirst : d.tradeAt);
   const payer = works && m.divisionId && sim0.teams[m.divisionId] ? m.divisionId : undefined;
-  const effects = [value('person', peer, 'trust', works ? d.tradeTrust : -d.tradeTrust, 'vp.dispute'), player('stress', d.tradeEnergy, 'vp.dispute'), ...(payer ? [value('team', payer, 'stress', d.tradeStress, 'vp.dispute')] : [])];
-  return { ok: true, sim: apply(sim0, effects, log), reaction: works ? `You and ${name(sim0, peer)} find a trade.${payer ? ` ${divisionName(sim0, payer)} picks up its part of it.` : ''}` : `${name(sim0, peer)} doesn't trust you enough to trade, and hears it as a no.` };
+  const effects = [value('person', peer, 'trust', works ? d.tradeTrust : -d.tradeTrust, 'vp.dispute'), player('stress', d.tradeEnergy, 'vp.dispute')];
+  if (payer) {
+    s.tradePaid = { ...s.tradePaid, [payer]: sim0.week };
+    effects.push(value('team', payer, 'stress', d.tradeStress, 'vp.dispute'));
+    for (const p of Object.values(sim0.projects)) if (p.status === 'active' && p.teamId === payer) effects.push(value('project', p.id, 'progress', -Math.min(p.progress, Math.round(p.scope * d.tradeSlow)), 'vp.dispute'));
+  }
+  return { ok: true, sim: apply(sim0, effects, log), reaction: works ? `You and ${name(sim0, peer)} find a trade.${payer ? ` ${divisionName(sim0, payer)} picks up its part of it, and its own work waits.` : ''}` : `${name(sim0, peer)} doesn't trust you enough to trade, and hears it as a no.` };
 }
 
 /** Two directors at odds: settled together, decided by the player, or left. */
@@ -479,7 +484,7 @@ export function chooseVp(level: VpState, sim0: SimState, momentId: string, choic
 }
 
 /** What letting each kind of moment wait means: the choice it is answered with, if any. */
-const WAITED: Partial<Record<VpMoment['kind'], string>> = { finalEvaluation: 'oneMore', planning: 'plan', priority: 'spread', cuts: 'across', allHands: 'short' };
+const WAITED: Partial<Record<VpMoment['kind'], string>> = { finalEvaluation: 'oneMore', planning: 'plan', priority: 'spread', cuts: 'across', allHands: 'short', dispute: 'waited' };
 
 /** Closes the quarter's unanswered moments as waited, answering each kind that has one with what waiting means. */
 // @spec VP-MOMENT-004

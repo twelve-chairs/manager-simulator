@@ -570,7 +570,7 @@ function playInPage(options: InPage): PlaySummary {
       const name = /^(.+) disagrees$/.exec(title)?.[1] ?? '';
       const card = qa('[data-panel=leadership] [data-outsider]').find((c) => text('[data-field=name]', c) === name);
       const trust = ['wary', 'guarded', 'neutral', 'trusting', 'loyal'].indexOf(card ? text('[data-field=trust]', card) : '');
-      return by((x) => x === (trust >= 3 ? 'trade' : 'company'));
+      return (trust >= 3 ? by((x) => x === 'trade') : null) ?? by((x) => x === 'company');
     };
     const sound = (): HTMLElement | null => {
       if (situation) return (better ? by((x) => x === better) : null) ?? choices[0] ?? null;

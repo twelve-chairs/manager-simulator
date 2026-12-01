@@ -14,9 +14,11 @@ export const VP_BALANCE_TUNING = {
   scoreMargin: 0.3,
   minSoundPromotionShare: 0.3,
   /** Fewest seeds the checks on one lever play; and how much larger a share of promises and priorities sound practice keeps and lands. */
-  askSeeds: 160,
+  askSeeds: 400,
   askMargin: 0.06,
   leadMargin: 0.04,
+  /** How far sound practice's score exceeds letting every leadership dispute wait, or siding with the function in each. */
+  disputeMargin: 0.1,
   maxNaivePromotionShare: 0.2,
   maxSoundBurnoutShare: 0.1,
   maxSoundManagedOutShare: 0.1,

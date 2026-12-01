@@ -93,7 +93,7 @@ The HLD: playtesters asked "what changed when you were promoted?" name concrete 
 - How they react to the promotion, and how they choose who leads their old team or group.
 - At the senior manager, the first months: whether they notice that turns are now months, that they see their managers rather than their engineers, and that the teams are shown as their managers report them; the first calibration: whether they understand what they are being asked to set, and what they set it by, and whether the gap to the curve in words is enough without the counts; after it, whether they notice on a manager's card that they rate generously or carefully, and use it when that manager next asks for an approval; whether they read *At the skip-level* and *Still open* in the recap, what a skip-level raised that never became a moment and the problems left unsettled, and whether the skip-level moments that remain feel like problems the manager could not settle; whether they connect the room asking about a promotion they signed without the evidence with that approval; and, when new work is offered to several teams, what they weigh between the idle team and a better fit.
 - At the director, the first quarters: whether they notice that turns are now quarters, that a group's mood comes from a survey taken twice a year, and that their executive and peers are people whose trust moves; how they choose whose ask for heads to back, whether they say why in terms of the person or only the numbers, whether they notice that a promise held or didn't, and who they can name afterwards; how they choose who leads each bet, whether they read a champion's claim against what the card shows, whether the same person gets every one, and whether "could carry it easily" or "only as a stretch" and a size in quarters are what they choose by; whether they read *On the listening tour*, *Promises made for heads*, *Over the last year* and *Who may leave* in the recap, and act on them; when a group is in trouble, whether they look at its senior manager's skill before coaching; and at the quarterly review, whether they tell a hard quarter straight, and in a quiet one, whether the credit choices, which name only groups that earned it, read as following the work, and whether presenting it as the organization's work reads as the honest answer when no group earned it.
-- At the VP, the first quarters: whether they notice that their first team is now the leadership team (the CEO and two peer VPs), that their divisions are seen only through their directors, that headcount comes from a budget the leadership team divides, and that each quarter ends with an all-hands to the whole function, and in a quarter with no hard news, which division they put in front of everyone and why; whose ask for the year's heads they back, who they give the company priority and why, and which director they ask to give in a cut, and whether they say why in terms of the person; and whether they act for the function or the company when the two pull apart.
+- At the VP, the first quarters: whether they notice that their first team is now the leadership team (the CEO and two peer VPs), that their divisions are seen only through their directors, that headcount comes from a budget the leadership team divides, and that each quarter ends with an all-hands to the whole function, and in a quarter with no hard news, which division they put in front of everyone and why; whose ask for the year's heads they back, who they give the company priority and why, and which director they ask to give in a cut, and whether they say why in terms of the person; whether they act for the function or the company when the two pull apart; and in a dispute with a peer, whether they weigh the peer's trust and the division that would pay for a trade, or give the same answer each time.
 - Habits from the level before they look for and don't find, and the new ones they try, including handing new work to a team with room.
 - Anything they say sounds like "the same thing with more people".
 
@@ -103,6 +103,7 @@ The HLD: playtesters asked "what changed when you were promoted?" name concrete 
 - What did you have to learn that you didn't do before?
 - Did your old team, or group, feel different once someone else was leading it?
 - After the second promotion or later: what changed this time, and was it more or less of a change than the one before?
+- At the VP: what did you decide there that you hadn't at any level before? Name a peer, and something they did because of you. If the game had ended at director, what would you have missed?
 - At each level you were promoted to: tell me about a time you decided who got something. What came of it?
 - If they weren't promoted: skip these and record "not reached".
 
@@ -167,6 +168,9 @@ Promotion changes the job, to VP (session ___; or "not reached"):
   What they had to learn:
   A time they decided who got something, and the names they used:
   "The same thing with more people"? Their words:
+  What they decided that no level before asked:
+  A peer they named, and what that peer did because of them:
+  What they would have missed if it had ended at director:
 
 Skill can be learned:
   What they would do differently:

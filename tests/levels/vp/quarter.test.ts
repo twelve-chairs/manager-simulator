@@ -1,3 +1,4 @@
+import { waitMoments } from '../../../src/levels/vp/moments';
 import { describe, expect, it } from 'vitest';
 import { band, LINE_TUNING, lineManagerLevel } from '../../../src/levels/line-manager';
 import { seniorManagerLevel } from '../../../src/levels/senior-manager';
@@ -311,6 +312,31 @@ describe('the leadership team and the directors', () => {
     expect(ok(chooseVp(l, sim, 'm1', 'trade')).sim.player.stress).toBeGreaterThan(sim.player.stress);
   });
 
+  // @spec VP-LT-002
+  it('needs less of a peer’s trust for a trade with the leadership team first', () => {
+    const { level, sim } = vp(6);
+    const peer = level.peerIds[0]!;
+    const neutral = structuredClone(sim);
+    neutral.people[peer]!.trust = 50;
+    const l = withMoment(level, { kind: 'dispute', personId: peer }, ['trade']);
+    const trade = (firstTeam: 'function' | 'leadership') => ok(chooseVp({ ...l, habits: { ...l.habits, firstTeam } }, neutral, 'm1', 'trade')).sim.people[peer]!.trust;
+    expect(trade('leadership')).toBeGreaterThan(50);
+    expect(trade('function')).toBeLessThan(50);
+    neutral.people[peer]!.trust = 30;
+    expect(trade('leadership')).toBeLessThan(30);
+  });
+
+  // @spec VP-MOMENT-004
+  it('costs the CEO’s and the peer’s trust when a dispute is left to wait', () => {
+    const { level, sim } = vp(6);
+    const peer = level.peerIds[0]!;
+    const start = structuredClone(sim);
+    start.people[peer]!.trust = 50;
+    start.people[level.ceoId]!.trust = 50;
+    const after = waitMoments(structuredClone(withMoment(level, { kind: 'dispute', personId: peer }, ['company'])), start, []);
+    expect([after.people[peer]!.trust, after.people[level.ceoId]!.trust]).toEqual([50 - T.dispute.waitTrust, 50 - T.dispute.waitCeo]);
+  });
+
   // @spec VP-LT-003
   it('says who each answer to a dispute wins over and costs, and whose trust it cost', () => {
     const { level, sim } = vp(6);
@@ -329,10 +355,27 @@ describe('the leadership team and the directors', () => {
     for (const g of level.divisionIds) expect(sim.teams[calmest]!.aggregate!.stress).toBeLessThanOrEqual(sim.teams[g]!.aggregate!.stress);
     expect(drafted.choices.find((c) => c.id === 'company')!.label).toContain(`${named} loses the point`);
     // @spec VP-LT-005
-    expect(drafted.choices.find((c) => c.id === 'trade')!.label).toBe(`Broker a trade with ${named}: ${sim.teams[calmest]!.name} takes on part of their work, and gets busier`);
+    expect(drafted.choices.find((c) => c.id === 'trade')!.label).toBe(`Broker a trade with ${named}: ${sim.teams[calmest]!.name} takes on part of their work, gets busier, and its projects slow`);
     const worked = ok(chooseVp(withMoment(level, { kind: 'dispute', personId: peer, divisionId: calmest }, ['trade']), set(sim, [{ type: 'value', target: { kind: 'person', id: peer }, field: 'trust', amount: 100, cause: RULE }]), 'm1', 'trade'));
     expect(worked.sim.teams[calmest]!.aggregate!.stress).toBe(Math.min(100, sim.teams[calmest]!.aggregate!.stress + T.dispute.tradeStress));
     expect(worked.reaction).toContain(`${sim.teams[calmest]!.name} picks up its part`);
+    // the division that pays loses ground on its own work, and doesn't pay again within the year
+    const mine = Object.values(sim.projects).filter((p) => p.status === 'active' && p.teamId === calmest);
+    const advanced = set(sim, [...mine.map((p) => ({ type: 'value' as const, target: { kind: 'project' as const, id: p.id }, field: 'progress' as const, amount: 200, cause: RULE })), { type: 'value', target: { kind: 'person', id: peer }, field: 'trust', amount: 100, cause: RULE }]);
+    const paid = ok(chooseVp(withMoment(level, { kind: 'dispute', personId: peer, divisionId: calmest }, ['trade']), advanced, 'm1', 'trade'));
+    expect(mine.length).toBeGreaterThan(0);
+    for (const p of mine) expect(paid.sim.projects[p.id]!.progress).toBe(Math.max(0, advanced.projects[p.id]!.progress - Math.min(advanced.projects[p.id]!.progress, Math.round(p.scope * T.dispute.tradeSlow))));
+    expect(paid.level.tradePaid).toEqual({ [calmest]: sim.week });
+    for (let q = 1; q <= 60; q++) {
+      const at = (paid2: Record<string, number>) => beginQuarter({ ...level, moments: [], rngState: q, tradePaid: paid2 }, sim).moments.find((m) => m.kind === 'dispute');
+      const d = at({ [calmest]: sim.week });
+      if (!d) continue;
+      expect(d.divisionId).not.toBe(calmest);
+      expect(d.text).toContain('Left alone, your CEO settles it without you: both of them trust you less for it.');
+      const none = at(Object.fromEntries(level.divisionIds.map((g) => [g, sim.week])));
+      expect(none?.choices.map((c) => c.id)).toEqual(['company', 'function']);
+      break;
+    }
     const l = withMoment(level, { kind: 'dispute', personId: peer }, ['company', 'function', 'trade']);
     expect(ok(chooseVp(l, sim, 'm1', 'company')).reaction).toContain(`${who} loses the point, and trusts you a little less`);
     expect(ok(chooseVp(l, sim, 'm1', 'function')).reaction).toMatch(/peers hear it too, and trust you less/);

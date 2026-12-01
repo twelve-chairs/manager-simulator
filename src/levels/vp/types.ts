@@ -163,6 +163,8 @@ export interface VpState {
   /** The peer the last dispute named, and how many disputes there have been. */
   lastDisputePeer?: string;
   disputes?: number;
+  /** The week each division last paid for a trade, so one division doesn't pay for every one. */
+  tradePaid?: Record<string, number>;
   /** Directors on a plan whose third low rating is held for a final evaluation. */
   heldEvaluations: string[];
   /** Each period's calibration: the average gap, in rating steps, between the divisions' ratings and their delivery. */
