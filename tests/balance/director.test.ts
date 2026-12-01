@@ -91,15 +91,17 @@ describe('director balance', { timeout: Math.max(180_000, SEEDS.length * DIRECTO
   });
 
   // @spec BAL-DIR-009
-  it('pays sound practice for reading who leads a bet: more land than fail, by more than under any rule that does not', () => {
+  it('pays sound practice for reading who leads a bet: more of its bets land, and more runs end promoted, than under any rule that does not', () => {
     const seeds = Array.from({ length: Math.max(SEEDS.length, T.askSeeds) }, (_, i) => i + 1);
-    const net = (strategy: DirectorStrategy) => {
-      const results = seeds.flatMap((seed) => (playDirectorRun(strategy, seed, CONTENT).last.level as DirectorState).betResults);
-      return results.reduce((n, r) => n + (r.landed ? 1 : -1), 0) / seeds.length;
+    const measure = (strategy: DirectorStrategy) => {
+      const runs = seeds.map((seed) => playDirectorRun(strategy, seed, CONTENT));
+      const results = runs.flatMap((r) => (r.last.level as DirectorState).betResults);
+      return { landed: results.filter((r) => r.landed).length / Math.max(1, results.length), promoted: runs.filter((r) => r.ending === 'promoted').length };
     };
-    const sound = net(directorSound);
+    const sound = measure(directorSound);
     for (const [name, answer] of [['whoever asks', askerBets], ['easiest fit', easiestBets], ['calmest hands', sameHandsBets]] as const) {
-      expect({ vs: name, margin: sound - net(blindBets(name, answer)) >= T.betMargin }).toEqual({ vs: name, margin: true });
+      const naive = measure(blindBets(name, answer));
+      expect({ vs: name, margin: sound.landed - naive.landed >= T.betMargin, promoted: sound.promoted > naive.promoted }).toEqual({ vs: name, margin: true, promoted: true });
     }
   });
 

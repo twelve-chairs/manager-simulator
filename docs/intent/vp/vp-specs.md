@@ -88,6 +88,7 @@ The bands a value is shown in are the line manager level's five bands of a 0–1
 
 - [x] **VP-CUT-001**: When a quarter begins in the second year of the level or later, and no cut has been asked for yet, the VP level shall ask for cuts with a tuned chance drawn from the level's generator, naming a tuned share of the function's heads.
 - [x] **VP-CUT-002**: When the player cuts once, the VP level shall cancel the active projects of the division with the most heads whose work is not the company priority, starting with the one furthest from done, until the division's heads to lose are covered, lose that many of its heads, and lower every division's motivation by a tuned amount.
+- [x] **VP-CUT-006**: When the company's cuts are presented, the VP level's view shall say of cutting once how many heads go and the division all of them come from.
 - [x] **VP-CUT-003**: When the player cuts across every division, the VP level shall lose each division's share of the heads, lower every division's motivation by a tuned amount larger than a single cut's, and slow every active project by a tuned share for a quarter.
 - [x] **VP-CUT-004**: When the player cuts in waves, the VP level shall lose a third of the heads across the divisions now and record two more waves, each made at the end of the next two quarters, each lowering every division's motivation and raising its attrition risk by tuned amounts.
 - [x] **VP-CUT-005**: The VP level shall record heads lost to cuts apart from attrition, and not count them as regretted attrition or as heads who left in the recap.

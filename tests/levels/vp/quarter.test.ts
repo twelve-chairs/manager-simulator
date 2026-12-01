@@ -401,6 +401,15 @@ describe('cuts', () => {
     expect(afterAdvanceVp(s, after).level.regretted).toEqual([]);
   });
 
+  // @spec VP-CUT-006
+  it('says of cutting once which division all of it comes from', () => {
+    const { level, sim } = vp(7);
+    const largest = [...level.divisionIds].sort((x, y) => sim.teams[y]!.aggregate!.headcount - sim.teams[x]!.aggregate!.headcount)[0]!;
+    const m: VpMoment = { id: 'c', kind: 'cuts', heads: 9, title: 'x', text: 'x', choices: ['once', 'across'].map((id) => ({ id, label: id })), week: 0, day: 0, time: 'morning', status: 'open' };
+    const shown = vpView({ ...level, moments: [m] }, sim).moments[0]!.choices;
+    expect(shown.map((c) => c.label)).toEqual([`once: all 9 from ${sim.teams[largest]!.name}, the largest division`, 'across']);
+  });
+
   // @spec VP-CUT-003
   it('cuts across every division by share, lowering every division’s motivation more and slowing every project', () => {
     const { level, sim } = vp(7);

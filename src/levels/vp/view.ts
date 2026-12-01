@@ -216,7 +216,7 @@ export function vpView(level: VpState, sim: SimState, goals: VpView['goals'] = [
     title: m.title,
     // The all-hands closes the quarter: what it tells the function is the quarter as it stands then.
     text: m.kind === 'allHands' ? allHandsText(level, sim) : m.text,
-    choices: m.kind === 'allHands' ? allHandsChoices(level, sim) : m.choices,
+    choices: m.kind === 'allHands' ? allHandsChoices(level, sim) : m.kind === 'cuts' ? cutChoices(level, sim, m) : m.choices,
     ...(m.divisionId && { divisionId: m.divisionId }),
     ...(m.personId && { personId: m.personId }),
     ...(m.otherId && { otherId: m.otherId }),
@@ -239,4 +239,15 @@ export function vpView(level: VpState, sim: SimState, goals: VpView['goals'] = [
     },
     career: { quarters: (sim.week - level.startWeek) / T.weeksPerQuarter, joined: named(level.joined), letGo: named(level.letGo) },
   };
+}
+
+/** The division a single cut falls on: the one with the most heads. */
+export const largestDivision = (s: VpState, sim: SimState): string | undefined =>
+  s.divisionIds.filter((x) => sim.teams[x]).sort((x, y) => sim.teams[y]!.aggregate!.headcount - sim.teams[x]!.aggregate!.headcount || (x < y ? -1 : 1))[0];
+
+/** The company's cuts, a single one saying where all of it falls. */
+// @spec VP-CUT-006
+export function cutChoices(s: VpState, sim: SimState, m: VpMoment): { id: string; label: string }[] {
+  const g = largestDivision(s, sim);
+  return m.choices.map((c) => (c.id === 'once' && g && m.heads ? { ...c, label: `${c.label}: all ${m.heads} from ${sim.teams[g]!.name}, the largest division` } : c));
 }

@@ -1,6 +1,6 @@
 import { band, NAMES } from '../line-manager';
 import { applyLogged, finalEvaluation, knownRatings, leaderOf, newLeader, nextId, pick, placeMoments, projectNames, random, randomInt, restlessLeaders, stayAnswer, stayDraft, unusedName } from '../org';
-import { ALL_HANDS_CHOICES, allHandsChoices, allHandsText, shippedLastQuarter, untoldNews } from './view';
+import { ALL_HANDS_CHOICES, allHandsChoices, allHandsText, largestDivision, shippedLastQuarter, untoldNews } from './view';
 import type { Cause, ChangeLogEntry, Effect, SimState } from '../../sim';
 import { generateDirector, quarterOf, yearOf } from './core';
 import { setGoals } from './goals';
@@ -259,7 +259,7 @@ export function cutEffects(s: VpState, sim: SimState, heads: number, motivation:
 
 /** A single cut: whole projects of the largest division, furthest from done first, until its heads are covered. */
 function cutOnce(s: VpState, sim: SimState, heads: number): Effect[] {
-  const g = s.divisionIds.filter((x) => sim.teams[x]).sort((x, y) => sim.teams[y]!.aggregate!.headcount - sim.teams[x]!.aggregate!.headcount || (x < y ? -1 : 1))[0]!;
+  const g = largestDivision(s, sim)!;
   const a = sim.teams[g]!.aggregate!;
   const projects = Object.values(sim.projects).filter((p) => p.teamId === g && p.status === 'active' && p.id !== s.priority?.projectId);
   const perProject = projects.length ? a.headcount / (projects.length + 1) : 0;

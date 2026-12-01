@@ -70,29 +70,36 @@ export interface BetView {
 
 
 /**
- * How each group could carry each offer: the offer's work a week against what the group can do a week, at its headcount,
- * management-free output as last seen and an average project's debt, less what its own projects still need a week.
+ * What each led group can do over some weeks beside its own work: its output at its headcount, skill and mood as last
+ * seen and an average project's debt, less what its projects need in those weeks; work done early frees the rest.
  */
 // @spec DIR-VIS-008
-export function betFit(level: DirectorState, sim: SimState, offers: readonly BetOffer[]): Record<string, Record<string, BetFit>> {
-  const groups: Record<string, { capacity: number; committed: { left: number; weeks: number }[] }> = {};
+export function roomFor(level: DirectorState, sim: SimState, weeks: number): Record<string, number> {
+  const room: Record<string, number> = {};
   for (const g of level.groupIds) {
     const team = sim.teams[g]?.aggregate;
     // A bet is led by someone: a group with no senior manager carries none.
     if (!team || !leaderOf(sim, g)) continue;
     const { mood } = seenMood(level, sim, g);
-    groups[g] = {
-      capacity: team.headcount * SIM.workPerPersonPerWeek * outputFactor(team.skill, mood.motivation, mood.stress) * 0.85,
-      committed: Object.values(sim.projects).filter((p) => p.teamId === g && p.status === 'active').map((p) => ({ left: Math.max(0, p.scope - p.progress), weeks: Math.max(1, p.deadlineWeek - sim.week) })),
-    };
+    const capacity = team.headcount * SIM.workPerPersonPerWeek * outputFactor(team.skill, mood.motivation, mood.stress) * 0.85;
+    const committed = Object.values(sim.projects)
+      .filter((p) => p.teamId === g && p.status === 'active')
+      .reduce((n, p) => n + Math.max(0, p.scope - p.progress) * Math.min(1, weeks / Math.max(1, p.deadlineWeek - sim.week)), 0);
+    room[g] = capacity * weeks - committed;
   }
-  return Object.fromEntries(offers.map((o) => [o.id, Object.fromEntries(Object.entries(groups).map(([g, { capacity, committed }]) => {
-    // Over the bet's weeks, what the group can do less what its projects need in them: work done early frees the rest.
+  return room;
+}
+
+/** How each group could carry each offer by its deadline, beside the work it already has. */
+// @spec DIR-VIS-008
+export function betFit(level: DirectorState, sim: SimState, offers: readonly BetOffer[]): Record<string, Record<string, BetFit>> {
+  return Object.fromEntries(offers.map((o) => {
     const weeks = Math.max(1, o.deadlineWeeks);
-    const room = capacity * weeks - committed.reduce((n, p) => n + p.left * Math.min(1, weeks / p.weeks), 0);
-    const share = o.scope / Math.max(room, 0.1 * weeks);
-    return [g, share <= 0.5 ? 'easily' : share <= 1 ? 'within reach' : share <= 1.5 ? 'a stretch' : 'too much'];
-  }))]));
+    return [o.id, Object.fromEntries(Object.entries(roomFor(level, sim, weeks)).map(([g, room]) => {
+      const share = o.scope / Math.max(room, 0.1 * weeks);
+      return [g, share <= 0.5 ? 'easily' : share <= 1 ? 'within reach' : share <= 1.5 ? 'a stretch' : 'too much'];
+    }))];
+  }));
 }
 
 /** Each offer's size as quarters of a group's work: its scope against an average group's output a quarter, to the nearest half. */
@@ -166,7 +173,7 @@ export interface ChampionView {
   group?: string;
   voice: string;
   claims?: BetFit;
-  led: { landed: number; of: number; last?: { name: string; landed: boolean } };
+  led: { landed: number; of: number; last?: { name: string; landed: boolean }; now: string[] };
 }
 
 /** A senior manager who could lead a bet, and those they lead already. */
@@ -247,7 +254,7 @@ function championViews(level: DirectorState, sim: SimState, offers: readonly Bet
       ...(groupId && { group: sim.teams[groupId]!.name }),
       voice: championVoice(sim, o),
       ...(could && { claims: claimed(level, p.id, could) }),
-      led: { landed: led.filter((r) => r.landed).length, of: led.length, ...(last && { last: { name: sim.projects[last.projectId]?.name ?? 'a bet', landed: last.landed } }) },
+      led: { landed: led.filter((r) => r.landed).length, of: led.length, ...(last && { last: { name: sim.projects[last.projectId]?.name ?? 'a bet', landed: last.landed } }), now: level.bets.filter((b) => b.groupId === groupId).flatMap((b) => (sim.projects[b.projectId] ? [sim.projects[b.projectId]!.name] : [])) },
     }]];
   }));
 }

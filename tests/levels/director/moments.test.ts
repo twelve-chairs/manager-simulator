@@ -365,6 +365,29 @@ describe('strategy bets', () => {
   });
 
   // @spec DIR-BET-001
+  it('sizes bets for one group after another, and names none after work offered at headcount planning', () => {
+    let spread = 0;
+    for (let seed = 1; seed <= 20; seed++) {
+      const d = director(seed);
+      const sim = roomy(d.sim);
+      // room to spare, so senior managers offer to take on work
+      for (const p of Object.values(sim.projects)) if (p.teamId === d.level.groupIds[0]) p.status = 'cancelled';
+      const level = beginQuarter(d.level, sim);
+      const offers = find(level, 'bets').offers!;
+      const asked = [...level.moments.flatMap((m) => m.asks ?? []), ...(level.routineAsks ?? [])].flatMap((a) => (a.project ? [a.project] : []));
+      expect(asked.length).toBeGreaterThan(0);
+      for (const o of offers) {
+        expect(asked).not.toContain(o.name);
+        expect(o.scope).toBeLessThanOrEqual(o.deadlineWeeks * T.bets.scopePerWeek[1]);
+        expect(o.scope).toBeGreaterThanOrEqual(o.deadlineWeeks * T.bets.leastPerWeek);
+      }
+      const paces = offers.map((o) => o.scope / o.deadlineWeeks);
+      if (Math.max(...paces) > 1.3 * Math.min(...paces)) spread++;
+    }
+    expect(spread).toBeGreaterThan(5);
+  });
+
+  // @spec DIR-BET-001
   it('offers two or three bets, each with scope, deadline, stakes and the peer it touches', () => {
     const offers = find(betting().level, 'bets').offers!;
     expect(offers.length).toBeGreaterThanOrEqual(2);

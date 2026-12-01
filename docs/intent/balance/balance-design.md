@@ -78,7 +78,7 @@ Before a calibration, sound practice meets the managers to set expectations and 
 
 A sixth strategy, **sound practice with skip-levels**, plays as sound practice with monthly skip-level listening. Like sound practice with other habits at the line manager, it is reported and checked against nothing.
 
-Bets are checked the same way: sound practice lands more bets a run, net of those that fail, than sound practice in everything else that funds whoever asks, the easiest fit or the calmest senior manager, by at least `betMargin`.
+Bets are checked the same way: sound practice lands a larger share of its bets, and is promoted more often, than sound practice in everything else that funds whoever asks, the easiest fit or the calmest senior manager, by at least `betMargin`.
 
 The measures are the line manager's, over six review slots; regretted attrition counts heads rated meets or above lost from the group's teams. The checks are the line manager's four, against thresholds in the senior manager's own harness tuning, and a fifth, since a sound player managed out is the senior manager's particular way of being unfair:
 

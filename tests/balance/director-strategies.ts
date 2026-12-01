@@ -108,7 +108,7 @@ export function soundBets(seen: DirectorSeen, m: DirectorMomentSeen): string {
     const c = m.champions?.[p.offer.id];
     const wants = c && !c.peer && c.id === lead?.id;
     const oversells = wants && c.claims && RANK[c.claims] < fit;
-    return [2, 1.2, 0.2, -1.5][fit]! + (wants ? (oversells ? -0.4 : 1) : -1) - 1.5 * (lead?.leading.length ?? 0) - perWeek(p);
+    return [2, 1.2, 0.2, -1.5][fit]! + (wants ? (oversells ? -1.2 : 1) : -1) - 1.5 * (lead?.leading.length ?? 0) - perWeek(p);
   });
 }
 /** Ways of placing bets without reading who leads them: whoever asks, the easiest fit, the calmest hands. */

@@ -17,7 +17,7 @@ import { quartersPlayed, remember } from './review';
 import { setGoals } from './goals';
 import { snapshotQuarter } from './recap';
 import { askBias, contested, coverable, drawAsks, promiseWords, shortOfPeople, standing } from './asks';
-import { betFit, REVIEW_CHOICES, creditsEarned, headcountChoices, holdsReview, reviewChoices, reviewText } from './view';
+import { betFit, roomFor, REVIEW_CHOICES, creditsEarned, headcountChoices, holdsReview, reviewChoices, reviewText } from './view';
 import { DIRECTOR_TUNING as T } from './tuning';
 import { betPeople, carryable, drawChampions } from './champions';
 import type { Ask, Bet, BetOffer, DirectorMoment, DirectorState } from './types';
@@ -57,9 +57,11 @@ function quarterHeld(level: DirectorState, sim: SimState) {
   return { active, troubled: active.filter((p) => troubled.has(p.id)) };
 }
 
-function betOffers(level: DirectorState, sim: SimState): BetOffer[] {
+function betOffers(level: DirectorState, sim: SimState, asks: readonly Ask[]): BetOffer[] {
   const b = T.bets;
-  const names = Object.values(sim.projects).map((p) => p.name);
+  // Work a senior manager offers to take on at headcount planning is no bet's name either.
+  const names = [...Object.values(sim.projects).map((p) => p.name), ...asks.flatMap((a) => (a.project ? [a.project] : []))];
+  let targets: string[] = [];
   let peers: string[] = [];
   // @spec DIR-BET-001
   const newName = () => {
@@ -79,7 +81,14 @@ function betOffers(level: DirectorState, sim: SimState): BetOffer[] {
     name: newName(),
     ...(() => {
       const deadlineWeeks = randomInt(level, b.deadline);
-      return { deadlineWeeks, scope: deadlineWeeks * randomInt(level, b.scopePerWeek) };
+      const full = deadlineWeeks * randomInt(level, b.scopePerWeek);
+      // Sized for one group after another, so more than the largest could carry something.
+      const room = roomFor(level, sim, deadlineWeeks);
+      if (!targets.length) targets = Object.keys(room);
+      const target = targets.length ? pick(level, targets) : '';
+      targets = targets.filter((g) => g !== target);
+      const sized = Math.round(((room[target] ?? 0) * randomInt(level, b.roomShare)) / 100);
+      return { deadlineWeeks, scope: Math.min(full, Math.max(sized, deadlineWeeks * b.leastPerWeek)) };
     })(),
     landing: randomInt(level, b.landing),
     failing: randomInt(level, b.failing),
@@ -173,10 +182,10 @@ const TOUR_LAST_TIME: Record<'heard' | 'coach' | 'decide' | 'replace', (lead: st
 };
 
 /** Bets, in the first quarter of each review period; then what listening tours surfaced; then groups in trouble. */
-function betsListeningAndTrouble(s: DirectorState, sim: SimState): Draft[] {
+function betsListeningAndTrouble(s: DirectorState, sim: SimState, asks: readonly Ask[]): Draft[] {
   const drafts: Draft[] = [];
   if (Math.floor(quartersPlayed(s, sim)) % T.reviewEveryQuarters === 0) {
-    const offers = betOffers(s, sim);
+    const offers = betOffers(s, sim, asks);
     const fit = betFit(s, sim, offers);
     // @spec DIR-BET-011
     if (carryable(fit)) {
@@ -278,7 +287,8 @@ export function beginQuarter(level: DirectorState, sim: SimState): DirectorState
   if (sim.week > s.periodStart && (sim.week - s.startWeek) % (T.reviewEveryQuarters * T.weeksPerQuarter) === 0) setGoals(s, sim);
   // In this order: the level's generator is drawn on along the way, so the order is part of the run.
   const first = firstDrafts(s, sim);
-  const optional = [...betsListeningAndTrouble(s, sim), ...peerAskDrafts(s, sim), ...orgDesignDrafts(s, sim)];
+  const asks = [...first.flatMap((m) => m.asks ?? []), ...(s.routineAsks ?? [])];
+  const optional = [...betsListeningAndTrouble(s, sim, asks), ...peerAskDrafts(s, sim), ...orgDesignDrafts(s, sim)];
   const review = holdsReview(s, sim) ? reviewDraft(s, sim) : null;
   // @spec DIR-QBR-012
   if (!review) {
