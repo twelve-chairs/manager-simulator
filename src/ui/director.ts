@@ -304,7 +304,7 @@ const MEASURE_LEVERS: Record<string, string> = {
   regrettedAttrition: "a group's risk of losing people follows its mood, low motivation twice as much as high stress: time with your organization lifts motivation, a stronger senior manager steadies both, and coaching or taking the decision on a group in trouble eases its stress; the recap's Who left names the groups",
   motivation: "groups drift toward what their senior managers sustain, and time with your organization lifts them",
   stress: "groups drift toward what their senior managers sustain; new heads add onboarding stress for a quarter",
-  executiveConfidence: "telling the quarterly review straight, landing bets and time with the room above build it; heads held back, a failed bet or spin found out cost it",
+  executiveConfidence: "telling the quarterly review straight, landing bets and time with the room above build it; heads held back, a failed bet, dates stood by and missed, or spin found out cost it",
   reputation: "bets landing raise it and bets failing lower it; leading the quarterly review with the wins earns some now and costs more if a problem surfaces",
 };
 

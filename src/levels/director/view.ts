@@ -1,5 +1,5 @@
 import { LINE_TUNING, band } from '../line-manager';
-import { behindScheduleProjects, byId, outputFactor, overdueProjects, scheduleOf, TUNING as SIM, type Rating, type Schedule, type SimState, type AttritionDriver } from '../../sim';
+import { behindScheduleProjects, byId, outputFactor, overdueProjects, percentDone, scheduleOf, TUNING as SIM, type Rating, type Schedule, type SimState, type AttritionDriver } from '../../sim';
 import { memoryOf } from '../org';
 import { leaderOf, quarterOf } from './core';
 import { goalStatus } from './goals';
@@ -214,9 +214,9 @@ export function seenMood(level: DirectorState, sim: SimState, g: string) {
 /** The quarterly review's choices when something is in trouble. */
 // @spec DIR-QBR-005
 export const REVIEW_CHOICES = [
-  { id: 'straight', label: 'Tell it straight, what went wrong and the plan: your executive trusts you more, and each thing in trouble costs a little standing' },
+  { id: 'straight', label: 'Tell it straight and stand by the dates: your executive trusts you more, each thing in trouble costs a little standing, and each one still in trouble next quarter costs more trust than you earned' },
   { id: 'wins', label: 'Lead with the wins: your standing rises now, and anything in trouble you leave out costs far more if it is still in trouble next quarter' },
-  { id: 'promise', label: 'Promise more next quarter: a little standing now, and every funded bet’s stakes rise' },
+  { id: 'promise', label: 'Promise more next quarter: a little standing now, every funded bet’s stakes rise, and what’s in trouble goes unsaid, as with the wins' },
 ];
 
 /** The quarterly review's choices when nothing is in trouble: whose quarter it was. */
@@ -232,6 +232,14 @@ export const QUIET_REVIEW_CHOICES = [
 export function troubledProjects(level: DirectorState, sim: SimState): string[] {
   const troubled = new Set([...overdueProjects(sim), ...behindScheduleProjects(sim)].map((p) => p.id));
   return Object.values(sim.projects).filter((p) => p.status === 'active' && level.groupIds.includes(p.teamId) && troubled.has(p.id)).map((p) => p.id);
+}
+
+/** The project in trouble that more time could be asked for: the one furthest behind its dates, of those not given any yet. */
+// @spec DIR-QBR-013
+export function moreTimeFor(level: DirectorState, sim: SimState) {
+  const behind = (p: SimState['projects'][string]) => Math.min(1, (sim.week - p.startWeek) / Math.max(1, p.deadlineWeek - p.startWeek)) - p.progress / p.scope;
+  const given = new Set(level.moreTime ?? []);
+  return troubledProjects(level, sim).filter((id) => !given.has(id)).map((id) => sim.projects[id]!).sort((a, b) => behind(b) - behind(a) || (a.id < b.id ? -1 : 1))[0];
 }
 
 /** How many of a group's active projects are behind schedule or overdue. */
@@ -372,7 +380,12 @@ export const holdsReview = (level: DirectorState, sim: SimState): boolean => tro
 /** The quarterly review's choices as the quarter stands now: with nothing in trouble, there is nothing to tell straight or leave out. */
 // @spec DIR-QBR-006
 export function reviewChoices(level: DirectorState, sim: SimState): { id: string; label: string }[] {
-  if (troubledProjects(level, sim).length) return REVIEW_CHOICES;
+  if (troubledProjects(level, sim).length) {
+    const p = moreTimeFor(level, sim);
+    if (!p) return REVIEW_CHOICES;
+    const bet = level.bets.some((b) => b.projectId === p.id) ? ', and lands for half as much' : '';
+    return [REVIEW_CHOICES[0]!, { id: `time:${p.id}`, label: `Tell it straight and ask for more time on ${p.name}: it gets another quarter, but no longer counts as on time${bet}; it costs you a little trust, and more standing than standing by the dates` }, ...REVIEW_CHOICES.slice(1)];
+  }
   const credits = creditsEarned(level, sim).map(({ leadId: lead, why }) => {
     // @spec DIR-QBR-008
     const last = sim.people[lead]!.history.findLast((x) => x.note === 'Was credited by name at the quarterly review' && x.week >= level.startWeek);
@@ -390,7 +403,12 @@ export function reviewText(level: DirectorState, sim: SimState): string {
   const inTrouble = active.filter((p) => troubled.has(p.id)).length;
   const onSchedule = active.length - inTrouble;
   const projects = onSchedule === 1 ? 'one project' : `${onSchedule} projects`;
-  return `You present the quarter to your executive: ${projects} on schedule and ${inTrouble} in trouble.`;
+  // @spec DIR-QBR-014
+  const slipping = active.filter((p) => troubled.has(p.id)).sort((a, b) => a.deadlineWeek - b.deadlineWeek || (a.id < b.id ? -1 : 1)).map((p) => {
+    const given = level.moreTime?.includes(p.id) ? ', given more time already' : '';
+    return `${p.name} (${sim.teams[p.teamId]!.name}): ${percentDone(p)}% done, ${p.deadlineWeek <= sim.week ? 'overdue' : `due quarter ${quarterOf(level, { ...sim, week: p.deadlineWeek - 1 })}`}${given}`;
+  });
+  return `You present the quarter to your executive: ${projects} on schedule and ${inTrouble} in trouble.${slipping.length ? ` ${slipping.join('; ')}.` : ''}`;
 }
 
 export function directorView(level: DirectorState, sim: SimState): DirectorView {

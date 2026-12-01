@@ -147,6 +147,7 @@ function soundChoice(seen: DirectorSeen, m: DirectorMomentSeen): string {
     const low = [...seen.view.seniorManagers].filter((x) => offered.has(x.id)).sort((a, b) => a.motivation - b.motivation || (a.id < b.id ? -1 : 1))[0];
     if (low) return `credit:${low.id}`;
   }
+  if (m.kind === 'review' && m.choices.some((c) => c.id === 'straight')) return soundReview(seen, m);
   return prefer(m, ['coach', 'straight', 'plain', 'promote', 'letGo', 'splitPromote', 'merge', 'keep']);
 }
 
@@ -159,6 +160,19 @@ const soundTime = (seen: DirectorSeen) => ({ time: peerGoalOpen(seen) ? 'upward'
 export const directorSound: DirectorStrategy = { name: 'sound', naive: false, habits: (seen) => habits(seen, soundTime(seen)), choose: soundChoice };
 
 export const directorSoundTour: DirectorStrategy = { name: 'sound-tour', naive: false, habits: (seen) => habits(seen, { ...soundTime(seen), listeningTour: 'quarterly' }), choose: soundChoice };
+
+/** A troubled quarter's review: more time for work that can't make its dates, the dates stood by otherwise. */
+function soundReview(seen: DirectorSeen, m: DirectorMomentSeen): string {
+  const ask = m.choices.find((c) => c.id.startsWith('time:'));
+  const p = ask && seen.view.groups.flatMap((g) => g.projects).find((x) => `time:${x.id}` === ask.id);
+  if (!ask || !p) return 'straight';
+  const share = p.progress / p.scope;
+  return p.schedule === 'overdue' ? (share < 0.95 ? ask.id : 'straight') : share < 0.75 ? ask.id : 'straight';
+}
+
+/** Sound practice in everything but a troubled quarter's review, answered by one rule. */
+// @spec BAL-DIR-010
+export const blindReview = (name: string, answer: (m: DirectorMomentSeen) => string): DirectorStrategy => ({ ...directorSound, name, choose: (seen, m) => (m.source === 'level' && m.kind === 'review' && m.choices.some((c) => c.id === 'straight') ? answer(m) : soundChoice(seen, m)) });
 
 /** Sound practice in everything but bets, placed by a rule that does not read who leads them. */
 // @spec BAL-DIR-009

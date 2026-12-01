@@ -225,6 +225,10 @@ export interface DirectorState {
   arriving: Record<string, number>;
   /** Projects and bets a quarterly review left out, and the week it was given. */
   leftOut: { id: string; week: number }[];
+  /** Projects in trouble whose dates the player stood by at a quarterly review, and when. */
+  stoodBy?: { id: string; week: number }[];
+  /** Projects given more time at a quarterly review, each once. */
+  moreTime?: string[];
   /** Per bet project id: the week it was completed. */
   completions: Record<string, number>;
   /** Per group: the trouble the player last answered, when and how, so it rests a quarter and says so when it returns. */

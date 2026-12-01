@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { realContent, summarize, table, type Summary } from './harness';
 import type { DirectorState } from '../../src/levels/director';
 import { DIRECTOR_BALANCE_TUNING, playDirectorRun, type DirectorMomentSeen, type DirectorSeen, type DirectorStrategy } from './director';
-import { DIRECTOR_STRATEGIES, askerBets, blindAt, blindBets, directorContrarian, directorHero, directorIdle, directorSound, easiestBets, loudestAsk, neediestAsk, safestAsk, sameHandsBets, turnAsk } from './director-strategies';
+import { DIRECTOR_STRATEGIES, askerBets, blindAt, blindBets, blindReview, directorContrarian, directorHero, directorIdle, directorSound, easiestBets, loudestAsk, neediestAsk, safestAsk, sameHandsBets, turnAsk } from './director-strategies';
 
 const CONTENT = realContent();
 const SEEDS = Array.from({ length: Number(process.env.BALANCE_SEEDS ?? 40) }, (_, i) => i + 1);
@@ -67,6 +67,10 @@ describe('playing director runs', () => {
     const review = { id: 'r', source: 'level' as const, title: 't', text: 't', kind: 'review' as const, choices: ['straight', 'wins', 'promise'].map((id) => ({ id, label: '' })) };
     expect([directorSound, directorHero, directorContrarian].map((s) => s.choose(seen, review))).toEqual(['straight', 'promise', 'wins']);
     expect(directorIdle.choose(seen, review)).toBe('wait');
+    // more time for work that can't make its dates, the dates stood by otherwise
+    const asking = { ...review, choices: [{ id: 'straight', label: '' }, { id: 'time:p9', label: '' }] };
+    const at = (progress: number, schedule: string) => ({ ...seen, view: { ...seen.view, groups: [{ id: 'g1', projects: [{ id: 'p9', progress, scope: 100, schedule }] }] } }) as unknown as DirectorSeen;
+    expect([at(90, 'behind'), at(40, 'behind'), at(90, 'overdue'), at(97, 'overdue')].map((x) => directorSound.choose(x, asking))).toEqual(['straight', 'time:p9', 'time:p9', 'straight']);
   });
 });
 
@@ -88,6 +92,20 @@ describe('director balance', { timeout: Math.max(180_000, SEEDS.length * DIRECTO
   // @spec BAL-DIR-006
   it('does not manage sound practice out often', () => {
     expect(of('sound').managedOut).toBeLessThanOrEqual(T.maxSoundManagedOutShare);
+  });
+
+  // @spec BAL-DIR-010
+  it('pays sound practice for what it brings to a troubled quarter’s review, over leading with the wins or promising more', () => {
+    const seeds = Array.from({ length: Math.max(SEEDS.length, T.askSeeds) }, (_, i) => i + 1);
+    const score = (s: DirectorStrategy) => {
+      const runs = seeds.map((seed) => playDirectorRun(s, seed, CONTENT));
+      return { score: summarize(s as never, runs).score, trust: runs.reduce((n, r) => n + (r.last.sim.people[(r.last.level as DirectorState).executiveId]?.trust ?? 0), 0) / runs.length };
+    };
+    const sound = score(directorSound);
+    const time = (m: DirectorMomentSeen) => m.choices.find((c) => c.id.startsWith('time:'))?.id ?? 'straight';
+    const fixed = Object.fromEntries(([['stand', () => 'straight'], ['time', time], ['wins', () => 'wins'], ['promise', () => 'promise']] as const).map(([name, answer]) => [name, score(blindReview(name, answer))]));
+    console.log(`Director reviews, ${seeds.length} seeds: sound ${sound.score.toFixed(3)} (${sound.trust.toFixed(1)}), ${Object.entries(fixed).map(([name, x]) => `${name} ${x.score.toFixed(3)} (${x.trust.toFixed(1)})`).join(', ')}`);
+    for (const name of ['wins', 'promise']) expect({ vs: name, margin: sound.score - fixed[name]!.score >= T.reviewMargin }).toEqual({ vs: name, margin: true });
   });
 
   // @spec BAL-DIR-009

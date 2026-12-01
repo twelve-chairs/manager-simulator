@@ -638,6 +638,13 @@ export function routineReview(s: DirectorState, sim: SimState): Effect[] {
   return [player('reputation', T.review.plainReputation, 'director.review')];
 }
 
+/** Telling a troubled quarter straight, with the dates stood by: what it earns and costs now, and what is remembered. */
+// @spec DIR-QBR-002
+export function standByDates(s: DirectorState, sim: SimState, troubled: readonly string[]): Effect[] {
+  s.stoodBy = [...(s.stoodBy ?? []), ...troubled.map((id) => ({ id, week: sim.week }))];
+  return [value('person', s.executiveId, 'trust', T.review.straightTrust, 'director.review'), player('reputation', -troubled.length * T.review.troubleReputation, 'director.review')];
+}
+
 // @spec DIR-QBR-007
 function chooseReview({ s, sim0, choiceId, log }: Ctx): Handled {
   const r = T.review;
@@ -661,14 +668,29 @@ function chooseReview({ s, sim0, choiceId, log }: Ctx): Handled {
     return { ok: true, sim, reaction: 'The room likes the quarter you describe. Word of how you told it gets back to your senior managers.' };
   }
   if (choiceId === 'straight') {
-    const sim = apply(sim0, [value('person', s.executiveId, 'trust', r.straightTrust, 'director.review'), player('reputation', -troubled.length * r.troubleReputation, 'director.review')], log);
-    return { ok: true, sim, reaction: 'Your executive appreciates hearing it plainly.' };
+    return { ok: true, sim: apply(sim0, standByDates(s, sim0, troubled), log), reaction: `Your executive appreciates hearing it plainly, and writes the ${troubled.length === 1 ? 'date' : 'dates'} down.` };
+  }
+  // @spec DIR-QBR-013
+  if (choiceId.startsWith('time:')) {
+    const p = sim0.projects[choiceId.slice('time:'.length)]!;
+    s.moreTime = [...(s.moreTime ?? []), p.id];
+    const bet = s.bets.find((b) => b.projectId === p.id);
+    if (bet) bet.landing = Math.round(bet.landing * r.timeStakes);
+    const sim = apply(sim0, [
+      value('project', p.id, 'deadlineWeek', r.timeWeeks, 'director.review'),
+      value('person', s.executiveId, 'trust', -r.timeTrust, 'director.review'),
+      player('reputation', -r.timeReputation - troubled.length * r.troubleReputation, 'director.review'),
+    ], log);
+    return { ok: true, sim, reaction: `Your executive isn't pleased, and would rather know now. ${p.name} gets another quarter.` };
   }
   if (choiceId === 'wins') {
     const sim = apply(sim0, [player('reputation', r.winsReputation, 'director.review')], log);
     s.leftOut.push(...troubled.map((id) => ({ id, week: sim.week })));
     return { ok: true, sim, reaction: 'The room likes the quarter you describe.' };
   }
+  // @spec DIR-QBR-004
+  // Promised over, the trouble is left out as it is with the wins.
+  s.leftOut.push(...troubled.map((id) => ({ id, week: sim0.week })));
   const sim = apply(sim0, [player('reputation', r.promiseReputation, 'director.review')], log);
   for (const b of s.bets) {
     b.landing = Math.round(b.landing * T.bets.promiseFactor);

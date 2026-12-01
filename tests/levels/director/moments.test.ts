@@ -4,6 +4,7 @@ import {
   afterAdvanceDirector,
   beginQuarter,
   chooseDirector,
+  directorScorecard,
   directorView,
   reviewChoices as reviewChoicesFor,
   endQuarter,
@@ -14,7 +15,7 @@ import {
   type DirectorMoment,
   type DirectorState,
 } from '../../../src/levels/director';
-import { applyEffects, PERFORMANCE_LEVELS, type Effect, type SimState } from '../../../src/sim';
+import { applyEffects, PERFORMANCE_LEVELS, percentDone, type Effect, type SimState } from '../../../src/sim';
 import { realContent } from '../../balance/harness';
 import { director } from './fixtures';
 
@@ -517,10 +518,11 @@ describe('the quarterly review', () => {
 
   // @spec DIR-QBR-001
   it('offers to tell it straight, lead with the wins or promise more, and says what the quarter held', () => {
-    const { level, sim } = troubled();
+    const { level, sim, project } = troubled();
     const m = find(beginQuarter({ ...level, moments: [] }, sim), 'review');
     expect(m.choices.map((c) => c.id)).toEqual(['straight', 'wins', 'promise']);
     expect(m.text).toMatch(/in trouble/);
+    expect(reviewChoicesFor(level, sim).map((c) => c.id)).toEqual(['straight', `time:${project}`, 'wins', 'promise']);
   });
 
   // @spec DIR-QBR-001
@@ -549,6 +551,52 @@ describe('the quarterly review', () => {
     const r = choose(level, sim, 'review', 'straight');
     expect(trust(r.sim, level.executiveId)).toBe(trust(sim, level.executiveId) + T.review.straightTrust);
     expect(r.sim.player.reputation).toBeLessThan(sim.player.reputation);
+  });
+
+  // @spec DIR-QBR-002
+  it('costs the executive’s trust when work whose dates were stood by is still in trouble a quarter on, once, and nothing when it came back', () => {
+    const { level, sim, project } = troubled();
+    const stood = choose(level, sim, 'review', 'straight');
+    const first = ok(endQuarter(stood.level, stood.sim));
+    expect(first.level.stoodBy).toEqual([{ id: project, week: sim.week }]);
+    const later = at(first.sim, first.sim.week + 13);
+    const missed = ok(endQuarter(first.level, later));
+    const back = structuredClone(later);
+    Object.assign(back.projects[project]!, { status: 'completed', progress: back.projects[project]!.scope });
+    const kept = ok(endQuarter(first.level, back));
+    const note = `Was told ${sim.projects[project]!.name} would be back on its dates, and it wasn’t`;
+    const told = (r: { sim: typeof sim }) => r.sim.people[level.executiveId]!.history.filter((h) => h.note === note).length;
+    expect([told(first), told(missed), told(kept)]).toEqual([0, 1, 0]);
+    expect(trust(missed.sim, level.executiveId)).toBeLessThan(trust(kept.sim, level.executiveId));
+    expect(missed.level.stoodBy).toEqual([]);
+    // left waiting, it is told straight and the dates are stood by too
+    expect(ok(endQuarter(level, sim)).level.stoodBy).toEqual([{ id: project, week: sim.week }]);
+  });
+
+  // @spec DIR-QBR-013
+  it('gives the project furthest behind another quarter, once, at a cost in trust and standing, and no longer counts it as on time', () => {
+    const { level, sim, project } = troubled();
+    const r = choose(level, sim, 'review', `time:${project}`);
+    expect(r.sim.projects[project]!.deadlineWeek).toBe(sim.projects[project]!.deadlineWeek + T.review.timeWeeks);
+    expect(trust(r.sim, level.executiveId)).toBe(trust(sim, level.executiveId) - T.review.timeTrust);
+    expect(r.sim.player.reputation).toBe(sim.player.reputation - T.review.timeReputation - T.review.troubleReputation);
+    expect(r.level.moreTime).toEqual([project]);
+    const asked = { ...level, moreTime: [project] };
+    expect(reviewChoicesFor(asked, sim).map((c) => c.id)).toEqual(['straight', 'wins', 'promise']);
+    const w = sim.week - 1;
+    const done = { ...sim, projects: { ...sim.projects, [project]: { ...sim.projects[project]!, status: 'completed' as const, deadlineWeek: w + 5 } } };
+    const onTime = (l: typeof level) => directorScorecard({ ...l, completions: { [project]: w } }, done).strategic.projectsOnTime;
+    expect([onTime(level), onTime(asked)]).toEqual([1, 0]);
+    const bet = { projectId: project, groupId: level.groupIds[1]!, landing: 10, failing: 8 } as never;
+    const withBet = { ...level, bets: [bet] };
+    expect(reviewChoicesFor(withBet, sim)[1]!.label).toContain('and lands for half as much');
+    expect(choose(withBet, sim, 'review', `time:${project}`).level.bets[0]!.landing).toBe(5);
+  });
+
+  // @spec DIR-QBR-004
+  it('leaves the trouble out when promising more', () => {
+    const { level, sim, project } = troubled();
+    expect(choose(level, sim, 'review', 'promise').level.leftOut.map((x) => x.id)).toContain(project);
   });
 
   // @spec DIR-QBR-003
@@ -583,9 +631,12 @@ describe('the quarterly review', () => {
     expect(quiet.choices.find((c) => c.id === 'claim')!.label).toMatch(/standing rises.*less motivated/);
     expect(chooseDirector(level, sim, quiet.id, 'straight').ok).toBe(false);
     // Once something is in trouble, the same review offers telling it straight.
-    const { level: tl, sim: ts } = troubled();
+    const { level: tl, sim: ts, project } = troubled();
     const shown = directorView(beginQuarter({ ...tl, moments: [] }, ts), ts).moments.find((x) => x.kind === 'review')!;
-    expect(shown.choices.map((c) => c.id)).toEqual(['straight', 'wins', 'promise']);
+    expect(shown.choices.map((c) => c.id)).toEqual(['straight', `time:${project}`, 'wins', 'promise']);
+    // @spec DIR-QBR-014
+    const p = ts.projects[project]!;
+    expect(shown.text).toContain(` ${p.name} (${ts.teams[p.teamId]!.name}): ${percentDone(p)}% done, overdue`);
   });
 
   // @spec DIR-QBR-008

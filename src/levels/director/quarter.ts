@@ -7,7 +7,7 @@ import { quarterRecap, snapshotQuarter, type DirectorRecap } from './recap';
 import { takeSurvey } from './survey';
 import { hearPromises, standing } from './asks';
 import { betOutcome, betPeople, leadership } from './champions';
-import { backAsks, refuseAsks, routineReview } from './moments';
+import { backAsks, refuseAsks, routineReview, standByDates } from './moments';
 import { DIRECTOR_TUNING as T } from './tuning';
 import type { DirectorHabits, DirectorState } from './types';
 
@@ -59,8 +59,7 @@ function waitedMoments(s: DirectorState, sim: SimState): Effect[] {
     if (m.kind === 'finalEvaluation') s.heldEvaluations = s.heldEvaluations.filter((id) => id !== m.personId);
     // A quiet quarter's review left waiting says nothing: there was nothing to tell straight.
     if (m.kind === 'review' && troubledIds(s, sim).length) {
-      const troubled = troubledIds(s, sim);
-      effects.push(value('person', s.executiveId, 'trust', T.review.straightTrust, 'director.review'), energyless('reputation', -troubled.length * T.review.troubleReputation, 'director.review'));
+      effects.push(...standByDates(s, sim, troubledIds(s, sim)));
     }
     m.status = 'waited';
   }
@@ -148,6 +147,19 @@ function caughtLeftOut(s: DirectorState, sim: SimState): Effect[] {
   return effects;
 }
 
+/** Dates stood by at a quarterly review, for work still in trouble a quarter on: the executive remembers. */
+// @spec DIR-QBR-002
+function datesMissed(s: DirectorState, sim: SimState): Effect[] {
+  const troubled = new Set([...overdueProjects(sim), ...behindScheduleProjects(sim)].map((p) => p.id));
+  const due = (s.stoodBy ?? []).filter((x) => x.week < sim.week);
+  s.stoodBy = (s.stoodBy ?? []).filter((x) => x.week >= sim.week);
+  return due.flatMap((x): Effect[] => {
+    const p = sim.projects[x.id];
+    if (p && p.status !== 'cancelled' && !troubled.has(x.id)) return [];
+    return [{ type: 'value', target: { kind: 'person', id: s.executiveId }, field: 'trust', amount: -T.review.stoodTrust, cause: rule('director.review'), historyNote: `Was told ${p?.name ?? 'a project'} would be back on its dates, and it wasn’t` }];
+  });
+}
+
 /** A peer who distrusts the player takes it to the executive, once a period. */
 function peerEscalations(s: DirectorState, sim: SimState): Effect[] {
   const period = Math.floor(quartersPlayed(s, sim) / T.reviewEveryQuarters);
@@ -174,7 +186,7 @@ function settleQuarter(s: DirectorState, sim0: SimState, log: ChangeLogEntry[]):
   let sim = apply(sim0, [...waitedMoments(s, sim0), ...routineReview(s, sim0), ...routineHeads(s, sim0), ...promisesHeard(s, sim0), ...headsSettled(s, sim0), ...seniorArrivals(s, sim0)], log);
   sim = apply(sim, betProgress(s, sim), log);
   for (const g of s.groupIds) s.leaderlessEnds[g] = sim.teams[g] && !leaderOf(sim, g) ? (s.leaderlessEnds[g] ?? 0) + 1 : 0;
-  return apply(sim, [...settleBets(s, sim), ...caughtLeftOut(s, sim), ...peerEscalations(s, sim)], log);
+  return apply(sim, [...settleBets(s, sim), ...caughtLeftOut(s, sim), ...datesMissed(s, sim), ...peerEscalations(s, sim)], log);
 }
 
 function troubledIds(s: DirectorState, sim: SimState): string[] {

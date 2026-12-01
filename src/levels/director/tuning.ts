@@ -74,12 +74,14 @@ export const DIRECTOR_TUNING = {
    */
   champion: { givenTrust: 3, givenMotivation: 5, passedTrust: 4, unfundedTrust: 2, peerFunded: 4, peerUnfunded: 3, wantedSpeed: 0.03, keenSlow: 0.2, unaskedSlow: 0.1, secondSlow: 0.15, landedMotivation: 6, landedSkill: 3, failedMotivation: 6 },
   /**
-   * The quarterly review: trust telling it straight earns, reputation per thing in trouble, reputation leading with wins
+   * The quarterly review: trust telling it straight and standing by the dates earns, and what each thing still in trouble
+   * a quarter on costs of it; the trust and reputation asking for more time costs, the weeks it gives and what a
+   * bet's landing is then worth; reputation per thing in trouble, reputation leading with wins
    * earns, what being found out costs, and what promising more earns; in a quarter with nothing in trouble, the motivation
    * crediting one senior manager earns them and, a little, their group, and costs each of the others, the reputation it earns, and each one's motivation
    * taking the credit costs.
    */
-  review: { straightTrust: 4, troubleReputation: 2, winsReputation: 4, caughtTrust: 10, caughtReputation: 8, promiseReputation: 3, creditMotivation: 9, creditGroupMotivation: 4, creditOthers: 2, creditReputation: 1, claimMotivation: 3, plainReputation: 1 },
+  review: { straightTrust: 4, stoodTrust: 5, timeTrust: 2, timeReputation: 4, timeWeeks: 13, timeStakes: 0.5, troubleReputation: 2, winsReputation: 4, caughtTrust: 10, caughtReputation: 8, promiseReputation: 3, creditMotivation: 9, creditGroupMotivation: 4, creditOthers: 2, creditReputation: 1, claimMotivation: 3, plainReputation: 1 },
   /** Peers: the stress agreeing costs a group, and a trade, trust agreeing earns, trust at which negotiating works and what it moves, trust refusing costs, and the trust below which a peer goes to the executive and what that costs. */
   // A peer asks at most every other quarter, so each ask moves trust enough to matter on its own.
   peer: { askStress: 6, tradeStress: 3, agreeTrust: 14, negotiateAt: 50, negotiateTrust: 10, refuseTrust: 14, escalateBelow: 30, escalateTrust: 6 },

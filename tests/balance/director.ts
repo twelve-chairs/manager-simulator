@@ -19,6 +19,8 @@ export const DIRECTOR_BALANCE_TUNING = {
   askMargin: 0.04,
   /** How much larger a share of its bets sound practice lands than a rule that does not read who leads them. */
   betMargin: 0.04,
+  /** How far sound practice's score exceeds leading a troubled quarter's review with the wins, or promising more, every time. */
+  reviewMargin: 0.04,
   /** Fewest seeds the headcount check plays. */
   askSeeds: 160,
   /** Share of sound runs that hold at least one headcount planning with a choice. */

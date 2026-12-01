@@ -103,7 +103,8 @@ export function directorScorecard(level: DirectorState, sim: SimState): Director
   const done = level.bets.filter((b) => finished(b.projectId) !== undefined).map((b) => ({ week: finished(b.projectId)!, landed: true }));
   const resolved = [...level.betResults.map((r) => ({ week: (r.landed ? finished(r.projectId) : undefined) ?? r.week, landed: r.landed })), ...done].filter((r) => inPeriod(r.week, week));
   const landed = resolved.filter((r) => r.landed).length;
-  const onTime = Object.entries(level.completions).filter(([id, when]) => inPeriod(when, week) && when <= (sim.projects[id]?.deadlineWeek ?? -1)).length;
+  // Work given more time at a review is done by its new date, not on time.
+  const onTime = Object.entries(level.completions).filter(([id, when]) => inPeriod(when, week) && !level.moreTime?.includes(id) && when <= (sim.projects[id]?.deadlineWeek ?? -1)).length;
   const surveyed = Object.values(level.survey.groups);
   return {
     strategic: { betsLanded: resolved.length ? landed / resolved.length : null, projectsOnTime: onTime },

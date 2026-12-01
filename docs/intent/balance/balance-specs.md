@@ -52,6 +52,7 @@ Design: [balance-design.md](balance-design.md)
 - [x] **BAL-DIR-006**: The balance harness shall fail if, at the director, sound practice's managed-out share exceeds the maximum sound managed-out share.
 - [x] **BAL-DIR-007**: When the balance report runs, it shall print the director's table beside the other levels'.
 - [x] **BAL-DIR-009**: The balance harness shall check, over the suite's seeds and at least `askSeeds`, that sound practice at the director lands a share of the bets that came out at least `betMargin` above that of, and is promoted more often than, sound practice answering strategy bets by whoever asks, the easiest fit and the calmest senior manager every time.
+- [x] **BAL-DIR-010**: The balance harness shall check, over the suite's seeds and at least `askSeeds`, that sound practice's average review score at the director exceeds by at least `reviewMargin` that of sound practice leading every troubled quarter's review with the wins and of sound practice promising more in each, and report it beside always standing by the dates and asking for time whenever it can.
 - [x] **BAL-DIR-008**: The balance harness shall check, over the suite's seeds and at least `askSeeds`, that sound practice at the director keeps a share of the settled promises of asks it chose to back at least `askMargin` above that of sound practice answering headcount by the biggest ask, the most stressed group's ask, the calmest group's ask and whoever was refused last time; and that at least `askCardRuns` of sound practice's runs hold headcount planning with a choice.
 
 ## VP
