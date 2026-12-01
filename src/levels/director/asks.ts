@@ -109,6 +109,14 @@ export function promiseWords(x: { kind: AskKind; project?: string }): string {
   return `${x.project ?? 'the new work'} running to schedule`;
 }
 
+/** Promises made for heads that came due with the planning and the executive has not heard of yet, in words. */
+// @spec DIR-RECAP-012
+export function promisesSettled(level: DirectorState, sim: SimState): { leadId: string; text: string }[] {
+  return (level.promises ?? [])
+    .filter((p) => p.outcome !== 'open' && !p.heard)
+    .map((p) => ({ leadId: p.leadId, text: `${sim.people[p.leadId]?.name ?? 'Their senior manager'} promised ${promiseWords(p)} for ${p.count} ${p.count === 1 ? 'head' : 'heads'}. ${p.outcome === 'kept' ? 'It held.' : 'It didn’t hold.'}` }));
+}
+
 type Voices = Record<Personality, readonly [string, string]>;
 /** How each kind of senior manager asks for heads, in turn; `{n}` is the number and `{project}` the work it is about. */
 const VOICES: Record<AskKind, Voices> = {
@@ -155,6 +163,32 @@ const REFUSED: Voices = {
   blunt: ['"You said no. This is what no looks like."', '"I told you last time. I’m telling you again."'],
   anxious: ['"I know you said no before. I didn’t want to ask twice."', '"I wasn’t sure whether to bring this back to you."'],
 };
+
+/** How someone whose promise came due with this planning opens, when it held and when it didn't. */
+const SETTLED: Record<'kept' | 'broken', Voices> = {
+  kept: {
+    ambitious: ['"I said we’d do it, and we did."', '"You backed us last time. You got what I put my name on."'],
+    quiet: ['"It worked out, what you gave us."', '"We did what I said we would."'],
+    eager: ['"It worked! They’re still talking about it."', '"Remember what I promised? Done!"'],
+    steady: ['"The last heads did what I said they would."', '"You’ve had what I promised for the last ones."'],
+    blunt: ['"I kept my word."', '"You gave, I delivered."'],
+    anxious: ['"I was relieved it held, last time."', '"I checked twice. What I promised you held."'],
+  },
+  broken: {
+    ambitious: ['"Last time fell short, and that’s on me. This won’t."', '"I owe you one from last time. I mean to pay it."'],
+    quiet: ['"It didn’t hold, last time. I know."', '"I was wrong about the last ones."'],
+    eager: ['"Last time didn’t come off. We’ve learned a lot!"', '"I know, I know, I promised. This is different."'],
+    steady: ['"The last heads didn’t do what I said they would."', '"I missed on the last one. You should weigh that."'],
+    blunt: ['"I didn’t deliver last time. I’m asking anyway."', '"I broke my word. You can hold that against me."'],
+    anxious: ['"I’m sorry about last time. I’ve been dreading this."', '"I know what I promised, and I know it didn’t happen."'],
+  },
+};
+
+/** What someone whose promise just came due says before asking again. */
+// @spec DIR-HEAD-010
+export function settledVoice(ask: Ask, outcome: 'kept' | 'broken', personality: string | undefined): string {
+  return (SETTLED[outcome][(personality ?? 'steady') as Personality] ?? SETTLED[outcome].steady)[ask.voice % 2]!;
+}
 
 /** What someone who was refused since their last promise says before asking again. */
 // @spec DIR-HEAD-010

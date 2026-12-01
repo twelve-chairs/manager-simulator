@@ -130,7 +130,7 @@ Each player's runs produce one scorecard, attached to the playtest's HTML report
 - **Setup:** the live site in a fresh browser profile, the version from the start screen written down, 30 to 60 minutes, the player thinking aloud, and no coaching.
 - **Later sessions** for a player who wants to go on to a promotion they didn't reach: the same run, carried over by the browser's save or an exported one, played to the next promotion and a little beyond, a session for each. It records *Promotion changes the job*; *A promotion in the first session* is recorded from the first session alone.
 - **What to watch for and note**, under each metric's heading: when the first promotion comes, moments where the player connects an outcome to an earlier choice or is surprised by one, choices they make without reading, and any time they say it feels like a quiz.
-- **Questions to ask afterwards**, under each metric's heading, worded so that they don't lead the player.
+- **Questions to ask afterwards**, under each metric's heading, worded so that they don't lead the player. One asks, for each level they were promoted to, about a time they decided who got something: whether an upper level's choices are about people shows in whether they name someone, so the question names no one and no lever.
 - **A record sheet** with the version and one space per heading, so a round of sessions can be compared with the scorecard for the same version.
 
 ## The AI Playtester

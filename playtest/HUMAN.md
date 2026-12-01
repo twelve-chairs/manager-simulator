@@ -103,6 +103,7 @@ The HLD: playtesters asked "what changed when you were promoted?" name concrete 
 - What did you have to learn that you didn't do before?
 - Did your old team, or group, feel different once someone else was leading it?
 - After the second promotion or later: what changed this time, and was it more or less of a change than the one before?
+- At each level you were promoted to: tell me about a time you decided who got something. What came of it?
 - If they weren't promoted: skip these and record "not reached".
 
 ### Skill can be learned
@@ -148,6 +149,7 @@ Promotion changes the job, to senior manager (session ___; or "not reached"):
   What they said changed:
   What they stopped doing:
   What they had to learn:
+  A time they decided who got something, and the names they used:
   "The same thing with more people"? Their words:
 
 Promotion changes the job, to director (session ___; or "not reached"):
@@ -155,6 +157,7 @@ Promotion changes the job, to director (session ___; or "not reached"):
   What they said changed:
   What they stopped doing:
   What they had to learn:
+  A time they decided who got something, and the names they used:
   "The same thing with more people"? Their words:
 
 Promotion changes the job, to VP (session ___; or "not reached"):
@@ -162,6 +165,7 @@ Promotion changes the job, to VP (session ___; or "not reached"):
   What they said changed:
   What they stopped doing:
   What they had to learn:
+  A time they decided who got something, and the names they used:
   "The same thing with more people"? Their words:
 
 Skill can be learned:

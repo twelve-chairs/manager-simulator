@@ -398,6 +398,14 @@ describe('the human script', () => {
     }
   });
 
+  // @spec PLAY-HUMAN-003
+  it('asks of each level reached about deciding who got something, naming no lever, with a space for each', () => {
+    const asked = script.split(/^### Promotion changes the job.*$/m)[1]!.split(/^##+ /m)[0]!.split('\n').find((l) => l.includes('who got something'))!;
+    expect(asked).toMatch(/^- At each level you were promoted to/);
+    expect(asked).not.toMatch(/head|bet|promise/i);
+    expect(script.split(/^## Record sheet$/m)[1]!.match(/decided who got something/g)).toHaveLength(3);
+  });
+
   // @spec PLAY-HUMAN-002
   it('has a record sheet with the version and a space for each success metric', () => {
     const sheet = script.split(/^## Record sheet$/m)[1] ?? '';

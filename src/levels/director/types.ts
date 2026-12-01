@@ -229,7 +229,7 @@ export interface DirectorState {
   promises?: HeadPromise[];
   /** Asks the executive's heads cover in full, granted at the quarter's end without a card. */
   routineAsks?: Ask[];
-  /** What came of promises made for heads, told this quarter. */
+  /** What the executive made of promises they heard of this quarter. */
   promisesTold?: string[];
   letGo: string[];
   /** The memories a recap has brought up, so each is called back once. */

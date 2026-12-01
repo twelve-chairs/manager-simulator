@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest';
-import { DIRECTOR_TUNING as T, directorLevel, type DirectorState } from '../../src/levels/director';
+import { leaderOf, DIRECTOR_TUNING as T, directorLevel, type DirectorState } from '../../src/levels/director';
 import { lineManagerLevel } from '../../src/levels/line-manager';
 import { seniorManagerLevel } from '../../src/levels/senior-manager';
 import { newRun, type Dependencies, type Run } from '../../src/loop';
@@ -258,10 +258,33 @@ describe('the director’s recap, review and end', () => {
   // @spec UI-DIR-022
   it('lists in the recap what came of promises made for heads', () => {
     const box = document.createElement('div');
-    const changes = { seniorManagers: [], survey: null, heads: [], moved: [], bets: [], upward: [], lossesAhead: [], promises: ['Rosa promised it. It held, and your executive noticed.'] };
+    const changes = { seniorManagers: [], survey: null, heads: [], moved: [], bets: [], upward: [], lossesAhead: [], promises: ['Your executive heard that Rosa’s promise held, and trusts you more for it.'] };
     for (const c of [directorRenderer.recap(director(6), { changes, routine: { habits: [], goals: [] } }).changes].flat(3)) if (c instanceof Node) box.append(c);
-    expect(text(box, '[data-part=recap-promises] li')).toContain('It held');
+    expect(text(box, '[data-part=recap-promises] li')).toContain('promise held');
     expect(box.querySelector('[data-part=recap-quiet]')).toBeNull();
+    // and those settled as the quarter ended, before the executive hears of them
+    const run = structuredClone(director(6));
+    const level = run.level as DirectorState;
+    const g = level.groupIds[0]!;
+    const lead = leaderOf(run.sim, g)!;
+    level.promises = [{ week: run.sim.week - 26, groupId: g, leadId: lead, count: 2, needed: 2, kind: 'keep', outcome: 'kept' }];
+    const now = document.createElement('div');
+    for (const c of [directorRenderer.recap(run, { changes: { ...changes, promises: undefined }, routine: { habits: [], goals: [] } }).changes].flat(3)) if (c instanceof Node) now.append(c);
+    expect(text(now, '[data-part=recap-promises] li')).toBe(`${run.sim.people[lead]!.name} promised no more than one more person leaving for 2 heads. It held.`);
+    expect(now.querySelector('[data-part=recap-quiet]')).toBeNull();
+  });
+
+  // @spec UI-DIR-007
+  it('lists above the asks the promises that came due from people who ask for nothing', () => {
+    const run = askingRun(4);
+    const level = run.level as DirectorState;
+    const m = level.moments.find((x) => x.kind === 'headcount')!;
+    const gone = m.asks!.at(-1)!;
+    level.promises = [{ week: run.sim.week - 26, groupId: gone.groupId, leadId: gone.leadId, count: 2, needed: 2, kind: 'keep', outcome: 'broken' }];
+    const shown = () => { const { root } = makeApp({ run, deps: all() }); if (scene(root) !== 'moment') click(root, '[data-action=start-week]'); return root; };
+    expect(shown().querySelector('[data-detail=settled]')).toBeNull();
+    m.asks = m.asks!.slice(0, -1);
+    expect(text(shown(), '[data-detail=settled] li')).toMatch(/It didn’t hold\.$/);
   });
 
   // @spec UI-DIR-020

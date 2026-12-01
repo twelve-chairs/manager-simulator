@@ -153,6 +153,6 @@ Saves hold commands, so a run saved at an upper level before this replays with t
 **What would show it has failed**, measured after the first part:
 
 - *Free, from scripted play*: over the balance harness's seeds, sound practice does not keep a clearly larger share of its promises than one that backs the biggest ask, the most stressed group's or the calmest group's every time. A whole run's rating is too blunt a measure for one lever.
-- *From players*: fewer than two in three can name someone an answer affected; or headcount is still called arithmetic, dry or a spreadsheet by more than one in three.
+- *From players*, asked about a time they decided who got something: fewer than two in three can name someone an answer affected; or headcount is still called arithmetic, dry or a spreadsheet by more than one in three.
 
 If the first part fails on players but passes on scripted play, the idea is right and the writing is not. If it fails on both, *ask less often* is the fallback.

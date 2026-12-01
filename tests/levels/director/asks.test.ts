@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { DIRECTOR_TUNING as T, beginQuarter, chooseDirector, directorLevel, directorView, endQuarter, headcountGiven, leaderOf, type Ask, type DirectorMoment, type DirectorState, type HeadPromise } from '../../../src/levels/director';
-import { askVoice, coverable, drawAsks, settlePromises } from '../../../src/levels/director/asks';
+import { DIRECTOR_TUNING as T, afterAdvanceDirector, beginQuarter, chooseDirector, directorLevel, directorView, endQuarter, headcountGiven, leaderOf, type Ask, type DirectorMoment, type DirectorState, type HeadPromise } from '../../../src/levels/director';
+import { askVoice, coverable, drawAsks, promisesSettled, settlePromises } from '../../../src/levels/director/asks';
 import { PERSONALITIES } from '../../../src/personalities';
 import { applyEffects, type Effect, type SimState } from '../../../src/sim';
 import { director } from './fixtures';
@@ -104,6 +104,14 @@ describe('asks for heads', () => {
     // and they open by saying so
     expect(refused.voice.endsWith(seen({}).voice)).toBe(true);
     expect(refused.voice.length).toBeGreaterThan(seen({}).voice.length);
+    // one settled for this planning: they open with how it came out; one the executive heard of at an earlier planning they don't
+    const opens = (p: HeadPromise) => seen({ promises: [p] }).voice;
+    const plain = seen({}).voice;
+    expect(opens(promise('kept', -30))).not.toBe(plain);
+    expect(opens(promise('kept', -30)).endsWith(plain)).toBe(true);
+    expect(opens(promise('broken', -30)).endsWith(plain)).toBe(true);
+    expect(opens(promise('broken', -30))).not.toBe(opens(promise('kept', -30)));
+    expect(opens({ ...promise('kept', -60), heard: true })).toBe(plain);
     expect(seen({ promises: [promise('kept', -10)], refused: { [leadId]: { week: -30, count: 4 } } }).refused).toBeUndefined();
   });
 
@@ -247,8 +255,23 @@ describe('asks for heads', () => {
 });
 
 describe('promises made for heads', () => {
-  // @spec DIR-HEAD-013, DIR-RECAP-012
-  it('are settled as the next planning comes, heard by the executive, and told once', () => {
+  // @spec DIR-HEAD-013, DIR-HEAD-018
+  it('settle as the simulation reaches the planning, before its review, and the card lists those of people who ask for nothing', () => {
+    const base = asking();
+    const [asker, quiet] = base.asks.map((a) => a.leadId) as [string, string];
+    const p = (leadId: string, over: Partial<HeadPromise> = {}): HeadPromise => ({ week: base.sim.week, groupId: base.asks.find((a) => a.leadId === leadId)!.groupId, leadId, count: 2, needed: 2, kind: 'keep', outcome: 'open', ...over });
+    const settledAt = (weeks: number) => afterAdvanceDirector({ ...base.level, promises: [p(asker)] }, at(base.sim, weeks)).level.promises![0]!.outcome;
+    expect([settledAt(T.weeksPerQuarter), settledAt(2 * T.weeksPerQuarter)]).toEqual(['open', 'kept']);
+    const card = (leads: string[]) => {
+      const level = { ...base.level, promises: leads.map((id) => p(id, { outcome: 'kept' as const })), moments: base.level.moments.map((m) => (m.kind === 'headcount' ? { ...m, asks: m.asks!.filter((a) => a.leadId !== quiet) } : m)) };
+      return directorView(level, base.sim).moments.find((m) => m.kind === 'headcount')!.settled;
+    };
+    expect(card([asker])).toBeUndefined();
+    expect(card([asker, quiet])).toEqual([`${base.sim.people[quiet]!.name} promised no more than one more person leaving for 2 heads. It held.`]);
+  });
+
+  // @spec DIR-HEAD-013, DIR-RECAP-012, DIR-RECAP-013
+  it('are settled as the next planning comes, told then, and heard by the executive by the quarter’s end', () => {
     const d = director(2);
     const [g1, g2, g3] = d.level.groupIds as [string, string, string];
     const p = (groupId: string, over: Partial<HeadPromise>): HeadPromise => ({ week: d.sim.week, groupId, leadId: leaderOf(d.sim, groupId)!, count: 2, needed: 2, kind: 'deliver', outcome: 'open', ...over });
@@ -282,8 +305,11 @@ describe('promises made for heads', () => {
     expect(exec(heard('broken'))).toContain(-T.ask.brokenTrust);
     expect(heard('broken').log.some((e) => e.target.kind === 'player' && e.field === 'reputation' && Number(e.after) - Number(e.before) === -T.ask.brokenReputation)).toBe(true);
     const who = d.sim.people[leaderOf(d.sim, g1)!]!.name;
-    expect(heard('kept').recap.changes.promises).toEqual([`${who} promised no more than one more person leaving for 2 heads. It held, and your executive noticed.`]);
-    expect(heard('broken').recap.changes.promises![0]).toMatch(/It didn’t hold, and your executive noticed\.$/);
+    expect(promisesSettled({ ...d.level, promises: [p(g1, { kind: 'keep', outcome: 'kept' }), p(g2, { outcome: 'open' })] }, later)).toEqual([{ leadId: leaderOf(d.sim, g1), text: `${who} promised no more than one more person leaving for 2 heads. It held.` }]);
+    expect(promisesSettled({ ...d.level, promises: [p(g1, { kind: 'keep', count: 1, outcome: 'broken' })] }, later)[0]!.text).toMatch(/for 1 head\. It didn’t hold\.$/);
+    expect(promisesSettled(heard('kept').level, later)).toEqual([]);
+    expect(heard('kept').recap.changes.promises).toEqual([`Your executive heard that ${who}’s promise held, and trusts you more for it.`]);
+    expect(heard('broken').recap.changes.promises).toEqual([`Your executive heard that ${who}’s promise didn’t hold. They trust you less for it, and it cost you some standing.`]);
     const r = heard('kept');
     expect(ok(endQuarter(beginQuarter(r.level, at(later, 13)), at(later, 13))).recap.changes.promises).toBeUndefined();
   });

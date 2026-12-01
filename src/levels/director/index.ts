@@ -11,3 +11,4 @@ export { DIRECTOR_ISSUES, beginQuarter, chooseDirector, headcountGiven } from '.
 export { goalStatus, setGoals } from './goals';
 export { quarterRecap, type DirectorRecap } from './recap';
 export { directorLevel } from './contract';
+export { promisesSettled } from './asks';

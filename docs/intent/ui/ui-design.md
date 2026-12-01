@@ -224,7 +224,7 @@ The director level keeps the shell (header, scene, recap, review, ended) and bri
 
 **The habits panel** has the three director habits: where your time goes, the staff meeting and the listening tour.
 
-**Headcount planning** is a scene of its own, and reads as people asking: each ask in its senior manager's words, with the group's mood as last seen, its work and who it lost beside it, and what became of their last promise. A button backs each set of asks the heads can cover; others ask a senior manager for the case when their last promise broke, or hold the heads back. Letting it wait holds them back.
+**Headcount planning** is a scene of its own, and reads as people asking: each ask in its senior manager's words, with the group's mood as last seen, its work and who it lost beside it, and what became of their last promise. Promises that came due from people who ask for nothing this time are listed above the asks. A button backs each set of asks the heads can cover; others ask a senior manager for the case when their last promise broke, or hold the heads back. Letting it wait holds them back.
 
 **Strategy bets** are a scene of their own: each bet on offer with its name, size, deadline, stakes and the peer it touches, and for each a choice of the group to carry it, or none. **Fund these bets** sends at most two; **Fund none** declines them all.
 

@@ -5,7 +5,7 @@ import { generateSeniorManager, leaderOf, quarterOf, randomInt, rule } from './c
 import { periodEndsThisQuarter, quartersPlayed, remember } from './review';
 import { quarterRecap, snapshotQuarter, type DirectorRecap } from './recap';
 import { takeSurvey } from './survey';
-import { promiseWords, standing } from './asks';
+import { standing } from './asks';
 import { backAsks, refuseAsks, routineReview } from './moments';
 import { DIRECTOR_TUNING as T } from './tuning';
 import type { DirectorHabits, DirectorState } from './types';
@@ -69,14 +69,14 @@ function waitedMoments(s: DirectorState, sim: SimState): Effect[] {
 // @spec DIR-HEAD-012
 const routineHeads = (s: DirectorState, sim: SimState): Effect[] => (s.routineAsks ? backAsks(s, sim, standing(sim, s.routineAsks), true) : []);
 
-/** Promises made for heads, told once the planning after them has come: the executive hears whether each held. */
-// @spec DIR-HEAD-013, DIR-RECAP-012
+/** Promises made for heads that came due: by the quarter's end the executive has heard whether each held. */
+// @spec DIR-HEAD-013, DIR-RECAP-013
 function promisesHeard(s: DirectorState, sim: SimState): Effect[] {
   const told = (s.promises ?? []).filter((p) => p.outcome !== 'open' && !p.heard);
   s.promisesTold = told.map((p) => {
     p.heard = true;
-    const who = sim.people[p.leadId]?.name ?? 'Their senior manager';
-    return `${who} promised ${promiseWords(p)} for ${p.count} ${p.count === 1 ? 'head' : 'heads'}. ${p.outcome === 'kept' ? 'It held, and your executive noticed.' : 'It didn’t hold, and your executive noticed.'}`;
+    const whose = sim.people[p.leadId] ? `${sim.people[p.leadId]!.name}’s` : 'a senior manager’s';
+    return p.outcome === 'kept' ? `Your executive heard that ${whose} promise held, and trusts you more for it.` : `Your executive heard that ${whose} promise didn’t hold. They trust you less for it, and it cost you some standing.`;
   });
   return told.flatMap((p) => (p.outcome === 'kept' ? [value('person', s.executiveId, 'trust', T.ask.keptTrust, 'director.headcount')] : [value('person', s.executiveId, 'trust', -T.ask.brokenTrust, 'director.headcount'), energyless('reputation', -T.ask.brokenReputation, 'director.headcount')]));
 }

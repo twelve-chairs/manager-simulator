@@ -70,6 +70,7 @@ The worse half of a person's bands is struggling or flat for motivation, and str
 
 - [x] **PLAY-HUMAN-001**: The human playtest script shall have a section for setup, and a heading for each of the HLD's success metrics, each with what to watch for and questions to ask afterwards.
 - [x] **PLAY-HUMAN-002**: The human playtest script shall have a record sheet with a space for the version shown on the start screen and one for each success metric's heading.
+- [x] **PLAY-HUMAN-003**: The human playtest script shall ask, of each level the player was promoted to, about a time they decided who got something and what came of it, naming neither headcount nor anyone, and its record sheet shall have a space for the answer at each.
 
 ## The AI playtester
 

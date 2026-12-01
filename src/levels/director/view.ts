@@ -4,7 +4,7 @@ import { memoryOf } from '../org';
 import { leaderOf, quarterOf } from './core';
 import { goalStatus } from './goals';
 import { DIRECTOR_TUNING as T } from './tuning';
-import { askVoice, coverable, joinedLately, lastPromise, lostLately, promiseWords, refusedVoice, standing, wordOf } from './asks';
+import { askVoice, coverable, joinedLately, lastPromise, lostLately, promiseWords, promisesSettled, refusedVoice, settledVoice, standing, wordOf } from './asks';
 import type { Ask, AskKind, BetOffer, DirectorMoment, DirectorState } from './types';
 
 
@@ -140,6 +140,8 @@ export interface DirectorMomentView {
   heads?: number;
   /** For headcount: the senior managers' asks. */
   asks?: AskView[];
+  /** For headcount: promises that came due from senior managers who ask for nothing now. */
+  settled?: string[];
   offers?: BetOffer[];
   /** For strategy bets: how each group could carry each offer. */
   fit?: Record<string, Record<string, BetFit>>;
@@ -198,6 +200,14 @@ function behindIn(sim: SimState, g: string): number {
   return Object.values(sim.projects).filter((p) => p.status === 'active' && p.teamId === g && troubled.has(p.id)).length;
 }
 
+/** Promises that came due with this planning from senior managers who ask for nothing at it. */
+// @spec DIR-HEAD-018
+function settledBesides(level: DirectorState, sim: SimState, asks: Ask[]): { settled?: string[] } {
+  const asking = new Set(standing(sim, asks).map((a) => a.leadId));
+  const settled = promisesSettled(level, sim).filter((p) => !asking.has(p.leadId)).map((p) => p.text);
+  return settled.length ? { settled } : {};
+}
+
 /** Headcount planning's asks, with what the player can see beside each. */
 // @spec DIR-HEAD-010
 function askViews(level: DirectorState, sim: SimState, asks: Ask[]): AskView[] {
@@ -208,6 +218,7 @@ function askViews(level: DirectorState, sim: SimState, asks: Ask[]): AskView[] {
     const last = lastPromise(level, a.leadId);
     const no = level.refused?.[a.leadId];
     const refusedSince = no && (!last || no.week > last.week) ? no : undefined;
+    const opening = refusedSince ? `${refusedVoice(a, lead.personality)} ` : last && !last.heard && last.outcome !== 'open' ? `${settledVoice(a, last.outcome, lead.personality)} ` : '';
     return {
       groupId: a.groupId,
       group: sim.teams[a.groupId]!.name,
@@ -215,7 +226,7 @@ function askViews(level: DirectorState, sim: SimState, asks: Ask[]): AskView[] {
       lead: lead.name,
       size: a.size,
       kind: a.kind,
-      voice: a.cased ? `"It comes to ${a.size}. For that I’d promise ${promiseWords(a)}."` : `${refusedSince ? `${refusedVoice(a, lead.personality)} ` : ''}${askVoice(a, lead.personality)}`,
+      voice: a.cased ? `"It comes to ${a.size}. For that I’d promise ${promiseWords(a)}."` : `${opening}${askVoice(a, lead.personality)}`,
       cased: a.cased === true,
       stress: band(mood.stress),
       motivation: band(mood.motivation),
@@ -350,7 +361,7 @@ export function directorView(level: DirectorState, sim: SimState): DirectorView 
     ...(m.groupId && { groupId: m.groupId }),
     ...(m.personId && { personId: m.personId }),
     ...(m.heads !== undefined && { heads: m.heads }),
-    ...(m.asks && { asks: askViews(level, sim, m.asks) }),
+    ...(m.asks && { asks: askViews(level, sim, m.asks), ...settledBesides(level, sim, m.asks) }),
     ...(m.offers && { offers: m.offers, fit: betFit(level, sim, m.offers), quarters: betQuarters(level, sim, m.offers) }),
   }));
   const named = (ids: string[]) => ids.map((id) => sim.people[id]?.name ?? id);

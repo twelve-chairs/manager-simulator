@@ -1,6 +1,6 @@
 import { percentDone } from '../sim';
 import { draftObject } from './drafts';
-import { DIRECTOR_TUNING, headsLostLastQuarter, lossTrendLastQuarter, quitLastQuarter, type DirectorRecap, type DirectorState, type BetFit, type DirectorView } from '../levels/director';
+import { DIRECTOR_TUNING, headsLostLastQuarter, lossTrendLastQuarter, promisesSettled, quitLastQuarter, type DirectorRecap, type DirectorState, type BetFit, type DirectorView } from '../levels/director';
 import type { Run } from '../loop';
 import { band } from '../levels/line-manager';
 import { bandWord } from './bands';
@@ -99,12 +99,13 @@ function panels(ctx: ScreenContext): Child {
 /** Headcount planning: each senior manager's ask in their words, with what the player can see beside it. */
 // @spec UI-DIR-007
 function headcount(m: DirectorView['moments'][number]): Child {
-  return h('ul', { 'data-detail': 'asks', class: 'asks' }, (m.asks ?? []).map((a) =>
+  const settled = m.settled?.length ? h('div', { 'data-detail': 'settled' }, h('h3', {}, 'Since the last planning'), h('ul', {}, m.settled.map((line) => h('li', {}, line)))) : null;
+  return h('div', {}, settled, h('ul', { 'data-detail': 'asks', class: 'asks' }, (m.asks ?? []).map((a) =>
     h('li', { 'data-ask': a.groupId },
       h('strong', {}, `${a.lead}, ${a.group}: ${a.size}`), ' ',
       h('span', { 'data-field': 'voice' }, a.voice),
       h('p', { 'data-field': 'facts', class: 'facts' }, askFacts(a)),
-      askHistory(a) ? h('p', { 'data-field': 'history', class: 'facts' }, askHistory(a)) : null)));
+      askHistory(a) ? h('p', { 'data-field': 'history', class: 'facts' }, askHistory(a)) : null))));
 }
 
 const FIT_WORDS: Record<BetFit, string> = { easily: 'could carry it easily', 'within reach': 'could carry it', 'a stretch': 'could carry it only as a stretch', 'too much': 'couldn’t carry it by its deadline' };
@@ -217,7 +218,8 @@ function recap(run: Run, value: unknown): { changes: Child; routine: Child } {
   const ahead = c.lossesAhead ?? [];
   const trend = lossTrendLastQuarter(run.level as DirectorState, run.sim);
   const heard = c.heard ?? [];
-  const quiet = !(c.firstTeam || c.recalled || trend.length || c.seniorManagers.length || c.survey || c.heads.length || moved.length || quits.length || lost.length || c.bets.length || c.upward.length || ahead.length || heard.length || c.promises?.length);
+  const promises = [...promisesSettled(run.level as DirectorState, run.sim).map((p) => p.text), ...(c.promises ?? [])];
+  const quiet = !(c.firstTeam || c.recalled || trend.length || c.seniorManagers.length || c.survey || c.heads.length || moved.length || quits.length || lost.length || c.bets.length || c.upward.length || ahead.length || heard.length || promises.length);
   return {
     changes: [
       quiet ? h('p', { 'data-part': 'recap-quiet', class: 'quiet' }, 'A quiet quarter.') : null,
@@ -236,7 +238,7 @@ function recap(run: Run, value: unknown): { changes: Child; routine: Child } {
       part('recap-survey', c.survey ? `The survey, quarter ${c.survey.quarter}` : 'The survey', (c.survey?.groups ?? []).map((g) => h('li', { 'data-group': g.id }, `${g.name}: ${bandWord('motivation', g.motivation)} and ${bandWord('stress', g.stress)}.`))),
       part('recap-heads', 'People', c.heads.map((x) => h('li', {}, headsChangeLine(x)))),
       // @spec UI-DIR-022
-      part('recap-promises', 'Promises made for heads', (c.promises ?? []).map((line) => h('li', {}, line))),
+      part('recap-promises', 'Promises made for heads', promises.map((line) => h('li', {}, line))),
       part('recap-moved', 'Reorganized', moved.map((m) => h('li', {}, m.kind === 'split' ? `${m.from} split: ${m.count} moved to ${m.to}.` : `${m.from} merged into ${m.to}: ${m.count} moved.`))),
       part('recap-bets', 'Bets', c.bets.map((line) => h('li', {}, `${line}.`))),
       part('recap-upward', 'Above and beside you', c.upward.map((u) => h('li', { 'data-outsider': u.id }, `${u.name} ${u.change}.`))),

@@ -16,7 +16,7 @@ import { finalEvaluation, newLeader, placeMoments, restlessLeaders, stayAnswer, 
 import { quartersPlayed, remember } from './review';
 import { setGoals } from './goals';
 import { snapshotQuarter } from './recap';
-import { askBias, contested, coverable, drawAsks, promiseWords, settlePromises, standing } from './asks';
+import { askBias, contested, coverable, drawAsks, promiseWords, standing } from './asks';
 import { REVIEW_CHOICES, creditsEarned, headcountChoices, holdsReview, reviewChoices, reviewText } from './view';
 import { DIRECTOR_TUNING as T } from './tuning';
 import type { Ask, Bet, BetOffer, DirectorMoment, DirectorState } from './types';
@@ -107,8 +107,7 @@ function firstDrafts(s: DirectorState, sim: SimState): Draft[] {
   // Twice a year, in the first quarter of each review period beside the bets, so heads can go behind a bet as it is
   // funded: two quarters' heads at once.
   if (Math.floor(quartersPlayed(s, sim)) % T.reviewEveryQuarters !== 0) return first;
-  // @spec DIR-HEAD-009, DIR-HEAD-012, DIR-HEAD-013
-  settlePromises(s, sim);
+  // @spec DIR-HEAD-009, DIR-HEAD-012
   const heads = headcountGiven(s, sim) * T.headcountEveryQuarters;
   const asks = drawAsks(s, sim, heads);
   if (!contested(asks, heads)) {

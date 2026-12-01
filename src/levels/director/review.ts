@@ -2,6 +2,7 @@ import { LINE_TUNING, quitsIn, type Quit } from '../line-manager';
 import type { AttritionDriver, SimState } from '../../sim';
 import type { Assessment, Measure } from '../../review';
 import { goalStatus, regrettedTarget } from './goals';
+import { settlePromises } from './asks';
 import { DIRECTOR_TUNING as T } from './tuning';
 import { headsLostSince, knownRatings, lossTrend, regrettedSince, rememberRisk } from '../org';
 import type { DirectorState } from './types';
@@ -41,6 +42,9 @@ export function afterAdvanceDirector(level: DirectorState, sim: SimState): { lev
   recordHeadsLost(s, sim);
   s.riskSeen = rememberRisk(s.riskSeen, s.groupIds, sim);
   remember(s, sim);
+  // @spec DIR-HEAD-013
+  // Here rather than as the quarter begins: a planning quarter follows a review, whose screen carries the recap.
+  settlePromises(s, sim);
   return { level: s, burnedOut: s.burnoutQuarters >= T.burnoutQuarters };
 }
 
