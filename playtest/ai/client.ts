@@ -9,13 +9,34 @@ export interface Usage {
   tokens: { input: number; output: number; cacheRead: number; cacheWrite: number };
 }
 
+const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** Whether an error is the connection's or the server's, which waiting can mend, rather than the request's. */
+function isOutage(error: unknown): boolean {
+  return error instanceof Anthropic.APIConnectionError || (error instanceof Anthropic.APIError && (error.status ?? 0) >= 500);
+}
+
+/** Makes a request, waiting out an outage its retries did not outlast; any other error is thrown at once. */
+// @spec PLAY-AI-017
+async function throughOutages<T>(request: () => Promise<T>, wait: (ms: number) => Promise<void>): Promise<T> {
+  for (let waited = 0; ; waited++) {
+    try {
+      return await request();
+    } catch (error) {
+      if (!isOutage(error) || waited >= AI_TUNING.outageWaits) throw error;
+      console.log(`AI playtester: ${(error as Error).message} Waiting ${AI_TUNING.outageWaitSeconds} seconds (${waited + 1} of ${AI_TUNING.outageWaits}).`);
+      await wait(AI_TUNING.outageWaitSeconds * 1000);
+    }
+  }
+}
+
 /**
  * The AI playtester's client: the model each request names (Opus 5.5, or Sonnet 5.5 for decisions) with adaptive thinking, a structured reply validated against a Zod
  * schema, the system prompt cached across the run, and refusal fallbacks. A refused or unparseable reply is null.
  * Credentials come from the environment (an API key, a token or a signed-in profile), as the SDK resolves them.
  */
 // @spec PLAY-AI-009
-export function anthropicClient(): AiClient & { usage: Usage } {
+export function anthropicClient(wait: (ms: number) => Promise<void> = sleep): AiClient & { usage: Usage } {
   const client = new Anthropic({ maxRetries: AI_TUNING.requestRetries });
   const usage: Usage = { requests: 0, tokens: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 } };
   const self: AiClient & { usage: Usage } = {
@@ -25,7 +46,7 @@ export function anthropicClient(): AiClient & { usage: Usage } {
       delete self.lastError;
       let response;
       try {
-        response = await client.beta.messages.parse({
+        const request = () => client.beta.messages.parse({
           model,
           max_tokens: maxTokens,
           betas: ['server-side-fallback-2026-07-01'],
@@ -35,9 +56,10 @@ export function anthropicClient(): AiClient & { usage: Usage } {
           system: [{ type: 'text', text: system, cache_control: { type: 'ephemeral' } }],
           messages: [{ role: 'user', content: user }],
         });
+        response = await throughOutages(request, wait);
       } catch (error) {
         // A reply the SDK cannot parse as the schema is an invalid reply, sent back once like any other; an error from
-        // the API itself (credits, a failed connection after its retries) still ends the run.
+        // the API itself (credits, an outage that outlasts its waits) still ends the run.
         if (error instanceof Anthropic.APIError) throw error;
         self.lastFailure = 'not in the reply format';
         // What the parser said, so an unreadable interview can be told apart from one cut off mid-reply.
