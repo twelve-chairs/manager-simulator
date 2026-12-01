@@ -20,7 +20,7 @@ export function setGoals(level: SeniorState, sim: SimState) {
     .flatMap((t) => leadOf(level, sim, t) ?? [])
     .filter((m) => band(sim.people[m]!.skill) < 4)
     .sort((a, b) => sim.people[a]!.skill - sim.people[b]!.skill)[0];
-  if (growable) goals.push({ kind: 'growManager', managerId: growable, targetBand: band(sim.people[growable]!.skill) + 1 });
+  if (growable) goals.push({ kind: 'growManager', managerId: growable, targetBand: band(sim.people[growable]!.skill) + 1, fromSkill: sim.people[growable]!.skill });
   level.goals = goals.slice(0, 3).map((g) => {
     level.counters.goal += 1;
     return { ...g, id: `g${level.counters.goal}`, week: sim.week };
@@ -58,7 +58,8 @@ function growStatus(goal: SeniorGoal, sim: SimState): GoalStatus {
   const text = `Grow ${m.name} as a manager`;
   if (m.status !== 'active') return { text, progress: `${m.name} has left`, achieved: false };
   // Skill shows only as a band, so progress is told in words rather than points.
-  const there = band(m.skill) >= goal.targetBand!;
+  // Someone just into a band has a whole one to cross before the next: as much growth as the review asks of managers counts.
+  const there = band(m.skill) >= goal.targetBand! || (goal.fromSkill !== undefined && m.skill >= goal.fromSkill + SENIOR_TUNING.goalGrowth);
   return { text, progress: there ? 'There' : 'Not yet', achieved: there };
 }
 

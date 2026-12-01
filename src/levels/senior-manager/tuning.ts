@@ -97,6 +97,8 @@ export const SENIOR_TUNING = {
   newWorkOfferWeeks: 24,
   /** The weeks between everyday frictions that come back as moments, across the group. */
   frictionRestWeeks: 24,
+  /** Management skill gained in a period that meets the goal to grow a manager, short of a new band. */
+  goalGrowth: 12,
   /** How many teams besides the idle one a launch or handover is offered to. */
   newWorkOtherTeams: 2,
   /** A launch's risk: the team skill at which it carries its drawn risk, and the risk each point of skill below that adds (above it, takes away). */

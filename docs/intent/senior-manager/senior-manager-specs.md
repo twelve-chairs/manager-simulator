@@ -128,7 +128,7 @@ The bands a value is shown in are the line manager level's five bands of a 0–1
 
 ## Goals
 
-- [x] **SENIOR-GOAL-001**: When a review period begins, the senior manager level shall set two or three goals for it from the group's state, drawn from: grow a named manager's management skill by a band, lose no more of the people the player would want to keep than the review's retention measure holds on target (its target plus its tolerance, so one loss never counts against both), ship a named project by its deadline as it stood when the goal was set, and bring a named team out of the *strained* band.
+- [x] **SENIOR-GOAL-001**: When a review period begins, the senior manager level shall set two or three goals for it from the group's state, drawn from: grow a named manager's management skill by a band, or by `goalGrowth` within one, lose no more of the people the player would want to keep than the review's retention measure holds on target (its target plus its tolerance, so one loss never counts against both), ship a named project by its deadline as it stood when the goal was set, and bring a named team out of the *strained* band.
 - [x] **SENIOR-GOAL-002**: When the player's view is requested, the senior manager level shall show each goal with its progress, a goal to ship a project naming the month its deadline falls in, counted as the header counts months, a goal about the people the player would want to keep saying that it counts this review period.
 - [x] **SENIOR-GOAL-003**: When the level is assessed for a review, the senior manager level shall add each of the period's goals as a measure, scored as achieved or missed.
 

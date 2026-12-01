@@ -2,6 +2,7 @@ import { LINE_TUNING, band } from '../line-manager';
 import { leaderOf, memoryOf } from '../org';
 import { behindScheduleProjects, byId, overdueProjects, percentDone, scheduleOf, type Rating, type Schedule, type SimState } from '../../sim';
 import { askViewsOf, backChoices, promisesSettled, type AskView, type BetFit, type BetLeadView, type ChampionView } from '../director';
+import { accountOf } from './peers';
 import { askState, cutVoices, priorityChampion, priorityFit, seen, yearStanding } from './leads';
 import { VP_TUNING as T } from './tuning';
 import type { VpMoment, VpState } from './types';
@@ -138,6 +139,8 @@ export interface LeaderView {
   trust: number;
   want: string;
   memory: string[];
+  /** A peer's account with the player: what they owe, and how they have kept their word. */
+  account?: string[];
 }
 
 export interface PlanView {
@@ -165,6 +168,8 @@ export interface VpMomentView {
   champion?: ChampionView;
   fit?: Record<string, BetFit>;
   leads?: BetLeadView[];
+  /** A peer's ask: how many people, and whether the division lent some already this year. */
+  lend?: VpMoment['lend'];
   /** Cuts: what each director says they would give up. */
   voices?: ReturnType<typeof cutVoices>;
 }
@@ -237,7 +242,7 @@ export function vpView(level: VpState, sim: SimState, goals: VpView['goals'] = [
   const leadership = [level.ceoId, ...level.peerIds]
     .map((id) => sim.people[id])
     .filter((p) => p?.status === 'active')
-    .map((p) => ({ id: p!.id, name: p!.name, personality: p!.personality ?? null, role: p!.role as 'executive' | 'peer', trust: band(p!.trust), want: want(p!.id), memory: memoryOf(p!.history) }));
+    .map((p) => ({ id: p!.id, name: p!.name, personality: p!.personality ?? null, role: p!.role as 'executive' | 'peer', trust: band(p!.trust), want: want(p!.id), memory: memoryOf(p!.history), ...(accountOf(level, p!.id).length && { account: accountOf(level, p!.id) }) }));
   const pr = level.priority;
   const project = pr ? sim.projects[pr.projectId] : undefined;
   const priority = pr && project ? { projectId: project.id, name: project.name, divisionId: pr.divisionId, progress: project.progress, scope: project.scope, deadlineWeek: project.deadlineWeek, schedule: schedule(project.id), stake: pr.stake, ...(pr.led && leaderOf(sim, pr.divisionId) && { lead: sim.people[leaderOf(sim, pr.divisionId)!]!.name }) } : null;
@@ -254,6 +259,7 @@ export function vpView(level: VpState, sim: SimState, goals: VpView['goals'] = [
     ...(m.otherId && { otherId: m.otherId }),
     ...(m.planned !== undefined && { planned: m.planned }),
     ...(m.heads !== undefined && { heads: m.heads }),
+    ...(m.lend && { lend: m.lend }),
   }));
   const named = (ids: string[]) => ids.map((id) => sim.people[id]?.name ?? id);
   return {

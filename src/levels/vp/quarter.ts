@@ -5,6 +5,7 @@ import { generateDirector, quarterOf, yearOf as year } from './core';
 import { hearPromises } from '../director';
 import { arrivals as arriveAt, askState, priorityPace } from './leads';
 import { cutEffects, waitMoments } from './moments';
+import { priorityHelp } from './peers';
 import { hardNews, newsWords, shippedLastQuarter, strainedDivisions, untoldNews } from './view';
 import { quarterRecap, snapshotQuarter, type VpRecap } from './recap';
 import { periodEndsThisQuarter } from './review';
@@ -149,7 +150,7 @@ function settleQuarter(s: VpState, sim0: SimState, log: ChangeLogEntry[]): SimSt
   let sim = waitMoments(s, sim0, log);
   sim = apply(sim, routineHands(s, sim), log);
   sim = apply(sim, arrivals(s, sim, (now) => generateDirector(s, now, { skill: randomInt(s, [40, 59]), trust: 50 }), 'vp.newDirector'), log);
-  sim = apply(sim, [...headsArrive(s, sim), ...promisesHeard(s, sim), ...cutWave(s, sim), ...priorityProgress(s, sim)], log);
+  sim = apply(sim, [...headsArrive(s, sim), ...promisesHeard(s, sim), ...cutWave(s, sim), ...priorityProgress(s, sim), ...priorityHelp(s, sim)], log);
   for (const g of s.divisionIds) s.leaderlessEnds[g] = sim.teams[g] && !leaderOf(sim, g) ? (s.leaderlessEnds[g] ?? 0) + 1 : 0;
   return apply(sim, [...celebrationFound(s, sim, since), ...warningBorneOut(s, sim, since)], log);
 }

@@ -2,11 +2,11 @@
 node: high-level-design
 ---
 
-# Decision: What makes the VP a new job (open)
+# Decision: What makes the VP a new job
 
 ## Context
 
-Builds on [vp-shape.md](vp-shape.md), which makes the leadership team the VP's first team, and [people-at-scale.md](people-at-scale.md), which makes heads, the company priority and cuts about the directors who ask for them. Nothing here is selected yet.
+Builds on [vp-shape.md](vp-shape.md), which makes the leadership team the VP's first team, and [people-at-scale.md](people-at-scale.md), which makes heads, the company priority and cuts about the directors who ask for them. 
 
 The level's levers were meant to face sideways, to the peers and the CEO. In the three AI runs that played the whole ladder with the directors' asks in place (seeds 194 to 196), they mostly face down:
 
@@ -83,10 +83,12 @@ Promotion past director completes the run.
 
 *Summary:* the honest fallback if people, not models, also find the VP adds nothing.
 
-## Recommendation
+## Selection
 
-**A, with the disputes of C, after one or two people have played to the VP.** A is the only option strong on all three major criteria. B's carrying of a lost decision is worth keeping as a few of C's situations.
+**A, peers who keep accounts.** It is the only option strong on all three major criteria. B's carrying of a lost decision is kept for a situation; C's scenes are worth adding with any option; D is the fallback if people find the VP thin with A in place.
 
-People come first because nothing here was seen by one. If a person calls the VP a new job, A is not needed. If they find it thin, A follows; if they would rather it had ended, D.
+It is taken on AI players' word. Five of five who reached the VP after its priorities came every half still called it a smaller step, and only one named something a peer did because of them. Whether a person agrees is not known.
 
-**What would show A has failed**: scripted play that says yes to every peer, or no to every peer, keeps as much as reading them; or, from players, fewer than two in three name something a peer did because of them, or most still call the VP the smaller step.
+Committing obligates peers' asks as a moment, what is owed kept and called on by name, a manner for each peer that shows only in how they talk and keep their word, and scripted play that no single answer beats reading.
+
+**What would show it has failed**: scripted play that lends to every peer, or refuses every peer, does as well as reading them; or, from players, fewer than two in three name something a peer did because of them, or most still call the VP the smaller step.

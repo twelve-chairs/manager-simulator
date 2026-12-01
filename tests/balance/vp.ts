@@ -19,6 +19,9 @@ export const VP_BALANCE_TUNING = {
   leadMargin: 0.04,
   /** How far sound practice's score exceeds letting every leadership dispute wait, or siding with the function in each. */
   disputeMargin: 0.1,
+  /** How far sound practice's score exceeds one answer to every peer's ask, and how much larger a share of what it is owed is made good. */
+  peerMargin: 0.015,
+  peerKeptMargin: 0.1,
   maxNaivePromotionShare: 0.2,
   maxSoundBurnoutShare: 0.1,
   maxSoundManagedOutShare: 0.1,
@@ -48,6 +51,7 @@ export interface VpMomentSeen {
   fit?: Shown['fit'];
   leads?: Shown['leads'];
   voices?: Shown['voices'];
+  lend?: Shown['lend'];
 }
 
 export type VpStrategy = QuarterStrategy<VpView, VpMomentSeen>;
@@ -59,7 +63,7 @@ function momentOf(run: Run, view: VpView, id: string): VpMomentSeen {
     return structuredClone({ id, source: 'situation', situationId: p.situationId, title: entry.title, text: p.text, choices: p.choices });
   }
   const m = view.moments.find((x) => x.id === id)!;
-  return structuredClone({ id, source: 'level', title: m.title, text: m.text, choices: m.choices, kind: m.kind, ...(m.divisionId && { divisionId: m.divisionId }), ...(m.personId && { personId: m.personId }), ...(m.otherId && { otherId: m.otherId }), ...(m.heads !== undefined && { heads: m.heads }), ...(m.asks && { asks: m.asks }), ...(m.champion && { champion: m.champion }), ...(m.fit && { fit: m.fit }), ...(m.leads && { leads: m.leads }), ...(m.voices && { voices: m.voices }) });
+  return structuredClone({ id, source: 'level', title: m.title, text: m.text, choices: m.choices, kind: m.kind, ...(m.divisionId && { divisionId: m.divisionId }), ...(m.personId && { personId: m.personId }), ...(m.otherId && { otherId: m.otherId }), ...(m.heads !== undefined && { heads: m.heads }), ...(m.asks && { asks: m.asks }), ...(m.champion && { champion: m.champion }), ...(m.fit && { fit: m.fit }), ...(m.leads && { leads: m.leads }), ...(m.voices && { voices: m.voices }), ...(m.lend && { lend: m.lend }) });
 }
 
 const VP_PLAY: QuarterLevelPlay<VpView, VpMomentSeen> = {

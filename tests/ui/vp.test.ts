@@ -151,6 +151,29 @@ describe('the VP’s week screen', () => {
     expect(box.querySelector('[data-part=recap-quiet]')).toBeNull();
   });
 
+  // @spec UI-VP-018
+  it('shows what peers owe on their cards, beside an ask, and in the recap', () => {
+    const run = structuredClone(vp(4));
+    const l = lvl(run);
+    const peer = l.peerIds[0]!;
+    const g = l.divisionIds[0]!;
+    l.deals = [{ peerId: peer, week: 0, what: 'help', divisionId: g, outcome: 'open' }, { peerId: peer, week: 0, what: 'heads', divisionId: g, outcome: 'kept' }];
+    const { root } = makeApp({ run, deps: all() });
+    expect($$(root, `[data-account="${peer}"] [data-field=account] li`).map((x) => x.textContent)).toEqual(['Owes you people for your company priority, if it runs late', 'Has made good on 1 of 1']);
+    l.moments = [{ id: 'vmx', kind: 'peerAsk', personId: peer, divisionId: g, lend: { count: 3, tired: false }, week: 0, day: 0, time: 'morning', title: 'X asks for help', text: 't', status: 'open', choices: [{ id: 'refuse', label: 'Refuse' }] }];
+    const ctx = { run, view: vpLevel.view(l, run.sim), drafts: new Map(), refresh: () => {}, send: () => {} };
+    const shown = vpRenderer.moment(ctx as never, 'vmx')!;
+    const box = document.createElement('div');
+    for (const c of [shown.detail].flat(3)) if (c instanceof Node) box.append(c);
+    expect(text(box, '[data-detail=peer-ask]')).toContain(`${run.sim.teams[g]!.name}, under `);
+    expect(text(box, '[data-detail=peer-ask]')).toContain('owes you people for your company priority');
+    expect(shown.choices[0]!.note).toBeUndefined();
+    const changes = { directors: [], survey: null, heads: [], cut: 0, priority: [], leadership: [], lossesAhead: [], peers: ['Omar backed your heads at annual planning, as agreed.'] };
+    const recap = document.createElement('div');
+    for (const c of [vpRenderer.recap(run, { changes, routine: { habits: [], goals: [] } }).changes].flat(3)) if (c instanceof Node) recap.append(c);
+    expect($$(recap, '[data-part=recap-peers] li').map((x) => x.textContent)).toEqual(changes.peers);
+  });
+
   // @spec UI-VP-011
   it('holds the VP’s How to play topics and panel help', () => {
     const { root } = makeApp({ run: vp(3), deps: all() });

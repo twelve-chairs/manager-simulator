@@ -69,7 +69,7 @@ Friday, the recap tells you who's more stressed, who learned something, and what
 
 - directors as people, and divisions you see through the twice-yearly survey;
 - your CEO and two peer VPs, and a habit that asks which team you put first, your function or the leadership team;
-- annual planning against your peers for one company budget, whose heads your directors each ask for, a company priority each half for one of them to lead, disputes at the leadership table, and one round of cuts to make well or badly;
+- annual planning against your peers for one company budget, whose heads your directors each ask for, a company priority each half for one of them to lead, peers who borrow your people and owe you for it, disputes at the leadership table, and one round of cuts to make well or badly;
 - an all-hands when there is news, where you tell the whole function how things stand, or put one division's work in front of everyone;
 - written situations about running a function: a demo for the board, the CEO going around you, a peer recruiting from your division, a reorg rumour, a director ready for more, a conference keynote.
 

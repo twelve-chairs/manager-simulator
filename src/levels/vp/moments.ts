@@ -1,5 +1,6 @@
 import { band, NAMES } from '../line-manager';
 import { applyLogged, finalEvaluation, knownRatings, leaderOf, newLeader, nextId, pick, placeMoments, projectNames, random, randomInt, restlessLeaders, stayAnswer, stayDraft, unusedName } from '../org';
+import { answerPeerAsk, callIn, drawPeerAsk } from './peers';
 import { backYear, drawLead, givenUp, priorityFit, priorityPeople, yearAsks, yearStanding } from './leads';
 import { ALL_HANDS_CHOICES, allHandsChoices, allHandsText, cutChoices, planningChoices, priorityChoices, shippedLastQuarter, untoldNews } from './view';
 import type { Ask } from '../director';
@@ -14,7 +15,7 @@ type Result<X> = ({ ok: true } & X) | { ok: false; error: string };
 export type Choose = Result<{ level: VpState; sim: SimState; log: ChangeLogEntry[]; reaction: string }>;
 type Draft = Omit<VpMoment, 'id' | 'week' | 'day' | 'time' | 'status'>;
 
-const CHOICES: Record<Exclude<VpMoment['kind'], 'stay'>, { id: string; label: string }[]> = {
+const CHOICES: Record<Exclude<VpMoment['kind'], 'stay' | 'peerAsk'>, { id: string; label: string }[]> = {
   finalEvaluation: [{ id: 'letGo', label: 'Let them go' }, { id: 'oneMore', label: 'Give them one more period' }],
   newDirector: [{ id: 'promote', label: 'Promote one of the division’s senior managers' }, { id: 'hire', label: 'Hire from outside' }],
   planning: [{ id: 'plan', label: 'Ask for what the plan needs' }, { id: 'more', label: 'Ask for more than it needs' }, { id: 'give', label: 'Give part of your share to a peer’s priority' }],
@@ -79,7 +80,7 @@ function firstDrafts(s: VpState, sim: SimState): Draft[] {
   return first;
 }
 
-/** The half's company priority, the company's cuts, a leadership dispute, and directors at odds, in that order. */
+/** The half's company priority, the company's cuts, a leadership dispute or else a peer's ask, and directors at odds, in that order. */
 function laterDrafts(s: VpState, sim: SimState, asks: readonly Ask[]): Draft[] {
   const drafts: Draft[] = [];
   if (opensHalf(s, sim) && !s.priority) {
@@ -100,8 +101,13 @@ function laterDrafts(s: VpState, sim: SimState, asks: readonly Ask[]): Draft[] {
     s.cut.asked = true;
     const total = s.divisionIds.reduce((n, g) => n + (sim.teams[g]?.aggregate?.headcount ?? 0), 0);
     const share = T.cuts.share[0] + random(s) * (T.cuts.share[1] - T.cuts.share[0]);
-    const heads = Math.max(1, Math.round(total * share));
-    drafts.push({ kind: 'cuts', heads, title: 'The company asks for cuts', text: `The budget has turned. Your CEO needs the function to lose ${plural(heads, 'head', 'heads')} this quarter.`, choices: CHOICES.cuts });
+    const asked = Math.max(1, Math.round(total * share));
+    // @spec VP-PEER-006
+    const { kept, broken } = callIn(s, sim, 'cut');
+    const heads = Math.max(1, asked - Math.round(asked * T.peerAsk.cutShare * Math.min(2, kept.length)));
+    const taken = kept.length ? ` ${kept.join(' and ')} ${kept.length === 1 ? 'takes' : 'take'} ${asked - heads} of them, as agreed: ${heads} ${heads === 1 ? 'is' : 'are'} left.` : '';
+    const not = broken.length ? ` ${broken.join(' and ')} owed you a part of it, and ${broken.length === 1 ? 'looks' : 'look'} away.` : '';
+    drafts.push({ kind: 'cuts', heads, title: 'The company asks for cuts', text: `The budget has turned. Your CEO needs the function to lose ${plural(asked, 'head', 'heads')} this quarter.${taken}${not}`, choices: CHOICES.cuts });
   }
   // @spec VP-LT-001
   const peers = s.peerIds.filter((id) => sim.people[id]?.status === 'active');
@@ -125,6 +131,9 @@ function laterDrafts(s: VpState, sim: SimState, asks: readonly Ask[]): Draft[] {
     ];
     drafts.push({ kind: 'dispute', personId: peer, ...(payer && { divisionId: payer }), title: `${who} disagrees`, text: `At the leadership meeting, ${who} and you want different things ${subject}. Left alone, your CEO settles it without you: both of them trust you less for it.`, choices });
   }
+  // @spec VP-PEER-001
+  const lend = drafts.some((d) => d.kind === 'dispute') ? null : drawPeerAsk(s, sim);
+  if (lend) drafts.push(lend);
   // @spec VP-ODDS-001
   const busy = led(s, sim).filter((g) => Object.values(sim.projects).some((p) => p.teamId === g && p.status === 'active'));
   if (busy.length >= 2 && (!s.lastOdds || sim.week - s.lastOdds.week > T.weeksPerQuarter) && random(s) < T.odds.chance) {
@@ -156,6 +165,7 @@ export function beginQuarter(level: VpState, sim: SimState): VpState {
   const s = structuredClone(level);
   // A review period begins with this quarter: its goals.
   if ((sim.week - s.startWeek) % (T.reviewEveryQuarters * T.weeksPerQuarter) === 0) setGoals(s, sim);
+  delete s.peersTold;
   // In this order: the level's generator is drawn on along the way, so the order is part of the run.
   const first = firstDrafts(s, sim);
   const later = laterDrafts(s, sim, first.flatMap((d) => d.asks ?? []));
@@ -218,6 +228,12 @@ function choosePlanning(ctx: Ctx): Handled {
     effects.push(value('person', m.personId, 'trust', p.givePeerTrust, 'vp.planning'), value('person', s.ceoId, 'trust', p.giveCeoTrust, 'vp.planning'));
     reaction = `${name(sim0, m.personId)} gets the people their priority needs. Your CEO saw who offered.`;
   }
+  // @spec VP-PEER-006
+  const backing = callIn(s, sim0, 'heads');
+  given += T.peerAsk.heads * backing.kept.length;
+  effects.push(...backing.effects);
+  if (backing.kept.length) reaction += ` ${backing.kept.join(' and ')} ${backing.kept.length === 1 ? 'backs' : 'back'} you, as agreed: ${T.peerAsk.heads * backing.kept.length} more heads.`;
+  if (backing.broken.length) reaction += ` ${backing.broken.join(' and ')} owed you their backing, and ${backing.broken.length === 1 ? 'says' : 'say'} nothing.`;
   s.year = { quarter: quarterOf(s, sim0), given, arrived: 0, due: spreadYear(given), askedMore: choiceId === 'more' };
   const asks = yearStanding(sim0, m);
   if (!asks.length) return { ok: true, sim: apply(sim0, effects, log), reaction };
@@ -369,6 +385,13 @@ function chooseDispute({ s, sim0, m, choiceId, log }: Ctx): Handled {
   return { ok: true, sim: apply(sim0, effects, log), reaction: works ? `You and ${name(sim0, peer)} find a trade.${payer ? ` ${divisionName(sim0, payer)} picks up its part of it, and its own work waits.` : ''}` : `${name(sim0, peer)} doesn't trust you enough to trade, and hears it as a no.` };
 }
 
+/** A peer's ask: people lent for something or nothing, or refused. */
+// @spec VP-PEER-004
+function choosePeerAsk({ s, sim0, m, choiceId, log }: Ctx): Handled {
+  const r = answerPeerAsk(s, sim0, m, choiceId);
+  return { ok: true, sim: apply(sim0, r.effects, log), reaction: r.reaction };
+}
+
 /** Two directors at odds: settled together, decided by the player, or left. */
 // @spec VP-ODDS-001
 function chooseOdds({ sim0, m, choiceId, log }: Ctx): Handled {
@@ -445,6 +468,7 @@ const HANDLERS: Record<VpMoment['kind'], (ctx: Ctx) => Handled> = {
   cuts: chooseCuts,
   dispute: chooseDispute,
   odds: chooseOdds,
+  peerAsk: choosePeerAsk,
   allHands: chooseAllHands,
   stay: chooseStay,
 };
@@ -487,7 +511,7 @@ export function chooseVp(level: VpState, sim0: SimState, momentId: string, choic
 }
 
 /** What letting each kind of moment wait means: the choice it is answered with, if any. */
-const WAITED: Partial<Record<VpMoment['kind'], string>> = { finalEvaluation: 'oneMore', planning: 'plan', priority: 'spread', cuts: 'across', allHands: 'short', dispute: 'waited' };
+const WAITED: Partial<Record<VpMoment['kind'], string>> = { finalEvaluation: 'oneMore', planning: 'plan', priority: 'spread', cuts: 'across', allHands: 'short', dispute: 'waited', peerAsk: 'refuse' };
 
 /** Closes the quarter's unanswered moments as waited, answering each kind that has one with what waiting means. */
 // @spec VP-MOMENT-004

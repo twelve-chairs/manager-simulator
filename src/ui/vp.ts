@@ -15,6 +15,7 @@ export const VP_HELP_TOPICS = [
   { id: 'first-team', title: 'Your first team', text: 'You sit on a leadership team with your CEO and two peer VPs. Putting them first earns their trust; putting your function first earns your directors’.' },
   { id: 'survey', title: 'The survey', text: 'You see your divisions’ mood as the last engagement survey measured it, twice a year.' },
   { id: 'planning', title: 'Planning and priorities', text: 'Each year the leadership team divides one budget; each half your CEO names what the company needs from your function. What you ask for, and whether you carry it, is remembered.' },
+  { id: 'peers', title: 'What peers owe', text: 'A peer may ask to borrow people. Lend them for something and it is owed to you until you need it; some peers repay whatever happens, others only while they trust you. Their cards say what they owe and how they have kept their word.' },
   { id: 'energy', title: 'Energy', text: 'Your energy falls with what you take on yourself. Two quarters in a row at the edge and you burn out.' },
   { id: 'reviews', title: 'Reviews', text: 'Every two quarters your CEO reviews you: the company’s priorities, delivery, retention, your divisions’ health and the leadership team’s confidence in you. From your third review on, two of your reviews in a row rated exceeds or better get you promoted. After three years without one, the run ends.' },
   { id: 'usual', title: 'Usual answers', text: 'Give a leadership dispute the same answer twice running, and it offers to make that answer your usual one. A usual answer is given for you at the quarter’s end and listed in the recap, until it costs you something you can see; then the card comes back to you. Your habits lists your usual answers, and you can drop any of them there.' },
@@ -83,7 +84,8 @@ function panels(ctx: ScreenContext): Child {
       { 'data-panel': 'leadership', class: 'team' },
       h('h2', {}, 'The leadership team'),
       h('p', { 'data-part': 'help', class: 'help' }, PANEL_HELP.leadership),
-      v.leadership.map((u) => outsiderCard(u, { executive: 'your CEO', peer: 'a peer VP' })),
+      // @spec UI-VP-018
+      v.leadership.map((u) => (u.account ? h('div', { 'data-account': u.id }, outsiderCard(u, { executive: 'your CEO', peer: 'a peer VP' }), h('ul', { 'data-field': 'account', class: 'facts' }, u.account.map((line) => h('li', {}, line)))) : outsiderCard(u, { executive: 'your CEO', peer: 'a peer VP' }))),
     ),
     plan(v, due),
     habitsPanel(ctx, PANEL_HELP.habits, habitControls(ctx, false)),
@@ -92,9 +94,19 @@ function panels(ctx: ScreenContext): Child {
 
 /** What the directors say beside a card: their asks, who wants the priority, or what each would give up. */
 // @spec UI-VP-014, UI-VP-015, UI-VP-016
-function momentDetail(m: VpView['moments'][number]): Child {
+function momentDetail(v: VpView, m: VpView['moments'][number]): Child {
   if (m.asks?.length) return headcount(m);
   if (m.fit) return h('div', { 'data-detail': 'priority' }, championCard(m.champion, 'company priority'), h('ul', { 'data-field': 'fit', class: 'facts' }, fitLines(m.leads ?? [], m.fit).map((line) => h('li', {}, line))));
+  // @spec UI-VP-018
+  const asked = m.kind === 'peerAsk' ? v.divisions.find((d) => d.id === m.divisionId) : undefined;
+  if (asked) {
+    const lead = v.directors.find((d) => d.id === asked.directorId);
+    const behind = asked.projects.filter((p) => p.schedule !== 'onSchedule').length;
+    const peer = v.leadership.find((u) => u.id === m.personId);
+    return h('ul', { 'data-detail': 'peer-ask', class: 'facts' },
+      h('li', {}, `${asked.name}${lead ? `, under ${lead.name}` : ''}: ${bandWord('motivation', asked.motivation)} and ${bandWord('stress', asked.stress)} at the survey; ${asked.projects.length} ${asked.projects.length === 1 ? 'project' : 'projects'}, ${behind || 'none'} behind.`),
+      ...(peer?.account ?? []).map((line) => h('li', {}, `${peer!.name}: ${line.charAt(0).toLowerCase()}${line.slice(1)}.`)));
+  }
   if (m.voices?.length) return h('ul', { 'data-detail': 'cuts', class: 'asks' }, m.voices.map((v) =>
     h('li', { 'data-voice': v.divisionId }, h('strong', {}, `${v.lead}, ${v.division}`), ' ', h('span', { 'data-field': 'voice' }, v.voice),
       h('p', { class: 'facts' }, `${v.division}: ${v.headcount} people, ${bandWord('motivation', v.motivation)} and ${bandWord('stress', v.stress)} at the survey.`))));
@@ -114,12 +126,12 @@ function moment(ctx: ScreenContext, momentId: string): MomentDetails | undefined
   const leaderOfDivision = (id: string) => v.divisions.find((d) => d.id === id)?.directorId ?? undefined;
   // @spec UI-PROMISE-005
   if (m.kind === 'stay') return { title: m.title, text: m.text, choices: stayChoices(ctx, m.personId, m.choices, (k) => PROMISE_KEEPS[k]) };
-  const detail = momentDetail(m);
+  const detail = momentDetail(v, m);
   return {
     title: m.title,
     text: m.kind === 'planning' && m.heads !== undefined ? `The leadership team gave you ${m.heads} new heads for the year. Your directors asked for more than that between them.` : m.text,
     ...(detail && { detail }),
-    choices: m.choices.map((c) => ({ ...c, note: /^(one|once):/.test(c.id) ? skillOf(leaderOfDivision(c.id.slice(c.id.indexOf(':') + 1))) : skillOf(m.personId) })),
+    choices: m.choices.map((c) => ({ ...c, note: m.kind === 'peerAsk' ? undefined : /^(one|once):/.test(c.id) ? skillOf(leaderOfDivision(c.id.slice(c.id.indexOf(':') + 1))) : skillOf(m.personId) })),
   };
 }
 
@@ -162,7 +174,7 @@ function recap(run: Run, value: unknown): { changes: Child; routine: Child } {
   // Settled, it is no longer merely behind.
   const priority = results.length ? results : c.priority;
   const promises = [...vpPromisesSettled(run.level as VpState, run.sim).map((p) => p.text), ...(c.promises ?? [])];
-  const quiet = !(c.firstTeam || c.recalled || said.length || trend.length || c.directors.length || c.survey || c.heads.length || c.cut || quits.length || lost.length || priority.length || c.leadership.length || ahead.length || promises.length);
+  const quiet = !(c.firstTeam || c.recalled || said.length || trend.length || c.directors.length || c.survey || c.heads.length || c.cut || quits.length || lost.length || priority.length || c.leadership.length || ahead.length || promises.length || c.peers?.length);
   return {
     changes: [
       quiet ? h('p', { 'data-part': 'recap-quiet', class: 'quiet' }, 'A quiet quarter.') : null,
@@ -180,6 +192,8 @@ function recap(run: Run, value: unknown): { changes: Child; routine: Child } {
       recapPart('recap-promises', 'Promises made for heads', promises.map((line) => h('li', {}, line))),
       recapPart('recap-priority', 'The company priority', priority.map((line) => h('li', {}, `${line}.`))),
       recapPart('recap-hands', 'The all-hands', said.map((line) => h('li', {}, line))),
+      // @spec UI-VP-018
+      recapPart('recap-peers', 'Between you and your peers', (c.peers ?? []).map((line) => h('li', {}, line))),
       recapPart('recap-leadership', 'The leadership team', c.leadership.map((u) => h('li', { 'data-outsider': u.id }, `${u.name} ${u.change}.`))),
     ],
     routine: [recapPart('recap-habits', 'Your habits', r.routine.habits.map((line) => h('li', {}, line))), recapPart('recap-goals', 'Goals', r.routine.goals.map((g) => h('li', {}, `${g.text}: ${g.progress}`)))],

@@ -25,6 +25,8 @@ export interface VpRecap {
     heads: { divisionId: string; name: string; change: number }[];
     cut: number;
     priority: string[];
+    /** What peers did about what they owed. */
+    peers?: string[];
     /** What the CEO made of promises they heard of. */
     promises?: string[];
     leadership: { id: string; name: string; change: string }[];
@@ -77,5 +79,5 @@ export function quarterRecap(level: VpState, sim: SimState, start: VpQuarterStar
   // @spec VP-RECAP-006
   const quarter = Math.round((sim.week - level.startWeek) / T.weeksPerQuarter);
   const first = quarter % T.formerEveryQuarters === 0 ? firstTeamLine(sim, level.firstTeam, quarter / T.formerEveryQuarters, sim.week - T.formerEveryQuarters * T.weeksPerQuarter) : undefined;
-  return { changes: { directors, survey, heads, cut, priority, leadership, lossesAhead: lossesAhead(sim, level.divisionIds, T.weeksPerQuarter), ...(hands && { hands }), ...(level.promisesTold?.length && { promises: level.promisesTold }), ...(first && { firstTeam: first.line }) }, routine: { habits, goals: level.goals.map((g) => goalStatus(g, level, sim)).map(({ text, progress }) => ({ text, progress })) } };
+  return { changes: { directors, survey, heads, cut, priority, leadership, lossesAhead: lossesAhead(sim, level.divisionIds, T.weeksPerQuarter), ...(hands && { hands }), ...(level.promisesTold?.length && { promises: level.promisesTold }), ...(level.peersTold?.length && { peers: level.peersTold }), ...(first && { firstTeam: first.line }) }, routine: { habits, goals: level.goals.map((g) => goalStatus(g, level, sim)).map(({ text, progress }) => ({ text, progress })) } };
 }

@@ -1,3 +1,4 @@
+import { SHARP_VOICES } from '../../src/levels/vp';
 import type { Command } from '../../src/loop';
 import { BETTER_CHOICES } from './strategies';
 import type { VpMomentSeen, VpSeen, VpStrategy } from './vp';
@@ -87,14 +88,14 @@ export const vpHero: VpStrategy = {
 export const vpDelegator: VpStrategy = {
   name: 'delegator',
   naive: true,
-  choose: (_seen, m) => (m.source === 'situation' ? first(m) : m.kind === 'planning' && m.heads !== undefined ? vpSafest(m) : prefer(m, ['plan', 'spread', 'company', 'together', 'across', 'short', 'promote', 'oneMore', 'release'])),
+  choose: (_seen, m) => (m.source === 'situation' ? first(m) : m.kind === 'planning' && m.heads !== undefined ? vpSafest(m) : prefer(m, ['plan', 'spread', 'company', 'give', 'together', 'across', 'short', 'promote', 'oneMore', 'release'])),
 };
 
 export const vpContrarian: VpStrategy = {
   name: 'contrarian',
   naive: true,
   habits: (seen) => habits(seen, { firstTeam: 'function' }),
-  choose: (_seen, m) => (m.source === 'situation' ? last(m) : prefer(m, ['strain', 'more', 'push', 'function', 'leave', 'waves', 'celebrate', 'hire', 'letGo', 'release'])),
+  choose: (_seen, m) => (m.source === 'situation' ? last(m) : prefer(m, ['strain', 'more', 'push', 'function', 'refuse', 'leave', 'waves', 'celebrate', 'hire', 'letGo', 'release'])),
 };
 
 /** A trade works with a peer who is at least neutral, and suits a division with no project behind; otherwise settle it on what the company needs. */
@@ -102,6 +103,19 @@ function vpDispute(seen: VpSeen, m: VpMomentSeen): string {
   const trust = seen.view.leadership.find((u) => u.id === m.personId)?.trust ?? 0;
   const behind = seen.view.divisions.find((d) => d.id === m.divisionId)?.projects.some((p) => p.schedule !== 'onSchedule') ?? true;
   return trust >= 2 && !behind && m.choices.some((c) => c.id === 'trade') ? 'trade' : 'company';
+}
+
+/** A peer's ask: refused while their division can't spare anyone, or they owe and won't pay; lent for something to a peer whose word is good. */
+function vpPeerAsk(seen: VpSeen, m: VpMomentSeen): string {
+  const offered = (id: string) => m.choices.some((c) => c.id === id);
+  if (offered('owed')) return 'owed';
+  const d = seen.view.divisions.find((x) => x.id === m.divisionId);
+  const peer = seen.view.leadership.find((u) => u.id === m.personId);
+  const spare = d && d.stress < 3 && !m.lend?.tired && !d.projects.some((p) => p.schedule !== 'onSchedule');
+  if (!spare) return 'refuse';
+  const sharp = SHARP_VOICES.some((v) => m.text.includes(v));
+  if (sharp && (peer?.trust ?? 0) < 4) return 'refuse';
+  return ['for:heads', 'for:cut', 'for:help'].find(offered) ?? 'refuse';
 }
 
 /** Sound practice at the VP: the rules in the balance design. */
@@ -112,6 +126,7 @@ function soundChoice(seen: VpSeen, m: VpMomentSeen): string {
   if (m.kind === 'planning' && m.heads !== undefined) return vpSoundAsk(m);
   if (m.kind === 'cuts') return cutFrom(m);
   if (m.kind === 'dispute') return vpDispute(seen, m);
+  if (m.kind === 'peerAsk') return vpPeerAsk(seen, m);
   // With no hard news to tell, name the division that most needs it: the least motivated as last surveyed.
   if (m.kind === 'allHands' && m.choices.some((c) => c.id.startsWith('spotlight:'))) {
     const offered = new Set(m.choices.filter((c) => c.id.startsWith('spotlight:')).map((c) => c.id.slice('spotlight:'.length)));
@@ -129,6 +144,6 @@ export const vpSoundReview: VpStrategy = { name: 'sound-review', naive: false, h
 
 /** Sound practice in everything but one lever, answered by a rule that does not read who asks. */
 // @spec BAL-VP-007, BAL-VP-008
-export const vpBlind = (name: string, kind: 'asks' | 'lead' | 'dispute', answer: (seen: VpSeen, m: VpMomentSeen) => string): VpStrategy => ({ ...vpSound, name, choose: (seen, m) => (m.source === 'level' && ((kind === 'asks' && m.kind === 'planning' && m.heads !== undefined) || (kind === 'lead' && m.kind === 'priority') || (kind === 'dispute' && m.kind === 'dispute')) ? answer(seen, m) : soundChoice(seen, m)) });
+export const vpBlind = (name: string, kind: 'asks' | 'lead' | 'dispute' | 'peerAsk', answer: (seen: VpSeen, m: VpMomentSeen) => string): VpStrategy => ({ ...vpSound, name, choose: (seen, m) => (m.source === 'level' && ((kind === 'asks' && m.kind === 'planning' && m.heads !== undefined) || (kind === 'lead' && m.kind === 'priority') || (kind === 'dispute' && m.kind === 'dispute') || (kind === 'peerAsk' && m.kind === 'peerAsk')) ? answer(seen, m) : soundChoice(seen, m)) });
 
 export const VP_STRATEGIES: VpStrategy[] = [vpIdle, vpHero, vpDelegator, vpContrarian, vpSound, vpSoundReview];

@@ -20,6 +20,7 @@ function answerable(level: VpState, sim: SimState, m: VpMoment): boolean {
   switch (m.kind) {
     case 'finalEvaluation':
     case 'dispute':
+    case 'peerAsk':
       return active(m.personId);
     case 'odds':
       return active(m.personId) && active(m.otherId) && sim.people[m.personId!]!.teamId !== null && sim.people[m.otherId!]!.teamId !== null;
@@ -70,6 +71,7 @@ const VP_CAUSES: Record<string, string> = {
   'vp.firstTeam': 'which team you put first',
   'vp.dispute': 'leadership disputes',
   'vp.odds': 'directors at odds',
+  'vp.peerAsk': 'people lent to a peer',
   'vp.newDirector': 'a new director',
   'vp.directorRating': 'its director’s rating',
   'vp.stay': 'a stay conversation',

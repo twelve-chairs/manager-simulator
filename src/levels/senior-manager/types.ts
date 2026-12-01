@@ -70,6 +70,8 @@ export interface SeniorGoal {
   managerId?: string;
   /** For growing a manager: the skill band to reach. */
   targetBand?: number;
+  /** Growing a manager: their management skill when the goal was set. */
+  fromSkill?: number;
   projectId?: string;
   /** For shipping a project: its deadline as it stood when the goal was set. */
   deadlineWeek?: number;

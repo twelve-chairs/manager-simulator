@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import { describe, expect, it } from 'vitest';
 import { realContent, summarize, table, type Summary } from './harness';
-import type { VpState } from '../../src/levels/vp';
+import { SHARP_VOICES, type VpState } from '../../src/levels/vp';
 import { VP_BALANCE_TUNING, playVpRun, type VpSeen, type VpStrategy } from './vp';
 import { VP_STRATEGIES, vpAsker, vpBlind, vpCalmest, vpContrarian, vpDelegator, vpHero, vpIdle, vpLoudest, vpNeediest, vpSafest, vpSound } from './vp-strategies';
 
@@ -71,6 +71,13 @@ describe('playing VP runs', () => {
     const year = moment('planning', ['back:d1', 'back:d2', 'strain'], { heads: 12, asks }) as never;
     expect([vpSound, vpHero, vpDelegator, vpContrarian].map((x) => x.choose(seen, year))).toEqual(['back:d1', 'back:d2', 'back:d2', 'strain']);
     expect(vpNeediest(year)).toBe('back:d1');
+    // a peer's ask: lent for something where there is room and the peer sounds good for it
+    const lending = (more: object, text = '“I’ll remember it.”') => ({ ...moment('peerAsk', ['for:heads', 'for:help', 'give', 'refuse'], { personId: 'x1', divisionId: 'd1', lend: { count: 3, tired: false }, ...more }), text });
+    expect(vpSound.choose(seen, lending({}) as never)).toBe('for:heads');
+    expect(vpSound.choose(seen, lending({ lend: { count: 3, tired: true } }) as never)).toBe('refuse');
+    expect(vpSound.choose(seen, lending({ divisionId: 'd2' }) as never)).toBe('refuse');
+    expect(vpSound.choose(seen, lending({}, SHARP_VOICES[0]) as never)).toBe('refuse');
+    expect(vpSound.choose(seen, lending({ choices: ['give', 'owed'].map((id) => ({ id, label: '' })) }) as never)).toBe('owed');
     expect(vpSound.habits!(seen)).toEqual([{ kind: 'plan', command: { kind: 'habit', habit: 'firstTeam', value: 'leadership' } }]);
     expect(vpIdle.choose(seen, cuts)).toBe('wait');
   });
@@ -110,6 +117,28 @@ describe('VP balance', { timeout: Math.max(180_000, SEEDS.length * VP_STRATEGIES
     const fixed = Object.fromEntries((['trade', 'company', 'function', 'wait'] as const).map((id) => [id, score(vpBlind(id, 'dispute', (_seen, m) => (id === 'wait' || m.choices.some((c) => c.id === id) ? id : 'company')))]));
     console.log(`VP disputes, ${seeds.length} seeds: sound ${sound.toFixed(3)}, ${Object.entries(fixed).map(([id, n]) => `${id} ${n.toFixed(3)}`).join(', ')}`);
     for (const id of ['wait', 'function']) expect({ vs: id, margin: sound - fixed[id]! >= T.disputeMargin }).toEqual({ vs: id, margin: true });
+  });
+
+  // @spec BAL-VP-010
+  it('pays sound practice for reading a peer’s ask, over always lending for nothing, always refusing and always asking for heads back', () => {
+    const seeds = Array.from({ length: Math.max(SEEDS.length, T.askSeeds) }, (_, i) => i + 1);
+    const measured = (s: VpStrategy) => {
+      const runs = seeds.map((seed) => playVpRun(s, seed, CONTENT));
+      const z = summarize(s as never, runs);
+      const deals = runs.flatMap((r) => (r.last.level as VpState).deals ?? []);
+      const due = deals.filter((d) => d.outcome !== 'open');
+      return { score: z.score, promoted: z.promoted, deals: deals.length, due: due.length, kept: due.filter((d) => d.outcome === 'kept').length };
+    };
+    const has = (m: { choices: { id: string }[] }, ...ids: string[]) => ids.find((id) => m.choices.some((c) => c.id === id))!;
+    const rows = {
+      sound: measured(vpSound),
+      give: measured(vpBlind('give', 'peerAsk', () => 'give')),
+      refuse: measured(vpBlind('refuse', 'peerAsk', (_s, m) => has(m, 'owed', 'refuse'))),
+      heads: measured(vpBlind('heads', 'peerAsk', (_s, m) => has(m, 'for:heads', 'for:help', 'for:cut', 'give'))),
+    };
+    for (const [name, x] of Object.entries(rows)) console.log(`VP peers ${name}, ${seeds.length} seeds: score ${x.score.toFixed(3)} promoted ${(100 * x.promoted).toFixed(1)}%, ${x.deals} deals, ${x.kept} of ${x.due} due repaid`);
+    for (const name of ['give', 'refuse', 'heads'] as const) expect({ vs: name, margin: rows.sound.score - rows[name].score >= T.peerMargin }).toEqual({ vs: name, margin: true });
+    expect(rows.sound.kept / rows.sound.due - rows.heads.kept / rows.heads.due).toBeGreaterThanOrEqual(T.peerKeptMargin);
   });
 
   // @spec BAL-VP-005

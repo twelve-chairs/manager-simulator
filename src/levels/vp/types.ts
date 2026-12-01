@@ -20,7 +20,19 @@ export interface VpSurvey {
   divisions: Record<string, SurveyEntry>;
 }
 
-export type VpMomentKind = 'finalEvaluation' | 'newDirector' | 'planning' | 'priority' | 'cuts' | 'dispute' | 'odds' | 'allHands' | 'stay';
+export type VpMomentKind = 'finalEvaluation' | 'newDirector' | 'planning' | 'priority' | 'cuts' | 'dispute' | 'peerAsk' | 'odds' | 'allHands' | 'stay';
+
+/** What a peer may owe the player for people lent: backing at planning, people for a late priority, or part of a cut. */
+export type DealKind = 'heads' | 'help' | 'cut';
+
+/** People lent to a peer, and what they owe for it. */
+export interface PeerDeal {
+  peerId: string;
+  week: number;
+  what: DealKind;
+  divisionId: string;
+  outcome: 'open' | 'kept' | 'broken';
+}
 
 export interface VpMoment {
   id: string;
@@ -44,6 +56,8 @@ export interface VpMoment {
   heads?: number;
   /** The company priority: what the CEO names, drawn as the moment is made, so its card can say what it is. */
   priority?: { name: string; weeks: number; scope: number; stake: number; championId?: string; voice?: number; why?: number };
+  /** A peer's ask: how many people, and whether the division lent some already this year. */
+  lend?: { count: number; tired: boolean };
   /** Annual planning: what each director asks of the year's heads. Its `heads` are set once the player has argued for them. */
   asks?: Ask[];
 }
@@ -165,6 +179,14 @@ export interface VpState {
   disputes?: number;
   /** The week each division last paid for a trade, so one division doesn't pay for every one. */
   tradePaid?: Record<string, number>;
+  /** What peers owe the player, oldest first; how each repays, never shown; when each division last lent people; who asked last, and how many asks there have been. */
+  deals?: PeerDeal[];
+  manners?: Record<string, 'square' | 'sharp'>;
+  lent?: Record<string, number>;
+  lastPeerAsk?: string;
+  peerAsks?: number;
+  /** What peers did about what they owed this quarter, for the recap. */
+  peersTold?: string[];
   /** Directors on a plan whose third low rating is held for a final evaluation. */
   heldEvaluations: string[];
   /** Each period's calibration: the average gap, in rating steps, between the divisions' ratings and their delivery. */

@@ -11,3 +11,4 @@ export { VP_LEVEL, afterAdvanceVp, assessVp, headsLostLastQuarter, lossTrendLast
 export { vpLevel } from './contract';
 export { vpPromisesSettled } from './leads';
 export { priorityLastQuarter } from './priority';
+export { SHARP_VOICES, accountOf, answerPeerAsk, callIn, drawPeerAsk, priorityHelp } from './peers';
