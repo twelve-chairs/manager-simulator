@@ -172,6 +172,7 @@ describe('the senior manager’s week screen', () => {
     expect(text(first, '[data-field=proposes]')).toBe(proposesLine(manager.name, teamName, topOf(entry.proposed), topOf(entry.delivered), topOf(entry.proposed)));
     const ratings = () => $(root, `[data-calibration="${teams[0]}"] details`) as HTMLDetailsElement;
     expect(ratings().open).toBe(false);
+    // @spec UI-SENIOR-016
     // whose the last top rating is, in their manager's words
     for (const c of moment.calibration!.filter((x) => x.case)) expect(text(root, `[data-calibration="${c.teamId}"] [data-field=case]`)).toContain(`The last top rating it earned is ${c.case!.name}’s.`);
     const level0 = moment.calibration!.find((c) => c.case && topOf(c.proposed) === topOf(c.delivered));
