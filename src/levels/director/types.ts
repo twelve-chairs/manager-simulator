@@ -219,7 +219,7 @@ export interface DirectorState {
   /** The peer and group of the last ask, and how many asks there have been. */
   lastAsk?: { peerId: string; groupId: string };
   peerAsks?: number;
-  /** The week each group last received heads, so its people don't say headcount never arrived. */
+  /** The week each group last received heads, so its people don't say nobody has done anything about a shortage. */
   headsPlaced?: Record<string, number>;
   /** Per senior manager: how far above or below their need they ask, drawn once; how many asks they have made; and when they were last refused. */
   asking?: Record<string, number>;

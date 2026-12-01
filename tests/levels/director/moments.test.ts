@@ -154,17 +154,18 @@ describe('a quarter’s moments', () => {
   });
 
   // @spec DIR-MOMENT-013
-  it('does not have a group that was just given heads say its headcount never arrived', () => {
+  it('does not have a group that was just given heads say nobody has done anything about its shortage, nor speak of a promise or a request', () => {
+    for (const i of DIRECTOR_ISSUES) expect(i.text).not.toMatch(/promise|request|asked for/);
     const quarters = DIRECTOR_ISSUES.map((_, q) => q * T.weeksPerQuarter);
-    const week = quarters.find((w) => toured(w).told.includes('headcount the group was promised'))!;
+    const week = quarters.find((w) => toured(w).told.includes('the group has been short of people'))!;
     const { g, sim, first } = toured(week);
     const raised = (l: DirectorState) => l.moments.find((m) => m.kind === 'surfaced')?.text ?? l.heard?.[0]?.text ?? '';
     const fresh = { ...first, moments: [], issues: {} };
     const given = beginQuarter({ ...fresh, headsPlaced: { [g]: sim.week - T.weeksPerQuarter }, surfaced: [{ groupId: g, week: sim.week }] }, sim);
-    expect(raised(given)).not.toContain('headcount the group was promised');
+    expect(raised(given)).not.toContain('the group has been short of people');
     // long enough ago, it can come up again
     const long = beginQuarter({ ...fresh, headsPlaced: { [g]: sim.week - T.headcountIssueRestWeeks - 1 }, surfaced: [{ groupId: g, week: sim.week }] }, sim);
-    expect(raised(long)).toContain('headcount the group was promised');
+    expect(raised(long)).toContain('the group has been short of people');
   });
 
   // @spec DIR-MOMENT-015, DIR-MOMENT-016

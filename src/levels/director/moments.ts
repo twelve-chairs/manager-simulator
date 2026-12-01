@@ -122,7 +122,7 @@ function firstDrafts(s: DirectorState, sim: SimState): Draft[] {
 /** Everyday frictions of running a group of teams; those marked above sit beyond what its senior manager can settle alone. */
 export const DIRECTOR_ISSUES: readonly { text: string; above: boolean }[] = [
   { text: 'every team in the group runs planning its own way, so their work never lines up', above: false },
-  { text: 'headcount the group was promised two quarters ago still hasn’t arrived', above: true },
+  { text: 'the group has been short of people for two quarters, and nobody above has done anything about it', above: true },
   { text: 'the on-call rota leans on the same few people week after week', above: false },
   { text: 'the group’s goals pull against another organization’s, and nobody has settled which comes first', above: true },
   { text: 'decisions made in the managers’ meeting never reach the engineers', above: false },
@@ -132,8 +132,8 @@ export const DIRECTOR_ISSUES: readonly { text: string; above: boolean }[] = [
 ];
 
 const ISSUE = 'everyday:';
-/** The friction about headcount promised and never arrived. */
-const HEADCOUNT_ISSUE = DIRECTOR_ISSUES.findIndex((x) => x.text.startsWith('headcount the group was promised'));
+/** The friction about a lasting shortage of people. */
+const HEADCOUNT_ISSUE = DIRECTOR_ISSUES.findIndex((x) => x.text.startsWith('the group has been short of people'));
 /** Whether a surfaced problem sits above the group's senior manager, out of their reach to settle. */
 const aboveSenior = (issue: string | undefined) => !!issue?.startsWith(ISSUE) && DIRECTOR_ISSUES[Number(issue.slice(ISSUE.length))]!.above;
 
@@ -154,7 +154,7 @@ function surfacedIssue(s: DirectorState, sim: SimState, g: string, troubled: Rea
   if (unsettled) return { key: unsettled, text: DIRECTOR_ISSUES[Number(unsettled.slice(ISSUE.length))]!.text };
   let i = (Math.floor(sim.week / T.weeksPerQuarter) + Math.max(0, s.groupIds.indexOf(g))) % DIRECTOR_ISSUES.length;
   // @spec DIR-MOMENT-013
-  // Headcount the group has just been given is not headcount that never arrived: raise the next friction instead.
+  // A group just given heads doesn't say nobody has done anything about its shortage: raise the next friction instead.
   const given = s.headsPlaced?.[g];
   // A friction the group had settled lately rests too.
   const rests = (k: number) => (k === HEADCOUNT_ISSUE && given !== undefined && sim.week - given <= T.headcountIssueRestWeeks) || (record[`${ISSUE}${k}`]?.settled === true && sim.week - record[`${ISSUE}${k}`]!.week < T.tourSettledWeeks);
