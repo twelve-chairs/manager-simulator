@@ -4,6 +4,7 @@ import type { AttritionDriver, SimState } from '../../sim';
 import type { Assessment, Measure } from '../../review';
 import { goalStatus } from './goals';
 import { settleYear } from './leads';
+import { settlePriority } from './priority';
 import { VP_TUNING as T } from './tuning';
 import type { VpState } from './types';
 
@@ -27,9 +28,9 @@ export function reviewDue(level: VpState, sim: SimState): boolean {
 /** Whether the quarter beginning now is the last of a review period. */
 export const periodEndsThisQuarter = (level: VpState, sim: SimState) => (sim.week - level.startWeek + WEEKS) % PERIOD === 0;
 
-/** Tracks burnout, completed projects and regretted attrition after the simulation advances a quarter. */
+/** Tracks burnout, completed projects and regretted attrition, and settles the company priority, after the simulation advances a quarter. */
 // @spec VP-END-006
-export function afterAdvanceVp(level: VpState, sim: SimState): { level: VpState; burnedOut: boolean } {
+export function afterAdvanceVp(level: VpState, sim: SimState): { level: VpState; burnedOut: boolean; sim: SimState } {
   const s = structuredClone(level);
   s.burnoutQuarters = sim.player.stress >= LINE_TUNING.burnoutThreshold ? s.burnoutQuarters + 1 : 0;
   for (const p of Object.values(sim.projects)) if (p.status === 'completed' && s.divisionIds.includes(p.teamId) && s.completions[p.id] === undefined) s.completions[p.id] = sim.week - WEEKS;
@@ -40,7 +41,7 @@ export function afterAdvanceVp(level: VpState, sim: SimState): { level: VpState;
   s.knownRatings = knownRatings(s.divisionIds, sim);
   // @spec VP-ASK-005
   settleYear(s, sim);
-  return { level: s, burnedOut: s.burnoutQuarters >= T.burnoutQuarters };
+  return { level: s, burnedOut: s.burnoutQuarters >= T.burnoutQuarters, sim: settlePriority(s, sim) };
 }
 
 /** The function's divisions that lost heads while the simulation advanced the quarter just played: how many, and how many they would have kept. */

@@ -1,5 +1,5 @@
 import { percentDone } from '../sim';
-import { headsLostLastQuarter, lossTrendLastQuarter, quitLastQuarter, vpPromisesSettled, type VpRecap, type VpState, type VpView } from '../levels/vp';
+import { headsLostLastQuarter, lossTrendLastQuarter, priorityLastQuarter, quitLastQuarter, vpPromisesSettled, type VpRecap, type VpState, type VpView } from '../levels/vp';
 import type { Run } from '../loop';
 import { bandWord } from './bands';
 import { h, type Child } from './dom';
@@ -158,8 +158,11 @@ function recap(run: Run, value: unknown): { changes: Child; routine: Child } {
   const ahead = c.lossesAhead ?? [];
   const trend = lossTrendLastQuarter(run.level as VpState, run.sim);
   const said = handsLines(c.hands);
+  const results = priorityLastQuarter(run.level as VpState, run.sim);
+  // Settled, it is no longer merely behind.
+  const priority = results.length ? results : c.priority;
   const promises = [...vpPromisesSettled(run.level as VpState, run.sim).map((p) => p.text), ...(c.promises ?? [])];
-  const quiet = !(c.firstTeam || c.recalled || said.length || trend.length || c.directors.length || c.survey || c.heads.length || c.cut || quits.length || lost.length || c.priority.length || c.leadership.length || ahead.length || promises.length);
+  const quiet = !(c.firstTeam || c.recalled || said.length || trend.length || c.directors.length || c.survey || c.heads.length || c.cut || quits.length || lost.length || priority.length || c.leadership.length || ahead.length || promises.length);
   return {
     changes: [
       quiet ? h('p', { 'data-part': 'recap-quiet', class: 'quiet' }, 'A quiet quarter.') : null,
@@ -175,7 +178,7 @@ function recap(run: Run, value: unknown): { changes: Child; routine: Child } {
       recapPart('recap-heads', 'People', c.heads.map((x) => h('li', {}, headsChangeLine(x)))),
       recapPart('recap-cut', 'Cuts', c.cut ? [h('li', {}, `${c.cut} ${c.cut === 1 ? 'head' : 'heads'} cut.`)] : []),
       recapPart('recap-promises', 'Promises made for heads', promises.map((line) => h('li', {}, line))),
-      recapPart('recap-priority', 'The company priority', c.priority.map((line) => h('li', {}, `${line}.`))),
+      recapPart('recap-priority', 'The company priority', priority.map((line) => h('li', {}, `${line}.`))),
       recapPart('recap-hands', 'The all-hands', said.map((line) => h('li', {}, line))),
       recapPart('recap-leadership', 'The leadership team', c.leadership.map((u) => h('li', { 'data-outsider': u.id }, `${u.name} ${u.change}.`))),
     ],

@@ -41,7 +41,7 @@ function priorityStatus(goal: VpGoal, level: VpState, sim: SimState): GoalStatus
   if (result?.landed) return { text, progress: 'Landed', achieved: true };
   if (running?.status === 'active') return { text, progress: `${percentDone(running)}% done`, achieved: false };
   // @spec VP-GOAL-002
-  // The priority lands when the quarter ends (VP-PRIO-004): done by its deadline before then, it is on its way, not unset.
+  // The priority lands once the quarter has played (VP-PRIO-004): done by its deadline before then, it is on its way, not unset.
   if (running?.status === 'completed' && !result && (level.completions[running.id] ?? Infinity) <= running.deadlineWeek) return { text, progress: 'Done: it lands when the quarter ends', achieved: false };
   return { text, progress: result ? 'Not landed' : 'Not set yet', achieved: false };
 }

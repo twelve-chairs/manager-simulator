@@ -62,10 +62,9 @@ export function quarterRecap(level: VpState, sim: SimState, start: VpQuarterStar
     const change = was === undefined ? 0 : g.headcount - was + cutBy(g.id);
     return change !== 0 ? [{ divisionId: g.id, name: g.name, change }] : [];
   });
-  const priority = [
-    ...level.priorityResults.filter((r) => r.week >= start.week).map((r) => `${sim.projects[r.projectId]?.name ?? 'The company priority'} ${r.landed ? 'landed' : r.late ? 'shipped too late to land' : 'failed'}${r.leadId && sim.people[r.leadId] ? ` under ${sim.people[r.leadId]!.name}` : ''}`),
-    ...(view.plan.priority && view.plan.priority.schedule !== 'onSchedule' ? [`${view.plan.priority.name}${view.plan.priority.lead ? `, which ${view.plan.priority.lead} leads,` : ''} is ${view.plan.priority.schedule === 'overdue' ? 'overdue' : 'behind'}`] : []),
-  ];
+  // What landed or failed is told once the quarter has played (VP-RECAP-009).
+  const late = view.plan.priority?.schedule === 'onSchedule' ? null : view.plan.priority;
+  const priority = late ? [`${late.name}${late.lead ? `, which ${late.lead} leads,` : ''} is ${late.schedule === 'overdue' ? 'overdue' : 'behind'}`] : [];
   const leadership = view.leadership.flatMap((u) => {
     const was = start.trust[u.id];
     if (was === undefined || was === u.trust) return [];

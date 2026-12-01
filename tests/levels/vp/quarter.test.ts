@@ -159,11 +159,12 @@ describe('annual planning', () => {
     const { level, sim } = vp(4);
     const year = { quarter: 1, given: 10, arrived: 10, due: [], askedMore: true };
     const failed = { ...level, year, priorityResults: [{ week: sim.week + 13, projectId: 'pp1', landed: false }] };
-    const end = at(sim, sim.week + 3 * 13);
-    const r = ok(endQuarter(failed, end));
+    const end = at(sim, sim.week + 4 * 13);
+    const r = afterAdvanceVp(failed, end);
     const ceo = r.sim.people[level.ceoId]!;
     expect(ceo.history.at(-1)?.note).toBe('Remembered you asked for more than you delivered');
-    const fine = ok(endQuarter({ ...failed, priorityResults: [{ week: sim.week + 13, projectId: 'pp1', landed: true }] }, end));
+    expect(afterAdvanceVp(failed, at(sim, sim.week + 3 * 13)).sim.people[level.ceoId]!.history.some((h) => h.note === 'Remembered you asked for more than you delivered')).toBe(false);
+    const fine = afterAdvanceVp({ ...failed, priorityResults: [{ week: sim.week + 13, projectId: 'pp1', landed: true }] }, end);
     expect(fine.sim.people[level.ceoId]!.history.some((h) => h.note === 'Remembered you asked for more than you delivered')).toBe(false);
     expect(r.sim.player.reputation).toBeLessThan(fine.sim.player.reputation);
   });
@@ -254,15 +255,31 @@ describe('the company priority', () => {
     // Completed as the simulation's advance completes it: progress at scope, the status set.
     const done = structuredClone(started.sim);
     done.projects[pid] = { ...done.projects[pid]!, progress: done.projects[pid]!.scope, status: 'completed' };
-    const landed = ok(endQuarter({ ...started.level, completions: { [pid]: sim.week + 5 } }, done));
-    expect(landed.level.priorityResults).toEqual([{ week: done.week, projectId: pid, landed: true, leadId: leaderOf(sim, level.divisionIds[0]!) }]);
+    const played = at(done, sim.week + 13);
+    const landed = afterAdvanceVp({ ...started.level, completions: { [pid]: sim.week + 5 } }, played);
+    expect(landed.level.priorityResults).toEqual([{ week: sim.week, projectId: pid, landed: true, leadId: leaderOf(sim, level.divisionIds[0]!) }]);
     expect(landed.level.priority).toBeNull();
     const late = at(started.sim, started.sim.projects[pid]!.deadlineWeek + 1);
-    const failed = ok(endQuarter(started.level, late));
+    const failed = afterAdvanceVp(started.level, late);
     expect(failed.level.priorityResults.at(-1)).toMatchObject({ projectId: pid, landed: false });
     expect(failed.sim.projects[pid]!.status).toBe('cancelled');
     expect(failed.sim.people[level.ceoId]!.trust).toBeLessThan(landed.sim.people[level.ceoId]!.trust);
     expect(stake).toBeGreaterThanOrEqual(T.priority.stake[0]);
+  });
+
+  // @spec VP-PRIO-010, VP-PRIO-004, VP-GOAL-002
+  it('counts a priority done in the half’s last quarter for that half’s review and goal, and names another for the next half', () => {
+    const { level, sim, m } = priority(5);
+    const started = ok(chooseVp(level, sim, m.id, `one:${level.divisionIds[0]}`));
+    const pid = started.level.priority!.projectId;
+    const done = structuredClone(at(started.sim, sim.week + 26));
+    done.projects[pid] = { ...done.projects[pid]!, progress: done.projects[pid]!.scope, status: 'completed' };
+    const after = afterAdvanceVp({ ...started.level, goals: [{ id: 'g', kind: 'landPriority', week: sim.week }] }, done);
+    expect(after.level.priorityResults).toMatchObject([{ week: sim.week + 13, projectId: pid, landed: true }]);
+    expect(vpScorecard(after.level, after.sim).business.prioritiesLanded).toBe(1);
+    expect((vpLevel.view(after.level, after.sim) as { goals: { progress: string }[] }).goals[0]!.progress).toBe('Landed');
+    expect(beginQuarter(after.level, after.sim).moments.some((x) => x.kind === 'priority')).toBe(true);
+    expect(started.level.priority!.week + T.priority.deadline[1]).toBeLessThan(sim.week + 26);
   });
 });
 

@@ -266,6 +266,9 @@ describe('a week', () => {
     const watching = { ...deps(), levels: [{ ...L, afterAdvance: (l: never, sim: SimState, log: ChangeLogEntry[]) => ((given = log), L.afterAdvance(l, sim, log)) }] };
     step(newRun(2, CONTENT, watching), { kind: 'endWeek' }, watching);
     expect(given).toEqual(advancedWith.log);
+    // and the run goes on from the simulation it returns, when it returns one
+    const settling = { ...deps(), levels: [{ ...L, afterAdvance: (l: never, sim: SimState, log: ChangeLogEntry[]) => ({ ...L.afterAdvance(l, sim, log), sim: { ...sim, player: { ...sim.player, reputation: 77 } } }) }] };
+    expect(step(newRun(2, CONTENT, settling), { kind: 'endWeek' }, settling).sim.player.reputation).toBe(77);
     expect(next.sim.week).toBe(1);
     expect(next.sim).toEqual(advanced);
     expect(next.level).toEqual(begun);

@@ -83,8 +83,8 @@ export const DIRECTOR_TUNING = {
   /** Peers: the stress agreeing costs a group, and a trade, trust agreeing earns, trust at which negotiating works and what it moves, trust refusing costs, and the trust below which a peer goes to the executive and what that costs. */
   // A peer asks at most every other quarter, so each ask moves trust enough to matter on its own.
   peer: { askStress: 6, tradeStress: 3, agreeTrust: 14, negotiateAt: 50, negotiateTrust: 10, refuseTrust: 14, escalateBelow: 30, escalateTrust: 6 },
-  /** A group in trouble: what coaching fixes and grows, and what deciding fixes and costs. */
-  trouble: { coachFix: 8, coachGrowth: 3, decideFix: 15, decideEnergy: 6, decideTrust: 5 },
+  /** A group in trouble: what coaching fixes and grows, the share of a slipping project's scope each point of fixing brings back, and what deciding fixes and costs. */
+  trouble: { coachFix: 8, paceShare: 0.01, coachGrowth: 3, decideFix: 15, decideEnergy: 6, decideTrust: 5 },
   /** Org design: group sizes above which a split is offered and below which a merge is. */
   org: { max: 32, min: 6 },
   /** A senior manager promoted from the group: management skill, trust, and the group's skill lost. */

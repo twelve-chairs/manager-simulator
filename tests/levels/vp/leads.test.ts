@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { takeOver as directorTakeOver } from '../../../src/levels/director';
-import { VP_TUNING as T, afterAdvanceVp, beginQuarter, chooseVp, endQuarter, makeCut, takeOver, vpPromisesSettled, vpView, type VpMoment, type VpState } from '../../../src/levels/vp';
+import { VP_TUNING as T, afterAdvanceVp, priorityLastQuarter, beginQuarter, chooseVp, endQuarter, makeCut, takeOver, vpPromisesSettled, vpView, type VpMoment, type VpState } from '../../../src/levels/vp';
 import { arrivals, backYear, cutVoices, drawLead, givenUp, priorityFit, priorityPace } from '../../../src/levels/vp/leads';
 import type { Ask, HeadPromise } from '../../../src/levels/director';
 import { leaderOf } from '../../../src/levels/org';
@@ -207,16 +207,17 @@ describe('who leads the company priority', () => {
     const end = (status: 'completed' | 'active', week: number) => {
       const sim = { ...structuredClone(r.sim), week };
       sim.projects[id]!.status = status;
-      return ok(endQuarter({ ...r.level, moments: [], completions: status === 'completed' ? { [id]: week } : {} }, sim));
+      const after = afterAdvanceVp({ ...r.level, moments: [], completions: status === 'completed' ? { [id]: week } : {} }, sim);
+      return { ...after, told: priorityLastQuarter(after.level, after.sim).join(' ') };
     };
     const due = r.sim.projects[id]!.deadlineWeek;
     const who = c.sim.people[me]!.name;
     const landed = end('completed', due - 1);
-    expect(landed.recap.changes.priority).toContain(`Atlas landed under ${who}`);
+    expect(landed.told).toBe(`Atlas landed under ${who}: your standing and your CEO’s trust rise`);
     expect(note(landed.sim, me, 'Landed Atlas')).toBe(true);
-    expect(end('completed', due + 1).recap.changes.priority).toContain(`Atlas shipped too late to land under ${who}`);
+    expect(end('completed', due + 1).told).toBe(`Atlas shipped too late to land under ${who}: your standing and your CEO’s trust fall`);
     const failed = end('active', due + 1);
-    expect(failed.recap.changes.priority).toContain(`Atlas failed under ${who}`);
+    expect(failed.told).toBe(`Atlas failed under ${who}: your standing and your CEO’s trust fall`);
     expect(failed.level.priorityResults.at(-1)).toMatchObject({ landed: false, leadId: me });
     const shown = vpView({ ...c.level, priorityResults: failed.level.priorityResults }, failed.sim).moments[0]!.champion!;
     expect(shown.led).toMatchObject({ landed: 0, of: 1, last: { name: 'Atlas', landed: false } });

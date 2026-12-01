@@ -29,6 +29,8 @@ export const TUNING = {
   highStressLine: 75,
   /** Weeks a restless person waits before quitting. */
   restlessNoticeWeeks: 4,
+  /** Weeks after being settled before a person can become restless again. */
+  settledWeeks: 13,
   /** Weekly chance of becoming restless with no risk factors. */
   baseQuitChancePerWeek: 0.002,
   /** Added weekly chance of becoming restless per year of low motivation. */

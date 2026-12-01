@@ -98,6 +98,8 @@ function mayQuit(ctx: Ctx, p: Person, weeks: number, cause: Cause) {
     if (ctx.s.week - p.restlessSince >= TUNING.restlessNoticeWeeks) depart(ctx, p, 'quit', cause);
     return;
   }
+  // Someone the player has just settled gives what they were promised a while to show.
+  if (p.settledWeek !== undefined && ctx.s.week - p.settledWeek < TUNING.settledWeeks) return;
   const weekly =
     (TUNING.baseQuitChancePerWeek +
       (low / 52) * TUNING.lowMotivationQuitChancePerYear +

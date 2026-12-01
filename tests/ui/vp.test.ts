@@ -198,6 +198,13 @@ describe('the VP’s moments', () => {
     for (const c of [shown.changes].flat(3)) if (c instanceof Node) box.append(c);
     expect(text(box, '[data-part=recap-cut] li')).toBe('7 heads cut.');
     expect(text(box, '[data-part=recap-priority] li')).toBe('Atlas landed.');
+    // a result from the quarter just played stands in place of what the quarter's end said of it
+    const settled = structuredClone(r);
+    const pid = Object.keys(settled.sim.projects)[0]!;
+    (settled.level as VpState).priorityResults = [{ week: settled.sim.week - T.weeksPerQuarter, projectId: pid, landed: true }];
+    const told = document.createElement('div');
+    for (const c of [vpRenderer.recap(settled, { changes: { ...changes, priority: ['Atlas is behind'] }, routine: { habits: [], goals: [] } }).changes].flat(3)) if (c instanceof Node) told.append(c);
+    expect($$(told, '[data-part=recap-priority] li').map((x) => x.textContent)).toEqual([`${settled.sim.projects[pid]!.name} landed: your standing and your CEO’s trust rise.`]);
     // a division that lost people, by name, with how many you'd have kept
     const d = (r.level as VpState).divisionIds[0]!;
     (r.level as VpState).headsLost = [{ week: r.sim.week - T.weeksPerQuarter, divisionId: d, count: 1, regretted: 1, cause: 'stress' }];

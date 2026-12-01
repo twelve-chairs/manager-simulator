@@ -222,6 +222,9 @@ describe('the header', () => {
     const v = L.view(level(r), r.sim) as View;
     expect(text(root, '[data-field=week]')).toBe('1');
     expect(text(root, '[data-field=weeks-to-review]')).toBe('13');
+    expect(text(root, '.week-number')).toContain('review in 13 weeks');
+    const { root: last } = makeApp({ run: { ...r, sim: { ...r.sim, week: 12 } } });
+    expect(text(last, '.week-number')).toMatch(/review in 1 week$/);
     const day = current(r)!.day;
     expect($$(root, '[data-panel=days] [data-day]').map((d) => d.dataset.state)).toEqual([0, 1, 2, 3, 4].map((i) => (i < day ? 'past' : i === day ? 'now' : 'ahead')));
     expect(text(root, '[data-field=energy]')).toBe(BAND_WORDS.energy[v.player.energy]);

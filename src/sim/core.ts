@@ -274,6 +274,7 @@ export function changePerson(
     if (person.restlessSince !== null && (cause.kind === 'action' || cause.kind === 'situation')) {
       record(ctx, cause, target, 'restlessSince', person.restlessSince, null);
       person.restlessSince = null;
+      person.settledWeek = ctx.s.week;
     }
   }
   if (historyNote !== undefined) {

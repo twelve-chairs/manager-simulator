@@ -10,3 +10,4 @@ export { quarterRecap, type VpRecap } from './recap';
 export { VP_LEVEL, afterAdvanceVp, assessVp, headsLostLastQuarter, lossTrendLastQuarter, periodEndsThisQuarter, quartersPlayed, quitLastQuarter, reviewDue, vpScorecard, type VpScorecard } from './review';
 export { vpLevel } from './contract';
 export { vpPromisesSettled } from './leads';
+export { priorityLastQuarter } from './priority';

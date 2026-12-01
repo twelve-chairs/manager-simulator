@@ -242,6 +242,63 @@ describe('a quarter’s moments', () => {
     expect(fixed.reaction).not.toMatch(/isn't theirs/);
   });
 
+  // @spec DIR-MOMENT-017
+  it('names what is wrong in a group in trouble and fixes that: slipping work, strain, or people looking around', () => {
+    const d = director(4);
+    const g = d.level.groupIds[1]!;
+    const lead = leaderOf(d.sim, g)!;
+    const capable = { type: 'value' as const, target: { kind: 'person' as const, id: lead }, field: 'skill', amount: 60 - d.sim.people[lead]!.skill };
+    const a = d.sim.teams[g]!.aggregate!;
+    const set = (field: string, now: number, to: number) => ({ type: 'value' as const, target: { kind: 'team' as const, id: g }, field, amount: to - now });
+    const calm = fx(d.sim, [capable, set('stress', a.stress, 20), set('attritionRisk', a.attritionRisk, 10), set('motivation', a.motivation, 60)] as never);
+    for (const p of Object.values(calm.projects)) if (p.teamId === g && p.status === 'active') p.progress = p.scope - 1;
+    const trouble = (sim: typeof calm) => {
+      const level = beginQuarter(d.level, sim);
+      const m = level.moments.find((x) => x.kind === 'trouble' && x.groupId === g)!;
+      return { level, m };
+    };
+    const behind = structuredClone(calm);
+    const p = Object.values(behind.projects).find((x) => x.teamId === g && x.status === 'active')!;
+    Object.assign(p, { progress: 0, startWeek: behind.week - 10, deadlineWeek: behind.week + 4 });
+    const b = trouble(behind);
+    expect(b.m.text).toContain(`falling behind on ${p.name}`);
+    const coached = ok(chooseDirector(b.level, behind, b.m.id, 'coach'));
+    expect(coached.sim.projects[p.id]!.progress).toBe(Math.round(p.scope * T.trouble.coachFix * T.trouble.paceShare));
+    expect(coached.sim.teams[g]!.aggregate!.stress).toBe(20);
+    expect(coached.reaction).toContain(`${p.name} gains ground.`);
+    const nearly = structuredClone(behind);
+    nearly.projects[p.id]!.progress = p.scope - 2;
+    const n = ok(chooseDirector(b.level, { ...nearly, projects: { ...nearly.projects, [p.id]: { ...nearly.projects[p.id]!, deadlineWeek: nearly.week - 1 } } }, b.m.id, 'decide'));
+    expect(n.sim.projects[p.id]!.progress).toBe(p.scope - 1);
+    const leaving = structuredClone(calm);
+    leaving.teams[g]!.aggregate!.attritionRisk = 80;
+    const l = trouble(leaving);
+    expect(l.m.text).toContain('started looking around');
+    const settled = ok(chooseDirector(l.level, leaving, l.m.id, 'decide'));
+    expect(settled.sim.teams[g]!.aggregate).toMatchObject({ attritionRisk: 80 - T.trouble.decideFix, motivation: 60 + Math.round(T.trouble.decideFix / 2), stress: 20 });
+  });
+
+  // @spec DIR-MOMENT-018
+  it('rests a trouble the player answered for a quarter, then says what was tried', () => {
+    const d = director(4);
+    const g = d.level.groupIds[1]!;
+    const sim = fx(d.sim, [{ type: 'value', target: { kind: 'team', id: g }, field: 'stress', amount: 100 }]);
+    for (const x of Object.values(sim.projects)) if (x.teamId === g) x.progress = x.scope - 1;
+    const first = beginQuarter(d.level, sim);
+    const m = first.moments.find((x) => x.kind === 'trouble' && x.groupId === g)!;
+    expect(m.title).not.toContain('again');
+    const answered = ok(chooseDirector(first, sim, m.id, 'coach')).level;
+    const next = (quarters: number, level = answered) => {
+      const later = structuredClone(at(sim, sim.week + 13 * quarters));
+      for (const x of Object.values(later.projects)) if (x.teamId === g) Object.assign(x, { deadlineWeek: later.week + 50, startWeek: later.week });
+      return beginQuarter({ ...level, moments: [] }, later).moments.find((x) => x.kind === 'trouble' && x.groupId === g);
+    };
+    expect(next(1)).toBeUndefined();
+    expect(next(1, first)).toBeDefined();
+    expect(next(2)!.title).toMatch(/ is in trouble again$/);
+    expect(next(2)!.text).toContain("Last time, in quarter 1, you coached them through it, and it wasn't enough.");
+  });
+
   // @spec DIR-MOMENT-014
   it('lets coaching fix a group in trouble fully under a capable senior manager, half under a developing one, and not at all under a struggling one', () => {
     const d = director(4);

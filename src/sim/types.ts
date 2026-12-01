@@ -55,6 +55,8 @@ export interface Person {
   highStressWeeks: number;
   /** The game week they became restless, or null; a restless person quits after the notice period (SIM-ADV-016). */
   restlessSince: number | null;
+  /** The game week the player last settled them when they were restless; they don't become restless again for a while (SIM-ADV-011). */
+  settledWeek?: number;
   /** The team they belong to, or lead; null for a person outside the organization. */
   teamId: string | null;
   status: PersonStatus;

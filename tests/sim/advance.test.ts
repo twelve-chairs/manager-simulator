@@ -157,6 +157,21 @@ describe('advance', () => {
   });
 
   // @spec SIM-ADV-011
+  it('leaves someone the player settled alone for a quarter, and no longer', () => {
+    const restless = (settledWeek: number | undefined) =>
+      seeds(200).filter((seed) => {
+        const s = patch(quiet(seed), (st) => {
+          st.week = 20;
+          Object.assign(st.people.e1!, { motivation: 5, lowMotivationWeeks: 52, trust: 0, wantServedWeek: 20, ...(settledWeek !== undefined && { settledWeek }) });
+        });
+        return person(advance(s, 4).state, 'e1').restlessSince !== null;
+      }).length;
+    expect(restless(10)).toBe(0);
+    expect(restless(20 - TUNING.settledWeeks)).toBe(restless(undefined));
+    expect(restless(undefined)).toBeGreaterThan(0);
+  });
+
+  // @spec SIM-ADV-011
   it('makes becoming restless more likely with long low motivation, long high stress, and low trust, and records the week', () => {
     const quits = (change: (s: SimState) => void) =>
       seeds(200).filter((seed) => {

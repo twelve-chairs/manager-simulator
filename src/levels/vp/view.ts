@@ -8,9 +8,9 @@ import type { VpMoment, VpState } from './types';
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
-/** Whether the quarter so far holds hard news: a cut, a failed priority, or a strained division. */
+/** Whether the quarter so far holds hard news: a cut, a priority that failed as the last quarter ended, or a strained division. */
 export function hardNews(s: VpState, sim: SimState, since: number): boolean {
-  return s.cutHeads.some((c) => c.week >= since) || s.priorityResults.some((r) => r.week >= since && !r.landed) || strained(s, sim).length > 0;
+  return s.cutHeads.some((c) => c.week >= since) || s.priorityResults.some((r) => r.week >= since - T.weeksPerQuarter && !r.landed) || strained(s, sim).length > 0;
 }
 
 const strained = (s: VpState, sim: SimState) => s.divisionIds.filter((g) => sim.teams[g] && band(sim.teams[g].aggregate!.stress) >= 3);
@@ -25,7 +25,7 @@ const quarterStartWeek = (s: VpState, sim: SimState) => sim.week - ((sim.week - 
 export function untoldNews(s: VpState, sim: SimState, cutsAsked = s.moments.some((m) => m.kind === 'cuts')): string | null {
   const since = quarterStartWeek(s, sim);
   if (cutsAsked || s.cutHeads.some((c) => c.week >= since)) return 'the cuts came';
-  // A priority is settled at a quarter's end, after its all-hands, so the one before this quarter's is still untold.
+  // A priority is settled once its quarter has played, after its all-hands, so the one before this quarter's is still untold.
   const failed = s.priorityResults.find((r) => r.week >= since - T.weeksPerQuarter && !r.landed);
   if (failed) return `${sim.projects[failed.projectId]?.name ?? 'the company priority'} failed`;
   const known = new Set(s.strainKnown ?? []);
@@ -36,7 +36,7 @@ export function untoldNews(s: VpState, sim: SimState, cutsAsked = s.moments.some
 /** The hard news of the quarter, in words: what `hardNews` finds. */
 export function newsWords(s: VpState, sim: SimState, since: number): string {
   if (s.cutHeads.some((c) => c.week >= since)) return 'the cuts came';
-  const failed = s.priorityResults.find((r) => r.week >= since && !r.landed);
+  const failed = s.priorityResults.find((r) => r.week >= since - T.weeksPerQuarter && !r.landed);
   if (failed) return `${sim.projects[failed.projectId]?.name ?? 'the company priority'} failed`;
   const g = strained(s, sim)[0];
   return `${g ? sim.teams[g]!.name : 'a division'} was strained`;

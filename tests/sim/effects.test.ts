@@ -150,6 +150,7 @@ describe('value effects', () => {
     expect(served(want, ACTION).restlessSince).toBeNull();
     expect(served(want, RULE).restlessSince).toBe(10);
     expect(served(other).restlessSince).toBe(10);
+    expect([served(want).settledWeek, served(want, RULE).settledWeek]).toEqual([12, undefined]);
   });
 
   // @spec SIM-EFFECT-024

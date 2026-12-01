@@ -3,7 +3,7 @@ import { applyLogged, arrivals, attritionEffects, calibrateUnits, driftEffects, 
 import type { ChangeLogEntry, Effect, SimState } from '../../sim';
 import { generateDirector, quarterOf, yearOf as year } from './core';
 import { hearPromises } from '../director';
-import { arrivals as arriveAt, askState, priorityOutcome, priorityPace } from './leads';
+import { arrivals as arriveAt, askState, priorityPace } from './leads';
 import { cutEffects, waitMoments } from './moments';
 import { hardNews, newsWords, shippedLastQuarter, strainedDivisions, untoldNews } from './view';
 import { quarterRecap, snapshotQuarter, type VpRecap } from './recap';
@@ -57,38 +57,6 @@ function priorityProgress(s: VpState, sim: SimState): Effect[] {
   return change ? [value('project', p.id, 'progress', Math.max(-p.progress, change), 'vp.priority')] : [];
 }
 
-/** The company priority lands by its deadline, or fails when overdue, cancelled or leaderless two quarter ends running. */
-// @spec VP-PRIO-004
-function settlePriority(s: VpState, sim: SimState): Effect[] {
-  const pr = s.priority;
-  if (!pr) return [];
-  const p = sim.projects[pr.projectId];
-  const landed = p?.status === 'completed' && (s.completions[pr.projectId] ?? sim.week) <= p.deadlineWeek;
-  const failed = !p || p.status === 'cancelled' || (p.status === 'completed' && !landed) || (p.status === 'active' && sim.week > p.deadlineWeek) || (s.leaderlessEnds[pr.divisionId] ?? 0) >= 2;
-  if (!landed && !failed) return [];
-  const out = priorityOutcome(s, sim, landed);
-  s.priorityResults.push({ week: sim.week, projectId: pr.projectId, landed, ...(out.leadId && { leadId: out.leadId }), ...(!landed && p?.status === 'completed' && { late: true as const }) });
-  s.priority = null;
-  const sign = landed ? 1 : -1;
-  const effects = [...out.effects, player('reputation', sign * pr.stake, 'vp.priority'), value('person', s.ceoId, 'trust', sign * pr.stake, 'vp.priority')];
-  if (failed && p?.status === 'active') effects.push({ type: 'cancelProject', projectId: p.id, cause: rule('vp.priority') });
-  return effects;
-}
-
-/** At the year's last quarter end, asking for more than the plan needed costs if a priority of that year failed. */
-// @spec VP-BUDGET-003
-function askedMoreFound(s: VpState, sim: SimState): Effect[] {
-  const q = quarterOf(s, sim);
-  if (!s.year?.askedMore || q % T.quartersPerYear !== 0) return [];
-  const from = s.startWeek + (s.year.quarter - 1) * T.weeksPerQuarter;
-  if (!s.priorityResults.some((r) => r.week >= from && !r.landed)) return [];
-  const p = T.planning;
-  return [
-    { type: 'value', target: { kind: 'person', id: s.ceoId }, field: 'trust', amount: -p.missedTrust, cause: rule('vp.planning'), historyNote: 'Remembered you asked for more than you delivered' },
-    player('reputation', -p.missedReputation, 'vp.planning'),
-  ];
-}
-
 /** A celebration found out: hard news in a later quarter of the same year lowers every division's motivation. */
 // @spec VP-HANDS-003
 function celebrationFound(s: VpState, sim: SimState, since: number): Effect[] {
@@ -107,7 +75,7 @@ function warningBorneOut(s: VpState, sim: SimState, since: number): Effect[] {
   const q = quarterOf(s, sim);
   const w = s.warned;
   if (!w || w.quarter >= q || year(w.quarter) !== year(q)) return [];
-  const failed = s.priorityResults.find((r) => r.week >= since && !r.landed);
+  const failed = s.priorityResults.find((r) => r.week >= since - T.weeksPerQuarter && !r.landed);
   const news = failed ? `${sim.projects[failed.projectId]?.name ?? 'the company priority'} failed` : untoldNews(s, sim);
   if (!news) return [];
   // A telling this quarter waits in turn for the next hard news.
@@ -172,7 +140,7 @@ function served(want: string, s: VpState, unitStress: number, quarter: number): 
 
 /**
  * What the quarter's end settles before the habits act: moments left waiting, directors arriving, the year's heads, a
- * cut's next wave, the priority moving, landing or failing, an ask for more found out, and a celebration found out.
+ * cut's next wave, the priority moving, and a celebration found out. The priority lands or fails once the quarter has played.
  */
 // @spec VP-MOMENT-004, VP-PLAN-003
 function settleQuarter(s: VpState, sim0: SimState, log: ChangeLogEntry[]): SimState {
@@ -183,8 +151,7 @@ function settleQuarter(s: VpState, sim0: SimState, log: ChangeLogEntry[]): SimSt
   sim = apply(sim, arrivals(s, sim, (now) => generateDirector(s, now, { skill: randomInt(s, [40, 59]), trust: 50 }), 'vp.newDirector'), log);
   sim = apply(sim, [...headsArrive(s, sim), ...promisesHeard(s, sim), ...cutWave(s, sim), ...priorityProgress(s, sim)], log);
   for (const g of s.divisionIds) s.leaderlessEnds[g] = sim.teams[g] && !leaderOf(sim, g) ? (s.leaderlessEnds[g] ?? 0) + 1 : 0;
-  sim = apply(sim, settlePriority(s, sim), log);
-  return apply(sim, [...askedMoreFound(s, sim), ...celebrationFound(s, sim, since), ...warningBorneOut(s, sim, since)], log);
+  return apply(sim, [...celebrationFound(s, sim, since), ...warningBorneOut(s, sim, since)], log);
 }
 
 /**

@@ -200,6 +200,17 @@ describe('the scorecard', () => {
     // one landed and one failed of those whose results came in; a third still running counts for nothing
     const resolved = { ...running, funded: [...running.funded, { week: w, projectId: 'pc' }], betResults: [{ week: w, projectId: 'pa', landed: true }, { week: w, projectId: 'pb', landed: false }] };
     expect(directorScorecard(resolved, sim).strategic.betsLanded).toBe(0.5);
+    // a bet finished by its deadline counts in the period it finished in, once, though it lands as the next quarter ends
+    const p = Object.values(sim.projects)[0]!;
+    const finished = { ...sim, projects: { ...sim.projects, [p.id]: { ...p, status: 'completed' as const, deadlineWeek: w + 5 } } };
+    const bet = { projectId: p.id, groupId: p.teamId, landing: 5, failing: 5 } as never;
+    const pending = { ...running, bets: [bet], completions: { ...running.completions, [p.id]: w } };
+    expect(directorScorecard(pending, finished).strategic.betsLanded).toBe(1);
+    const landed = { ...pending, bets: [], betResults: [{ week: w + 13, projectId: p.id, landed: true }] };
+    expect(directorScorecard(landed, finished).strategic.betsLanded).toBe(1);
+    expect(directorScorecard(landed, { ...finished, week: sim.week + 26 }).strategic.betsLanded).toBeNull();
+    const goal = { id: 'g', kind: 'landBet' as const, week: 0, projectId: p.id } as never;
+    expect(goalStatus(goal, pending, finished)).toMatchObject({ achieved: true });
   });
 
   // @spec DIR-END-003, DIR-GOAL-004

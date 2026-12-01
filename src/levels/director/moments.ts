@@ -11,7 +11,7 @@ import {
   type Effect,
   type SimState,
 } from '../../sim';
-import { generateSeniorManager, leaderOf, nextId, pick, randomInt, unusedName } from './core';
+import { generateSeniorManager, leaderOf, nextId, pick, quarterOf, randomInt, unusedName } from './core';
 import { finalEvaluation, newLeader, placeMoments, restlessLeaders, stayAnswer, stayDraft } from '../org';
 import { quartersPlayed, remember } from './review';
 import { setGoals } from './goals';
@@ -20,7 +20,7 @@ import { askBias, contested, coverable, drawAsks, promiseWords, shortOfPeople, s
 import { betFit, roomFor, REVIEW_CHOICES, creditsEarned, headcountChoices, holdsReview, reviewChoices, reviewText } from './view';
 import { DIRECTOR_TUNING as T } from './tuning';
 import { betPeople, carryable, drawChampions } from './champions';
-import type { Ask, Bet, BetOffer, DirectorMoment, DirectorState } from './types';
+import type { Ask, Bet, BetOffer, DirectorMoment, DirectorState, TroubleKind } from './types';
 
 type Result<X> = ({ ok: true } & X) | { ok: false; error: string };
 type Choose = Result<{ level: DirectorState; sim: SimState; log: ChangeLogEntry[]; reaction: string }>;
@@ -181,6 +181,8 @@ const TOUR_LAST_TIME: Record<'heard' | 'coach' | 'decide' | 'replace', (lead: st
   replace: () => 'replaced the senior manager',
 };
 
+const slippingProjects = (sim: SimState, g: string, troubled: ReadonlySet<string>) => Object.values(sim.projects).filter((p) => p.teamId === g && p.status === 'active' && troubled.has(p.id)).sort((x, y) => (x.id < y.id ? -1 : 1));
+
 /** Bets, in the first quarter of each review period; then what listening tours surfaced; then groups in trouble. */
 function betsListeningAndTrouble(s: DirectorState, sim: SimState, asks: readonly Ask[]): Draft[] {
   const drafts: Draft[] = [];
@@ -226,8 +228,16 @@ function betsListeningAndTrouble(s: DirectorState, sim: SimState, asks: readonly
     const a = sim.teams[g]?.aggregate;
     const lead = leaderOf(sim, g);
     if (!a || !lead) continue;
-    const behind = Object.values(sim.projects).some((p) => p.teamId === g && p.status === 'active' && troubled.has(p.id));
-    if (band(a.stress) >= 3 || band(a.attritionRisk) >= 3 || behind) drafts.push({ kind: 'trouble', groupId: g, personId: lead, title: `${groupName(sim, g)} is in trouble`, text: `${name(sim, lead)} comes to you: ${groupName(sim, g)} is ${behind ? 'falling behind' : 'stretched thin'}.`, choices: CHOICES.trouble });
+    const behind = slippingProjects(sim, g, troubled);
+    const trouble = behind.length ? 'behind' : band(a.stress) >= 3 ? 'stretched' : band(a.attritionRisk) >= 3 ? 'leaving' : null;
+    const last = s.troubles?.[g];
+    const again = last?.kind === trouble;
+    // @spec DIR-MOMENT-018
+    // Answered last quarter, the same trouble is given a quarter to show what the answer did.
+    if (!trouble || (again && sim.week - last.week <= T.weeksPerQuarter)) continue;
+    const what = { behind: `${groupName(sim, g)} is falling behind on ${listed(behind.map((p) => p.name))}`, stretched: `${groupName(sim, g)} is stretched thin`, leaving: `people in ${groupName(sim, g)} have started looking around` }[trouble];
+    const before = again ? ` Last time, in quarter ${quarterOf(s, { ...sim, week: last.week })}, you ${last.answer === 'coach' ? 'coached them through it' : 'took the decision'}, and it wasn't enough.` : '';
+    drafts.push({ kind: 'trouble', groupId: g, personId: lead, trouble, title: `${groupName(sim, g)} is in trouble${again ? ' again' : ''}`, text: `${name(sim, lead)} comes to you: ${what}.${before}`, choices: CHOICES.trouble });
   }
   return drafts;
 }
@@ -534,8 +544,23 @@ function chooseSurfaced(c: Ctx): Handled {
   return { ok: true, sim, reaction: `You talk it through with ${name(sim0, lead)}. They see it, but it isn't theirs to fix, and it's still there.` };
 }
 
+/** What an answer does about a group's trouble, for a fix of this size: work brought back, strain eased, or people settled; and what it moved, in words. */
+// @spec DIR-MOMENT-017
+function troubleFix(sim: SimState, g: string, kind: TroubleKind, fix: number): { effects: Effect[]; moved: string } {
+  if (fix <= 0) return { effects: [], moved: '' };
+  if (kind === 'behind') {
+    const projects = slippingProjects(sim, g, inTrouble(sim));
+    const effects = projects.map((p) => value('project', p.id, 'progress', Math.min(Math.max(0, p.scope - p.progress - 1), Math.round(p.scope * fix * T.trouble.paceShare)), 'director.trouble'));
+    return { effects, moved: projects.length ? ` ${listed(projects.map((p) => p.name))} ${projects.length === 1 ? 'gains' : 'gain'} ground.` : '' };
+  }
+  if (kind === 'leaving') return { effects: [value('team', g, 'attritionRisk', -fix, 'director.trouble'), value('team', g, 'motivation', Math.round(fix / 2), 'director.trouble')], moved: ` Fewer people in ${groupName(sim, g)} are looking around.` };
+  return { effects: [value('team', g, 'stress', -fix, 'director.trouble')], moved: ` The strain in ${groupName(sim, g)} eases.` };
+}
+
 function chooseTrouble({ s, sim0, m, choiceId, log }: Ctx): Handled {
   const g = m.groupId!;
+  const kind: TroubleKind = m.trouble ?? (m.issue?.startsWith('slipping:') ? 'behind' : m.issue === 'attrition' ? 'leaving' : 'stretched');
+  if (m.trouble && (choiceId === 'coach' || choiceId === 'decide')) s.troubles = { ...s.troubles, [g]: { week: sim0.week, kind, answer: choiceId } };
   const lead = m.personId!;
   const t = T.trouble;
   if (choiceId === 'coach') {
@@ -544,13 +569,15 @@ function chooseTrouble({ s, sim0, m, choiceId, log }: Ctx): Handled {
     // @spec DIR-MOMENT-014
     // A capable senior manager can act on coaching; a developing one fixes half of it; a struggling one only learns.
     const fix = skill >= 2 ? t.coachFix : skill === 1 ? Math.round(t.coachFix / 2) : 0;
-    const sim = apply(sim0, [...(fix ? [value('team', g, 'stress', -fix, 'director.trouble')] : []), ...(grows ? [value('person', lead, 'skill', t.coachGrowth, 'director.trouble')] : [])], log);
-    const reaction = skill >= 2 ? `${name(sim0, lead)} works it through with you, and owns the plan.` : skill === 1 ? `${name(sim0, lead)} works it through with you and takes some of it on, but the group is still struggling.` : `${name(sim0, lead)} listens, but can't act on it yet, and the group is still in trouble.`;
+    const { effects, moved } = troubleFix(sim0, g, kind, fix);
+    const sim = apply(sim0, [...effects, ...(grows ? [value('person', lead, 'skill', t.coachGrowth, 'director.trouble')] : [])], log);
+    const reaction = skill >= 2 ? `${name(sim0, lead)} works it through with you, and owns the plan.${moved}` : skill === 1 ? `${name(sim0, lead)} works it through with you and takes some of it on, but the group is still struggling.${moved}` : `${name(sim0, lead)} listens, but can't act on it yet, and the group is still in trouble.`;
     return { ok: true, sim, reaction };
   }
   if (choiceId === 'decide') {
-    const sim = apply(sim0, [value('team', g, 'stress', -t.decideFix, 'director.trouble'), value('person', lead, 'trust', -t.decideTrust, 'director.trouble'), player('stress', t.decideEnergy, 'director.trouble')], log);
-    return { ok: true, sim, reaction: `You make the call. It works, and ${name(sim0, lead)} learns nothing from it.` };
+    const { effects, moved } = troubleFix(sim0, g, kind, t.decideFix);
+    const sim = apply(sim0, [...effects, value('person', lead, 'trust', -t.decideTrust, 'director.trouble'), player('stress', t.decideEnergy, 'director.trouble')], log);
+    return { ok: true, sim, reaction: `You make the call. It works, and ${name(sim0, lead)} learns nothing from it.${moved}` };
   }
   const sim = apply(sim0, [{ type: 'remove', personId: lead, reason: 'fired', cause: { kind: 'action', actionId: 'director.trouble' } }], log);
   s.letGo.push(lead);

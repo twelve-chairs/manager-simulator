@@ -97,8 +97,11 @@ export interface DirectorScorecard {
 // @spec DIR-END-003
 export function directorScorecard(level: DirectorState, sim: SimState): DirectorScorecard {
   const week = sim.week;
-  // Only bets whose results came in this period: one still running counts for nothing yet.
-  const resolved = level.betResults.filter((r) => inPeriod(r.week, week));
+  // Only bets whose results came in this period: one still running counts for nothing yet, and one finished by its
+  // deadline counts for the period it finished in, though it lands as the next quarter ends (DIR-BET-003).
+  const finished = (id: string) => (level.completions[id] ?? Infinity) <= (sim.projects[id]?.deadlineWeek ?? -1) ? level.completions[id]! : undefined;
+  const done = level.bets.filter((b) => finished(b.projectId) !== undefined).map((b) => ({ week: finished(b.projectId)!, landed: true }));
+  const resolved = [...level.betResults.map((r) => ({ week: (r.landed ? finished(r.projectId) : undefined) ?? r.week, landed: r.landed })), ...done].filter((r) => inPeriod(r.week, week));
   const landed = resolved.filter((r) => r.landed).length;
   const onTime = Object.entries(level.completions).filter(([id, when]) => inPeriod(when, week) && when <= (sim.projects[id]?.deadlineWeek ?? -1)).length;
   const surveyed = Object.values(level.survey.groups);

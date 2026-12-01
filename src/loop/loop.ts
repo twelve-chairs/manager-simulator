@@ -94,6 +94,7 @@ function endWeek(run: Run, level: AnyLevel, content: Situation[], deps: Dependen
   run.sim = advanced.state;
   const after = level.afterAdvance(committed.level, run.sim, advanced.log);
   run.level = after.level;
+  if (after.sim) run.sim = after.sim;
   if (after.burnedOut) {
     run.phase = 'ended';
     run.ending = 'burnout';
