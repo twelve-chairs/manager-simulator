@@ -165,6 +165,7 @@ describe('the director’s scenes', () => {
     const c = { id: 'p', name: 'Rosa Tanaka', peer: false, group: 'Search', voice: '"x"', claims: 'a stretch' as const, led: { landed: 1, of: 2, last: { name: 'Atlas', landed: false }, now: [] as string[] } };
     expect(championLine(c)).toBe('They say it would be a stretch. The last bet they led, Atlas, failed. 1 of the 2 they led landed.');
     expect(championLine({ ...c, led: { landed: 0, of: 0, now: [] as string[] } })).toBe('They say it would be a stretch. They haven’t led a bet for you.');
+    expect(championLine({ ...c, led: { landed: 0, of: 1, last: { name: 'Atlas', landed: false, late: true as const }, now: [] as string[] } })).toBe('They say it would be a stretch. The last bet they led, Atlas, shipped too late.');
     expect(championLine({ ...c, led: { landed: 0, of: 0, now: ['Nimbus'] } })).toBe('They say it would be a stretch. They lead Nimbus now.');
     expect(championLine({ id: 'k', name: 'Kofi', peer: true, voice: '"x"', led: { landed: 0, of: 0, now: [] as string[] } })).toBe('');
     const lead = { groupId: 'g1', id: 'p', name: 'Rosa Tanaka', group: 'Search', leading: ['Atlas'] };

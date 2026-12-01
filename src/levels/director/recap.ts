@@ -67,7 +67,7 @@ export function quarterRecap(level: DirectorState, sim: SimState, start: Quarter
   });
   const reorganized = moves.map((m) => ({ from: m.fromName, to: m.toName, count: m.count, kind: m.kind }));
   const bets = [
-    ...level.betResults.filter((r) => r.week >= start.week).map((r) => `${sim.projects[r.projectId]?.name ?? 'A bet'} ${r.landed ? 'landed' : 'failed'}${r.leadId && sim.people[r.leadId] ? ` under ${sim.people[r.leadId]!.name}` : ''}`),
+    ...level.betResults.filter((r) => r.week >= start.week).map((r) => `${sim.projects[r.projectId]?.name ?? 'A bet'} ${r.landed ? 'landed' : r.late ? 'shipped too late to land' : 'failed'}${r.leadId && sim.people[r.leadId] ? ` under ${sim.people[r.leadId]!.name}` : ''}`),
     ...view.bets.filter((b) => b.schedule !== 'onSchedule').map((b) => `${b.name}${b.lead ? `, which ${b.lead} leads,` : ''} is ${b.schedule === 'overdue' ? 'overdue' : 'behind'}`),
   ];
   const upward = view.upward.flatMap((u) => {

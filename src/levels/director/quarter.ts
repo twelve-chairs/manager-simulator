@@ -122,7 +122,7 @@ function settleBets(s: DirectorState, sim: SimState): Effect[] {
       !p || p.status === 'cancelled' || (p.status === 'completed' && !landed) || (p.status === 'active' && sim.week > p.deadlineWeek + b.grace) || !sim.teams[bet.groupId] || (s.leaderlessEnds[bet.groupId] ?? 0) >= 2;
     if (landed || failed) {
       const out = betOutcome(sim, bet, landed);
-      s.betResults.push({ week: sim.week, projectId: bet.projectId, landed, ...(out.leadId && { leadId: out.leadId }) });
+      s.betResults.push({ week: sim.week, projectId: bet.projectId, landed, ...(out.leadId && { leadId: out.leadId }), ...(!landed && p?.status === 'completed' && { late: true as const }) });
       effects.push(...out.effects);
     }
     if (landed) effects.push(energyless('reputation', bet.landing, 'director.bets'), value('person', s.executiveId, 'trust', bet.landing, 'director.bets'));

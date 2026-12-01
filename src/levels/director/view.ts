@@ -173,7 +173,7 @@ export interface ChampionView {
   group?: string;
   voice: string;
   claims?: BetFit;
-  led: { landed: number; of: number; last?: { name: string; landed: boolean }; now: string[] };
+  led: { landed: number; of: number; last?: { name: string; landed: boolean; late?: true }; now: string[] };
 }
 
 /** A senior manager who could lead a bet, and those they lead already. */
@@ -254,7 +254,7 @@ function championViews(level: DirectorState, sim: SimState, offers: readonly Bet
       ...(groupId && { group: sim.teams[groupId]!.name }),
       voice: championVoice(sim, o),
       ...(could && { claims: claimed(level, p.id, could) }),
-      led: { landed: led.filter((r) => r.landed).length, of: led.length, ...(last && { last: { name: sim.projects[last.projectId]?.name ?? 'a bet', landed: last.landed } }), now: level.bets.filter((b) => b.groupId === groupId).flatMap((b) => (sim.projects[b.projectId] ? [sim.projects[b.projectId]!.name] : [])) },
+      led: { landed: led.filter((r) => r.landed).length, of: led.length, ...(last && { last: { name: sim.projects[last.projectId]?.name ?? 'a bet', landed: last.landed, ...(last.late && { late: true as const }) } }), now: level.bets.filter((b) => b.groupId === groupId).flatMap((b) => (sim.projects[b.projectId] ? [sim.projects[b.projectId]!.name] : [])) },
     }]];
   }));
 }
@@ -337,8 +337,9 @@ export function creditsEarned(level: DirectorState, sim: SimState): { leadId: st
     const shipped = Object.entries(level.completions).find(([id, week]) => week >= since - T.weeksPerQuarter && week < since && sim.projects[id]?.teamId === g);
     if (shipped) {
       const [id, week] = shipped;
-      const bet = level.bets.some((b) => b.projectId === id) && week <= sim.projects[id]!.deadlineWeek;
-      return `for ${bet ? 'landing' : 'shipping'} ${sim.projects[id]!.name}`;
+      const bet = level.bets.some((b) => b.projectId === id);
+      const inTime = week <= sim.projects[id]!.deadlineWeek;
+      return `for ${bet && inTime ? 'landing' : 'shipping'} ${sim.projects[id]!.name}${bet && !inTime ? ', too late for the bet to land' : ''}`;
     }
     const a = sim.teams[g]?.aggregate;
     return a && band(a.stress) >= 3 ? 'for holding up under strain' : null;

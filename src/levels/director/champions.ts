@@ -87,7 +87,7 @@ export function betOutcome(sim: SimState, bet: Bet, landed: boolean): { leadId?:
   const leadId = leaderOf(sim, bet.groupId);
   if (!leadId) return { effects: [] };
   const name = sim.projects[bet.projectId]?.name ?? 'a bet';
-  return { leadId, effects: landed ? [person(leadId, 'motivation', c.landedMotivation, `Landed ${name}`), person(leadId, 'skill', c.landedSkill)] : [person(leadId, 'motivation', -c.failedMotivation, `Led ${name}, and it failed`)] };
+  return { leadId, effects: landed ? [person(leadId, 'motivation', c.landedMotivation, `Landed ${name}`), person(leadId, 'skill', c.landedSkill)] : [person(leadId, 'motivation', -c.failedMotivation, `Led ${name}, and it ${sim.projects[bet.projectId]?.status === 'completed' ? 'shipped too late' : 'failed'}`)] };
 }
 
 type Lines = Record<Personality, readonly string[]>;

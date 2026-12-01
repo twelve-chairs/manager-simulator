@@ -551,6 +551,9 @@ describe('the quarterly review', () => {
     const credit = (g: string) => choices.find((c) => c.id === `credit:${leaderOf(next, g)}`)?.label;
     expect(credit(f.level.groupIds[0]!)).toContain(`for shipping ${plain.name}`);
     expect(credit(bet.groupId)).toContain(`for landing ${next.projects[bet.projectId]!.name}`);
+    const overdue = structuredClone(next);
+    overdue.projects[bet.projectId]!.deadlineWeek = advanced.completions[bet.projectId]! - 1;
+    expect(reviewChoicesFor(shown, overdue).find((c) => c.id === `credit:${leaderOf(overdue, bet.groupId)}`)?.label).toContain(`for shipping ${next.projects[bet.projectId]!.name}, too late for the bet to land`);
     // and a quarter later, with nothing new shipped, the credit for that work has passed
     const later = afterAdvanceDirector(ok(endQuarter(shown, next)).level, at(next, next.week + T.weeksPerQuarter)).level;
     expect(reviewChoicesFor(later, at(next, next.week + T.weeksPerQuarter)).filter((c) => c.id.startsWith('credit:') && /shipping|landing/.test(c.label))).toEqual([]);

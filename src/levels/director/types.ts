@@ -220,7 +220,7 @@ export interface DirectorState {
   riskSeen?: Record<string, number[]>;
   /** Bets funded and how they ended, by week. */
   funded: { week: number; projectId: string }[];
-  betResults: { week: number; projectId: string; landed: boolean; leadId?: string }[];
+  betResults: { week: number; projectId: string; landed: boolean; leadId?: string; late?: true }[];
   /** What the player could see as the quarter began. */
   quarterStart: QuarterStart | null;
   /** Senior managers who joined after the handover, and those the player let go, for the career summary. */

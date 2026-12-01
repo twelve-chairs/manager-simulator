@@ -178,6 +178,13 @@ describe('giving a bet to someone', () => {
     expect(failed.sim.people[me]!.history.some((h) => h.note === 'Led Atlas, and it failed')).toBe(true);
     expect(failed.recap.changes.bets).toContain(`Atlas failed under ${c.sim.people[me]!.name}`);
     expect(failed.level.betResults.at(-1)).toMatchObject({ landed: false, leadId: me });
+    expect(failed.level.betResults.at(-1)).not.toHaveProperty('late');
+    // shipped, but after its deadline: not called a failure where the review credits shipping it
+    const after = { ...structuredClone(done), week: done.projects[id]!.deadlineWeek + 2 };
+    const tardy = end(after);
+    expect(tardy.level.betResults.at(-1)).toMatchObject({ landed: false, late: true });
+    expect(tardy.sim.people[me]!.history.some((h) => h.note === 'Led Atlas, and it shipped too late')).toBe(true);
+    expect(tardy.recap.changes.bets).toContain(`Atlas shipped too late to land under ${c.sim.people[me]!.name}`);
   });
 });
 

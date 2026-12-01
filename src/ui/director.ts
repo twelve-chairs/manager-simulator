@@ -126,7 +126,7 @@ type Champion = NonNullable<DirectorView['moments'][number]['champions']>[string
 // @spec UI-DIR-008
 export function championLine(c: Champion): string {
   const claim = c.claims ? CLAIM_WORDS[c.claims] : '';
-  const last = c.led.last ? `The last bet they led, ${c.led.last.name}, ${c.led.last.landed ? 'landed' : 'failed'}.${c.led.of > 1 ? ` ${c.led.landed} of the ${c.led.of} they led landed.` : ''}` : c.peer ? '' : 'They haven’t led a bet for you.';
+  const last = c.led.last ? `The last bet they led, ${c.led.last.name}, ${c.led.last.landed ? 'landed' : c.led.last.late ? 'shipped too late' : 'failed'}.${c.led.of > 1 ? ` ${c.led.landed} of the ${c.led.of} they led landed.` : ''}` : c.peer ? '' : 'They haven’t led a bet for you.';
   const now = c.led.now.length ? `They lead ${c.led.now.join(' and ')} now.` : '';
   return [claim, c.led.now.length && !c.led.last ? '' : last, now].filter(Boolean).join(' ');
 }
