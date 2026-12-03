@@ -6,7 +6,7 @@ import { band } from '../levels/line-manager';
 import { bandWord } from './bands';
 import { h, type Child } from './dom';
 import { askFacts, askHistory, headsChangeLine, headsLostLine, lossesAheadLine, lossTrendLine, quitLine, shareWord } from './text';
-import { SCHEDULE_WORDS, careerLines, dueWords, habitControls as habitControlsOf, habitsPanel, headcountChips, leaderCard, leaderChips, leaderLine, outsiderCard, playerChips, plural, recapPart, sharedMeasureValue, stayChoices, trustChips, unitCard , orgLastTurn } from './org';
+import { SCHEDULE_WORDS, careerLines, dueWords, habitControls as habitControlsOf, habitsPanel, headcountChips, leaderCard, leaderChips, leaderLine, outsiderCard, playerChips, plural, progressBar, recapPart, sharedMeasureValue, stayChoices, trustChips, unitCard , orgLastTurn } from './org';
 import type { Chip, LevelRenderer, MomentDetails, ScreenContext } from './app';
 
 
@@ -87,7 +87,7 @@ function panels(ctx: ScreenContext): Child {
               // @spec UI-DIR-018
               b.done
                 ? h('p', {}, h('span', { 'data-field': 'group' }, groupNames.get(b.groupId) ?? 'a group'), b.lead ? h('span', { 'data-field': 'lead' }, `, led by ${b.lead}`) : null, ' · ', h('span', { 'data-field': 'schedule' }, 'Done ahead of its deadline: it lands when the quarter ends.'))
-                : h('p', {}, h('span', { 'data-field': 'group' }, groupNames.get(b.groupId) ?? 'a group'), b.lead ? h('span', { 'data-field': 'lead' }, `, led by ${b.lead}`) : null, ' · ', h('span', { 'data-field': 'progress' }, `${percentDone(b)}% done`), ', ', h('span', { 'data-field': 'deadline' }, due(b.deadlineWeek)),
+                : h('p', {}, h('span', { 'data-field': 'group' }, groupNames.get(b.groupId) ?? 'a group'), b.lead ? h('span', { 'data-field': 'lead' }, `, led by ${b.lead}`) : null, ' · ', progressBar(percentDone(b)), h('span', { 'data-field': 'progress' }, `${percentDone(b)}% done`), ', ', h('span', { 'data-field': 'deadline' }, due(b.deadlineWeek)),
                   ' · ', h('span', { 'data-field': 'schedule' }, SCHEDULE_WORDS[b.schedule])),
               h('p', {}, h('small', { 'data-field': 'stakes' }, stakes(b.landing, b.failing)))))
         : h('p', { class: 'quiet' }, 'No bet is funded.'),

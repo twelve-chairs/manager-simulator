@@ -699,26 +699,38 @@ export function createApp(root: HTMLElement, options: AppOptions) {
       h(
         'header',
         { class: 'status' },
+        h('div', { class: 'status-row' },
         h('div', { class: 'week-number' }, `${capital(renderer.turn)} `, h('strong', { 'data-field': 'week' }, turnNumber), ' · review in ', h('strong', { 'data-field': 'weeks-to-review' }, toReview === undefined ? '?' : toReview / step), ` ${renderer.turn}${toReview !== undefined && toReview / step === 1 ? '' : 's'}`),
         h('ol', { 'data-panel': 'days', class: 'days' }, DAYS.map((d, i) => h('li', { 'data-day': i, 'data-state': dayState(i, now) }, d.slice(0, 3)))),
         h('div', { class: 'energy' }, 'Energy ', meter(status.energy, 4), ' ', h('strong', { 'data-field': 'energy' }, status.edge?.at ? 'at the edge' : bandWord('energy', status.energy)),
           ' · reputation ', h('strong', { 'data-field': 'reputation' }, bandWord('reputation', status.reputation))),
+        ),
         edgeWarning(status, renderer.turn),
         // @spec UI-WEEK-017: the rule toward the player's own promotion stays in view between reviews
         promotion ? h('p', { class: 'promotion', 'data-field': 'promotion' }, promotion) : null,
-        h('ul', { 'data-panel': 'goals', class: 'goals' }, status.goals.map((g) => h('li', { 'data-goal': g.id }, h('span', { 'data-field': 'text' }, g.text), ': ', h('span', { 'data-field': 'progress' }, g.progress)))),
+        // @spec UI-LAYOUT-008
+        h('ul', { 'data-panel': 'goals', class: 'goals' }, status.goals.map((g) => h('li', { 'data-goal': g.id, class: 'pill' }, h('span', { 'data-field': 'text' }, g.text), ': ', h('span', { 'data-field': 'progress' }, g.progress)))),
       ),
-      h(
-        'div',
-        { class: 'layout' },
-        h('div', { class: 'stage' },
-          scene(ctx, renderer, kind),
-          kind === 'moment' || kind === 'reaction'
-            ? h('div', { class: 'end-week' }, h('button', { 'data-action': 'end-week', onClick: () => ctx.send({ kind: 'endWeek' }, 'end-week') }, `End the ${renderer.turn}`), errorFor('end-week'))
-            : null,
-          kind === 'before-monday' ? null : help(ctx, renderer)),
-        h('aside', { class: 'side' }, renderer.panels(ctx)),
-      ),
+      columns(ctx, renderer, kind),
+    );
+  }
+
+  /** The people panel, the scene and the rest, each a column that may scroll on its own (UI design, The Week Screen's Layout). */
+  // @spec UI-LAYOUT-001, UI-LAYOUT-002, UI-LAYOUT-004, UI-LAYOUT-007
+  function columns(ctx: ScreenContext, renderer: LevelRenderer, kind: ReturnType<typeof sceneKind>) {
+    const panels = elementsOf(renderer.panels(ctx));
+    const isPeople = (p: HTMLElement) => PEOPLE_PANELS.has(p.dataset.panel ?? '');
+    return h(
+      'div',
+      { class: 'layout' },
+      // @spec UI-LAYOUT-009: the people column holds no control, so it takes focus itself to be scrolled from the keyboard
+      h('section', { 'data-column': 'people', class: 'column people', 'aria-label': 'Your people', tabindex: 0 }, panels.filter(isPeople)),
+      h('div', { 'data-column': 'scene', class: 'column stage' },
+        scene(ctx, renderer, kind),
+        kind === 'moment' || kind === 'reaction'
+          ? h('div', { class: 'end-week' }, h('button', { 'data-action': 'end-week', onClick: () => ctx.send({ kind: 'endWeek' }, 'end-week') }, `End the ${renderer.turn}`), errorFor('end-week'))
+          : null),
+      h('aside', { 'data-column': 'side', class: 'column side' }, panels.filter((p) => !isPeople(p)), kind === 'before-monday' ? null : help(ctx, renderer)),
     );
   }
 
@@ -1037,6 +1049,8 @@ export function createApp(root: HTMLElement, options: AppOptions) {
   }
 
   function render() {
+    // @spec UI-LAYOUT-006: a column that scrolls on its own keeps its place across the redraw
+    const scrolled = new Map([...root.querySelectorAll<HTMLElement>('[data-column]')].map((c) => [c.dataset.column!, c.scrollTop]));
     if (otherTab) {
       root.replaceChildren(otherTabScreen() as Node);
       return;
@@ -1049,6 +1063,7 @@ export function createApp(root: HTMLElement, options: AppOptions) {
     if (notice) root.append(h('p', { 'data-notice': true, role: 'status', class: 'notice' }, notice));
     root.append(screen);
     if (state.screen === 'run') root.append(saveArea(state.run) as Node);
+    for (const c of root.querySelectorAll<HTMLElement>('[data-column]')) c.scrollTop = scrolled.get(c.dataset.column!) ?? 0;
     // @spec UI-SHELL-005
     if (focusScene) root.querySelector<HTMLElement>('[data-scene] [data-part=heading], [data-screen] > [data-part=heading]')?.focus();
     else restoreFocus(root, focus);
@@ -1058,6 +1073,12 @@ export function createApp(root: HTMLElement, options: AppOptions) {
   render();
   return { state: (): AppState => structuredClone(state) };
 }
+
+/** The elements in a child, however deeply its arrays nest. */
+const elementsOf = (child: Child): HTMLElement[] => (Array.isArray(child) ? child.flatMap(elementsOf) : child instanceof HTMLElement ? [child] : []);
+
+/** The panels that show the level's own people, drawn in the left column. */
+const PEOPLE_PANELS = new Set(['team', 'managers', 'senior-managers', 'directors']);
 
 const dayState = (i: number, now: number) => {
   if (i < now) return 'past';

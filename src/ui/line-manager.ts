@@ -4,7 +4,8 @@ import type { Run } from '../loop';
 import { bandWord } from './bands';
 import { h, type Child } from './dom';
 import { HELP_TOPICS, PANEL_HELP } from './help';
-import { restlessSign } from './org';
+import { progressBar, restlessSign } from './org';
+import { face } from './faces';
 import { lateness, moveLine, quitLine, shareWord } from './text';
 import type { Chip, LevelRenderer, MomentDetails, ScreenContext } from './app';
 
@@ -88,6 +89,7 @@ function panels(ctx: ScreenContext): Child {
         h(
           'article',
           { 'data-person': p.id, class: 'person' },
+          face(p, { mouth: p.motivation, stress: p.stress, restless: p.restless }),
           h('div', { class: 'who' },
             h('strong', { 'data-field': 'name' }, p.name),
             h('span', { class: 'role' }, h('span', { 'data-field': 'role' }, p.role), ' · ', h('span', { 'data-field': 'personality' }, p.personality ?? ''))),
@@ -124,7 +126,7 @@ function panels(ctx: ScreenContext): Child {
           { 'data-project': p.id, class: 'project' },
           h('strong', { 'data-field': 'name' }, p.name),
           h('p', {},
-            h('span', { 'data-field': 'progress' }, `${percentDone(p)}% done`), ', due week ', h('span', { 'data-field': 'deadline' }, p.deadlineWeek + 1),
+            progressBar(percentDone(p)), h('span', { 'data-field': 'progress' }, `${percentDone(p)}% done`), ', due week ', h('span', { 'data-field': 'deadline' }, p.deadlineWeek + 1),
             ' · ', h('span', { 'data-field': 'schedule' }, SCHEDULE_WORDS[p.schedule])),
           h('p', {}, 'Risk ', h('span', { 'data-field': 'risk' }, bandWord('risk', p.risk)), ' · tech debt ', h('span', { 'data-field': 'tech-debt' }, bandWord('risk', p.techDebt))),
         ),

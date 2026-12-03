@@ -51,6 +51,32 @@ Design: [ui-design.md](ui-design.md)
 - [x] **UI-WEEK-014**: When the week screen is shown while the player's energy band is running on fumes and no week has ended at the burnout threshold, the UI shall show under the energy the warning "You're close to the edge. Take something off your plate."
 - [x] **UI-WEEK-009**: The UI shall keep whether the player has read the latest reaction, started week 0 and closed the latest recap only as page state, never in the run or the save, so a reload never shows a reaction again.
 
+## The week screen's layout
+
+- [x] **UI-LAYOUT-001**: When the week screen is shown in a window at least 1100 CSS pixels wide and 600 tall, the UI shall show the header across the top and below it three columns: the level's people panel (the team, managers, senior managers or directors) on the left, the scene with its End the {turn} button in the centre, and the level's other panels followed by How to play on the right.
+- [x] **UI-LAYOUT-002**: When the week screen is shown in a window 760 to 1099 CSS pixels wide and at least 600 tall, the UI shall show the header across the top and below it two columns: the scene with its End the {turn} button, and beside it the level's people panel followed by its other panels and How to play.
+- [x] **UI-LAYOUT-003**: When the week screen is shown in a window at least 760 CSS pixels wide and 600 tall, the UI shall fit the week screen and the save area to the window's height, so the page does not scroll vertically, and each column whose content is taller than the space left to it shall scroll on its own.
+- [x] **UI-LAYOUT-004**: When the week screen is shown in a window under 760 CSS pixels wide or under 600 tall, the UI shall show one column in which the page scrolls: the header, the scene with its End the {turn} button, the level's people panel, then its other panels and How to play.
+- [x] **UI-LAYOUT-005**: When the line manager's week screen shows a moment in a 1280 by 800 window with the starting team of five engineers, the header, the moment's title and choices, every engineer's card and every project's card shall lie wholly within the window without scrolling.
+- [x] **UI-LAYOUT-006**: When the week screen is redrawn, each column that scrolls on its own shall keep the scroll position it had before the redraw, before focus moves.
+- [x] **UI-LAYOUT-007**: When the week screen shows a scene other than Before Monday, the UI shall show the How to play section after the level's panels, and not in the scene's column.
+- [x] **UI-LAYOUT-009**: When the week screen is shown, the UI shall let the people column take keyboard focus, so it can be scrolled from the keyboard when it scrolls on its own.
+- [x] **UI-LAYOUT-008**: When the week screen is shown, the UI shall show the goals in the header each as a pill holding the goal's text and progress.
+
+## Faces
+
+- [x] **UI-FACE-001**: When the UI shows the card of an engineer, manager, senior manager, director, executive, CEO or peer, it shall show a face before the person's name, drawn as an inline SVG built through the DOM with no image file, `data:` URL or inline style.
+- [x] **UI-FACE-002**: The UI shall choose a face's skin tone, hair style, hair colour, top colour and glasses from a hash of the person's id and name only, so the same person has the same face on every screen and after a reload.
+- [x] **UI-FACE-003**: When the UI draws the face of a person whose card shows motivation, it shall draw the mouth by the motivation band: a frown at struggling, a flat line at flat, and a smile at fine, good and energized, wider at each band above.
+- [x] **UI-FACE-004**: When the UI draws the face of a person whose card shows stress, it shall draw relaxed brows at calm, steady and busy, worried brows at strained, and worried brows with a drop of sweat at overwhelmed.
+- [x] **UI-FACE-005**: When the UI draws the face of an executive, CEO or peer, it shall draw the mouth by their trust band as UI-FACE-003 draws it by motivation, and relaxed brows.
+- [x] **UI-FACE-006**: When the UI draws the face of a person the view marks restless, it shall ring the face in the warning colour.
+- [x] **UI-FACE-007**: The UI shall hide every face from assistive technology.
+
+## Projects at a glance
+
+- [x] **UI-WEEK-022**: When the UI shows a project's card on the week screen (a project of the line manager's or of a senior manager's team, a director's or VP's unit, a bet or the company priority), it shall show beside its "{p}% done" a progress bar holding the same share.
+
 ## Help
 
 - [x] **UI-HELP-001**: When the week screen is shown, the UI shall show a collapsible How to play section with the active level's help topics (for the line manager: How to play, Moments, Habits, Your people, Energy, Reviews; for the senior manager: How to play, Managers, What you're told, Calibration, Energy, Reviews, Usual answers), open by default in the level's first three turns and closed by default after, keeping the player's choice to open or close it across redraws.

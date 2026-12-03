@@ -3,7 +3,7 @@ import { headsLostLastQuarter, lossTrendLastQuarter, priorityLastQuarter, quitLa
 import type { Run } from '../loop';
 import { bandWord } from './bands';
 import { h, type Child } from './dom';
-import { SCHEDULE_WORDS, careerLines, dueWords, habitControls as habitControlsOf, habitsPanel, headcountChips, leaderCard, leaderChips, leaderLine, outsiderCard, playerChips, plural, recapPart, sharedMeasureValue, stayChoices, trustChips, unitCard , orgLastTurn } from './org';
+import { SCHEDULE_WORDS, careerLines, dueWords, habitControls as habitControlsOf, habitsPanel, headcountChips, leaderCard, leaderChips, leaderLine, outsiderCard, playerChips, plural, progressBar, recapPart, sharedMeasureValue, stayChoices, trustChips, unitCard , orgLastTurn } from './org';
 import { championCard, fitLines, headcount } from './director';
 import { headsChangeLine, headsLostLine, lossesAheadLine, lossTrendLine, quitLine, shareWord } from './text';
 import type { Chip, LevelRenderer, MomentDetails, ScreenContext } from './app';
@@ -56,6 +56,7 @@ function plan(v: VpView, due: (deadlineWeek: number) => string): Child {
     pr
       ? h('article', { 'data-priority': pr.projectId, class: 'project' },
           h('p', { 'data-field': 'priority' }, h('strong', {}, pr.name), ` · ${division.get(pr.divisionId) ?? 'a division'}${pr.lead ? `, led by ${pr.lead}` : ''} · ${percentDone(pr)}% done, ${due(pr.deadlineWeek)} · ${SCHEDULE_WORDS[pr.schedule]}`),
+          progressBar(percentDone(pr)),
           h('p', {}, h('small', { 'data-field': 'stake' }, stakeWords(pr.stake))))
       : h('p', { 'data-field': 'priority', class: 'quiet' }, 'No company priority is set.'),
   );

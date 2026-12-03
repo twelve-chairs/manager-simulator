@@ -1,4 +1,4 @@
-/* A header across the top, the scene in the middle with the team beside it, on a faint circuit-board background.
+/* A header across the top, then the people, the scene and the rest in columns, on a faint circuit-board background.
    System fonts only: the page loads nothing from elsewhere. */
 :root {
   --bg: #eef1f4;
@@ -54,20 +54,41 @@ button { font: inherit; cursor: pointer; }
 select { font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 0.2rem 0.4rem; max-width: 100%; }
 :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 
-/* Header */
-.status { display: grid; gap: 10px; margin-bottom: 18px; }
-.week-number { font-family: var(--display); font-size: 1.15rem; }
-.days { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; list-style: none; margin: 0; padding: 0; }
-.days li { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; font-family: var(--display); }
-.days li[data-state='now'] { border-color: var(--accent); box-shadow: inset 0 -3px 0 var(--accent); }
-.days li[data-state='past'] { opacity: 0.5; }
-.energy meter { width: 8rem; vertical-align: middle; }
-.goals { display: flex; flex-wrap: wrap; gap: 6px 16px; list-style: none; margin: 0; padding: 0; font-size: 0.9rem; color: var(--muted); }
+/* Header: one compact band. The turn, the days, energy and reputation on a row; the promotion line and goal pills under it. */
+.status { display: grid; gap: 6px; margin-bottom: 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 8px 14px; }
+.status-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 22px; }
+.week-number { font-family: var(--display); font-size: 1.1rem; }
+.days { display: grid; grid-template-columns: repeat(5, minmax(2.6rem, 1fr)); gap: 4px; list-style: none; margin: 0; padding: 0; flex: 0 1 20rem; }
+.days li { background: var(--chip); border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px; font-family: var(--display); font-size: 0.85rem; text-align: center; }
+.days li[data-state='now'] { border-color: var(--accent); box-shadow: inset 0 -3px 0 var(--accent); background: var(--surface); font-weight: 600; }
+.days li[data-state='past'] { opacity: 0.45; }
+.energy meter { width: 6rem; vertical-align: middle; }
+.goals { display: flex; flex-wrap: wrap; gap: 4px 6px; list-style: none; margin: 0; padding: 0; font-size: 0.8rem; color: var(--muted); }
+.goals .pill { background: var(--chip); border: 1px solid var(--line); border-radius: 999px; padding: 1px 10px; }
+.goals .pill [data-field=progress] { color: var(--ink); font-weight: 600; }
+.status .promotion, .status .burnout { margin: 0; font-size: 0.82rem; }
 
-/* Layout */
-.layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(16rem, 22rem); gap: 20px; align-items: start; }
-@media (max-width: 760px) { .layout { grid-template-columns: minmax(0, 1fr); } }
-.stage { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+/* Layout: the people, the scene and the rest. On a phone, one column the page scrolls: scene first. */
+.layout { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: 'scene' 'people' 'side'; gap: 14px; align-items: start; }
+.people { grid-area: people; }
+.stage { grid-area: scene; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; align-content: start; }
+.side { grid-area: side; }
+.column h2 { font-size: 1.15rem; }
+.column .help { font-size: 0.82rem; margin: 0 0 6px; }
+
+/* A screen big enough holds the whole week screen in the window: the page stays put and each column scrolls on its own.
+   @spec UI-LAYOUT-001, UI-LAYOUT-002, UI-LAYOUT-003, UI-LAYOUT-004, UI-LAYOUT-005 */
+@media (min-width: 760px) and (min-height: 600px) {
+  #app:has(> [data-screen=week]) { max-width: 96rem; height: 100vh; height: 100dvh; display: flex; flex-direction: column; padding-top: 12px; padding-bottom: 8px; }
+  #app:has(> [data-screen=week]) > :not([data-screen]) { flex: none; }
+  .week { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .layout { flex: 1; min-height: 0; align-items: stretch; grid-template-columns: minmax(0, 1fr) minmax(16rem, 21rem); grid-template-rows: minmax(0, 1.2fr) minmax(0, 1fr); grid-template-areas: 'scene people' 'scene side'; }
+  .column { min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; padding-right: 4px; }
+  #app:has(> [data-screen=week]) > .save { margin-top: 8px; padding-top: 6px; }
+}
+@media (min-width: 1100px) and (min-height: 600px) {
+  .layout { grid-template-columns: minmax(18rem, 24rem) minmax(0, 1fr) minmax(15rem, 19rem); grid-template-rows: minmax(0, 1fr); grid-template-areas: 'people scene side'; }
+}
 
 /* The scene */
 .scene { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: clamp(16px, 3vw, 28px); display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
@@ -84,20 +105,33 @@ select { font: inherit; color: var(--ink); background: var(--surface); border: 1
 .chip.bad { color: var(--bad); border-color: var(--bad); }
 .passed { color: var(--muted); font-size: 0.9rem; margin: 0; }
 .primary { font-weight: 600; background: var(--accent); color: #1b1200; border: 0; border-radius: 8px; padding: 10px 18px; justify-self: start; }
+.end-week { display: flex; gap: 8px; align-items: center; }
 .quiet, .end-week button { background: transparent; color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 6px 14px; justify-self: start; }
 .recap ul { margin: 0.2rem 0 0.8rem; padding-left: 1.2rem; }
 .habit { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; margin-bottom: 8px; }
 .habit-name { font-weight: 600; margin-right: 0.4rem; }
 
-/* The team and projects */
-.side { display: grid; gap: 14px; }
-.person, .project { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; }
-.person p, .project p { margin: 0.15rem 0 0; font-size: 0.88rem; }
+/* The people and projects: dense cards, the face beside the name, so a team fits beside the scene. */
+.side, .people { display: grid; gap: 12px; align-content: start; }
+.person, .project { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 7px 10px; margin-bottom: 6px; }
+.person { display: grid; grid-template-columns: 44px minmax(0, 1fr); column-gap: 10px; row-gap: 0; align-items: start; }
+.person > :not(.face) { grid-column: 2; }
+.person > .face { grid-row: 1 / span 3; }
+.person > .team-card { grid-column: 1 / -1; }
+.person p, .project p { margin: 0.1rem 0 0; font-size: 0.84rem; line-height: 1.4; }
 .person .restless { color: var(--bad); font-weight: 600; }
-.who strong { font-family: var(--display); display: block; }
-.role { font-size: 0.8rem; color: var(--muted); }
-.account { font-size: 0.88rem; margin: 0.3rem 0 0; padding-left: 1rem; }
-.memory { font-size: 0.8rem; color: var(--muted); font-style: italic; margin: 0.3rem 0 0; padding-left: 1rem; }
+.who { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; }
+.who strong { font-family: var(--display); }
+.role { font-size: 0.78rem; color: var(--muted); }
+.account { font-size: 0.84rem; margin: 0.3rem 0 0; padding-left: 1rem; }
+.memory { font-size: 0.76rem; color: var(--muted); font-style: italic; margin: 0.2rem 0 0; padding-left: 1rem; line-height: 1.35; }
+.team-card { border-top: 1px dashed var(--line); margin-top: 6px; padding-top: 6px; font-size: 0.84rem; }
+
+/* Faces: round by their border radius, a disc in the theme's colour behind them, a dashed ring when restless. */
+.face { display: block; width: 44px; height: 44px; border-radius: 50%; flex: none; }
+.face-disc { fill: var(--chip); }
+.face-ring { stroke: var(--bad); }
+progress.bar { width: 4.5rem; height: 0.55rem; vertical-align: middle; margin-right: 0.35em; accent-color: var(--accent); }
 details.habits, details.help { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
 details summary { cursor: pointer; font-weight: 600; }
 /* The recap's The whole week: folded under what changed, so it reads as a quieter, secondary part. */

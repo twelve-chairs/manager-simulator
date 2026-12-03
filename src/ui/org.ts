@@ -4,6 +4,7 @@ import { bandWord } from './bands';
 import { h, type Child } from './dom';
 import type { Chip, ScreenContext } from './app';
 import { promisesAt } from '../levels/promises';
+import { face } from './faces';
 import type { UsualView } from '../levels/org/usual';
 
 /**
@@ -81,9 +82,18 @@ export function dueWords(levelStartWeek: number, turn: keyof typeof TURN_WEEKS, 
   return n >= 1 ? `due ${turn} ${n}` : 'due before this job began';
 }
 
+/** A bar of a project's share done, beside the words that say it. */
+// @spec UI-WEEK-022
+export function progressBar(pct: number): HTMLElement {
+  const bar = h('progress', { 'data-field': 'progress-bar', class: 'bar', max: 100, value: pct, 'aria-hidden': 'true' }) as HTMLProgressElement;
+  bar.setAttribute('value', String(pct));
+  return bar;
+}
+
 export const projectLine = (p: ProjectLine, due: (deadlineWeek: number) => string) =>
   h('p', { 'data-project': p.id, class: 'project' },
     h('span', { 'data-field': 'name' }, p.name), ': ',
+    progressBar(percentDone(p)),
     h('span', { 'data-field': 'progress' }, `${percentDone(p)}% done`), ', ', h('span', { 'data-field': 'deadline' }, due(p.deadlineWeek)),
     ' · ', h('span', { 'data-field': 'schedule' }, SCHEDULE_WORDS[p.schedule]));
 
@@ -140,6 +150,7 @@ export function leaderCard(m: LeaderCard, attribute: string, role: string, unit:
   return h(
     'article',
     { [attribute]: m.id, class: 'person' },
+    face(m, { mouth: m.motivation, stress: m.stress, restless: m.restless }),
     h('div', { class: 'who' }, h('strong', { 'data-field': 'name' }, m.name), h('span', { class: 'role' }, `${role} · `, h('span', { 'data-field': 'personality' }, m.personality ?? ''))),
     h('p', { class: 'mood' }, 'Seems ', h('strong', { 'data-field': 'motivation' }, bandWord('motivation', m.motivation)), ' and ', h('strong', { 'data-field': 'stress' }, bandWord('stress', m.stress)), '.'),
     restlessSign(m.restless),
@@ -166,6 +177,7 @@ export function outsiderCard(u: OutsiderCard, roles: { executive: string; peer: 
   return h(
     'article',
     { 'data-outsider': u.id, class: 'person' },
+    face(u, { mouth: u.trust }),
     h('div', { class: 'who' }, h('strong', { 'data-field': 'name' }, u.name), h('span', { class: 'role' }, h('span', { 'data-field': 'role' }, roles[u.role]), ' · ', h('span', { 'data-field': 'personality' }, u.personality ?? ''))),
     h('p', { class: 'facts' }, 'Trusts you: ', h('span', { 'data-field': 'trust' }, bandWord('trust', u.trust)), ' · wants ', h('span', { 'data-field': 'want' }, u.want)),
     u.memory.length ? h('ul', { 'data-part': 'memory', class: 'memory' }, u.memory.map((note) => h('li', {}, note))) : null,

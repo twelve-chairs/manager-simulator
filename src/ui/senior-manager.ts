@@ -1,5 +1,6 @@
 import { draftObject } from './drafts';
-import { dueWords, restingPromises, restlessSign, stayChoices, usualAnswers } from './org';
+import { dueWords, progressBar, restingPromises, restlessSign, stayChoices, usualAnswers } from './org';
+import { face } from './faces';
 import { headcountWords, moverInto } from './chips';
 import { SENIOR_TUNING, headsLostLastMonth, quitLastMonth, shippedLastMonth, type CalibrationEntry, type ManagerView, type SeniorRecap, type SeniorState, type SeniorView } from '../levels/senior-manager';
 import type { Run } from '../loop';
@@ -91,7 +92,7 @@ function panels(ctx: ScreenContext): Child {
       t.projects.map((p) =>
         h('p', { 'data-project': p.id, class: 'project' },
           h('span', { 'data-field': 'name' }, p.name), ': ',
-          h('span', { 'data-field': 'progress' }, `${percentDone(p)}% done`), ', ', h('span', { 'data-field': 'deadline' }, dueWords(ctx.run.levelStartWeek, 'month', p.deadlineWeek)),
+          progressBar(percentDone(p)), h('span', { 'data-field': 'progress' }, `${percentDone(p)}% done`), ', ', h('span', { 'data-field': 'deadline' }, dueWords(ctx.run.levelStartWeek, 'month', p.deadlineWeek)),
           ' · ', h('span', { 'data-field': 'schedule' }, SCHEDULE_WORDS[p.schedule])),
       ),
     );
@@ -107,6 +108,7 @@ function panels(ctx: ScreenContext): Child {
         return h(
           'article',
           { 'data-manager': m.id, class: 'person' },
+          face(m, { mouth: m.motivation, stress: m.stress, restless: m.restless }),
           h('div', { class: 'who' }, h('strong', { 'data-field': 'name' }, m.name), h('span', { class: 'role' }, 'manager · ', h('span', { 'data-field': 'personality' }, m.personality ?? ''))),
           h('p', { class: 'mood' }, 'Seems ', h('strong', { 'data-field': 'motivation' }, bandWord('motivation', m.motivation)), ' and ', h('strong', { 'data-field': 'stress' }, bandWord('stress', m.stress)), '.'),
           restlessSign(m.restless),
