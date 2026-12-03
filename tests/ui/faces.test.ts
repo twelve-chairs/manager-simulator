@@ -5,9 +5,11 @@ import { lineManagerLevel } from '../../src/levels/line-manager';
 import { seniorManagerLevel } from '../../src/levels/senior-manager';
 import { vpLevel } from '../../src/levels/vp';
 import { newRun, type Dependencies, type Run } from '../../src/loop';
+import type { LineState } from '../../src/levels/line-manager';
+import { BAND_WORDS } from '../../src/ui/bands';
 import { face } from '../../src/ui/faces';
 import { endWeeks, step, stubReview } from '../loop/fixtures';
-import { $, $$, CONTENT, click, makeApp, run } from './fixtures';
+import { $, $$, CONTENT, click, makeApp, run, text } from './fixtures';
 
 const all: Dependencies = { levels: [lineManagerLevel, seniorManagerLevel, directorLevel, vpLevel], review: stubReview('promote').review };
 const steady: Dependencies = { levels: all.levels, review: stubReview('continue').review };
@@ -128,30 +130,34 @@ describe('faces on cards', () => {
 describe('the week screen’s columns', () => {
   const playing = () => step(run(5), { kind: 'wait' });
 
-  // @spec UI-LAYOUT-001, UI-LAYOUT-002, UI-LAYOUT-004
-  it('puts the people panel, the scene and the other panels in their own columns', () => {
-    const { root } = makeApp({ run: playing() });
-    const columns = $$(root, '[data-screen=week] [data-column]').map((c) => c.dataset.column);
-    expect(columns).toEqual(['people', 'scene', 'side']);
-    expect($(root, '[data-column=people] [data-panel=team]')).toBeTruthy();
+  // @spec UI-LAYOUT-013, UI-LAYOUT-014
+  it('leads the line manager’s week with the projects beside the scene, and the team as a strip below', () => {
+    const r = structuredClone(playing());
+    (r.level as LineState).vacancies = [{ id: 'v1', interviews: 1 }];
+    const { root } = makeApp({ run: r });
+    expect($$(root, '[data-screen=week] [data-column]').map((c) => c.dataset.column)).toEqual(['lead', 'scene', 'strip']);
+    expect($$(root, '[data-column=lead] > [data-panel]').map((p) => p.dataset.panel)).toEqual(['projects', 'vacancies']);
     expect($(root, '[data-column=scene] [data-scene]')).toBeTruthy();
     expect($(root, '[data-column=scene] [data-action=end-week]')).toBeTruthy();
-    expect($(root, '[data-column=side] [data-panel=projects]')).toBeTruthy();
+    expect($(root, '[data-column=strip] [data-panel=team]')).toBeTruthy();
+    expect(root.querySelector('[data-column=side]')).toBeNull();
   });
 
-  // @spec UI-LAYOUT-001
-  it('puts the director’s senior managers on the left and the people above on the right', () => {
+  // @spec UI-LAYOUT-001, UI-LAYOUT-002, UI-LAYOUT-004
+  it('puts the director’s senior managers on the left, the scene in the centre and the people above on the right', () => {
     const { root } = makeApp({ run: promoted(2), deps: steady });
-    expect($(root, '[data-column=people] [data-panel=senior-managers]')).toBeTruthy();
+    expect($$(root, '[data-screen=week] [data-column]').map((c) => c.dataset.column)).toEqual(['lead', 'scene', 'side']);
+    expect($(root, '[data-column=lead] [data-panel=senior-managers]')).toBeTruthy();
     expect($(root, '[data-column=side] [data-panel=upward]')).toBeTruthy();
     expect($(root, '[data-column=side] [data-panel=bets]')).toBeTruthy();
   });
 
   // @spec UI-LAYOUT-009
-  it('lets the people and side columns take keyboard focus', () => {
-    const { root } = makeApp({ run: playing() });
-    expect($(root, '[data-column=people]').getAttribute('tabindex')).toBe('0');
-    expect($(root, '[data-column=side]').getAttribute('tabindex')).toBe('0');
+  it('lets the left and side columns take keyboard focus', () => {
+    expect($(makeApp({ run: playing() }).root, '[data-column=lead]').getAttribute('tabindex')).toBe('0');
+    const director = makeApp({ run: promoted(2), deps: steady }).root;
+    expect($(director, '[data-column=lead]').getAttribute('tabindex')).toBe('0');
+    expect($(director, '[data-column=side]').getAttribute('tabindex')).toBe('0');
   });
 
   // @spec UI-LAYOUT-007, UI-HELP-001
@@ -247,12 +253,80 @@ describe('the week screen’s columns', () => {
   // @spec UI-LAYOUT-006
   it('keeps each column’s scroll position across a redraw', () => {
     const { root } = makeApp({ run: playing(), attach: true });
-    $(root, '[data-column=side]').scrollTop = 120;
-    $(root, '[data-column=people]').scrollTop = 40;
+    $(root, '[data-column=scene]').scrollTop = 120;
+    $(root, '[data-column=lead]').scrollTop = 40;
     const habit = $(root, '[data-habit=ceremonies]') as unknown as HTMLSelectElement;
     habit.value = 'light';
     habit.dispatchEvent(new Event('change', { bubbles: true }));
-    expect($(root, '[data-column=side]').scrollTop).toBe(120);
-    expect($(root, '[data-column=people]').scrollTop).toBe(40);
+    expect($(root, '[data-column=scene]').scrollTop).toBe(120);
+    expect($(root, '[data-column=lead]').scrollTop).toBe(40);
+  });
+});
+
+describe('the line manager’s team strip', () => {
+  const playing = () => step(run(5), { kind: 'wait' });
+  const chip = (root: ParentNode, id: string) => $(root, `[data-chip="${id}"]`) as HTMLDetailsElement;
+  const press = (root: ParentNode, id: string) => $(chip(root, id), ':scope > summary').click();
+
+  // @spec UI-LINE-016, UI-HELP-002
+  it('shows a chip per engineer with their face, name and mood in words, and restless when they are', () => {
+    const r = structuredClone(playing());
+    const ids = Object.keys(r.sim.people).sort();
+    const { root } = makeApp({ run: r });
+    const strip = $(root, '[data-panel=team]');
+    expect(text(strip, 'h2')).toBe('Your team');
+    expect(text(strip, '[data-part=help]')).toBe('Words are your read on each person. Wants appear after a 1:1.');
+    expect($$(strip, '[data-chip]').map((c) => c.dataset.chip)).toEqual(ids);
+    for (const id of ids) {
+      const p = r.sim.people[id]!;
+      const summary = $(chip(root, id), ':scope > summary');
+      expect(summary.querySelector('svg[data-face]')).not.toBeNull();
+      expect(text(summary, '[data-part=chip-name]')).toBe(p.name);
+      const card = $(chip(root, id), '[data-person]');
+      expect(text(summary, '[data-part=chip-mood]')).toBe(`${text(card, '[data-field=motivation]')} · ${text(card, '[data-field=stress]')}`);
+      expect(summary.querySelector('[data-part=chip-restless]')).toBeNull();
+    }
+    expect(BAND_WORDS.motivation).toContain(text(chip(root, ids[0]!), '[data-field=motivation]'));
+  });
+
+  // @spec UI-LINE-016
+  it('marks a restless engineer’s chip', () => {
+    const r = structuredClone(playing());
+    const id = Object.keys(r.sim.people).sort()[1]!;
+    r.sim.people[id]!.restlessSince = r.sim.week;
+    const { root } = makeApp({ run: r });
+    expect(text(chip(root, id), '[data-part=chip-restless]')).toBe('restless');
+    expect($$(root, '[data-part=chip-restless]').length).toBe(1);
+  });
+
+  // @spec UI-LINE-001, UI-LINE-017, UI-LINE-019
+  it('opens an engineer’s card from their chip, one at a time, and keeps it open across a redraw', () => {
+    const r = playing();
+    const ids = Object.keys(r.sim.people).sort();
+    const { root } = makeApp({ run: r });
+    expect($$(root, '[data-chip]').every((c) => !(c as HTMLDetailsElement).open)).toBe(true);
+    press(root, ids[0]!);
+    expect(chip(root, ids[0]!).open).toBe(true);
+    expect($(chip(root, ids[0]!), '[data-part=menu-body] [data-person]').dataset.person).toBe(ids[0]);
+    press(root, ids[1]!);
+    expect(chip(root, ids[0]!).open).toBe(false);
+    expect(chip(root, ids[1]!).open).toBe(true);
+    click(root, '[data-scene] [data-action=wait]');
+    expect(chip(root, ids[1]!).open).toBe(true);
+    press(root, ids[1]!);
+    expect(chip(root, ids[1]!).open).toBe(false);
+    // A new page opens with none.
+    expect($$(makeApp({ run: r }).root, '[data-chip]').every((c) => !(c as HTMLDetailsElement).open)).toBe(true);
+  });
+
+  // @spec UI-LINE-018
+  it('closes an open card on Escape and returns focus to its chip', () => {
+    const r = playing();
+    const id = Object.keys(r.sim.people).sort()[2]!;
+    const { root } = makeApp({ run: r, attach: true });
+    press(root, id);
+    $(chip(root, id), '[data-part=menu-body]').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    expect(chip(root, id).open).toBe(false);
+    expect(document.activeElement).toBe($(chip(root, id), ':scope > summary'));
   });
 });

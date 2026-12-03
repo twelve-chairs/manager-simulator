@@ -75,7 +75,7 @@ Friday, the recap tells you who's more stressed, who learned something, and what
 
 A promotion at the VP completes the run.
 
-On a laptop or desktop screen the whole week fits the window: your people on the left, the moment in the middle, projects on the right, and your habits and How to play a click away in the header. Everyone you manage, and everyone above you, has a drawn face whose expression follows their mood and stress.
+On a laptop or desktop screen the whole week fits the window: as a line manager, your projects beside the moment and your team as a strip of faces below, each opening that engineer's card; higher up, your managers or directors beside the moment. Your habits and How to play are a click away in the header. Everyone you manage, and everyone above you, has a drawn face whose expression follows their mood and stress.
 
 Your run saves in the browser after every move, and can be exported to a file and imported again.
 

@@ -20,55 +20,47 @@ async function firstMoment(page: Page) {
 const box = async (page: Page, selector: string) => (await page.locator(selector).first().boundingBox())!;
 const pageScrolls = (page: Page) => page.evaluate(() => document.documentElement.scrollHeight > window.innerHeight + 1);
 
-// @spec UI-LAYOUT-001, UI-LAYOUT-003
-test('on a wide screen the week fits the window in three columns: people, scene, the rest', async ({ page }) => {
+// @spec UI-LAYOUT-013, UI-LAYOUT-003
+test('on a wide screen the line manager’s week fits the window: projects beside the scene, the team in a strip below', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await firstMoment(page);
-  const people = await box(page, '[data-column=people]');
+  const lead = await box(page, '[data-column=lead]');
   const scene = await box(page, '[data-column=scene]');
-  const side = await box(page, '[data-column=side]');
-  expect(people.x + people.width).toBeLessThanOrEqual(scene.x + 1);
-  expect(scene.x + scene.width).toBeLessThanOrEqual(side.x + 1);
-  expect(Math.abs(people.y - scene.y)).toBeLessThan(2);
-  expect(Math.abs(side.y - scene.y)).toBeLessThan(2);
+  const strip = await box(page, '[data-column=strip]');
+  expect(lead.x + lead.width).toBeLessThanOrEqual(scene.x + 1);
+  expect(Math.abs(lead.y - scene.y)).toBeLessThan(2);
+  expect(strip.y).toBeGreaterThanOrEqual(Math.max(lead.y + lead.height, scene.y + scene.height) - 1);
+  expect(strip.x).toBeLessThanOrEqual(lead.x + 1);
+  expect(strip.x + strip.width).toBeGreaterThanOrEqual(scene.x + scene.width - 1);
+  await expect(page.locator('[data-panel=projects]')).toBeVisible();
   expect(await pageScrolls(page)).toBe(false);
-  // On a short window the team is taller than its column: the column scrolls, the page does not.
+  // A short window still keeps the page put.
   await page.setViewportSize({ width: 1440, height: 620 });
-  expect(await page.locator('[data-column=people]').evaluate((c) => c.scrollHeight > c.clientHeight)).toBe(true);
   expect(await pageScrolls(page)).toBe(false);
 });
 
-// @spec UI-LAYOUT-007, UI-LAYOUT-010, UI-LAYOUT-011, UI-LAYOUT-012, UI-HELP-001
-test('Your habits and How to play open from the header over the columns, one at a time, and Escape closes them', async ({ page }) => {
+// @spec UI-LINE-017
+test('an engineer’s chip opens their card over the screen, above the strip', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await firstMoment(page);
-  const before = await box(page, '[data-column=people]');
-  const header = await box(page, 'header.status');
-  for (const name of ['habits', 'help']) {
-    await page.locator(`[data-panel=${name}] > summary`).click();
-    const body = page.locator(`[data-panel=${name}] [data-part=menu-body]`);
-    await expect(body).toBeVisible();
-    const b = (await body.boundingBox())!;
-    expect(b.y).toBeGreaterThanOrEqual(header.y + header.height - 1);
-    expect(b.y + b.height).toBeLessThanOrEqual(900);
-    expect(await box(page, '[data-column=people]')).toEqual(before);
-    expect(await pageScrolls(page)).toBe(false);
-  }
-  // Opening How to play closed the habits.
-  await expect(page.locator('[data-panel=habits] [data-part=menu-body]')).toBeHidden();
-  // A habit change keeps the habits open.
-  await page.locator('[data-panel=habits] > summary').click();
-  await page.locator('[data-habit=ceremonies]').focus();
-  await page.locator('[data-habit=ceremonies]').selectOption('light');
-  await expect(page.locator('[data-panel=habits] [data-part=menu-body]')).toBeVisible();
-  await expect(page.locator('[data-habit=ceremonies]')).toBeFocused();
+  const before = await box(page, '[data-column=scene]');
+  const chip = page.locator('[data-chip]').nth(2);
+  await chip.locator(':scope > summary').click();
+  const card = chip.locator('[data-part=menu-body]');
+  await expect(card).toBeVisible();
+  const c = (await card.boundingBox())!;
+  const strip = await box(page, '[data-column=strip]');
+  expect(c.y + c.height).toBeLessThanOrEqual(strip.y + 1);
+  expect(c.y).toBeGreaterThanOrEqual(0);
+  expect(c.x + c.width).toBeLessThanOrEqual(1440);
+  expect(await box(page, '[data-column=scene]')).toEqual(before);
   await page.keyboard.press('Escape');
-  await expect(page.locator('[data-panel=habits] [data-part=menu-body]')).toBeHidden();
-  await expect(page.locator('[data-panel=habits] > summary')).toBeFocused();
+  await expect(card).toBeHidden();
+  await expect(chip.locator(':scope > summary')).toBeFocused();
 });
 
 // @spec UI-LAYOUT-005
-test('at 1280 by 800 the header, the moment, every engineer and every project are in view at once', async ({ page }) => {
+test('at 1280 by 800 the header, the moment, every project and every engineer are in view at once', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await firstMoment(page);
   const inView = async (selector: string) => {
@@ -85,38 +77,67 @@ test('at 1280 by 800 the header, the moment, every engineer and every project ar
   await inView('header.status');
   await inView('[data-scene] [data-part=heading]');
   await inView('[data-scene] [data-choice]');
-  await inView('[data-panel=team] [data-person]');
+  await inView('[data-panel=team] [data-chip] > summary');
   await inView('[data-panel=projects] [data-project]');
+  expect(await page.locator('[data-panel=team] [data-chip]').count()).toBe(5);
   // Nothing was scrolled to bring them there.
   expect(await page.evaluate(() => [window.scrollY, ...[...document.querySelectorAll('[data-column]')].map((c) => c.scrollTop)].every((y) => y === 0))).toBe(true);
 });
 
-// @spec UI-LAYOUT-002, UI-LAYOUT-003
-test('on a medium screen the scene sits beside the people and the rest, and the page does not scroll', async ({ page }) => {
+// @spec UI-LAYOUT-013, UI-LAYOUT-003
+test('on a medium screen the line manager’s week keeps projects beside the scene, and the page does not scroll', async ({ page }) => {
   await page.setViewportSize({ width: 900, height: 800 });
   await firstMoment(page);
+  const lead = await box(page, '[data-column=lead]');
   const scene = await box(page, '[data-column=scene]');
-  const people = await box(page, '[data-column=people]');
-  const side = await box(page, '[data-column=side]');
-  expect(scene.x + scene.width).toBeLessThanOrEqual(people.x + 1);
-  expect(Math.abs(people.x - side.x)).toBeLessThan(2);
-  expect(side.y).toBeGreaterThanOrEqual(people.y + people.height - 1);
+  const strip = await box(page, '[data-column=strip]');
+  expect(lead.x + lead.width).toBeLessThanOrEqual(scene.x + 1);
+  expect(strip.y).toBeGreaterThanOrEqual(Math.max(lead.y + lead.height, scene.y + scene.height) - 1);
   expect(await pageScrolls(page)).toBe(false);
 });
 
-// @spec UI-LAYOUT-004
-test('on a phone the page scrolls one column: header, scene, people, then the rest', async ({ page }) => {
+// @spec UI-LAYOUT-014
+test('on a phone the page scrolls one column: header, scene, projects, then the team', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await firstMoment(page);
   const header = await box(page, 'header.status');
   const scene = await box(page, '[data-column=scene]');
-  const people = await box(page, '[data-column=people]');
-  const side = await box(page, '[data-column=side]');
+  const lead = await box(page, '[data-column=lead]');
+  const strip = await box(page, '[data-column=strip]');
   expect(header.y + header.height).toBeLessThanOrEqual(scene.y + 1);
-  expect(scene.y + scene.height).toBeLessThanOrEqual(people.y + 1);
-  expect(people.y + people.height).toBeLessThanOrEqual(side.y + 1);
+  expect(scene.y + scene.height).toBeLessThanOrEqual(lead.y + 1);
+  expect(lead.y + lead.height).toBeLessThanOrEqual(strip.y + 1);
   expect(await pageScrolls(page)).toBe(true);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});
+
+// @spec UI-LAYOUT-007, UI-LAYOUT-010, UI-LAYOUT-011, UI-LAYOUT-012, UI-HELP-001
+test('Your habits and How to play open from the header over the columns, one at a time, and Escape closes them', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await firstMoment(page);
+  const before = await box(page, '[data-column=lead]');
+  const header = await box(page, 'header.status');
+  for (const name of ['habits', 'help']) {
+    await page.locator(`[data-panel=${name}] > summary`).click();
+    const body = page.locator(`[data-panel=${name}] [data-part=menu-body]`);
+    await expect(body).toBeVisible();
+    const b = (await body.boundingBox())!;
+    expect(b.y).toBeGreaterThanOrEqual(header.y + header.height - 1);
+    expect(b.y + b.height).toBeLessThanOrEqual(900);
+    expect(await box(page, '[data-column=lead]')).toEqual(before);
+    expect(await pageScrolls(page)).toBe(false);
+  }
+  // Opening How to play closed the habits.
+  await expect(page.locator('[data-panel=habits] [data-part=menu-body]')).toBeHidden();
+  // A habit change keeps the habits open.
+  await page.locator('[data-panel=habits] > summary').click();
+  await page.locator('[data-habit=ceremonies]').focus();
+  await page.locator('[data-habit=ceremonies]').selectOption('light');
+  await expect(page.locator('[data-panel=habits] [data-part=menu-body]')).toBeVisible();
+  await expect(page.locator('[data-habit=ceremonies]')).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('[data-panel=habits] [data-part=menu-body]')).toBeHidden();
+  await expect(page.locator('[data-panel=habits] > summary')).toBeFocused();
 });
 
 // @spec UI-FACE-001

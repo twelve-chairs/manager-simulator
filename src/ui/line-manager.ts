@@ -6,6 +6,7 @@ import { h, type Child } from './dom';
 import { HELP_TOPICS, PANEL_HELP } from './help';
 import { progressBar, restlessSign } from './org';
 import { face } from './faces';
+import { popover } from './popover';
 import { lateness, moveLine, quitLine, shareWord } from './text';
 import type { Chip, LevelRenderer, MomentDetails, ScreenContext } from './app';
 
@@ -73,17 +74,33 @@ function habitControls(ctx: ScreenContext, withHelp: boolean): Child {
   });
 }
 
-/** The panels beside the scene: the team, open vacancies, projects and habits. */
+/** An engineer's chip in the team strip: their face, name and mood, opening their card over the screen. */
+// @spec UI-LINE-016, UI-LINE-017, UI-LINE-018, UI-LINE-019
+function chip(ctx: ScreenContext, p: View['people'][number], card: Child): HTMLDetailsElement {
+  const details = h(
+    'details',
+    { 'data-chip': p.id, class: 'chip-card' },
+    h('summary', {},
+      face(p, { mouth: p.motivation, stress: p.stress, restless: p.restless }),
+      h('span', { class: 'chip-text' },
+        h('strong', { 'data-part': 'chip-name' }, p.name),
+        h('small', {}, h('span', { 'data-part': 'chip-mood' }, `${bandWord('motivation', p.motivation)} · ${bandWord('stress', p.stress)}`),
+          p.restless ? [' · ', h('span', { 'data-part': 'chip-restless', class: 'restless' }, 'restless')] : null))),
+    card,
+  ) as HTMLDetailsElement;
+  return popover(ctx, details, `card:${p.id}`);
+}
+
+/** The projects and open roles, which lead the screen, and the team as a strip of chips under it. */
 // @spec UI-LINE-001, UI-LINE-002, UI-LINE-005, UI-LINE-006, UI-HELP-002
 function panels(ctx: ScreenContext): Child {
   const v = viewOf(ctx);
   return [
     h(
       'section',
-      { 'data-panel': 'team', class: 'team' },
-      h('h2', {}, 'Your team'),
-      h('p', { 'data-part': 'help', class: 'help' }, PANEL_HELP.team),
-      v.people.map((p) =>
+      { 'data-panel': 'team', 'data-place': 'strip', class: 'team' },
+      h('div', { class: 'strip-head' }, h('h2', {}, 'Your team'), h('p', { 'data-part': 'help', class: 'help' }, PANEL_HELP.team)),
+      h('div', { class: 'chips-row' }, v.people.map((p) => chip(ctx, p,
         h(
           'article',
           { 'data-person': p.id, class: 'person' },
@@ -102,20 +119,11 @@ function panels(ctx: ScreenContext): Child {
             ' · ', h('span', { 'data-field': 'tenure' }, `${p.tenureWeeks} ${p.tenureWeeks === 1 ? 'week' : 'weeks'} here`)),
           p.wantWeeks && p.want !== 'unknown' ? h('p', { 'data-field': 'want-lever', class: 'facts' }, WANT_LEVERS[p.want]) : null,
           p.memory.length ? h('ul', { 'data-part': 'memory', class: 'memory' }, p.memory.map((note) => h('li', {}, note))) : null,
-        ),
-      ),
+        )))),
     ),
-    v.vacancies.length
-      ? h(
-          'section',
-          { 'data-panel': 'vacancies' },
-          h('h3', {}, 'Open roles'),
-          h('ul', {}, v.vacancies.map((x) => h('li', { 'data-vacancy': x.id }, 'One open role: ', h('span', { 'data-field': 'interviews' }, `${x.interviews} ${x.interviews === 1 ? 'interview' : 'interviews'} so far`)))),
-        )
-      : null,
     h(
       'section',
-      { 'data-panel': 'projects', class: 'projects' },
+      { 'data-panel': 'projects', 'data-place': 'lead', class: 'projects' },
       h('h2', {}, 'Projects'),
       h('p', { 'data-part': 'help', class: 'help' }, PANEL_HELP.projects),
       v.projects.map((p) =>
@@ -130,6 +138,14 @@ function panels(ctx: ScreenContext): Child {
         ),
       ),
     ),
+    v.vacancies.length
+      ? h(
+          'section',
+          { 'data-panel': 'vacancies', 'data-place': 'lead' },
+          h('h3', {}, 'Open roles'),
+          h('ul', {}, v.vacancies.map((x) => h('li', { 'data-vacancy': x.id }, 'One open role: ', h('span', { 'data-field': 'interviews' }, `${x.interviews} ${x.interviews === 1 ? 'interview' : 'interviews'} so far`)))),
+        )
+      : null,
     h(
       'details',
       { 'data-panel': 'habits', class: 'habits', open: ctx.drafts.get('habits')?.open === 'true', onToggle: (e: Event) => ctx.drafts.set('habits', { open: String((e.target as HTMLDetailsElement).open) }) },

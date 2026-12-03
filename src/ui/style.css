@@ -1,4 +1,4 @@
-/* A header across the top, then the people, the scene and the rest in columns, on a faint circuit-board background.
+/* A header across the top, then the lead panels, the scene and the rest in columns, on a faint circuit-board background.
    System fonts only: the page loads nothing from elsewhere. */
 :root {
   --bg: #eef1f4;
@@ -87,33 +87,38 @@ details.menu[open] > summary { background: var(--surface); box-shadow: inset 0 -
 details.menu[data-panel=help] .menu-body { font-size: 0.92rem; }
 @media (max-width: 759px) { .menu-body { left: 0; width: auto; } }
 
-/* Layout: the people, the scene and the rest. On a phone, one column the page scrolls: scene first. */
-.layout { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: 'scene' 'people' 'side'; gap: 14px; align-items: start; }
-.people { grid-area: people; }
+/* Layout: the lead panels, the scene, the rest and a strip under them. On a phone, one column the page scrolls: scene first. */
+.layout { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: 'scene' 'lead' 'side' 'strip'; gap: 14px; align-items: start; }
+.lead { grid-area: lead; }
+.strip { grid-area: strip; position: relative; z-index: 3; }
 .stage { grid-area: scene; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; align-content: start; }
 .side { grid-area: side; }
 .column h2 { font-size: 1.15rem; }
 .column .help { font-size: 0.82rem; margin: 0 0 6px; }
 
 /* A screen big enough holds the whole week screen in the window: the page stays put and each column scrolls on its own.
-   @spec UI-LAYOUT-001, UI-LAYOUT-002, UI-LAYOUT-003, UI-LAYOUT-004, UI-LAYOUT-005 */
+   @spec UI-LAYOUT-001, UI-LAYOUT-002, UI-LAYOUT-003, UI-LAYOUT-004, UI-LAYOUT-005, UI-LAYOUT-013, UI-LAYOUT-014 */
 @media (min-width: 760px) and (min-height: 600px) {
   #app:has(> [data-screen=week]) { max-width: 96rem; height: 100vh; height: 100dvh; display: flex; flex-direction: column; padding-top: 12px; padding-bottom: 8px; }
   #app:has(> [data-screen=week]) > :not([data-screen]) { flex: none; }
   .week { flex: 1; min-height: 0; display: flex; flex-direction: column; }
-  .layout { flex: 1; min-height: 0; align-items: stretch; grid-template-columns: minmax(0, 1fr) minmax(16rem, 21rem); grid-template-rows: minmax(0, 1.2fr) minmax(0, 1fr); grid-template-areas: 'scene people' 'scene side'; }
+  .layout { flex: 1; min-height: 0; align-items: stretch; grid-template-columns: minmax(0, 1fr) minmax(16rem, 21rem); grid-template-rows: minmax(0, 1.2fr) minmax(0, 1fr); grid-template-areas: 'scene lead' 'scene side'; }
+  /* With no side panels (the line manager): the lead panels beside the scene, and the strip under both. */
+  .layout.no-side { grid-template-columns: minmax(15rem, 21rem) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); grid-template-areas: 'lead scene'; }
+  .layout.no-side.with-strip { grid-template-rows: minmax(0, 1fr) auto; grid-template-areas: 'lead scene' 'strip strip'; }
   .column { min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; padding-right: 4px; }
   #app:has(> [data-screen=week]) > .save { margin-top: 8px; padding-top: 6px; }
 }
 @media (min-width: 1100px) and (min-height: 600px) {
-  .layout { grid-template-columns: minmax(18rem, 24rem) minmax(0, 1fr) minmax(15rem, 19rem); grid-template-rows: minmax(0, 1fr); grid-template-areas: 'people scene side'; }
+  .layout { grid-template-columns: minmax(18rem, 24rem) minmax(0, 1fr) minmax(15rem, 19rem); grid-template-rows: minmax(0, 1fr); grid-template-areas: 'lead scene side'; }
+  .layout.no-side { grid-template-columns: minmax(18rem, 24rem) minmax(0, 1fr); }
 }
 
 /* The scene */
 .scene { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: clamp(16px, 3vw, 28px); display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
 .scene p { margin: 0; max-width: 62ch; }
 .where { font-family: var(--mono); font-size: 0.8rem; color: var(--accent-ink); text-transform: uppercase; letter-spacing: 0.06em; }
-.choices { display: flex; flex-direction: column; gap: 8px; }
+.choices { display: flex; flex-direction: column; gap: 8px; max-width: 46rem; }
 .choice { text-align: left; color: var(--ink); background: var(--chip); border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px; transition: border-color 0.15s, transform 0.15s; }
 .choice:hover { border-color: var(--accent); transform: translateX(3px); }
 .choice small { display: block; color: var(--muted); font-size: 0.82rem; }
@@ -131,7 +136,26 @@ details.menu[data-panel=help] .menu-body { font-size: 0.92rem; }
 .habit-name { font-weight: 600; margin-right: 0.4rem; }
 
 /* The people and projects: dense cards, the face beside the name, so a team fits beside the scene. */
-.side, .people { display: grid; gap: 12px; align-content: start; }
+.side, .lead { display: grid; gap: 12px; align-content: start; }
+.lead .project strong { font-family: var(--display); font-size: 1.05rem; }
+.lead progress.bar { width: 7rem; }
+
+/* The team strip: a chip per engineer, each opening their card over the screen, above the strip.
+   @spec UI-LINE-016, UI-LINE-017 */
+.team[data-place=strip] { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; }
+.strip-head { display: flex; flex-direction: column; flex: 0 1 12rem; }
+.strip-head h2 { font-size: 1.05rem; margin: 0; }
+.strip-head .help { font-size: 0.76rem; margin: 0; line-height: 1.3; }
+.chips-row { display: flex; flex-wrap: wrap; gap: 8px; flex: 1 1 30rem; }
+.strip details.chip-card { background: none; border: 0; padding: 0; }
+.strip details.chip-card > summary { border-radius: 12px; padding: 3px 12px 3px 3px; gap: 8px; font-weight: 400; }
+.chip-card .face { width: 36px; height: 36px; }
+.chip-text { display: flex; flex-direction: column; line-height: 1.2; }
+.chip-text small { color: var(--muted); font-size: 0.78rem; }
+.chip-text .restless { color: var(--bad); font-weight: 600; }
+.strip .menu-body { top: auto; bottom: calc(100% + 8px); left: 0; right: auto; width: min(26rem, 100%); max-height: 70vh; padding: 0; }
+.strip .menu-body .person { margin: 0; border: 0; }
+@media (min-width: 760px) { .strip details.chip-card { position: relative; } .strip .menu-body { width: 26rem; bottom: calc(100% + 18px); } .chips-row > details.chip-card:nth-last-child(-n+2) .menu-body { left: auto; right: 0; } }
 .person, .project { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 7px 10px; margin-bottom: 6px; }
 .person { display: grid; grid-template-columns: 44px minmax(0, 1fr); column-gap: 10px; row-gap: 0; align-items: start; }
 .person > :not(.face) { grid-column: 2; }

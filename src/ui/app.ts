@@ -5,6 +5,7 @@ import type { ContentError, Situation } from '../situations';
 import { REVIEW_TUNING, type Standing, type TowardPromotion } from '../review';
 import { bandWord } from './bands';
 import { h, type Child } from './dom';
+import { popover } from './popover';
 import { lineManagerRenderer } from './line-manager';
 import { seniorManagerRenderer } from './senior-manager';
 import { directorRenderer } from './director';
@@ -306,37 +307,9 @@ function help(ctx: ScreenContext, renderer: LevelRenderer) {
   ) as HTMLDetailsElement);
 }
 
-/**
- * Makes a panel a menu that opens from the header over the columns: its contents in a body laid below the header,
- * closed until the player opens it, one menu open at a time, and Escape closing it back to its button.
- */
+/** A panel that opens from the header over the columns, keyed by its panel name. */
 // @spec UI-LAYOUT-007, UI-LAYOUT-010, UI-LAYOUT-011, UI-LAYOUT-012
-function headerMenu(ctx: ScreenContext, panel: HTMLDetailsElement): HTMLDetailsElement {
-  const key = panel.dataset.panel!;
-  const summary = panel.querySelector<HTMLElement>(':scope > summary')!;
-  const body = h('div', { 'data-part': 'menu-body', class: 'menu-body' }, [...panel.childNodes].filter((n) => n !== summary));
-  panel.replaceChildren(summary, body);
-  panel.classList.add('menu');
-  panel.open = ctx.drafts.get(key)?.open === 'true';
-  const set = (menu: HTMLDetailsElement, open: boolean) => {
-    menu.open = open;
-    ctx.drafts.set(menu.dataset.panel!, { open: String(open) });
-  };
-  // The state is set on the click itself, not on the toggle event, which comes later: a habit changed straight after
-  // opening redraws the screen before it would arrive.
-  summary.addEventListener('click', (e) => {
-    e.preventDefault();
-    const opening = !panel.open;
-    for (const other of panel.parentElement?.querySelectorAll<HTMLDetailsElement>(':scope > details.menu') ?? []) if (other !== panel && other.open) set(other, false);
-    set(panel, opening);
-  });
-  panel.addEventListener('keydown', (e) => {
-    if (e.key !== 'Escape' || !panel.open) return;
-    set(panel, false);
-    summary.focus();
-  });
-  return panel;
-}
+const headerMenu = (ctx: ScreenContext, panel: HTMLDetailsElement) => popover(ctx, panel, panel.dataset.panel!);
 
 /** Mounts the game in `root` and redraws it from the run after every command. */
 // @spec UI-SHELL-001, UI-SHELL-002, UI-SHELL-003, UI-SHELL-004, UI-CONTENT-001
@@ -748,21 +721,29 @@ export function createApp(root: HTMLElement, options: AppOptions) {
     );
   }
 
-  /** The people panel, the scene and the rest, each a column that may scroll on its own (UI design, The Week Screen's Layout). */
-  // @spec UI-LAYOUT-001, UI-LAYOUT-002, UI-LAYOUT-004
+  /**
+   * The level's lead panels, the scene and the rest, each a column that may scroll on its own, and a strip under them
+   * (UI design, The Week Screen's Layout). A panel says where it goes with `data-place`; by default the level's people
+   * lead and the other panels go to the side.
+   */
+  // @spec UI-LAYOUT-001, UI-LAYOUT-002, UI-LAYOUT-004, UI-LAYOUT-013, UI-LAYOUT-014
   function columns(ctx: ScreenContext, renderer: LevelRenderer, kind: ReturnType<typeof sceneKind>, panels: HTMLElement[]) {
-    const isPeople = (p: HTMLElement) => PEOPLE_PANELS.has(p.dataset.panel ?? '');
+    const place = (p: HTMLElement) => p.dataset.place ?? (PEOPLE_PANELS.has(p.dataset.panel ?? '') ? 'lead' : 'side');
+    const at = (where: string) => panels.filter((p) => place(p) === where);
+    const side = at('side');
+    const strip = at('strip');
     return h(
       'div',
-      { class: 'layout' },
-      // @spec UI-LAYOUT-009: the people and side columns hold no control, so each takes focus itself to be scrolled from the keyboard
-      h('section', { 'data-column': 'people', class: 'column people', 'aria-label': 'Your people', tabindex: 0 }, panels.filter(isPeople)),
+      { class: `layout${side.length ? '' : ' no-side'}${strip.length ? ' with-strip' : ''}` },
+      // @spec UI-LAYOUT-009: the lead and side columns may hold no control, so each takes focus itself to be scrolled from the keyboard
+      h('section', { 'data-column': 'lead', class: 'column lead', 'aria-label': at('lead').some((p) => PEOPLE_PANELS.has(p.dataset.panel ?? '')) ? 'Your people' : 'Your work', tabindex: 0 }, at('lead')),
       h('div', { 'data-column': 'scene', class: 'column stage' },
         scene(ctx, renderer, kind),
         kind === 'moment' || kind === 'reaction'
           ? h('div', { class: 'end-week' }, h('button', { 'data-action': 'end-week', onClick: () => ctx.send({ kind: 'endWeek' }, 'end-week') }, `End the ${renderer.turn}`), errorFor('end-week'))
           : null),
-      h('aside', { 'data-column': 'side', class: 'column side', 'aria-label': 'Projects and more', tabindex: 0 }, panels.filter((p) => !isPeople(p))),
+      side.length ? h('aside', { 'data-column': 'side', class: 'column side', 'aria-label': 'More', tabindex: 0 }, side) : null,
+      strip.length ? h('div', { 'data-column': 'strip', class: 'strip' }, strip) : null,
     );
   }
 
@@ -1110,7 +1091,7 @@ export function createApp(root: HTMLElement, options: AppOptions) {
 /** The elements in a child, however deeply its arrays nest. */
 const elementsOf = (child: Child): HTMLElement[] => (Array.isArray(child) ? child.flatMap(elementsOf) : child instanceof HTMLElement ? [child] : []);
 
-/** The panels that show the level's own people, drawn in the left column. */
+/** The panels that show the level's own people, drawn in the left column unless they say otherwise. */
 const PEOPLE_PANELS = new Set(['team', 'managers', 'senior-managers', 'directors']);
 
 const dayState = (i: number, now: number) => {
