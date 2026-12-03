@@ -552,7 +552,8 @@ describe('months on screen', () => {
   it('names a monthly turn in months from the level’s start, and a moment by its week and day', () => {
     const run = senior(13);
     const { root } = makeApp({ run, deps: both('continue') });
-    expect(text(root, '.week-number')).toMatch(/^Month 1 · review in 6 months$/);
+    expect(text(root, '.week-number')).toBe('Month 1');
+    expect(text(root, '[data-part=review]')).toBe('Review in 6 months');
     click(root, '[data-action=start-week]');
     if (scene(root) === 'moment') expect(text(root, '[data-field=when]')).toMatch(/^Week [1-4], (Monday|Tuesday|Wednesday|Thursday|Friday) (morning|afternoon|night)$/);
     const later = endWeeks(run, 1, both('continue'));

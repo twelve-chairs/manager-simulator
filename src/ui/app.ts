@@ -6,7 +6,7 @@ import { REVIEW_TUNING, type Standing, type TowardPromotion } from '../review';
 import { bandWord } from './bands';
 import { h, type Child } from './dom';
 import { popover } from './popover';
-import { icon, type IconName } from './icons';
+import { battery, icon, type IconName } from './icons';
 import { lineManagerRenderer } from './line-manager';
 import { seniorManagerRenderer } from './senior-manager';
 import { directorRenderer } from './director';
@@ -694,6 +694,9 @@ export function createApp(root: HTMLElement, options: AppOptions) {
     const turnNumber = turnOf(run, renderer, kind === 'recap' ? run.sim.week - step : run.sim.week);
     const now = stripDay(run, kind, renderer.turn);
     const toReview = weeksToReview(run, options.deps);
+    const turns = toReview === undefined ? undefined : toReview / step;
+    const reviewWords = `${turns ?? '?'} ${renderer.turn}${turns === 1 ? '' : 's'}`;
+    const energyWord = status.edge?.at ? 'at the edge' : bandWord('energy', status.energy);
     const promotion = run.towardPromotion ? towardPromotionLine(run.towardPromotion) : 'Promotion opens at your third review, then takes two reviews in a row rated exceeds or better.';
     // The habits are the player's own, so they open from the header beside energy; the other panels go in the columns.
     const panels = elementsOf(renderer.panels(ctx));
@@ -707,10 +710,13 @@ export function createApp(root: HTMLElement, options: AppOptions) {
         'header',
         { class: 'status' },
         h('div', { class: 'status-row' },
-        h('div', { class: 'week-number' }, `${capital(renderer.turn)} `, h('strong', { 'data-field': 'week' }, turnNumber), ' · review in ', h('strong', { 'data-field': 'weeks-to-review' }, toReview === undefined ? '?' : toReview / step), ` ${renderer.turn}${toReview !== undefined && toReview / step === 1 ? '' : 's'}`),
+        // @spec UI-WEEK-023: each stat an icon beside its value, its name as hidden text and in its tooltip
+        h('div', { class: 'week-number' }, icon('calendar'), `${capital(renderer.turn)} `, h('strong', { 'data-field': 'week' }, turnNumber)),
+        h('div', { class: 'stat', 'data-part': 'review', title: `Review in ${reviewWords}` }, icon('review'), h('span', { class: 'visually-hidden' }, 'Review in '),
+          h('strong', { 'data-field': 'weeks-to-review' }, toReview === undefined ? '?' : toReview / step), reviewWords.slice(reviewWords.indexOf(' '))),
         h('ol', { 'data-panel': 'days', class: 'days' }, DAYS.map((d, i) => h('li', { 'data-day': i, 'data-state': dayState(i, now) }, d.slice(0, 3)))),
-        h('div', { class: 'energy' }, 'Energy ', meter(status.energy, 4), ' ', h('strong', { 'data-field': 'energy' }, status.edge?.at ? 'at the edge' : bandWord('energy', status.energy)),
-          ' · reputation ', h('strong', { 'data-field': 'reputation' }, bandWord('reputation', status.reputation))),
+        h('div', { class: 'stat energy', 'data-part': 'energy', title: `Energy: ${energyWord}` }, battery(status.energy), h('span', { class: 'visually-hidden' }, 'Energy '), h('strong', { 'data-field': 'energy' }, energyWord)),
+        h('div', { class: 'stat', 'data-part': 'reputation', title: `Reputation: ${bandWord('reputation', status.reputation)}` }, icon('star'), h('span', { class: 'visually-hidden' }, 'Reputation '), h('strong', { 'data-field': 'reputation' }, bandWord('reputation', status.reputation))),
         habits ? headerMenu(ctx, habits) : null,
         help(ctx, renderer),
         // @spec UI-SAVE-009: on the week screen the save tools sit in the header
@@ -1108,15 +1114,6 @@ function edgeWarning(status: ReturnType<LevelRenderer['status']>, turn: LevelRen
   if (edge && edge.weeks > 0) return h('p', { class: 'burnout', 'data-field': 'burnout' }, `You've ended ${edge.weeks} ${edge.weeks === 1 ? turn : turn + 's'} at the edge. ${edge.limit} in a row and you burn out.`);
   if (edge && status.energy === 0) return h('p', { class: 'burnout', 'data-field': 'burnout' }, "You're close to the edge. Take something off your plate.");
   return null;
-}
-
-/** A meter from 0 to `max`; its range is set as properties, which every DOM honours, before its value. */
-function meter(value: number, max: number): HTMLElement {
-  const m = h('meter', { 'data-meter': 'energy' }) as HTMLMeterElement;
-  m.min = 0;
-  m.max = max;
-  m.value = value;
-  return m;
 }
 
 const round = (n: number) => String(Math.round(n * 100) / 100);

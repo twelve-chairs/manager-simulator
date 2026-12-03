@@ -57,7 +57,8 @@ describe('the director’s week screen', () => {
     expect(text(root, '[data-scene] .where')).toBe('Before the quarter');
     expect($$(root, '[data-scene] [data-habit]')).toHaveLength(3);
     expect(text(root, '[data-action=start-week]')).toBe('Start quarter 1');
-    expect(text(root, '.week-number')).toMatch(/^Quarter 1 · review in 2 quarters/);
+    expect(text(root, '.week-number')).toBe('Quarter 1');
+    expect(text(root, '[data-part=review]')).toBe('Review in 2 quarters');
     // deadlines in quarters, the level's turns
     expect(text(root, '[data-group] [data-field=deadline]')).toMatch(/^due (quarter \d+|before this job began)$/);
   });

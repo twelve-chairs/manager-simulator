@@ -4,6 +4,7 @@ import { WANT_LEVERS, band, lineManagerLevel, type LineState, type View } from '
 import { newRun, type AnyLevel, type Dependencies, type Run } from '../../src/loop';
 import { BAND_WORDS } from '../../src/ui/bands';
 import { emphasis } from '../../src/ui/text';
+import { battery as batteryOf } from '../../src/ui/icons';
 import { lineManagerRenderer } from '../../src/ui/line-manager';
 import { seniorManagerRenderer } from '../../src/ui/senior-manager';
 import { directorRenderer } from '../../src/ui/director';
@@ -215,6 +216,39 @@ describe('the page', () => {
 });
 
 describe('the header', () => {
+  // @spec UI-WEEK-023
+  it('shows each stat with its icon, its name as hidden text and a tooltip with its value', () => {
+    const r = waitUntil(playing(), 'level');
+    const { root } = makeApp({ run: r });
+    const v = L.view(level(r), r.sim) as View;
+    const row = $(root, 'header .status-row');
+    expect($(row, '.week-number svg[data-icon=calendar]')).toBeTruthy();
+    expect(text(row, '.week-number')).toBe('Week 1');
+    const review = $(row, '[data-part=review]');
+    expect($(review, 'svg[data-icon=review]')).toBeTruthy();
+    expect(text(review, '.visually-hidden')).toBe('Review in ');
+    expect(review.getAttribute('title')).toBe('Review in 13 weeks');
+    const energy = $(row, '[data-part=energy]');
+    expect(text(energy, '.visually-hidden')).toBe('Energy ');
+    expect(energy.getAttribute('title')).toBe(`Energy: ${BAND_WORDS.energy[v.player.energy]}`);
+    const reputation = $(row, '[data-part=reputation]');
+    expect($(reputation, 'svg[data-icon=star]')).toBeTruthy();
+    expect(text(reputation, '.visually-hidden')).toBe('Reputation ');
+    expect(reputation.getAttribute('title')).toBe(`Reputation: ${word('reputation', r.sim.player.reputation)}`);
+    for (const svg of $$(row, '.week-number svg, [data-part] svg')) expect(svg.getAttribute('aria-hidden')).toBe('true');
+    expect(row.querySelector('meter')).toBeNull();
+  });
+
+  // @spec UI-WEEK-024
+  it('fills the energy battery to the band, red when empty, amber when low, green above', () => {
+    for (const band of [0, 1, 2, 3, 4]) {
+      const svg = batteryOf(band);
+      expect(svg.querySelectorAll('[data-cell=on]')).toHaveLength(band);
+      expect(svg.querySelectorAll('[data-cell]')).toHaveLength(4);
+      expect(svg.getAttribute('data-tone')).toBe(band === 0 ? 'empty' : band === 1 ? 'low' : 'ok');
+    }
+  });
+
   // @spec UI-WEEK-001
   it('shows the week, weeks to review, the days, energy, reputation and goals', () => {
     const r = waitUntil(playing(), 'level');
@@ -222,14 +256,13 @@ describe('the header', () => {
     const v = L.view(level(r), r.sim) as View;
     expect(text(root, '[data-field=week]')).toBe('1');
     expect(text(root, '[data-field=weeks-to-review]')).toBe('13');
-    expect(text(root, '.week-number')).toContain('review in 13 weeks');
+    expect(text(root, '[data-part=review]')).toBe('Review in 13 weeks');
     const { root: last } = makeApp({ run: { ...r, sim: { ...r.sim, week: 12 } } });
-    expect(text(last, '.week-number')).toMatch(/review in 1 week$/);
+    expect(text(last, '[data-part=review]')).toBe('Review in 1 week');
     const day = current(r)!.day;
     expect($$(root, '[data-panel=days] [data-day]').map((d) => d.dataset.state)).toEqual([0, 1, 2, 3, 4].map((i) => (i < day ? 'past' : i === day ? 'now' : 'ahead')));
     expect(text(root, '[data-field=energy]')).toBe(BAND_WORDS.energy[v.player.energy]);
-    // happy-dom's meter getters always read 1; the attributes, which browsers reflect, carry the range and value
-    expect([$(root, 'meter[data-meter=energy]').getAttribute('max'), $(root, 'meter[data-meter=energy]').getAttribute('value')]).toEqual(['4', String(v.player.energy)]);
+    expect($(root, 'svg[data-battery]').getAttribute('data-level')).toBe(String(v.player.energy));
     expect(text(root, '[data-field=reputation]')).toBe(word('reputation', r.sim.player.reputation));
     expect($$(root, '[data-panel=goals] [data-goal]').map((g) => [text(g, '[data-field=text]'), text(g, '[data-field=progress]')])).toEqual(v.goals.map((g) => [g.text, g.progress]));
   });

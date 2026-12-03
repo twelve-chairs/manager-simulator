@@ -13,17 +13,40 @@ const PATHS = {
   upload: ['M12 15V4', 'M7 9l5-5 5 5', 'M5 19h14'],
   /** Discard: a bin. */
   bin: ['M4 7h16', 'M9 7V4h6v3', 'M6 7l1 13h10l1-13', 'M10 11v6', 'M14 11v6'],
+  /** The turn: a calendar. */
+  calendar: ['M4 6h16v14H4z', 'M4 10h16', 'M8 3v5', 'M16 3v5'],
+  /** The review: a clipboard with a tick. */
+  review: ['M7 5H5v16h14V5h-2', 'M9 3h6v4H9z', 'M9 14l2 2 4-4'],
+  /** Reputation: a star. */
+  star: ['M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z'],
 } as const;
 
 export type IconName = keyof typeof PATHS;
 
+function el(tag: string, attrs: Record<string, string | number>): SVGElement {
+  const node = document.createElementNS(SVG, tag);
+  for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, String(v));
+  return node;
+}
+
+const LINE = { fill: 'none', stroke: 'currentColor', 'stroke-width': 2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true', focusable: 'false' };
+
 export function icon(name: IconName): SVGSVGElement {
-  const svg = document.createElementNS(SVG, 'svg');
-  for (const [k, v] of Object.entries({ viewBox: '0 0 24 24', width: '18', height: '18', fill: 'none', stroke: 'currentColor', 'stroke-width': '2', 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true', focusable: 'false', class: 'icon' })) svg.setAttribute(k, v);
-  for (const d of PATHS[name]) {
-    const path = document.createElementNS(SVG, 'path');
-    path.setAttribute('d', d);
-    svg.appendChild(path);
-  }
+  const svg = el('svg', { viewBox: '0 0 24 24', width: 18, height: 18, ...LINE, class: 'icon', 'data-icon': name }) as SVGSVGElement;
+  for (const d of PATHS[name]) svg.appendChild(el('path', { d }));
+  return svg;
+}
+
+/**
+ * The energy meter as a battery: four cells, as many filled as the energy band, red when empty, amber when low and
+ * green above; the stylesheet colours them by the battery's tone.
+ */
+// @spec UI-WEEK-024
+export function battery(band: number): SVGSVGElement {
+  const tone = band <= 0 ? 'empty' : band === 1 ? 'low' : 'ok';
+  const svg = el('svg', { viewBox: '0 0 30 16', width: 30, height: 16, ...LINE, 'stroke-width': 1.6, class: 'icon battery', 'data-battery': '', 'data-level': band, 'data-tone': tone }) as SVGSVGElement;
+  svg.appendChild(el('rect', { x: 1, y: 1.5, width: 25, height: 13, rx: 2.5 }));
+  svg.appendChild(el('path', { d: 'M28.5 6v4' }));
+  for (let i = 0; i < 4; i++) svg.appendChild(el('rect', { x: 3.5 + i * 5.5, y: 4, width: 4.5, height: 8, rx: 1, stroke: 'none', class: 'cell', 'data-cell': i < band ? 'on' : 'off' }));
   return svg;
 }
