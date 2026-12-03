@@ -17,6 +17,10 @@ const PATHS = {
   calendar: ['M4 6h16v14H4z', 'M4 10h16', 'M8 3v5', 'M16 3v5'],
   /** The review: a clipboard with a tick. */
   review: ['M7 5H5v16h14V5h-2', 'M9 3h6v4H9z', 'M9 14l2 2 4-4'],
+  /** Goals: a target. */
+  goals: ['M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18z', 'M12 7.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 1 0 0-9z', 'M12 11.5v1'],
+  /** Promotion: an arrow climbing. */
+  promotion: ['M4 18l6-6 4 4 6-7', 'M15 9h5v5'],
   /** Reputation: a star. */
   star: ['M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z'],
 } as const;

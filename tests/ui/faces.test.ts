@@ -230,14 +230,56 @@ describe('the week screen’s columns', () => {
   });
 
   // @spec UI-LAYOUT-008
-  it('shows each goal in the header as a pill with its text and progress', () => {
+  it('puts the goals behind a target icon in the header’s first row, listing each with its text and progress', () => {
     const { root } = makeApp({ run: playing() });
-    const goals = $$(root, 'header [data-panel=goals] [data-goal]');
+    const panel = $(root, 'header .status-row > details[data-panel=goals]') as HTMLDetailsElement;
+    expect(panel.open).toBe(false);
+    const button = $(panel, ':scope > summary');
+    expect(button.querySelector('svg[data-icon=goals]')).not.toBeNull();
+    expect(button.getAttribute('title')).toBe('Your goals');
+    expect(text(button, '.visually-hidden')).toBe('Your goals');
+    const energy = $(root, 'header [data-part=reputation]');
+    expect(energy.compareDocumentPosition(panel) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const goals = $$(panel, '[data-part=menu-body] [data-goal]');
     expect(goals.length).toBeGreaterThan(0);
     for (const g of goals) {
-      expect(g.classList.contains('pill')).toBe(true);
       expect($(g, '[data-field=text]').textContent).not.toBe('');
       expect($(g, '[data-field=progress]').textContent).not.toBe('');
+    }
+    button.click();
+    expect(($(root, '[data-panel=goals]') as HTMLDetailsElement).open).toBe(true);
+    click(root, '[data-scene] [data-action=wait]');
+    expect(($(root, '[data-panel=goals]') as HTMLDetailsElement).open).toBe(true);
+  });
+
+  // @spec UI-WEEK-017, UI-WEEK-025
+  it('puts the promotion behind an up-arrow with a short status, the full line in its panel and tooltip', () => {
+    const r = playing();
+    const at = (toward: Run['towardPromotion']) => {
+      const root = makeApp({ run: { ...r, towardPromotion: toward } }).root;
+      const panel = root.querySelector<HTMLElement>('header .status-row > details[data-panel=promotion]');
+      if (!panel) return null;
+      const button = $(panel, ':scope > summary');
+      expect(button.querySelector('svg[data-icon=promotion]')).not.toBeNull();
+      expect(button.getAttribute('title')).toBe(text(panel, '[data-field=promotion]'));
+      return text(button, '[data-field=promotion-short]');
+    };
+    expect(at(null)).toBe('from review 3');
+    expect(at({ kind: 'notOpenYet', reviews: 2 })).toBe('opens in 2 reviews');
+    expect(at({ kind: 'oneMore', reviewsLeft: 2 })).toBe('1 more');
+    expect(at({ kind: 'twoInARow', reviewsLeft: 3 })).toBe('2 in a row');
+    expect(at({ kind: 'outOfTime' })).toBe('out of reach');
+    expect(at({ kind: 'ended' })).toBeNull();
+    expect(at({ kind: 'promoted' })).toBeNull();
+  });
+
+  // @spec UI-LAYOUT-011
+  it('keeps one header panel open at a time among habits, How to play, goals and promotion', () => {
+    const { root } = makeApp({ run: playing() });
+    const names = ['habits', 'help', 'goals', 'promotion'];
+    for (const name of names) {
+      $(root, `[data-panel=${name}] > summary`).click();
+      expect(names.filter((n) => ($(root, `[data-panel=${n}]`) as HTMLDetailsElement).open)).toEqual([name]);
     }
   });
 
