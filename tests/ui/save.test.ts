@@ -186,11 +186,21 @@ describe('saving', () => {
   });
 
   // @spec UI-SAVE-009
-  it('offers loading a saved game from a run screen as a button beside export and discard', () => {
+  it('offers export, load and discard as named icon buttons in the week screen’s header, after How to play', () => {
     const { root } = app(memoryStorage({ [KEY]: JSON.stringify(toSave(run(2), FP)) }));
     expect($(root, '[data-screen]').dataset.screen).toBe('week');
-    const panel = $(root, '[data-panel=save]');
-    expect($$(panel, 'button').map((b) => b.textContent)).toEqual(['Export save', 'Load a saved game', 'Discard and start over']);
+    const panel = $(root, 'header .status-row [data-panel=save]');
+    const help = $(root, 'header .status-row [data-panel=help]');
+    expect(help.compareDocumentPosition(panel) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(root.querySelectorAll('[data-panel=save]')).toHaveLength(1);
+    const names = ['Export save', 'Load a saved game', 'Discard and start over'];
+    expect($$(panel, 'button').map((b) => b.textContent)).toEqual(names);
+    expect($$(panel, 'button').map((b) => b.getAttribute('title'))).toEqual(names);
+    for (const b of $$(panel, 'button')) {
+      const icon = b.querySelector('svg');
+      expect(icon?.getAttribute('aria-hidden')).toBe('true');
+      expect(b.querySelector('.visually-hidden')?.textContent).toBe(b.getAttribute('title'));
+    }
     const input = $(panel, '[data-input=import]') as HTMLInputElement;
     expect(input.hidden).toBe(true);
     let opened = 0;
@@ -291,5 +301,19 @@ describe('saving', () => {
     click(root, '[data-action=begin]');
     const state = a.state();
     expect(state.screen === 'run' && state.run.seed).toBe(77);
+  });
+});
+
+describe('the save tools off the week screen', () => {
+  // @spec UI-SAVE-009
+  it('puts the same icon buttons below the review screen', () => {
+    let r = run(2);
+    while (r.phase === 'week') r = endWeeks(r, 1);
+    const { root } = app(memoryStorage({ [KEY]: JSON.stringify(toSave(r, FP)) }));
+    expect($(root, '[data-screen]').dataset.screen).toBe('review');
+    const panel = $(root, '[data-panel=save]');
+    expect(panel.previousElementSibling?.getAttribute('data-screen')).toBe('review');
+    expect($$(panel, 'button').map((b) => b.getAttribute('title'))).toEqual(['Export save', 'Load a saved game', 'Discard and start over']);
+    expect($$(panel, 'button svg')).toHaveLength(3);
   });
 });

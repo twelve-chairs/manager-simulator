@@ -12,7 +12,8 @@ Design: [ui-design.md](ui-design.md)
 - [x] **UI-SHELL-006**: When the start screen is shown, the UI shall show the disclaimer text the UI design sets.
 - [x] **UI-SHELL-007**: When the start screen is shown, the UI shall show "Version " followed by the version the build stamped.
 - [x] **UI-SHELL-009**: When the start screen is shown, the UI shall show the line "Every promotion is a new job.", the pitch the UI design sets, a **Start a new game** button that begins a run, and a **Load a saved game** button that opens the file picker for a save to import.
-- [x] **UI-SAVE-009**: When a run screen is shown, the UI shall offer the import of UI-SAVE-007 as a **Load a saved game** button that opens the file picker, beside **Export save** and **Discard and start over**.
+- [x] **UI-SAVE-009**: When a run screen is shown, the UI shall offer the export of UI-SAVE-006, the import of UI-SAVE-007 (a button that opens the file picker) and the discard of UI-SAVE-008 as icon buttons named **Export save**, **Load a saved game** and **Discard and start over**, each name being the button's tooltip and its name for assistive technology: on the week screen in the header's first row after the How to play button, and on the review, handover and ended screens below the screen.
+- [x] **UI-SAVE-011**: When a confirmation to discard the run or to import over it is shown on the week screen, the UI shall lay it over the columns directly below the header, beside the save tools.
 - [x] **UI-SAVE-010**: When another tab writes or removes the stored save, the UI shall stop saving and stop play in this tab, and show "This run was played on in another tab, so this tab stopped saving to keep from overwriting it." with a **Continue here** button that loads the stored save as UI-SAVE-001 does, or shows the start screen when there is none.
 
 ## Accessibility

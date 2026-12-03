@@ -140,6 +140,26 @@ test('Your habits and How to play open from the header over the columns, one at 
   await expect(page.locator('[data-panel=habits] > summary')).toBeFocused();
 });
 
+// @spec UI-SAVE-009, UI-SAVE-011
+test('the save tools sit in the header as icons, and a discard asks under the header without moving the columns', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await firstMoment(page);
+  const header = await box(page, 'header.status');
+  const tools = await box(page, 'header [data-panel=save]');
+  expect(tools.y + tools.height).toBeLessThanOrEqual(header.y + header.height);
+  await expect(page.getByRole('button', { name: 'Export save' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Discard and start over' })).toBeVisible();
+  const before = await box(page, '[data-column=lead]');
+  await page.locator('[data-action=discard]').click();
+  const confirm = (await box(page, 'header [data-panel=save] .confirm'));
+  expect(confirm.y).toBeGreaterThanOrEqual(header.y + header.height - 1);
+  expect(confirm.x + confirm.width).toBeLessThanOrEqual(1440);
+  expect(await box(page, '[data-column=lead]')).toEqual(before);
+  expect(await pageScrolls(page)).toBe(false);
+  await page.getByRole('button', { name: 'Cancel' }).click();
+  await expect(page.locator('header [data-panel=save] .confirm')).toHaveCount(0);
+});
+
 // @spec UI-FACE-001
 test('faces draw under the Content-Security-Policy', async ({ page }) => {
   const problems: string[] = [];

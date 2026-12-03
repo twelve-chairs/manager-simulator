@@ -6,6 +6,7 @@ import { REVIEW_TUNING, type Standing, type TowardPromotion } from '../review';
 import { bandWord } from './bands';
 import { h, type Child } from './dom';
 import { popover } from './popover';
+import { icon, type IconName } from './icons';
 import { lineManagerRenderer } from './line-manager';
 import { seniorManagerRenderer } from './senior-manager';
 import { directorRenderer } from './director';
@@ -456,7 +457,7 @@ export function createApp(root: HTMLElement, options: AppOptions) {
 
   /** Load a saved game: a button that opens the picker of a file input hidden behind it, the same on every screen. */
   // @spec UI-SAVE-009
-  function loadControl(className?: string): Child {
+  function loadControl(className?: string, asIcon = false): Child {
     const input = h('input', {
       type: 'file',
       accept: '.json,application/json',
@@ -472,7 +473,8 @@ export function createApp(root: HTMLElement, options: AppOptions) {
         } else startImport(file);
       },
     });
-    return [h('button', { 'data-action': 'load', class: className, onClick: () => input.click() }, 'Load a saved game'), input];
+    const onClick = () => input.click();
+    return [asIcon ? iconButton('load', 'upload', 'Load a saved game', onClick) : h('button', { 'data-action': 'load', class: className, onClick }, 'Load a saved game'), input];
   }
 
   function startImport(file: Pick<File, 'size' | 'text'>) {
@@ -543,14 +545,15 @@ export function createApp(root: HTMLElement, options: AppOptions) {
     };
     return h(
       'section',
-      { 'data-panel': 'save', class: 'save' },
-      h('button', { 'data-action': 'export', onClick: () => exportSave(run) }, 'Export save'),
-      loadControl(),
-      h('button', { 'data-action': 'discard', onClick: () => {
+      { 'data-panel': 'save', class: 'save', 'aria-label': 'Your save' },
+      iconButton('export', 'download', 'Export save', () => exportSave(run)),
+      loadControl(undefined, true),
+      iconButton('discard', 'bin', 'Discard and start over', () => {
         confirmingDiscard = true;
         pendingImport = null;
         render();
-      } }, 'Discard and start over'),
+      }),
+      // @spec UI-SAVE-011
       confirmation(),
     );
   }
@@ -710,6 +713,8 @@ export function createApp(root: HTMLElement, options: AppOptions) {
           ' · reputation ', h('strong', { 'data-field': 'reputation' }, bandWord('reputation', status.reputation))),
         habits ? headerMenu(ctx, habits) : null,
         help(ctx, renderer),
+        // @spec UI-SAVE-009: on the week screen the save tools sit in the header
+        saveArea(run),
         ),
         edgeWarning(status, renderer.turn),
         // @spec UI-WEEK-017: the rule toward the player's own promotion stays in view between reviews
@@ -1071,7 +1076,8 @@ export function createApp(root: HTMLElement, options: AppOptions) {
     if (errors) root.append(errors as Node);
     if (notice) root.append(h('p', { 'data-notice': true, role: 'status', class: 'notice' }, notice));
     root.append(screen);
-    if (state.screen === 'run') root.append(saveArea(state.run) as Node);
+    // The week screen holds the save tools in its header; the other run screens have them below.
+    if (state.screen === 'run' && screen.dataset.screen !== 'week') root.append(saveArea(state.run) as Node);
     for (const c of root.querySelectorAll<HTMLElement>('[data-column]')) c.scrollTop = scrolled.get(c.dataset.column!) ?? 0;
     // @spec UI-SHELL-005
     if (focusScene) root.querySelector<HTMLElement>('[data-scene] [data-part=heading], [data-screen] > [data-part=heading]')?.focus();
@@ -1081,6 +1087,11 @@ export function createApp(root: HTMLElement, options: AppOptions) {
 
   render();
   return { state: (): AppState => structuredClone(state) };
+}
+
+/** A button that shows only an icon, its name its tooltip and, in hidden text, what assistive technology reads. */
+function iconButton(action: string, name: IconName, label: string, onClick: () => void): HTMLElement {
+  return h('button', { 'data-action': action, class: 'icon-button', title: label, onClick }, icon(name), h('span', { class: 'visually-hidden' }, label));
 }
 
 /** The elements in a child, however deeply its arrays nest. */
