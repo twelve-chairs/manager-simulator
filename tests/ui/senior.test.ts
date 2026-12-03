@@ -72,8 +72,8 @@ describe('the senior manager’s week screen', () => {
     expect(cards.map((c) => c.querySelector('[data-field=restless]')?.textContent ?? null)).toEqual(cards.map((c) => (c.dataset.manager === first ? 'Restless: may leave within weeks unless they get what they want.' : null)));
   });
 
-  // @spec UI-SENIOR-002, UI-SENIOR-003
-  it('shows a card per manager with their team beneath, labelled by where its numbers come from', () => {
+  // @spec UI-SENIOR-002, UI-SENIOR-003, UI-SENIOR-019
+  it('shows a card per manager, and each team in the teams panel, labelled by where its numbers come from', () => {
     const run = senior(5);
     const { root } = makeApp({ run, deps: both() });
     const view = seniorView(level(run), run.sim);
@@ -85,8 +85,10 @@ describe('the senior manager’s week screen', () => {
       expect(text(card, '[data-field=stress]')).toBe(BAND_WORDS.stress[m.stress]);
       expect(text(card, '[data-field=skill]')).toBe(BAND_WORDS.skill[m.skill]);
       expect(text(card, '[data-field=want]')).toBe(m.want);
+      expect(card.querySelector('[data-team]')).toBeNull();
       const t = view.teams.find((x) => x.id === m.teamId)!;
-      const team = $(card, `[data-team="${t.id}"]`);
+      const team = $(root, `[data-panel=teams] [data-team="${t.id}"]`);
+      expect(text(team, '[data-field=lead]')).toBe(`Led by ${m.name}`);
       expect(text(team, '[data-field=headcount]')).toBe(`${t.headcount} ${t.headcount === 1 ? 'person' : 'people'}`);
       expect(text(team, '[data-field=attrition]')).toBe(BAND_WORDS.risk[t.attritionRisk]);
       expect(text(team, '[data-field=source]')).toBe(t.truth ? 'as you saw it' : `as ${m.name} tells it`);
@@ -96,7 +98,10 @@ describe('the senior manager’s week screen', () => {
     const leaderless = structuredClone(run);
     const teamId = level(run).teamIds[1]!;
     leaderless.sim.teams[teamId]!.leader = null;
-    expect(text(makeApp({ run: leaderless, deps: both() }).root, `[data-panel=managers] [data-team="${teamId}"]`)).toMatch(/No manager yet/);
+    const leaderlessTeam = $(makeApp({ run: leaderless, deps: both() }).root, `[data-panel=teams] [data-team="${teamId}"]`);
+    expect(text(leaderlessTeam, '.leaderless')).toBe('No manager yet');
+    expect(leaderlessTeam.querySelector('[data-field=lead]')).toBeNull();
+    expect($$(root, '[data-panel=teams] [data-team]').map((x) => x.dataset.team)).toEqual(view.teams.map((x) => x.id));
   });
 
   // @spec UI-SENIOR-004
@@ -112,7 +117,7 @@ describe('the senior manager’s week screen', () => {
     const l = state.screen === 'run' ? level(state.run) : null;
     expect(l?.habits.oneOnOnes).toBe('weekly');
     expect(l?.habits.oversight[m]).toBe('close');
-    expect(text(root, '[data-panel=managers] [data-part=help]').length).toBeGreaterThan(0);
+    expect(text(root, '[data-panel=teams] [data-part=help]')).toBe('Each team is shown as its manager tells it, unless you saw for yourself.');
     expect(text(root, '[data-panel=habits] [data-part=help]').length).toBeGreaterThan(0);
   });
 

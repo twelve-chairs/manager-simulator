@@ -4,9 +4,8 @@ import type { Run } from '../loop';
 import { bandWord } from './bands';
 import { h, type Child } from './dom';
 import { HELP_TOPICS, PANEL_HELP } from './help';
-import { progressBar, restlessSign } from './org';
+import { peopleStrip, personChip, progressBar, restlessSign } from './org';
 import { face } from './faces';
-import { popover } from './popover';
 import { lateness, moveLine, quitLine, shareWord } from './text';
 import type { Chip, LevelRenderer, MomentDetails, ScreenContext } from './app';
 
@@ -74,33 +73,12 @@ function habitControls(ctx: ScreenContext, withHelp: boolean): Child {
   });
 }
 
-/** An engineer's chip in the team strip: their face, name and mood, opening their card over the screen. */
-// @spec UI-LINE-016, UI-LINE-017, UI-LINE-018, UI-LINE-019
-function chip(ctx: ScreenContext, p: View['people'][number], card: Child): HTMLDetailsElement {
-  const details = h(
-    'details',
-    { 'data-chip': p.id, class: 'chip-card' },
-    h('summary', {},
-      face(p, { mouth: p.motivation, stress: p.stress, restless: p.restless }),
-      h('span', { class: 'chip-text' },
-        h('strong', { 'data-part': 'chip-name' }, p.name),
-        h('small', {}, h('span', { 'data-part': 'chip-mood' }, `${bandWord('motivation', p.motivation)} · ${bandWord('stress', p.stress)}`),
-          p.restless ? [' · ', h('span', { 'data-part': 'chip-restless', class: 'restless' }, 'restless')] : null))),
-    card,
-  ) as HTMLDetailsElement;
-  return popover(ctx, details, `card:${p.id}`);
-}
-
 /** The projects and open roles, which lead the screen, and the team as a strip of chips under it. */
 // @spec UI-LINE-001, UI-LINE-002, UI-LINE-005, UI-LINE-006, UI-HELP-002
 function panels(ctx: ScreenContext): Child {
   const v = viewOf(ctx);
   return [
-    h(
-      'section',
-      { 'data-panel': 'team', 'data-place': 'strip', class: 'team' },
-      h('div', { class: 'strip-head' }, h('h2', {}, 'Your team'), h('p', { 'data-part': 'help', class: 'help' }, PANEL_HELP.team)),
-      h('div', { class: 'chips-row' }, v.people.map((p) => chip(ctx, p,
+    peopleStrip('team', 'Your team', PANEL_HELP.team, v.people.map((p) => personChip(ctx, p,
         h(
           'article',
           { 'data-person': p.id, class: 'person' },
@@ -120,7 +98,6 @@ function panels(ctx: ScreenContext): Child {
           p.wantWeeks && p.want !== 'unknown' ? h('p', { 'data-field': 'want-lever', class: 'facts' }, WANT_LEVERS[p.want]) : null,
           p.memory.length ? h('ul', { 'data-part': 'memory', class: 'memory' }, p.memory.map((note) => h('li', {}, note))) : null,
         )))),
-    ),
     h(
       'section',
       { 'data-panel': 'projects', 'data-place': 'lead', class: 'projects' },

@@ -245,7 +245,7 @@ describe('the week screen’s columns', () => {
   // @spec UI-WEEK-022
   it('shows progress bars on the senior manager’s team projects and the director’s bets', () => {
     const senior = makeApp({ run: promoted(1), deps: steady }).root;
-    expect(senior.querySelectorAll('[data-panel=managers] [data-project] progress[data-field=progress-bar]').length).toBeGreaterThan(0);
+    expect(senior.querySelectorAll('[data-panel=teams] [data-project] progress[data-field=progress-bar]').length).toBeGreaterThan(0);
     const director = makeApp({ run: promoted(2), deps: steady }).root;
     expect(director.querySelectorAll('[data-panel=senior-managers] [data-project] progress[data-field=progress-bar]').length).toBeGreaterThan(0);
   });
@@ -328,5 +328,54 @@ describe('the line manager’s team strip', () => {
     $(chip(root, id), '[data-part=menu-body]').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     expect(chip(root, id).open).toBe(false);
     expect(document.activeElement).toBe($(chip(root, id), ':scope > summary'));
+  });
+});
+
+describe('the senior manager’s managers strip', () => {
+  const chip = (root: ParentNode, id: string) => $(root, `[data-chip="${id}"]`) as HTMLDetailsElement;
+  const press = (root: ParentNode, id: string) => $(chip(root, id), ':scope > summary').click();
+
+  // @spec UI-LAYOUT-013, UI-LAYOUT-014, UI-SENIOR-019
+  it('leads with the teams and their projects beside the scene, and the managers as a strip below', () => {
+    const { root } = makeApp({ run: promoted(1), deps: steady });
+    expect($$(root, '[data-screen=week] [data-column]').map((c) => c.dataset.column)).toEqual(['lead', 'scene', 'strip']);
+    expect($$(root, '[data-column=lead] > [data-panel]').map((p) => p.dataset.panel)).toEqual(['teams']);
+    expect(text(root, '[data-panel=teams] h2')).toBe('Your teams');
+    expect($(root, '[data-column=strip] [data-panel=managers]')).toBeTruthy();
+    expect(root.querySelector('[data-column=side]')).toBeNull();
+  });
+
+  // @spec UI-SENIOR-017
+  it('shows a chip per manager with their face, name and mood in words, and restless when they are', () => {
+    const r = structuredClone(promoted(1));
+    const { root } = makeApp({ run: r, deps: steady });
+    expect(text(root, '[data-panel=managers] h2')).toBe('Your managers');
+    const ids = $$(root, '[data-panel=managers] [data-manager]').map((c) => c.dataset.manager!);
+    expect($$(root, '[data-panel=managers] [data-chip]').map((c) => c.dataset.chip)).toEqual(ids);
+    for (const id of ids) {
+      const summary = $(chip(root, id), ':scope > summary');
+      const card = $(chip(root, id), '[data-manager]');
+      expect(summary.querySelector('svg[data-face]')).not.toBeNull();
+      expect(text(summary, '[data-part=chip-name]')).toBe(text(card, '[data-field=name]'));
+      expect(text(summary, '[data-part=chip-mood]')).toBe(`${text(card, '[data-field=motivation]')} · ${text(card, '[data-field=stress]')}`);
+    }
+    r.sim.people[ids[0]!]!.restlessSince = r.sim.week;
+    expect(text(chip(makeApp({ run: r, deps: steady }).root, ids[0]!), '[data-part=chip-restless]')).toBe('restless');
+  });
+
+  // @spec UI-SENIOR-018
+  it('opens a manager’s card from their chip, one at a time, kept across a redraw and closed on Escape', () => {
+    const { root } = makeApp({ run: promoted(1), deps: steady, attach: true });
+    const ids = $$(root, '[data-panel=managers] [data-chip]').map((c) => c.dataset.chip!);
+    expect(ids.length).toBeGreaterThan(1);
+    press(root, ids[0]!);
+    press(root, ids[1]!);
+    expect(chip(root, ids[0]!).open).toBe(false);
+    expect(chip(root, ids[1]!).open).toBe(true);
+    click(root, '[data-action=start-week]');
+    expect(chip(root, ids[1]!).open).toBe(true);
+    $(chip(root, ids[1]!), '[data-part=menu-body]').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    expect(chip(root, ids[1]!).open).toBe(false);
+    expect(document.activeElement).toBe($(chip(root, ids[1]!), ':scope > summary'));
   });
 });

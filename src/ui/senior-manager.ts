@@ -1,5 +1,5 @@
 import { draftObject } from './drafts';
-import { dueWords, progressBar, restingPromises, restlessSign, stayChoices, usualAnswers } from './org';
+import { dueWords, peopleStrip, personChip, progressBar, restingPromises, restlessSign, stayChoices, usualAnswers } from './org';
 import { face } from './faces';
 import { headcountWords, moverInto } from './chips';
 import { SENIOR_TUNING, headsLostLastMonth, quitLastMonth, shippedLastMonth, type CalibrationEntry, type ManagerView, type SeniorRecap, type SeniorState, type SeniorView } from '../levels/senior-manager';
@@ -32,7 +32,7 @@ export const SENIOR_HELP_TOPICS = [
 ] as const;
 
 const PANEL_HELP = {
-  managers: 'Each team is shown as its manager tells it, unless you saw for yourself.',
+  teams: 'Each team is shown as its manager tells it, unless you saw for yourself.',
   habits: 'Changes apply from this month’s end, and to moments from next month.',
 };
 
@@ -72,17 +72,18 @@ function habitControls(ctx: ScreenContext, withHelp: boolean): Child {
   ];
 }
 
-/** The managers, each with their team as they tell it or as the player saw it, and the habits. */
-// @spec UI-SENIOR-002, UI-SENIOR-003, UI-SENIOR-004
+/** Each team with its projects, as its manager tells it or as the player saw it, leading the screen; the managers as a strip; the habits. */
+// @spec UI-SENIOR-002, UI-SENIOR-003, UI-SENIOR-004, UI-SENIOR-019
 function panels(ctx: ScreenContext): Child {
   const v = viewOf(ctx);
   const managers = new Map(v.managers.map((m) => [m.id, m]));
-  const team = (t: SeniorView['teams'][number]) =>
-    h(
-      'div',
-      { 'data-team': t.id, ...(t.managerId ? {} : { 'data-leaderless': true }), class: 'team-card' },
+  const team = (t: SeniorView['teams'][number]) => {
+    const m = t.managerId ? managers.get(t.managerId) : undefined;
+    return h(
+      'article',
+      { 'data-team': t.id, ...(t.managerId ? {} : { 'data-leaderless': true }), class: 'team-card project' },
       h('strong', { 'data-field': 'team-name' }, t.name),
-      t.managerId ? null : h('p', { class: 'leaderless' }, 'No manager yet'),
+      m ? h('p', { 'data-field': 'lead', class: 'role' }, `Led by ${m.name}`) : h('p', { class: 'leaderless' }, 'No manager yet'),
       h('p', { class: 'facts' },
         h('span', { 'data-field': 'headcount' }, plural(t.headcount, 'person', 'people')),
         ' · seem ', h('strong', { 'data-field': 'motivation' }, bandWord('motivation', t.motivation)),
@@ -90,34 +91,34 @@ function panels(ctx: ScreenContext): Child {
         ' · risk of losing people ', h('span', { 'data-field': 'attrition' }, bandWord('risk', t.attritionRisk))),
       h('p', { class: 'source' }, h('small', { 'data-field': 'source' }, sourceOf(t, managers))),
       t.projects.map((p) =>
-        h('p', { 'data-project': p.id, class: 'project' },
+        h('p', { 'data-project': p.id, class: 'project-line' },
           h('span', { 'data-field': 'name' }, p.name), ': ',
           progressBar(percentDone(p)), h('span', { 'data-field': 'progress' }, `${percentDone(p)}% done`), ', ', h('span', { 'data-field': 'deadline' }, dueWords(ctx.run.levelStartWeek, 'month', p.deadlineWeek)),
           ' · ', h('span', { 'data-field': 'schedule' }, SCHEDULE_WORDS[p.schedule])),
       ),
     );
+  };
+  const card = (m: SeniorView['managers'][number]) =>
+    h(
+      'article',
+      { 'data-manager': m.id, class: 'person' },
+      face(m, { mouth: m.motivation, stress: m.stress, restless: m.restless }),
+      h('div', { class: 'who' }, h('strong', { 'data-field': 'name' }, m.name), h('span', { class: 'role' }, 'manager · ', h('span', { 'data-field': 'personality' }, m.personality ?? ''))),
+      h('p', { class: 'mood' }, 'Seems ', h('strong', { 'data-field': 'motivation' }, bandWord('motivation', m.motivation)), ' and ', h('strong', { 'data-field': 'stress' }, bandWord('stress', m.stress)), '.'),
+      restlessSign(m.restless),
+      h('p', { class: 'facts' }, 'Manages: ', h('span', { 'data-field': 'skill' }, bandWord('skill', m.skill)), ' · wants ', h('span', { 'data-field': 'want' }, m.want), ' · ', h('span', { 'data-field': 'performance' }, m.performance)),
+      m.memory.length ? h('ul', { 'data-part': 'memory', class: 'memory' }, m.memory.map((note) => h('li', {}, note))) : null,
+    );
+  const led = v.teams.flatMap((t) => (t.managerId && managers.has(t.managerId) ? [managers.get(t.managerId)!] : []));
   return [
     h(
       'section',
-      { 'data-panel': 'managers', class: 'team' },
-      h('h2', {}, 'Your managers'),
-      h('p', { 'data-part': 'help', class: 'help' }, PANEL_HELP.managers),
-      v.teams.map((t) => {
-        const m = t.managerId ? managers.get(t.managerId) : undefined;
-        if (!m) return team(t);
-        return h(
-          'article',
-          { 'data-manager': m.id, class: 'person' },
-          face(m, { mouth: m.motivation, stress: m.stress, restless: m.restless }),
-          h('div', { class: 'who' }, h('strong', { 'data-field': 'name' }, m.name), h('span', { class: 'role' }, 'manager · ', h('span', { 'data-field': 'personality' }, m.personality ?? ''))),
-          h('p', { class: 'mood' }, 'Seems ', h('strong', { 'data-field': 'motivation' }, bandWord('motivation', m.motivation)), ' and ', h('strong', { 'data-field': 'stress' }, bandWord('stress', m.stress)), '.'),
-          restlessSign(m.restless),
-          h('p', { class: 'facts' }, 'Manages: ', h('span', { 'data-field': 'skill' }, bandWord('skill', m.skill)), ' · wants ', h('span', { 'data-field': 'want' }, m.want), ' · ', h('span', { 'data-field': 'performance' }, m.performance)),
-          m.memory.length ? h('ul', { 'data-part': 'memory', class: 'memory' }, m.memory.map((note) => h('li', {}, note))) : null,
-          team(t),
-        );
-      }),
+      { 'data-panel': 'teams', 'data-place': 'lead', class: 'projects' },
+      h('h2', {}, 'Your teams'),
+      h('p', { 'data-part': 'help', class: 'help' }, PANEL_HELP.teams),
+      v.teams.map(team),
     ),
+    peopleStrip('managers', 'Your managers', null, led.map((m) => personChip(ctx, m, card(m)))),
     h(
       'details',
       { 'data-panel': 'habits', class: 'habits', open: ctx.drafts.get('habits')?.open === 'true', onToggle: (e: Event) => ctx.drafts.set('habits', { open: String((e.target as HTMLDetailsElement).open) }) },

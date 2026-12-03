@@ -5,6 +5,7 @@ import { h, type Child } from './dom';
 import type { Chip, ScreenContext } from './app';
 import { promisesAt } from '../levels/promises';
 import { face } from './faces';
+import { popover } from './popover';
 import type { UsualView } from '../levels/org/usual';
 
 /**
@@ -139,6 +140,32 @@ export interface LeaderCard {
   /** How they rate their people, when the level shows it. */
   rates?: 'generously' | 'carefully';
 }
+
+/**
+ * A person's chip in a strip of the people the player manages: their face, name and mood in words, opening their
+ * card over the screen.
+ */
+// @spec UI-LINE-016, UI-LINE-017, UI-LINE-018, UI-LINE-019, UI-SENIOR-017, UI-SENIOR-018
+export function personChip(ctx: ScreenContext, p: { id: string; name: string; motivation: number; stress: number; restless: boolean }, card: Child): HTMLDetailsElement {
+  const details = h(
+    'details',
+    { 'data-chip': p.id, class: 'chip-card' },
+    h('summary', {},
+      face(p, { mouth: p.motivation, stress: p.stress, restless: p.restless }),
+      h('span', { class: 'chip-text' },
+        h('strong', { 'data-part': 'chip-name' }, p.name),
+        h('small', {}, h('span', { 'data-part': 'chip-mood' }, `${bandWord('motivation', p.motivation)} · ${bandWord('stress', p.stress)}`),
+          p.restless ? [' · ', h('span', { 'data-part': 'chip-restless', class: 'restless' }, 'restless')] : null))),
+    card,
+  ) as HTMLDetailsElement;
+  return popover(ctx, details, `card:${p.id}`);
+}
+
+/** A strip of the people the player manages, under the columns: its heading, an optional help line, and their chips. */
+export const peopleStrip = (panel: string, title: string, help: string | null, chips: Child): HTMLElement =>
+  h('section', { 'data-panel': panel, 'data-place': 'strip', class: 'team' },
+    h('div', { class: 'strip-head' }, h('h2', {}, title), help ? h('p', { 'data-part': 'help', class: 'help' }, help) : null),
+    h('div', { class: 'chips-row' }, chips));
 
 /** The line under a restless person's mood: a quit is coming, and what answers it. */
 // @spec UI-QUIT-002
