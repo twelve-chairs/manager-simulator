@@ -143,21 +143,34 @@ describe('the week screen’s columns', () => {
     expect(root.querySelector('[data-column=side]')).toBeNull();
   });
 
-  // @spec UI-LAYOUT-001, UI-LAYOUT-002, UI-LAYOUT-004
-  it('puts the director’s senior managers on the left, the scene in the centre and the people above on the right', () => {
+  // @spec UI-LAYOUT-013, UI-LAYOUT-014, UI-DIR-020, UI-DIR-004
+  it('leads the director’s quarter with the bets and groups, and puts the senior managers and the room above in the strip', () => {
     const { root } = makeApp({ run: promoted(2), deps: steady });
-    expect($$(root, '[data-screen=week] [data-column]').map((c) => c.dataset.column)).toEqual(['lead', 'scene', 'side']);
-    expect($(root, '[data-column=lead] [data-panel=senior-managers]')).toBeTruthy();
-    expect($(root, '[data-column=side] [data-panel=upward]')).toBeTruthy();
-    expect($(root, '[data-column=side] [data-panel=bets]')).toBeTruthy();
+    expect($$(root, '[data-screen=week] [data-column]').map((c) => c.dataset.column)).toEqual(['lead', 'scene', 'strip']);
+    expect($$(root, '[data-column=lead] > [data-panel]').map((p) => p.dataset.panel)).toEqual(['bets', 'groups']);
+    expect(text(root, '[data-panel=groups] h2')).toBe('Your groups');
+    expect($$(root, '[data-column=strip] > [data-panel]').map((p) => p.dataset.panel)).toEqual(['senior-managers', 'upward']);
+    expect(text(root, '[data-panel=senior-managers] h2')).toBe('Your senior managers');
+    expect(text(root, '[data-panel=upward] h2')).toBe('Above and beside you');
+  });
+
+  // @spec UI-LAYOUT-013, UI-LAYOUT-014, UI-VP-019, UI-VP-003
+  it('leads the VP’s quarter with the year’s plan and the divisions, and puts the directors and the leadership team in the strip', () => {
+    const { root } = makeApp({ run: promoted(3), deps: steady });
+    expect($$(root, '[data-screen=week] [data-column]').map((c) => c.dataset.column)).toEqual(['lead', 'scene', 'strip']);
+    expect($$(root, '[data-column=lead] > [data-panel]').map((p) => p.dataset.panel)).toEqual(['plan', 'divisions']);
+    expect(text(root, '[data-panel=divisions] h2')).toBe('Your divisions');
+    expect($$(root, '[data-column=strip] > [data-panel]').map((p) => p.dataset.panel)).toEqual(['directors', 'leadership']);
+    expect(text(root, '[data-panel=directors] h2')).toBe('Your directors');
+    expect(text(root, '[data-panel=leadership] h2')).toBe('The leadership team');
   });
 
   // @spec UI-LAYOUT-009
-  it('lets the left and side columns take keyboard focus', () => {
-    expect($(makeApp({ run: playing() }).root, '[data-column=lead]').getAttribute('tabindex')).toBe('0');
-    const director = makeApp({ run: promoted(2), deps: steady }).root;
-    expect($(director, '[data-column=lead]').getAttribute('tabindex')).toBe('0');
-    expect($(director, '[data-column=side]').getAttribute('tabindex')).toBe('0');
+  it('lets the work column take keyboard focus, at every level', () => {
+    for (const { root } of [makeApp({ run: playing() }), makeApp({ run: promoted(1), deps: steady }), makeApp({ run: promoted(2), deps: steady }), makeApp({ run: promoted(3), deps: steady })]) {
+      expect($(root, '[data-column=lead]').getAttribute('tabindex')).toBe('0');
+      expect(root.querySelector('[data-column=side]')).toBeNull();
+    }
   });
 
   // @spec UI-LAYOUT-007, UI-HELP-001
@@ -247,7 +260,7 @@ describe('the week screen’s columns', () => {
     const senior = makeApp({ run: promoted(1), deps: steady }).root;
     expect(senior.querySelectorAll('[data-panel=teams] [data-project] progress[data-field=progress-bar]').length).toBeGreaterThan(0);
     const director = makeApp({ run: promoted(2), deps: steady }).root;
-    expect(director.querySelectorAll('[data-panel=senior-managers] [data-project] progress[data-field=progress-bar]').length).toBeGreaterThan(0);
+    expect(director.querySelectorAll('[data-panel=groups] [data-project] progress[data-field=progress-bar]').length).toBeGreaterThan(0);
   });
 
   // @spec UI-LAYOUT-006
@@ -377,5 +390,49 @@ describe('the senior manager’s managers strip', () => {
     $(chip(root, ids[1]!), '[data-part=menu-body]').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     expect(chip(root, ids[1]!).open).toBe(false);
     expect(document.activeElement).toBe($(chip(root, ids[1]!), ':scope > summary'));
+  });
+});
+
+describe('the director’s and VP’s strips', () => {
+  const chip = (root: ParentNode, id: string) => $(root, `[data-chip="${id}"]`) as HTMLDetailsElement;
+  const press = (root: ParentNode, id: string) => $(chip(root, id), ':scope > summary').click();
+
+  // @spec UI-DIR-020, UI-VP-019
+  it('shows a chip per leader with their face, name and mood, opening their card', () => {
+    for (const [r, panel, attr] of [[promoted(2), 'senior-managers', 'seniorManager'], [promoted(3), 'directors', 'director']] as const) {
+      const { root } = makeApp({ run: r, deps: steady });
+      const cards = $$(root, `[data-panel=${panel}] [data-chip]`);
+      expect(cards.length).toBeGreaterThan(1);
+      for (const c of cards) {
+        const card = $(c, '[data-part=menu-body] > article');
+        expect(card.dataset[attr]).toBe(c.dataset.chip);
+        expect(text(c, '[data-part=chip-name]')).toBe(text(card, '[data-field=name]'));
+        expect(text(c, '[data-part=chip-mood]')).toBe(`${text(card, '[data-field=motivation]')} · ${text(card, '[data-field=stress]')}`);
+        expect(c.querySelector(':scope > summary svg[data-face]')).not.toBeNull();
+      }
+    }
+  });
+
+  // @spec UI-DIR-004, UI-VP-003, UI-DIR-021
+  it('shows a chip per person above or beside the player with their role and trust, opening their card one at a time', () => {
+    for (const [r, panel] of [[promoted(2), 'upward'], [promoted(3), 'leadership']] as const) {
+      const { root } = makeApp({ run: r, deps: steady, attach: true });
+      const ids = $$(root, `[data-panel=${panel}] [data-chip]`).map((c) => c.dataset.chip!);
+      expect(ids).toHaveLength(3);
+      for (const id of ids) {
+        const card = $(chip(root, id), '[data-outsider]');
+        expect(text(chip(root, id), '[data-part=chip-mood]')).toBe(`${text(card, '[data-field=role]')} · ${text(card, '[data-field=trust]')}`);
+        expect($(chip(root, id), ':scope > summary svg[data-face]').getAttribute('data-brows')).toBe('relaxed');
+      }
+      press(root, ids[0]!);
+      press(root, ids[1]!);
+      expect(chip(root, ids[0]!).open).toBe(false);
+      expect(chip(root, ids[1]!).open).toBe(true);
+      $(chip(root, ids[1]!), '[data-part=menu-body]').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      expect(chip(root, ids[1]!).open).toBe(false);
+      expect(document.activeElement).toBe($(chip(root, ids[1]!), ':scope > summary'));
+      // A new page opens with none.
+      expect($$(makeApp({ run: r, deps: steady }).root, `[data-panel=${panel}] [data-chip]`).every((c) => !(c as HTMLDetailsElement).open)).toBe(true);
+    }
   });
 });

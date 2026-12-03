@@ -78,8 +78,14 @@ describe('the VP’s week screen', () => {
     expect(cards).toHaveLength(3);
     for (const card of cards) {
       expect(text(card, '[data-field=skill]')).toMatch(new RegExp(BAND_WORDS.skill.join('|')));
-      expect(text(card, '[data-division] [data-field=source]')).toBe('at the survey in quarter 1');
-      expect(text(card, '[data-division] [data-field=headcount]')).toMatch(/\d+ people/);
+      expect(card.querySelector('[data-division]')).toBeNull();
+    }
+    const divisions = $$(root, '[data-panel=divisions] [data-division]');
+    expect(divisions).toHaveLength(3);
+    for (const d of divisions) {
+      expect(text(d, '[data-field=source]')).toBe('at the survey in quarter 1');
+      expect(text(d, '[data-field=headcount]')).toMatch(/\d+ people/);
+      expect(text(d, '[data-field=lead]')).toMatch(/^Led by /);
     }
   });
 
@@ -206,7 +212,7 @@ describe('the VP’s week screen', () => {
   it('holds the VP’s How to play topics and panel help', () => {
     const { root } = makeApp({ run: vp(3), deps: all() });
     expect($$(root, '[data-panel=help] [data-topic]').map((t) => t.dataset.topic)).toEqual(VP_HELP_TOPICS.map((t) => t.id));
-    for (const panel of ['directors', 'leadership', 'plan', 'habits']) expect(text(root, `[data-panel=${panel}] [data-part=help]`).length).toBeGreaterThan(10);
+    for (const panel of ['divisions', 'leadership', 'plan', 'habits']) expect(text(root, `[data-panel=${panel}] [data-part=help]`).length).toBeGreaterThan(10);
   });
 });
 

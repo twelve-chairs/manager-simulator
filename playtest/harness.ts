@@ -561,7 +561,7 @@ function playInPage(options: InPage): PlaySummary {
     /** The division calmest as last surveyed, among those the priority's choices name. */
     const calmest = () => {
       const named = choices.filter((c) => (c.dataset.choice ?? '').startsWith('one:')).map((c) => c.dataset.choice!.slice('one:'.length));
-      const stress = (id: string) => bandOf('stress', text(`[data-panel=directors] [data-division="${id}"] [data-field=stress]`));
+      const stress = (id: string) => bandOf('stress', text(`[data-panel=divisions] [data-division="${id}"] [data-field=stress]`));
       const id = [...named].sort((a, b) => stress(a) - stress(b) || (a < b ? -1 : 1))[0];
       return id ? by((x) => x === `one:${id}`) : prefer(['spread']);
     };
@@ -606,7 +606,7 @@ function playInPage(options: InPage): PlaySummary {
     const better = situation ? options.better[title] : undefined;
     /** Funds the first bet on offer on the group with the lowest stress, as the group panel shows it. */
     const fundBets = () => {
-      const groups = qa('[data-panel=senior-managers] [data-group]').map((g) => ({ id: g.dataset.group!, stress: bandOf('stress', text('[data-field=stress]', g)) }));
+      const groups = qa('[data-panel=groups] [data-group]').map((g) => ({ id: g.dataset.group!, stress: bandOf('stress', text('[data-field=stress]', g)) }));
       const calmest = [...groups].sort((a, b) => a.stress - b.stress || (a.id < b.id ? -1 : 1))[0];
       const picker = q('[data-scene] [data-offer] select') as HTMLSelectElement | null;
       if (!calmest || !picker) return prefer(['none']);

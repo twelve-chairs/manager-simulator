@@ -92,7 +92,7 @@ export function progressBar(pct: number): HTMLElement {
 }
 
 export const projectLine = (p: ProjectLine, due: (deadlineWeek: number) => string) =>
-  h('p', { 'data-project': p.id, class: 'project' },
+  h('p', { 'data-project': p.id, class: 'project-line' },
     h('span', { 'data-field': 'name' }, p.name), ': ',
     progressBar(percentDone(p)),
     h('span', { 'data-field': 'progress' }, `${percentDone(p)}% done`), ', ', h('span', { 'data-field': 'deadline' }, due(p.deadlineWeek)),
@@ -109,13 +109,14 @@ export interface UnitCard {
   projects: ProjectLine[];
 }
 
-/** A unit as its card shows it: name, headcount, mood in words with where it comes from, and its projects. */
-export function unitCard(u: UnitCard, kind: 'group' | 'division', leaderless: string, source: string, due: (deadlineWeek: number) => string): Child {
+/** A unit as its card shows it: name, who leads it, headcount, mood in words with where it comes from, and its projects. */
+// @spec UI-DIR-003, UI-VP-002
+export function unitCard(u: UnitCard, kind: 'group' | 'division', leaderless: string, source: string, due: (deadlineWeek: number) => string, leader?: string): Child {
   return h(
-    'div',
-    { [`data-${kind}`]: u.id, ...(u.leaderId ? {} : { 'data-leaderless': true }), class: 'team-card' },
+    'article',
+    { [`data-${kind}`]: u.id, ...(u.leaderId ? {} : { 'data-leaderless': true }), class: 'team-card project' },
     h('strong', { 'data-field': `${kind}-name` }, u.name),
-    u.leaderId ? null : h('p', { class: 'leaderless' }, leaderless),
+    u.leaderId && leader ? h('p', { 'data-field': 'lead', class: 'role' }, `Led by ${leader}`) : u.leaderId ? null : h('p', { class: 'leaderless' }, leaderless),
     h('p', { class: 'facts' },
       h('span', { 'data-field': 'headcount' }, plural(u.headcount, 'person', 'people')),
       ' · seem ', h('strong', { 'data-field': 'motivation' }, bandWord('motivation', u.motivation)),
@@ -145,17 +146,27 @@ export interface LeaderCard {
  * A person's chip in a strip of the people the player manages: their face, name and mood in words, opening their
  * card over the screen.
  */
-// @spec UI-LINE-016, UI-LINE-017, UI-LINE-018, UI-LINE-019, UI-SENIOR-017, UI-SENIOR-018
+// @spec UI-LINE-016, UI-LINE-017, UI-LINE-018, UI-LINE-019, UI-SENIOR-017, UI-SENIOR-018, UI-DIR-020, UI-DIR-021, UI-VP-019
 export function personChip(ctx: ScreenContext, p: { id: string; name: string; motivation: number; stress: number; restless: boolean }, card: Child): HTMLDetailsElement {
+  return chipOf(ctx, p, { mouth: p.motivation, stress: p.stress, restless: p.restless }, `${bandWord('motivation', p.motivation)} · ${bandWord('stress', p.stress)}`, card);
+}
+
+/** The chip of someone above or beside the player: their face by trust, their role and their trust in words. */
+// @spec UI-DIR-004, UI-DIR-021, UI-VP-003
+export function outsiderChip(ctx: ScreenContext, u: OutsiderCard, roles: { executive: string; peer: string }, account?: string[]): HTMLDetailsElement {
+  return chipOf(ctx, u, { mouth: u.trust }, `${roles[u.role]} · ${bandWord('trust', u.trust)}`, outsiderCard(u, roles, account));
+}
+
+function chipOf(ctx: ScreenContext, p: { id: string; name: string }, look: { mouth: number; stress?: number; restless?: boolean }, words: string, card: Child): HTMLDetailsElement {
   const details = h(
     'details',
     { 'data-chip': p.id, class: 'chip-card' },
     h('summary', {},
-      face(p, { mouth: p.motivation, stress: p.stress, restless: p.restless }),
+      face(p, look),
       h('span', { class: 'chip-text' },
         h('strong', { 'data-part': 'chip-name' }, p.name),
-        h('small', {}, h('span', { 'data-part': 'chip-mood' }, `${bandWord('motivation', p.motivation)} · ${bandWord('stress', p.stress)}`),
-          p.restless ? [' · ', h('span', { 'data-part': 'chip-restless', class: 'restless' }, 'restless')] : null))),
+        h('small', {}, h('span', { 'data-part': 'chip-mood' }, words),
+          look.restless ? [' · ', h('span', { 'data-part': 'chip-restless', class: 'restless' }, 'restless')] : null))),
     card,
   ) as HTMLDetailsElement;
   return popover(ctx, details, `card:${p.id}`);
@@ -173,7 +184,7 @@ export const restlessSign = (restless: boolean): Child =>
   restless ? h('p', { 'data-field': 'restless', class: 'restless' }, 'Restless: may leave within weeks unless they get what they want.') : null;
 
 /** A unit's leader as a person, with their unit under them. */
-export function leaderCard(m: LeaderCard, attribute: string, role: string, unit: Child): Child {
+export function leaderCard(m: LeaderCard, attribute: string, role: string, unit: Child = null): Child {
   return h(
     'article',
     { [attribute]: m.id, class: 'person' },

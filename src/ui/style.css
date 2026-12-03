@@ -88,30 +88,32 @@ details.menu[data-panel=help] .menu-body { font-size: 0.92rem; }
 @media (max-width: 759px) { .menu-body { left: 0; width: auto; } }
 
 /* Layout: the lead panels, the scene, the rest and a strip under them. On a phone, one column the page scrolls: scene first. */
-.layout { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: 'scene' 'lead' 'side' 'strip'; gap: 14px; align-items: start; }
+.layout { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: 'scene' 'lead' 'strip'; gap: 14px; align-items: start; }
 .lead { grid-area: lead; }
-.strip { grid-area: strip; position: relative; z-index: 3; }
+.strip { grid-area: strip; position: relative; z-index: 3; display: flex; flex-wrap: wrap; gap: 10px; }
+.strip > .team { flex: 1 1 22rem; }
+/* Two boxes share the strip from the director up: each heading sits above its chips, so the strip stays one row of chips tall. */
+.strip:has(> .team + .team) > .team { flex-direction: column; align-items: stretch; gap: 4px; }
+.strip:has(> .team + .team) .strip-head { flex: none; flex-direction: row; flex-wrap: wrap; align-items: baseline; gap: 0 10px; }
+.strip:has(> .team + .team) .chips-row { flex: none; }
+p.quiet { border: 0; padding: 0; }
 .stage { grid-area: scene; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; align-content: start; }
-.side { grid-area: side; }
 .column h2 { font-size: 1.15rem; }
 .column .help { font-size: 0.82rem; margin: 0 0 6px; }
 
 /* A screen big enough holds the whole week screen in the window: the page stays put and each column scrolls on its own.
-   @spec UI-LAYOUT-001, UI-LAYOUT-002, UI-LAYOUT-003, UI-LAYOUT-004, UI-LAYOUT-005, UI-LAYOUT-013, UI-LAYOUT-014 */
+   @spec UI-LAYOUT-003, UI-LAYOUT-005, UI-LAYOUT-013, UI-LAYOUT-014 */
 @media (min-width: 760px) and (min-height: 600px) {
   #app:has(> [data-screen=week]) { max-width: 96rem; height: 100vh; height: 100dvh; display: flex; flex-direction: column; padding-top: 12px; padding-bottom: 8px; }
   #app:has(> [data-screen=week]) > :not([data-screen]) { flex: none; }
   .week { flex: 1; min-height: 0; display: flex; flex-direction: column; }
-  .layout { flex: 1; min-height: 0; align-items: stretch; grid-template-columns: minmax(0, 1fr) minmax(16rem, 21rem); grid-template-rows: minmax(0, 1.2fr) minmax(0, 1fr); grid-template-areas: 'scene lead' 'scene side'; }
-  /* With no side panels (the line manager): the lead panels beside the scene, and the strip under both. */
-  .layout.no-side { grid-template-columns: minmax(15rem, 21rem) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); grid-template-areas: 'lead scene'; }
-  .layout.no-side.with-strip { grid-template-rows: minmax(0, 1fr) auto; grid-template-areas: 'lead scene' 'strip strip'; }
+  /* The work beside the scene, and the strip of people under both. */
+  .layout { flex: 1; min-height: 0; align-items: stretch; grid-template-columns: minmax(15rem, 21rem) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; grid-template-areas: 'lead scene' 'strip strip'; }
   .column { min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; padding-right: 4px; }
   #app:has(> [data-screen=week]) > .save { margin-top: 8px; padding-top: 6px; }
 }
 @media (min-width: 1100px) and (min-height: 600px) {
-  .layout { grid-template-columns: minmax(18rem, 24rem) minmax(0, 1fr) minmax(15rem, 19rem); grid-template-rows: minmax(0, 1fr); grid-template-areas: 'lead scene side'; }
-  .layout.no-side { grid-template-columns: minmax(18rem, 24rem) minmax(0, 1fr); }
+  .layout { grid-template-columns: minmax(18rem, 24rem) minmax(0, 1fr); }
 }
 
 /* The scene */
@@ -136,7 +138,7 @@ details.menu[data-panel=help] .menu-body { font-size: 0.92rem; }
 .habit-name { font-weight: 600; margin-right: 0.4rem; }
 
 /* The people and projects: dense cards, the face beside the name, so a team fits beside the scene. */
-.side, .lead { display: grid; gap: 12px; align-content: start; }
+.lead { display: grid; gap: 12px; align-content: start; }
 .lead .project > strong { font-family: var(--display); font-size: 1.05rem; }
 .lead progress.bar { width: 7rem; }
 

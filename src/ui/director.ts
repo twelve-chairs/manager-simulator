@@ -6,7 +6,7 @@ import { band } from '../levels/line-manager';
 import { bandWord } from './bands';
 import { h, type Child } from './dom';
 import { askFacts, askHistory, headsChangeLine, headsLostLine, lossesAheadLine, lossTrendLine, quitLine, shareWord } from './text';
-import { SCHEDULE_WORDS, careerLines, dueWords, habitControls as habitControlsOf, habitsPanel, headcountChips, leaderCard, leaderChips, leaderLine, outsiderCard, playerChips, plural, progressBar, recapPart, sharedMeasureValue, stayChoices, trustChips, unitCard , orgLastTurn } from './org';
+import { SCHEDULE_WORDS, careerLines, dueWords, habitControls as habitControlsOf, habitsPanel, headcountChips, leaderCard, leaderChips, leaderLine, outsiderChip, peopleStrip, personChip, playerChips, plural, progressBar, recapPart, sharedMeasureValue, stayChoices, trustChips, unitCard , orgLastTurn } from './org';
 import type { Chip, LevelRenderer, MomentDetails, ScreenContext } from './app';
 
 
@@ -26,7 +26,7 @@ export const DIRECTOR_HELP_TOPICS = [
 ] as const;
 
 const PANEL_HELP = {
-  seniorManagers: 'Each group’s mood is from the last survey, unless your listening tour saw it this quarter. A group’s risk of losing people rises as its motivation falls and its stress climbs.',
+  groups: 'Each group’s mood is from the last survey, unless your listening tour saw it this quarter. A group’s risk of losing people rises as its motivation falls and its stress climbs.',
   upward: 'How much your executive and peers trust you shapes your headcount and your bets.',
   bets: 'A bet lands if its project ships by its deadline.',
   habits: 'Changes apply from this quarter’s end, and to moments from next quarter.',
@@ -49,35 +49,19 @@ const PEER_HELPS_BAND = band(DIRECTOR_TUNING.bets.peerTrust);
 // @spec UI-DIR-006
 const habitControls = (ctx: ScreenContext, withHelp: boolean): Child => habitControlsOf(ctx, HABITS, viewOf(ctx).habits as unknown as Record<string, string>, withHelp);
 
-/** The senior managers with their groups, the room above, the bets and the habits. */
+/** The bets and the groups, which lead the screen; the senior managers and the room above as strips; the habits. */
 // @spec UI-DIR-002, UI-DIR-003, UI-DIR-004, UI-DIR-005, UI-DIR-006
 function panels(ctx: ScreenContext): Child {
   const v = viewOf(ctx);
   const due = (deadlineWeek: number) => dueWords(ctx.run.levelStartWeek, 'quarter', deadlineWeek);
   const leads = new Map(v.seniorManagers.map((m) => [m.id, m]));
   const groupNames = new Map(v.groups.map((g) => [g.id, g.name]));
-  const group = (g: DirectorView['groups'][number]) => unitCard({ ...g, leaderId: g.seniorManagerId }, 'group', 'No senior manager yet', g.seen === 'tour' ? 'as you saw it' : `at the survey in quarter ${g.quarter}`, due);
+  const group = (g: DirectorView['groups'][number]) => unitCard({ ...g, leaderId: g.seniorManagerId }, 'group', 'No senior manager yet', g.seen === 'tour' ? 'as you saw it' : `at the survey in quarter ${g.quarter}`, due, g.seniorManagerId ? leads.get(g.seniorManagerId)?.name : undefined);
+  const led = v.groups.flatMap((g) => (g.seniorManagerId && leads.has(g.seniorManagerId) ? [leads.get(g.seniorManagerId)!] : []));
   return [
     h(
       'section',
-      { 'data-panel': 'senior-managers', class: 'team' },
-      h('h2', {}, 'Your senior managers'),
-      h('p', { 'data-part': 'help', class: 'help' }, PANEL_HELP.seniorManagers),
-      v.groups.map((g) => {
-        const m = g.seniorManagerId ? leads.get(g.seniorManagerId) : undefined;
-        return m ? leaderCard(m, 'data-senior-manager', 'senior manager', group(g)) : group(g);
-      }),
-    ),
-    h(
-      'section',
-      { 'data-panel': 'upward', class: 'team' },
-      h('h2', {}, 'Above and beside you'),
-      h('p', { 'data-part': 'help', class: 'help' }, PANEL_HELP.upward),
-      v.upward.map((u) => outsiderCard(u, { executive: 'your executive', peer: 'a peer director' })),
-    ),
-    h(
-      'section',
-      { 'data-panel': 'bets', class: 'projects' },
+      { 'data-panel': 'bets', 'data-place': 'lead', class: 'projects' },
       h('h2', {}, 'Your bets'),
       h('p', { 'data-part': 'help', class: 'help' }, PANEL_HELP.bets),
       v.bets.length
@@ -92,6 +76,13 @@ function panels(ctx: ScreenContext): Child {
               h('p', {}, h('small', { 'data-field': 'stakes' }, stakes(b.landing, b.failing)))))
         : h('p', { class: 'quiet' }, 'No bet is funded.'),
     ),
+    // @spec UI-DIR-020
+    h('section', { 'data-panel': 'groups', 'data-place': 'lead', class: 'projects' },
+      h('h2', {}, 'Your groups'),
+      h('p', { 'data-part': 'help', class: 'help' }, PANEL_HELP.groups),
+      v.groups.map(group)),
+    peopleStrip('senior-managers', 'Your senior managers', null, led.map((m) => personChip(ctx, m, leaderCard(m, 'data-senior-manager', 'senior manager')))),
+    peopleStrip('upward', 'Above and beside you', PANEL_HELP.upward, v.upward.map((u) => outsiderChip(ctx, u, { executive: 'your executive', peer: 'a peer director' }))),
     habitsPanel(ctx, PANEL_HELP.habits, habitControls(ctx, false), PROMISE_KEEPS),
   ];
 }

@@ -3,7 +3,7 @@ import { headsLostLastQuarter, lossTrendLastQuarter, priorityLastQuarter, quitLa
 import type { Run } from '../loop';
 import { bandWord } from './bands';
 import { h, type Child } from './dom';
-import { SCHEDULE_WORDS, careerLines, dueWords, habitControls as habitControlsOf, habitsPanel, headcountChips, leaderCard, leaderChips, leaderLine, outsiderCard, playerChips, plural, progressBar, recapPart, sharedMeasureValue, stayChoices, trustChips, unitCard , orgLastTurn } from './org';
+import { SCHEDULE_WORDS, careerLines, dueWords, habitControls as habitControlsOf, habitsPanel, headcountChips, leaderCard, leaderChips, leaderLine, outsiderChip, peopleStrip, personChip, playerChips, plural, progressBar, recapPart, sharedMeasureValue, stayChoices, trustChips, unitCard , orgLastTurn } from './org';
 import { championCard, fitLines, headcount } from './director';
 import { headsChangeLine, headsLostLine, lossesAheadLine, lossTrendLine, quitLine, shareWord } from './text';
 import type { Chip, LevelRenderer, MomentDetails, ScreenContext } from './app';
@@ -22,7 +22,7 @@ export const VP_HELP_TOPICS = [
 ] as const;
 
 const PANEL_HELP = {
-  directors: 'Each division’s mood is from the last survey.',
+  divisions: 'Each division’s mood is from the last survey.',
   leadership: 'How much your CEO and peers trust you shapes the budget and how disputes settle.',
   plan: 'The year’s heads arrive over its four quarters, to the directors you backed, and any left over to the division under most strain.',
   habits: 'Changes apply from this quarter’s end, and to moments from next quarter.',
@@ -49,7 +49,7 @@ function plan(v: VpView, due: (deadlineWeek: number) => string): Child {
   const pr = p.priority;
   return h(
     'section',
-    { 'data-panel': 'plan', class: 'projects' },
+    { 'data-panel': 'plan', 'data-place': 'lead', class: 'projects' },
     h('h2', {}, 'The year’s plan'),
     h('p', { 'data-part': 'help', class: 'help' }, PANEL_HELP.plan),
     h('p', { 'data-field': 'heads' }, heads),
@@ -62,33 +62,24 @@ function plan(v: VpView, due: (deadlineWeek: number) => string): Child {
   );
 }
 
-/** The directors with their divisions, the leadership team, the year's plan and the habits. */
+/** The year's plan and the divisions, which lead the screen; the directors and the leadership team as strips; the habits. */
 // @spec UI-VP-002, UI-VP-003, UI-VP-004, UI-VP-005
 function panels(ctx: ScreenContext): Child {
   const v = viewOf(ctx);
   const due = (deadlineWeek: number) => dueWords(ctx.run.levelStartWeek, 'quarter', deadlineWeek);
   const leads = new Map(v.directors.map((m) => [m.id, m]));
-  const division = (d: VpView['divisions'][number]) => unitCard({ ...d, leaderId: d.directorId }, 'division', 'No director yet', `at the survey in quarter ${d.quarter}`, due);
+  const division = (d: VpView['divisions'][number]) => unitCard({ ...d, leaderId: d.directorId }, 'division', 'No director yet', `at the survey in quarter ${d.quarter}`, due, d.directorId ? leads.get(d.directorId)?.name : undefined);
+  const led = v.divisions.flatMap((d) => (d.directorId && leads.has(d.directorId) ? [leads.get(d.directorId)!] : []));
   return [
-    h(
-      'section',
-      { 'data-panel': 'directors', class: 'team' },
-      h('h2', {}, 'Your directors'),
-      h('p', { 'data-part': 'help', class: 'help' }, PANEL_HELP.directors),
-      v.divisions.map((d) => {
-        const m = d.directorId ? leads.get(d.directorId) : undefined;
-        return m ? leaderCard(m, 'data-director', 'director', division(d)) : division(d);
-      }),
-    ),
-    h(
-      'section',
-      { 'data-panel': 'leadership', class: 'team' },
-      h('h2', {}, 'The leadership team'),
-      h('p', { 'data-part': 'help', class: 'help' }, PANEL_HELP.leadership),
-      // @spec UI-VP-018
-      v.leadership.map((u) => outsiderCard(u, { executive: 'your CEO', peer: 'a peer VP' }, u.account)),
-    ),
     plan(v, due),
+    // @spec UI-VP-019
+    h('section', { 'data-panel': 'divisions', 'data-place': 'lead', class: 'projects' },
+      h('h2', {}, 'Your divisions'),
+      h('p', { 'data-part': 'help', class: 'help' }, PANEL_HELP.divisions),
+      v.divisions.map(division)),
+    peopleStrip('directors', 'Your directors', null, led.map((m) => personChip(ctx, m, leaderCard(m, 'data-director', 'director')))),
+    // @spec UI-VP-018
+    peopleStrip('leadership', 'The leadership team', PANEL_HELP.leadership, v.leadership.map((u) => outsiderChip(ctx, u, { executive: 'your CEO', peer: 'a peer VP' }, u.account))),
     habitsPanel(ctx, PANEL_HELP.habits, habitControls(ctx, false), PROMISE_KEEPS),
   ];
 }

@@ -79,9 +79,14 @@ describe('the director’s week screen', () => {
     expect(cards).toHaveLength(3);
     for (const card of cards) {
       expect(text(card, '[data-field=skill]')).toMatch(new RegExp(BAND_WORDS.skill.join('|')));
-      expect(card.querySelector('[data-group]')).not.toBeNull();
-      expect(text(card, '[data-group] [data-field=source]')).toBe('at the survey in quarter 1');
-      expect(text(card, '[data-group] [data-field=headcount]')).toMatch(/\d+ people/);
+      expect(card.querySelector('[data-group]')).toBeNull();
+    }
+    const groups = $$(root, '[data-panel=groups] [data-group]');
+    expect(groups).toHaveLength(3);
+    for (const g of groups) {
+      expect(text(g, '[data-field=source]')).toBe('at the survey in quarter 1');
+      expect(text(g, '[data-field=headcount]')).toMatch(/\d+ people/);
+      expect(text(g, '[data-field=lead]')).toMatch(/^Led by /);
     }
   });
 
@@ -104,9 +109,9 @@ describe('the director’s week screen', () => {
   it('holds the director’s How to play topics and panel help', () => {
     const { root } = makeApp({ run: director(3), deps: all() });
     expect($$(root, '[data-panel=help] [data-topic]').map((t) => t.dataset.topic)).toEqual(DIRECTOR_HELP_TOPICS.map((t) => t.id));
-    for (const panel of ['senior-managers', 'upward', 'bets', 'habits']) expect(text(root, `[data-panel=${panel}] [data-part=help]`).length).toBeGreaterThan(10);
+    for (const panel of ['groups', 'upward', 'bets', 'habits']) expect(text(root, `[data-panel=${panel}] [data-part=help]`).length).toBeGreaterThan(10);
     // what drives a group's risk of losing people
-    expect(text(root, '[data-panel=senior-managers] [data-part=help]')).toMatch(/risk of losing people rises as its motivation falls and its stress climbs/);
+    expect(text(root, '[data-panel=groups] [data-part=help]')).toMatch(/risk of losing people rises as its motivation falls and its stress climbs/);
   });
 });
 

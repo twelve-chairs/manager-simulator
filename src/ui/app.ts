@@ -722,27 +722,22 @@ export function createApp(root: HTMLElement, options: AppOptions) {
   }
 
   /**
-   * The level's lead panels, the scene and the rest, each a column that may scroll on its own, and a strip under them
-   * (UI design, The Week Screen's Layout). A panel says where it goes with `data-place`; by default the level's people
-   * lead and the other panels go to the side.
+   * The level's work and the scene, each a column that may scroll on its own, and the strip of the level's people under
+   * them (UI design, The Week Screen's Layout). A panel says where it goes with `data-place`: `strip`, or the work column.
    */
-  // @spec UI-LAYOUT-001, UI-LAYOUT-002, UI-LAYOUT-004, UI-LAYOUT-013, UI-LAYOUT-014
+  // @spec UI-LAYOUT-013, UI-LAYOUT-014
   function columns(ctx: ScreenContext, renderer: LevelRenderer, kind: ReturnType<typeof sceneKind>, panels: HTMLElement[]) {
-    const place = (p: HTMLElement) => p.dataset.place ?? (PEOPLE_PANELS.has(p.dataset.panel ?? '') ? 'lead' : 'side');
-    const at = (where: string) => panels.filter((p) => place(p) === where);
-    const side = at('side');
-    const strip = at('strip');
+    const strip = panels.filter((p) => p.dataset.place === 'strip');
     return h(
       'div',
-      { class: `layout${side.length ? '' : ' no-side'}${strip.length ? ' with-strip' : ''}` },
-      // @spec UI-LAYOUT-009: the lead and side columns may hold no control, so each takes focus itself to be scrolled from the keyboard
-      h('section', { 'data-column': 'lead', class: 'column lead', 'aria-label': at('lead').some((p) => PEOPLE_PANELS.has(p.dataset.panel ?? '')) ? 'Your people' : 'Your work', tabindex: 0 }, at('lead')),
+      { class: 'layout' },
+      // @spec UI-LAYOUT-009: the work column holds no control, so it takes focus itself to be scrolled from the keyboard
+      h('section', { 'data-column': 'lead', class: 'column lead', 'aria-label': 'Your work', tabindex: 0 }, panels.filter((p) => !strip.includes(p))),
       h('div', { 'data-column': 'scene', class: 'column stage' },
         scene(ctx, renderer, kind),
         kind === 'moment' || kind === 'reaction'
           ? h('div', { class: 'end-week' }, h('button', { 'data-action': 'end-week', onClick: () => ctx.send({ kind: 'endWeek' }, 'end-week') }, `End the ${renderer.turn}`), errorFor('end-week'))
           : null),
-      side.length ? h('aside', { 'data-column': 'side', class: 'column side', 'aria-label': 'More', tabindex: 0 }, side) : null,
       strip.length ? h('div', { 'data-column': 'strip', class: 'strip' }, strip) : null,
     );
   }
@@ -1090,9 +1085,6 @@ export function createApp(root: HTMLElement, options: AppOptions) {
 
 /** The elements in a child, however deeply its arrays nest. */
 const elementsOf = (child: Child): HTMLElement[] => (Array.isArray(child) ? child.flatMap(elementsOf) : child instanceof HTMLElement ? [child] : []);
-
-/** The panels that show the level's own people, drawn in the left column unless they say otherwise. */
-const PEOPLE_PANELS = new Set(['team', 'managers', 'senior-managers', 'directors']);
 
 const dayState = (i: number, now: number) => {
   if (i < now) return 'past';
