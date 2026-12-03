@@ -320,12 +320,13 @@ describe('the End the week button beside the scene', () => {
 
 describe('the scene', () => {
   // @spec UI-WEEK-005, UI-LINE-006
-  it('opens week 0 Before Monday, with the habits and How to play, until the week starts', () => {
+  it('opens week 0 Before Monday, with the habits and a pointer to How to play, until the week starts', () => {
     const r = run();
     const { root, app } = makeApp({ run: r });
     expect(scene(root)).toBe('before-monday');
     expect($$(root, '[data-scene] [data-habit]').map((h) => h.dataset.habit)).toEqual(['nightPages', 'oneOnOnes', 'approvals', 'ceremonies', 'growth', 'breather']);
-    expect(($(root, '[data-scene] [data-panel=help]') as HTMLDetailsElement).open).toBe(true);
+    expect(root.querySelector('[data-scene] [data-panel=help]')).toBeNull();
+    expect(text(root, '[data-scene] [data-part=help-pointer]')).toBe('How to play is behind the question mark at the top, whenever you want it.');
     select(root, '[data-scene] [data-habit=oneOnOnes]', 'weekly');
     let state = app.state();
     expect(state.screen === 'run' && level(state.run).habits.oneOnOnes).toBe('weekly');
@@ -722,10 +723,13 @@ describe('line manager panels', () => {
     expect(help).toMatch(/sleep/);
   });
 
-  // @spec UI-LINE-006
-  it('changes habits from a panel, folded after week 0, offering engineers by name', () => {
+  // @spec UI-LINE-006, UI-LAYOUT-007
+  it('changes habits from a panel in the header, closed by default, offering engineers by name', () => {
     const r = playing();
     const { root, app } = makeApp({ run: r });
+    expect(($(root, 'header [data-panel=habits]') as HTMLDetailsElement).open).toBe(false);
+    const habitsPanel = $(root, '[data-panel=habits]') as HTMLDetailsElement;
+    (habitsPanel.querySelector(':scope > summary') as HTMLElement).click();
     const people = Object.keys(r.sim.people).sort();
     const options = $$(root, '[data-panel=habits] [data-habit=growth] option').map((o) => [(o as HTMLOptionElement).value, o.textContent]);
     expect(options).toEqual([['nobody', 'Nobody'], ...people.map((id) => [id, r.sim.people[id]!.name])]);
@@ -733,9 +737,9 @@ describe('line manager panels', () => {
     const state = app.state();
     expect(state.screen === 'run' && state.run.commands.at(-1)).toEqual({ kind: 'plan', command: { kind: 'habit', habit: 'growth', value: people[2] } });
     expect(($(root, '[data-panel=habits]') as HTMLDetailsElement).open).toBe(true);
-    const later = endWeeks(r, 1);
-    const folded = makeApp({ run: later }).root;
-    expect(($(folded, '[data-panel=habits]') as HTMLDetailsElement).open).toBe(false);
+    // A new page starts with it closed, in week 0 and after.
+    expect(($(makeApp({ run: r }).root, '[data-panel=habits]') as HTMLDetailsElement).open).toBe(false);
+    expect(($(makeApp({ run: endWeeks(r, 1) }).root, '[data-panel=habits]') as HTMLDetailsElement).open).toBe(false);
   });
 
   // @spec UI-LINE-007
@@ -1110,23 +1114,27 @@ describe('content', () => {
 
 describe('help', () => {
   // @spec UI-HELP-001
-  it('shows How to play, open in the first weeks and closed after, keeping the player’s choice', () => {
+  it('shows How to play behind a ? in the header, closed by default, keeping the player’s choice', () => {
     const { root } = makeApp({ run: playing() });
-    const help = () => $(root, '[data-panel=help]') as HTMLDetailsElement;
+    const help = () => $(root, 'header [data-panel=help]') as HTMLDetailsElement;
     expect(help().tagName).toBe('DETAILS');
+    expect(help().open).toBe(false);
+    const button = $(help(), 'summary');
+    expect(button.textContent).toContain('?');
+    expect(button.getAttribute('aria-label')).toBe('How to play');
+    (help().querySelector(':scope > summary') as HTMLElement).click();
+    click(root, '[data-scene] [data-action=wait]');
     expect(help().open).toBe(true);
     expect($$(help(), '[data-topic]').map((t) => t.dataset.topic)).toEqual(['how-to-play', 'moments', 'habits', 'people', 'energy', 'reviews']);
     expect(text(help(), '[data-topic=energy]')).toContain('burn out');
 
     // the player's choice survives a redraw
-    help().open = false;
-    help().dispatchEvent(new Event('toggle'));
+    (help().querySelector(':scope > summary') as HTMLElement).click();
     click(root, '[data-scene] [data-action=wait]');
     expect(help().open).toBe(false);
 
-    const later = endWeeks(run(), 3);
-    expect(later.sim.week).toBe(3);
-    expect(($(makeApp({ run: later }).root, '[data-panel=help]') as HTMLDetailsElement).open).toBe(false);
+    // Closed by default in the first week too, before and after Monday.
+    expect(($(makeApp({ run: run() }).root, '[data-panel=help]') as HTMLDetailsElement).open).toBe(false);
   });
 
   // @spec UI-HELP-002

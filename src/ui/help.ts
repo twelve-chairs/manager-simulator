@@ -15,5 +15,3 @@ export const PANEL_HELP = {
   habits: "Changes apply from this week's end, and to moments from next week.",
 } as const;
 
-/** The How to play section starts open while the onboarding situations run. */
-export const HELP_OPEN_THROUGH_WEEK = 2;

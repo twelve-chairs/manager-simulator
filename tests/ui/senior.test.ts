@@ -52,12 +52,12 @@ describe('the handover screen', () => {
 
 describe('the senior manager’s week screen', () => {
   // @spec UI-SENIOR-001
-  it('opens the first month on a scene with the habits and How to play, until the player starts it', () => {
+  it('opens the first month on a scene with the habits and a pointer to How to play, until the player starts it', () => {
     const { root } = makeApp({ run: senior(4), deps: both() });
     expect(scene(root)).toBe('before-monday');
     expect(text(root, '[data-scene] .where')).toBe('Before the month');
     expect($$(root, '[data-scene] [data-habit]').length).toBeGreaterThan(3);
-    expect(root.querySelector('[data-scene] [data-panel=help]')).not.toBeNull();
+    expect(text(root, '[data-scene] [data-part=help-pointer]')).toBe('How to play is behind the question mark at the top, whenever you want it.');
     expect(text(root, '[data-action=start-week]')).toBe('Start month 1');
     click(root, '[data-action=start-week]');
     expect(['moment', 'done']).toContain(scene(root));
@@ -617,7 +617,7 @@ describe('help and words', () => {
   it('shows the senior manager’s How to play topics', () => {
     const { root } = makeApp({ run: senior(14), deps: both() });
     expect(SENIOR_HELP_TOPICS.map((t) => t.title)).toEqual(['How to play', 'Managers', "What you're told", 'Calibration', 'Energy', 'Reviews', 'Usual answers']);
-    expect($$(root, '[data-scene] [data-panel=help] [data-topic]').map((t) => t.dataset.topic)).toEqual(SENIOR_HELP_TOPICS.map((t) => t.id));
+    expect($$(root, 'header [data-panel=help] [data-topic]').map((t) => t.dataset.topic)).toEqual(SENIOR_HELP_TOPICS.map((t) => t.id));
   });
 
   // @spec UI-BAND-001

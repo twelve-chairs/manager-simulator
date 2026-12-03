@@ -77,8 +77,6 @@ function habitControls(ctx: ScreenContext, withHelp: boolean): Child {
 // @spec UI-LINE-001, UI-LINE-002, UI-LINE-005, UI-LINE-006, UI-HELP-002
 function panels(ctx: ScreenContext): Child {
   const v = viewOf(ctx);
-  const chosen = ctx.drafts.get('habits')?.open;
-  const habitsOpen = chosen === undefined ? ctx.run.sim.week === 0 : chosen === 'true';
   return [
     h(
       'section',
@@ -134,7 +132,7 @@ function panels(ctx: ScreenContext): Child {
     ),
     h(
       'details',
-      { 'data-panel': 'habits', class: 'habits', open: habitsOpen, onToggle: (e: Event) => ctx.drafts.set('habits', { open: String((e.target as HTMLDetailsElement).open) }) },
+      { 'data-panel': 'habits', class: 'habits', open: ctx.drafts.get('habits')?.open === 'true', onToggle: (e: Event) => ctx.drafts.set('habits', { open: String((e.target as HTMLDetailsElement).open) }) },
       h('summary', {}, 'Your habits'),
       h('p', { 'data-part': 'help', class: 'help' }, PANEL_HELP.habits),
       habitControls(ctx, false),

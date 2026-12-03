@@ -68,6 +68,25 @@ select { font: inherit; color: var(--ink); background: var(--surface); border: 1
 .goals .pill [data-field=progress] { color: var(--ink); font-weight: 600; }
 .status .promotion, .status .burnout { margin: 0; font-size: 0.82rem; }
 
+/* Your habits and How to play: buttons at the end of the header's first row, each opening a panel laid over the columns.
+   @spec UI-LAYOUT-007, UI-LAYOUT-010 */
+.status { position: relative; z-index: 2; }
+.status details.menu { background: none; border: 0; padding: 0; color: var(--ink); font-size: 1rem; }
+details.menu[data-panel=habits] { margin-left: auto; }
+details.menu > summary { list-style: none; display: inline-flex; align-items: center; gap: 6px; font-weight: 600; font-size: 0.9rem;
+  background: var(--chip); border: 1px solid var(--line); border-radius: 999px; padding: 3px 12px; user-select: none; }
+details.menu > summary::-webkit-details-marker { display: none; }
+details.menu[data-panel=habits] > summary::after { content: '▾'; font-size: 0.8em; color: var(--muted); }
+details.menu[data-panel=help] > summary { width: 1.9rem; height: 1.9rem; padding: 0; justify-content: center; font-family: var(--display); font-size: 1rem; }
+details.menu > summary:hover, details.menu[open] > summary { border-color: var(--accent); }
+details.menu[open] > summary { background: var(--surface); box-shadow: inset 0 -2px 0 var(--accent); }
+.menu-body { position: absolute; top: calc(100% + 6px); right: 0; width: min(34rem, 100%); max-height: calc(100vh - 100% - 40px); max-height: calc(100dvh - 100% - 40px); overflow-y: auto;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; box-shadow: 0 12px 32px rgb(0 0 0 / 0.18); }
+.menu-body h2 { font-size: 1.1rem; }
+.menu-body p { margin: 0 0 0.6rem; }
+details.menu[data-panel=help] .menu-body { font-size: 0.92rem; }
+@media (max-width: 759px) { .menu-body { left: 0; width: auto; } }
+
 /* Layout: the people, the scene and the rest. On a phone, one column the page scrolls: scene first. */
 .layout { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: 'scene' 'people' 'side'; gap: 14px; align-items: start; }
 .people { grid-area: people; }

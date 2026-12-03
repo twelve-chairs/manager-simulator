@@ -7,7 +7,7 @@ import { vpLevel } from '../../src/levels/vp';
 import { newRun, type Dependencies, type Run } from '../../src/loop';
 import { face } from '../../src/ui/faces';
 import { endWeeks, step, stubReview } from '../loop/fixtures';
-import { $, $$, CONTENT, makeApp, run } from './fixtures';
+import { $, $$, CONTENT, click, makeApp, run } from './fixtures';
 
 const all: Dependencies = { levels: [lineManagerLevel, seniorManagerLevel, directorLevel, vpLevel], review: stubReview('promote').review };
 const steady: Dependencies = { levels: all.levels, review: stubReview('continue').review };
@@ -137,7 +137,6 @@ describe('the week screen’s columns', () => {
     expect($(root, '[data-column=scene] [data-scene]')).toBeTruthy();
     expect($(root, '[data-column=scene] [data-action=end-week]')).toBeTruthy();
     expect($(root, '[data-column=side] [data-panel=projects]')).toBeTruthy();
-    expect($(root, '[data-column=side] [data-panel=habits]')).toBeTruthy();
   });
 
   // @spec UI-LAYOUT-001
@@ -149,22 +148,66 @@ describe('the week screen’s columns', () => {
   });
 
   // @spec UI-LAYOUT-009
-  it('lets the people column take keyboard focus', () => {
+  it('lets the people and side columns take keyboard focus', () => {
     const { root } = makeApp({ run: playing() });
     expect($(root, '[data-column=people]').getAttribute('tabindex')).toBe('0');
+    expect($(root, '[data-column=side]').getAttribute('tabindex')).toBe('0');
+  });
+
+  // @spec UI-LAYOUT-007, UI-HELP-001
+  it('puts Your habits and the ? for How to play in the header’s first row, after energy, and nowhere else', () => {
+    for (const r of [run(5), playing(), endWeeks(playing(), 2)]) {
+      const { root } = makeApp({ run: r });
+      const row = $(root, 'header .status-row');
+      const energy = $(row, '.energy');
+      const habits = $(row, '[data-panel=habits]');
+      const help = $(row, '[data-panel=help]');
+      expect(energy.compareDocumentPosition(habits) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(habits.compareDocumentPosition(help) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect($(habits, 'summary').textContent).toContain('Your habits');
+      expect(root.querySelectorAll('[data-panel=help]').length).toBe(1);
+      expect(root.querySelectorAll('[data-panel=habits]').length).toBe(1);
+      expect(root.querySelector('[data-column] [data-panel=habits], [data-column] [data-panel=help]')).toBeNull();
+    }
   });
 
   // @spec UI-LAYOUT-007
-  it('shows How to play after the panels, out of the scene’s column, once the week has started', () => {
+  it('keeps the habits panel open through a habit change', () => {
     const { root } = makeApp({ run: playing() });
-    const help = $(root, '[data-panel=help]');
-    expect(help.closest('[data-column]')!.getAttribute('data-column')).toBe('side');
-    const side = $$(root, '[data-column=side] > *');
-    expect(side[side.length - 1]).toBe(help);
-    // Before Monday keeps it in the scene.
-    const before = makeApp({ run: run(5) }).root;
-    expect(before.querySelector('[data-scene] [data-panel=help]')).not.toBeNull();
-    expect(before.querySelectorAll('[data-panel=help]').length).toBe(1);
+    const habits = () => $(root, '[data-panel=habits]') as HTMLDetailsElement;
+    (habits().querySelector(':scope > summary') as HTMLElement).click();
+    const control = $(root, '[data-panel=habits] [data-habit=ceremonies]') as unknown as HTMLSelectElement;
+    control.value = 'light';
+    control.dispatchEvent(new Event('change', { bubbles: true }));
+    expect(habits().open).toBe(true);
+    expect(($(root, '[data-panel=habits] [data-habit=ceremonies]') as unknown as HTMLSelectElement).value).toBe('light');
+  });
+
+  // @spec UI-LAYOUT-011
+  it('closes one header panel when the other opens', () => {
+    const { root } = makeApp({ run: playing() });
+    const panel = (name: string) => $(root, `[data-panel=${name}]`) as HTMLDetailsElement;
+    (panel('habits').querySelector(':scope > summary') as HTMLElement).click();
+    (panel('help').querySelector(':scope > summary') as HTMLElement).click();
+    expect(panel('habits').open).toBe(false);
+    expect(panel('help').open).toBe(true);
+    click(root, '[data-scene] [data-action=wait]');
+    expect(panel('habits').open).toBe(false);
+    expect(panel('help').open).toBe(true);
+  });
+
+  // @spec UI-LAYOUT-012
+  it('closes an open header panel on Escape and returns focus to its button', () => {
+    const { root } = makeApp({ run: playing(), attach: true });
+    for (const name of ['habits', 'help']) {
+      const panel = $(root, `[data-panel=${name}]`) as HTMLDetailsElement;
+      (panel.querySelector(':scope > summary') as HTMLElement).click();
+      const inside = $(root, `[data-panel=${name}] [data-part=menu-body]`);
+      inside.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      const after = $(root, `[data-panel=${name}]`) as HTMLDetailsElement;
+      expect(after.open).toBe(false);
+      expect(document.activeElement).toBe($(after, 'summary'));
+    }
   });
 
   // @spec UI-LAYOUT-008

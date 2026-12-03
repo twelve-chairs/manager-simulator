@@ -5,7 +5,6 @@ import type { ContentError, Situation } from '../situations';
 import { REVIEW_TUNING, type Standing, type TowardPromotion } from '../review';
 import { bandWord } from './bands';
 import { h, type Child } from './dom';
-import { HELP_OPEN_THROUGH_WEEK } from './help';
 import { lineManagerRenderer } from './line-manager';
 import { seniorManagerRenderer } from './senior-manager';
 import { directorRenderer } from './director';
@@ -295,19 +294,48 @@ function promisesPart(run: Run, renderer: LevelRenderer): { part: Child; answere
   return { part: items.length ? h('div', { 'data-part': 'recap-promises' }, h('h3', {}, 'Your promises'), h('ul', {}, items)) : null, answered: p.kept.length + p.broken.length > 0 };
 }
 
-/** How to play, open in the first weeks; once the player opens or closes it, their choice holds across redraws. */
+/** How to play, behind a ? in the header: closed until the player opens it, their choice holding across redraws. */
 // @spec UI-HELP-001
-function help(ctx: ScreenContext, renderer: LevelRenderer, open?: boolean) {
-  const chosen = ctx.drafts.get('help')?.open;
-  // Open in the level's first three turns.
-  const turnsIn = (ctx.run.sim.week - ctx.run.levelStartWeek) / STEP[renderer.turn];
-  const isOpen = open ?? (chosen === undefined ? turnsIn <= HELP_OPEN_THROUGH_WEEK : chosen === 'true');
-  return h(
+function help(ctx: ScreenContext, renderer: LevelRenderer) {
+  return headerMenu(ctx, h(
     'details',
-    { 'data-panel': 'help', class: 'help', open: isOpen, onToggle: (e: Event) => ctx.drafts.set('help', { open: String((e.target as HTMLDetailsElement).open) }) },
-    h('summary', {}, 'How to play'),
+    { 'data-panel': 'help', class: 'help' },
+    h('summary', { 'aria-label': 'How to play', title: 'How to play' }, h('span', { 'aria-hidden': 'true' }, '?')),
+    h('h2', {}, 'How to play'),
     renderer.help.map((t) => h('p', { 'data-topic': t.id }, h('strong', {}, `${t.title}. `), t.text)),
-  );
+  ) as HTMLDetailsElement);
+}
+
+/**
+ * Makes a panel a menu that opens from the header over the columns: its contents in a body laid below the header,
+ * closed until the player opens it, one menu open at a time, and Escape closing it back to its button.
+ */
+// @spec UI-LAYOUT-007, UI-LAYOUT-010, UI-LAYOUT-011, UI-LAYOUT-012
+function headerMenu(ctx: ScreenContext, panel: HTMLDetailsElement): HTMLDetailsElement {
+  const key = panel.dataset.panel!;
+  const summary = panel.querySelector<HTMLElement>(':scope > summary')!;
+  const body = h('div', { 'data-part': 'menu-body', class: 'menu-body' }, [...panel.childNodes].filter((n) => n !== summary));
+  panel.replaceChildren(summary, body);
+  panel.classList.add('menu');
+  panel.open = ctx.drafts.get(key)?.open === 'true';
+  const set = (menu: HTMLDetailsElement, open: boolean) => {
+    menu.open = open;
+    ctx.drafts.set(menu.dataset.panel!, { open: String(open) });
+  };
+  // The state is set on the click itself, not on the toggle event, which comes later: a habit changed straight after
+  // opening redraws the screen before it would arrive.
+  summary.addEventListener('click', (e) => {
+    e.preventDefault();
+    const opening = !panel.open;
+    for (const other of panel.parentElement?.querySelectorAll<HTMLDetailsElement>(':scope > details.menu') ?? []) if (other !== panel && other.open) set(other, false);
+    set(panel, opening);
+  });
+  panel.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || !panel.open) return;
+    set(panel, false);
+    summary.focus();
+  });
+  return panel;
 }
 
 /** Mounts the game in `root` and redraws it from the run after every command. */
@@ -691,6 +719,9 @@ export function createApp(root: HTMLElement, options: AppOptions) {
     const now = stripDay(run, kind, renderer.turn);
     const toReview = weeksToReview(run, options.deps);
     const promotion = run.towardPromotion ? towardPromotionLine(run.towardPromotion) : 'Promotion opens at your third review, then takes two reviews in a row rated exceeds or better.';
+    // The habits are the player's own, so they open from the header beside energy; the other panels go in the columns.
+    const panels = elementsOf(renderer.panels(ctx));
+    const habits = panels.find((p): p is HTMLDetailsElement => p.dataset.panel === 'habits' && p instanceof HTMLDetailsElement);
     return h(
       'section',
       { 'data-screen': 'week', class: 'week' },
@@ -704,6 +735,8 @@ export function createApp(root: HTMLElement, options: AppOptions) {
         h('ol', { 'data-panel': 'days', class: 'days' }, DAYS.map((d, i) => h('li', { 'data-day': i, 'data-state': dayState(i, now) }, d.slice(0, 3)))),
         h('div', { class: 'energy' }, 'Energy ', meter(status.energy, 4), ' ', h('strong', { 'data-field': 'energy' }, status.edge?.at ? 'at the edge' : bandWord('energy', status.energy)),
           ' · reputation ', h('strong', { 'data-field': 'reputation' }, bandWord('reputation', status.reputation))),
+        habits ? headerMenu(ctx, habits) : null,
+        help(ctx, renderer),
         ),
         edgeWarning(status, renderer.turn),
         // @spec UI-WEEK-017: the rule toward the player's own promotion stays in view between reviews
@@ -711,26 +744,25 @@ export function createApp(root: HTMLElement, options: AppOptions) {
         // @spec UI-LAYOUT-008
         h('ul', { 'data-panel': 'goals', class: 'goals' }, status.goals.map((g) => h('li', { 'data-goal': g.id, class: 'pill' }, h('span', { 'data-field': 'text' }, g.text), ': ', h('span', { 'data-field': 'progress' }, g.progress)))),
       ),
-      columns(ctx, renderer, kind),
+      columns(ctx, renderer, kind, panels.filter((p) => p !== habits)),
     );
   }
 
   /** The people panel, the scene and the rest, each a column that may scroll on its own (UI design, The Week Screen's Layout). */
-  // @spec UI-LAYOUT-001, UI-LAYOUT-002, UI-LAYOUT-004, UI-LAYOUT-007
-  function columns(ctx: ScreenContext, renderer: LevelRenderer, kind: ReturnType<typeof sceneKind>) {
-    const panels = elementsOf(renderer.panels(ctx));
+  // @spec UI-LAYOUT-001, UI-LAYOUT-002, UI-LAYOUT-004
+  function columns(ctx: ScreenContext, renderer: LevelRenderer, kind: ReturnType<typeof sceneKind>, panels: HTMLElement[]) {
     const isPeople = (p: HTMLElement) => PEOPLE_PANELS.has(p.dataset.panel ?? '');
     return h(
       'div',
       { class: 'layout' },
-      // @spec UI-LAYOUT-009: the people column holds no control, so it takes focus itself to be scrolled from the keyboard
+      // @spec UI-LAYOUT-009: the people and side columns hold no control, so each takes focus itself to be scrolled from the keyboard
       h('section', { 'data-column': 'people', class: 'column people', 'aria-label': 'Your people', tabindex: 0 }, panels.filter(isPeople)),
       h('div', { 'data-column': 'scene', class: 'column stage' },
         scene(ctx, renderer, kind),
         kind === 'moment' || kind === 'reaction'
           ? h('div', { class: 'end-week' }, h('button', { 'data-action': 'end-week', onClick: () => ctx.send({ kind: 'endWeek' }, 'end-week') }, `End the ${renderer.turn}`), errorFor('end-week'))
           : null),
-      h('aside', { 'data-column': 'side', class: 'column side' }, panels.filter((p) => !isPeople(p)), kind === 'before-monday' ? null : help(ctx, renderer)),
+      h('aside', { 'data-column': 'side', class: 'column side', 'aria-label': 'Projects and more', tabindex: 0 }, panels.filter((p) => !isPeople(p))),
     );
   }
 
@@ -782,7 +814,8 @@ export function createApp(root: HTMLElement, options: AppOptions) {
           heading(renderer.firstTurn.heading),
           h('p', {}, renderer.firstTurn.intro),
           renderer.habits(ctx),
-          help(ctx, renderer, true),
+          // @spec UI-WEEK-005
+          h('p', { 'data-part': 'help-pointer', class: 'help' }, 'How to play is behind the question mark at the top, whenever you want it.'),
           h('button', { 'data-action': 'start-week', class: 'primary', onClick: () => moveOn(() => (startedFirstTurn = run.levelStartWeek)) }, renderer.turn === 'week' ? 'Start the week' : `Start ${renderer.turn} 1`),
         );
       case 'recap':

@@ -32,11 +32,39 @@ test('on a wide screen the week fits the window in three columns: people, scene,
   expect(Math.abs(people.y - scene.y)).toBeLessThan(2);
   expect(Math.abs(side.y - scene.y)).toBeLessThan(2);
   expect(await pageScrolls(page)).toBe(false);
-  // Opening every fold makes the right column taller than the window: it scrolls, the page does not.
-  await page.locator('[data-panel=help]').evaluate((d) => ((d as HTMLDetailsElement).open = true));
-  await page.locator('[data-panel=habits]').evaluate((d) => ((d as HTMLDetailsElement).open = true));
-  expect(await page.locator('[data-column=side]').evaluate((c) => c.scrollHeight > c.clientHeight)).toBe(true);
+  // On a short window the team is taller than its column: the column scrolls, the page does not.
+  await page.setViewportSize({ width: 1440, height: 620 });
+  expect(await page.locator('[data-column=people]').evaluate((c) => c.scrollHeight > c.clientHeight)).toBe(true);
   expect(await pageScrolls(page)).toBe(false);
+});
+
+// @spec UI-LAYOUT-007, UI-LAYOUT-010, UI-LAYOUT-011, UI-LAYOUT-012, UI-HELP-001
+test('Your habits and How to play open from the header over the columns, one at a time, and Escape closes them', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await firstMoment(page);
+  const before = await box(page, '[data-column=people]');
+  const header = await box(page, 'header.status');
+  for (const name of ['habits', 'help']) {
+    await page.locator(`[data-panel=${name}] > summary`).click();
+    const body = page.locator(`[data-panel=${name}] [data-part=menu-body]`);
+    await expect(body).toBeVisible();
+    const b = (await body.boundingBox())!;
+    expect(b.y).toBeGreaterThanOrEqual(header.y + header.height - 1);
+    expect(b.y + b.height).toBeLessThanOrEqual(900);
+    expect(await box(page, '[data-column=people]')).toEqual(before);
+    expect(await pageScrolls(page)).toBe(false);
+  }
+  // Opening How to play closed the habits.
+  await expect(page.locator('[data-panel=habits] [data-part=menu-body]')).toBeHidden();
+  // A habit change keeps the habits open.
+  await page.locator('[data-panel=habits] > summary').click();
+  await page.locator('[data-habit=ceremonies]').focus();
+  await page.locator('[data-habit=ceremonies]').selectOption('light');
+  await expect(page.locator('[data-panel=habits] [data-part=menu-body]')).toBeVisible();
+  await expect(page.locator('[data-habit=ceremonies]')).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('[data-panel=habits] [data-part=menu-body]')).toBeHidden();
+  await expect(page.locator('[data-panel=habits] > summary')).toBeFocused();
 });
 
 // @spec UI-LAYOUT-005
