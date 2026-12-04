@@ -55,7 +55,7 @@ export function burndown(p: Project, log: readonly ProgressPoint[], week: number
 
   const chart = el('svg', {
     viewBox: `0 0 ${W} ${H}`, width: W, height: H, preserveAspectRatio: 'none', role: 'img', focusable: 'false', class: 'burndown', 'data-part': 'burndown',
-    'aria-label': `Burndown of ${p.name}: ${leftPct}% of its scope left in ${label(week)}; the plan reaches none by the end of ${label(p.deadlineWeek)}${forecast ? `; ${forecast}` : ''}.`,
+    'aria-label': `Burndown of ${p.name}: ${leftPct}% of its scope left in ${label(week)}; the plan reaches none by the end of ${label(p.deadlineWeek)}${forecast ? '; ' + forecast : ''}.`,
   }) as SVGSVGElement;
   chart.appendChild(el('line', { x1: PAD, y1: y(0), x2: W - PAD, y2: y(0), 'data-part': 'axis' }));
   chart.appendChild(el('line', { x1: x(p.deadlineWeek + 1), y1: PAD, x2: x(p.deadlineWeek + 1), y2: y(0), 'data-part': 'deadline' }));

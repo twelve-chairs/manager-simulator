@@ -1,4 +1,4 @@
-import { advance, applyEffects } from '../sim';
+import { advance, applyEffects, compareCodeUnits } from '../sim';
 import { createEngine, debriefsSince, expireStale, resolveChoice, selectSituations, type DebriefRecord, type Situation, type Timing } from '../situations';
 import { HANDOVER_NOTE } from './handover-note';
 import type { AnyLevel, ApplyResult, Command, Dependencies, Run, WeekMoment } from './types';
@@ -36,7 +36,7 @@ const TIME_ORDER = { morning: 0, afternoon: 1, night: 2 } as const;
 function recordProgress(run: Run) {
   // The run before this command shares the log, so the log and each list it changes are new, never changed in place.
   const next = { ...run.progressLog };
-  for (const id of Object.keys(run.sim.projects).sort()) {
+  for (const id of Object.keys(run.sim.projects).sort(compareCodeUnits)) {
     const p = run.sim.projects[id]!;
     const log = next[id];
     const done = p.status !== 'active';
