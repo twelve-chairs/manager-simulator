@@ -690,7 +690,8 @@ export function createApp(root: HTMLElement, options: AppOptions) {
               h('h2', { 'data-field': 'level' }, rung.level),
               h('p', { 'data-part': 'rung-text' }, `You manage ${rung.manages}. Each turn is ${rung.turn}.`),
               crew(i),
-              h('p', { 'data-field': 'status', class: 'status-tag' }, open ? 'Playable now' : 'Coming later'),
+              // @spec UI-SHELL-011: a playable rung needs no label; one not built yet says so
+              open ? null : h('p', { 'data-field': 'status', class: 'status-tag' }, 'Coming later'),
             ),
           );
         }),

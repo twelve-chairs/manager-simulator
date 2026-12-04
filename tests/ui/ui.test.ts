@@ -139,13 +139,16 @@ describe('the page', () => {
   });
 
   // @spec UI-SHELL-011
-  it('marks the rungs the game has a level for as playable, and the rest as coming later', () => {
-    const statuses = (deps: Dependencies) => $$(makeApp({ deps }).root, '[data-part=ladder] [data-field=status]').map((s) => s.textContent);
-    expect(statuses(DEPS)).toEqual(['Playable now', 'Coming later', 'Coming later']);
+  it('draws the rungs the game has a level for as playable, unlabelled, and marks the rest coming later', () => {
+    const statuses = (deps: Dependencies) =>
+      $$(makeApp({ deps }).root, '[data-part=ladder] li').map((li) => [li.dataset.state, li.querySelector('[data-field=status]')?.textContent ?? null]);
+    const playable = ['playable', null];
+    const coming = ['coming', 'Coming later'];
+    expect(statuses(DEPS)).toEqual([playable, coming, coming]);
     const as = (id: string) => ({ ...lineManagerLevel, params: { ...lineManagerLevel.params, id } }) as unknown as AnyLevel;
-    expect(statuses({ ...DEPS, levels: [lineManagerLevel, as('senior-manager')] })).toEqual(['Playable now', 'Playable now', 'Coming later']);
+    expect(statuses({ ...DEPS, levels: [lineManagerLevel, as('senior-manager')] })).toEqual([playable, playable, coming]);
     // director and above may span several levels: any of them lights the rung
-    expect(statuses({ ...DEPS, levels: [lineManagerLevel, as('vp')] })).toEqual(['Playable now', 'Coming later', 'Playable now']);
+    expect(statuses({ ...DEPS, levels: [lineManagerLevel, as('vp')] })).toEqual([playable, coming, playable]);
   });
 
   // @spec UI-SHELL-002

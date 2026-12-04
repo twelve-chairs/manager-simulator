@@ -392,6 +392,7 @@ describe('the game', () => {
   it('shows the director rung as playable when the game has the director level', () => {
     const { root } = makeApp({ deps: all() });
     const rungs = $$(root, '[data-part=ladder] li');
-    expect(rungs.at(-1)!.textContent).toMatch(/Playable now/);
+    expect(rungs.at(-1)!.dataset.state).toBe('playable');
+    expect(rungs.at(-1)!.textContent).not.toMatch(/Coming later/);
   });
 });
