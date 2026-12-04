@@ -366,6 +366,24 @@ td.verdict { white-space: nowrap; }
 [data-handover] { display: grid; grid-template-columns: 44px minmax(0, 1fr); column-gap: 12px; align-items: center; }
 [data-handover] > .face, [data-handover] > .stranger { grid-row: 1 / span 2; }
 [data-handover] > :not(.face):not(.stranger) { grid-column: 2; }
+/* What the promotion changes, before and after, and each candidate's skill as pips. @spec UI-HAND-006, UI-HAND-007 */
+.ho-picture { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; margin: 0.2rem 0 1rem; }
+.ho-org { display: grid; justify-items: center; gap: 6px; padding: 10px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+.ho-org .face { width: 28px; height: 28px; }
+.ho-you .face { width: 38px; height: 38px; }
+.ho-row { display: flex; gap: 2px; }
+.ho-small .face { width: 18px; height: 18px; }
+.ho-arrow .icon { width: 28px; height: 28px; color: var(--accent); }
+.ho-units { display: flex; gap: 10px; }
+.ho-unit { display: grid; justify-items: center; gap: 4px; padding: 6px 8px; border-radius: 8px; background: var(--chip); }
+.ho-seat { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 0.8rem; }
+.ho-seat-open { border: 2px dashed var(--accent); color: var(--accent); background: var(--surface); }
+.ho-seat-new { background: var(--line); }
+.ho-dots { display: flex; gap: 3px; }
+.ho-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--muted); opacity: 0.6; }
+.skill-pips { display: inline-flex; gap: 2px; margin-left: 5px; vertical-align: 1px; }
+.skill-pips span { width: 6px; height: 6px; border-radius: 50%; border: 1px solid var(--muted); }
+.skill-pips span[data-on=true] { background: var(--accent); border-color: var(--accent); }
 .stranger { display: inline-flex; width: 44px; height: 44px; border-radius: 50%; align-items: center; justify-content: center; background: var(--line); color: var(--muted); font-family: var(--display); font-size: 1.4rem; font-weight: 700; }
 .rating-marks { display: inline-flex; gap: 4px; margin-left: 10px; vertical-align: middle; }
 .rating-marks span { width: 14px; height: 14px; border-radius: 3px; }

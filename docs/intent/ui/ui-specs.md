@@ -131,6 +131,8 @@ Design: [ui-design.md](ui-design.md)
 - [x] **UI-HAND-003**: When the handover screen offers people from the level the player is leaving, the UI shall show each one's want when that level's view reports it as known, whichever level it is (its engineers, managers or senior managers), and no want otherwise.
 - [x] **UI-HAND-002**: When the player picks a handover choice, the UI shall send the hand over command with that choice.
 - [x] **UI-HAND-004**: When the handover screen is shown, the UI shall show beside its heading a large climbing-arrow icon in the accent colour, hidden from assistive technology.
+- [x] **UI-HAND-006**: When the handover screen is shown, the UI shall show before the trade's words, hidden from assistive technology, what the promotion changes as two org charts with an arrow between them: before, the player's face, as the start screen draws it, over the faces of the people the handover offers; after, the player's face over three units, the one they leave with its lead's seat empty and marked "?" over those people's faces, and two units that join, each a lead's seat the player has not met over a row of dots.
+- [x] **UI-HAND-007**: When the handover screen offers a person, the UI shall show after their skill in words a row of five pips, as many filled as their skill band and one, hidden from assistive technology.
 - [x] **UI-HAND-005**: When the handover screen offers a person, the UI shall show their face before their name, drawn from their id and name as everywhere else, with the mouth by their trust band and relaxed brows; and before the outside hire, a blank figure with a question mark; both hidden from assistive technology.
 
 ## Senior manager panels and scenes

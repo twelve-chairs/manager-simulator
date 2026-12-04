@@ -9,7 +9,7 @@ import { projectTimeline } from './timeline';
  */
 
 /** Faces for the pictures: fixed people, so the page looks the same every time. Moods are bands, as in the game. */
-const YOU = { id: 'start-you', name: 'You' };
+export const YOU = { id: 'start-you', name: 'You' };
 const TEAM = [
   { id: 'start-e1', name: 'Ada', mouth: 3, stress: 1 },
   { id: 'start-e2', name: 'Ben', mouth: 2, stress: 2 },

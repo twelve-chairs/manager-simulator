@@ -74,6 +74,36 @@ describe('the handover in pictures', () => {
   });
 });
 
+describe('what the handover changes, in pictures', () => {
+  // @spec UI-HAND-006
+  it('shows the people led now becoming one of three units, the seat to fill marked', () => {
+    const run = promoted(2);
+    const { root } = makeApp({ run, deps: both() });
+    const pic = $(root, '[data-screen=handover] [data-part=handover-picture]');
+    expect(pic.getAttribute('aria-hidden')).toBe('true');
+    expect(pic.compareDocumentPosition($(root, '[data-part=trade]')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const people = run.handoverChoices!.filter((c) => c.id !== 'hire').map((c) => c.id);
+    expect($$(pic, '[data-part=before] .ho-row svg[data-face]').map((f) => f.getAttribute('data-face'))).toEqual(people);
+    expect($$(pic, '.ho-you svg[data-face]').map((f) => f.getAttribute('data-face'))).toEqual(['start-you', 'start-you']);
+    const units = $$(pic, '[data-part=after] .ho-unit');
+    expect(units.map((u) => u.dataset.unit)).toEqual(['yours', 'joining', 'joining']);
+    expect(text(units[0]!, '[data-part=open-seat]')).toBe('?');
+    expect($$(units[0]!, 'svg[data-face]').map((f) => f.getAttribute('data-face'))).toEqual(people);
+  });
+
+  // @spec UI-HAND-007
+  it('shows each person’s skill as pips filled to its band', () => {
+    const run = promoted(2);
+    const { root } = makeApp({ run, deps: both() });
+    for (const c of run.handoverChoices!.filter((x) => x.id !== 'hire')) {
+      const pips = $(root, `[data-handover="${c.id}"] [data-part=skill-pips]`);
+      expect(pips.getAttribute('aria-hidden')).toBe('true');
+      expect($$(pips, 'span').map((s) => s.dataset.on)).toEqual([0, 1, 2, 3, 4].map((i) => String(i <= band(c.skill ?? 0))));
+    }
+    expect(root.querySelector('[data-handover=hire] [data-part=skill-pips]')).toBeNull();
+  });
+});
+
 describe('the senior manager’s week screen', () => {
   // @spec UI-SENIOR-001
   it('opens the first month on a scene with the habits and a pointer to How to play, until the player starts it', () => {

@@ -10,6 +10,7 @@ import { popover } from './popover';
 import { aimGauge, battery, icon, type IconName } from './icons';
 import { face, reactFaces, type FaceMemory } from './faces';
 import { crew, hero, turnTiles } from './start-art';
+import { handoverPicture, skillPips } from './handover-art';
 import { pictureRecaps } from './recap-art';
 import { pictureScene } from './scene-art';
 import { lineManagerRenderer } from './line-manager';
@@ -1167,6 +1168,8 @@ export function createApp(root: HTMLElement, options: AppOptions) {
         h('span', { 'data-part': 'handover-icon', class: 'ending-icon', 'aria-hidden': 'true' }, icon('promotion')),
         h('h1', { 'data-part': 'heading', tabindex: -1 }, `You've been promoted to ${name}`)),
       h('p', { 'data-part': 'question' }, words ? words.question(team?.name ?? 'your team') : `Who leads ${team?.name ?? 'your team'} now?`),
+      // @spec UI-HAND-006: what the promotion changes, before and after, the seat this choice fills marked
+      handoverPicture((run.handoverChoices ?? []).filter((c) => c.id !== 'hire'), (c) => band(c.trust ?? 0)),
       h('p', { 'data-part': 'trade' }, words?.trade ?? HANDOVER_TRADE),
       h(
         'div',
@@ -1182,7 +1185,8 @@ export function createApp(root: HTMLElement, options: AppOptions) {
               : [
                   face(c, { mouth: band(c.trust ?? 0) }),
                   h('strong', {}, c.name),
-                  h('small', {}, 'Skill ', h('span', { 'data-field': 'skill' }, bandWord('skill', band(c.skill ?? 0))), ' · ', h('span', { 'data-field': 'trust' }, bandWord('trust', band(c.trust ?? 0))),
+                  // @spec UI-HAND-007: the skill as pips beside its word, so candidates compare at a glance
+                  h('small', {}, 'Skill ', h('span', { 'data-field': 'skill' }, bandWord('skill', band(c.skill ?? 0))), skillPips(band(c.skill ?? 0)), ' · ', h('span', { 'data-field': 'trust' }, bandWord('trust', band(c.trust ?? 0))),
                     want && want !== 'unknown' ? [' · wants ', h('span', { 'data-field': 'want' }, want)] : null),
                 ],
           );
