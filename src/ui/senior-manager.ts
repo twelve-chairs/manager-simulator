@@ -232,9 +232,15 @@ function calibration(ctx: ScreenContext, moment: SeniorView['moments'][number]):
           { 'data-part': 'curve', class: held > moment.curve ? 'over' : undefined },
           // @spec UI-SENIOR-021: the group's top ratings against the curve, in dots
           pips(held, moment.curve),
-          h('span', { 'data-field': 'curve-words' }, `As the moves stand, your teams hold ${curveGap(held, moment.curve)}. Set to what they delivered, they would hold ${curveGap(deliveredTop, moment.curve, true)}.${held > moment.curve ? overNext : ''}`),
+          // @spec UI-SENIOR-027: where the teams stand against the curve first; the rest of the words quieter after it
+          h('span', { 'data-field': 'curve-words' },
+            h('span', { class: 'curve-lead' }, `As the moves stand, your teams hold ${curveGap(held, moment.curve)}.`), ' ',
+            h('span', { class: 'curve-more' }, `Set to what they delivered, they would hold ${curveGap(deliveredTop, moment.curve, true)}.${held > moment.curve ? overNext : ''}`)),
         )
       : null,
+    // @spec UI-SENIOR-027: the group's moves and its references on one row, the references opening over the scene
+    h('div', { class: 'calib-tools' },
+    h('button', { 'data-action': 'set-all-delivered', class: 'with-icon calib-button', onClick: setAllDelivered }, icon('check'), 'Set every team to what it delivered'),
     moment.curve !== undefined
       ? fold('counts', 'The counts', h('p', { 'data-part': 'counts' },
           'Top ratings, exceeds and outstanding: ',
@@ -247,7 +253,7 @@ function calibration(ctx: ScreenContext, moment: SeniorView['moments'][number]):
       : null,
     // @spec UI-SENIOR-026: what a cut costs, a line away rather than a paragraph in the way
     h('details', { class: 'fold cut-cost-fold' }, h('summary', {}, 'What holding a rating back costs'), h('p', { 'data-part': 'cut-cost', class: 'help' }, 'A head rated below what it delivered costs its team motivation, more on a small team, and its manager trust. Whose it is matters: someone who can wait costs little, and someone who went without last time, or may leave, costs more. Whoever goes without is asked about again next time.')),
-    h('button', { 'data-action': 'set-all-delivered', class: 'with-icon calib-button', onClick: setAllDelivered }, icon('check'), 'Set every team to what it delivered'),
+    ),
     moment.calibration!.map((entry) => {
       const shown = shownOf(entry);
       const move = (from: Rating, to: Rating) => () => {

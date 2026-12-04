@@ -789,6 +789,20 @@ describe('calibration in pictures', () => {
     for (const b of settles) expect(b.classList.contains('choice')).toBe(true);
   });
 
+  // @spec UI-SENIOR-027
+  it('leads with the curve’s verdict, quieter words after, and the group’s move and references on one row', () => {
+    const { root } = atCalibration();
+    const words = $(root, '[data-part=curve] [data-field=curve-words]');
+    expect(text(words, '.curve-lead')).toMatch(/^As the moves stand, your teams hold .+\.$/);
+    expect(text(words, '.curve-more')).toMatch(/^Set to what they delivered/);
+    const tools = $(root, '[data-scene] .calib-tools');
+    expect(tools.querySelector('[data-action=set-all-delivered]')).not.toBeNull();
+    expect(tools.querySelector('[data-fold=counts]')).not.toBeNull();
+    expect(tools.querySelector('.cut-cost-fold')).not.toBeNull();
+    // the tools come before the first team
+    expect(tools.compareDocumentPosition($(root, '[data-calibration]')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   // @spec UI-SENIOR-026
   it('puts each team’s moves beside it, folds what a cut costs, and pins settling in view', () => {
     const { root, moment } = atCalibration();

@@ -579,6 +579,19 @@ button.with-icon > .icon { width: 16px; height: 16px; flex: none; }
 .settle-bar .settle-choice small { display: block; font-size: 0.78rem; color: var(--muted); line-height: 1.3; }
 .settle-bar .settle-choice, .settle-bar .primary { margin: 0; }
 .cut-cost-fold > summary { font-size: 0.86rem; color: var(--muted); }
+/* Calibration, calm: the curve's verdict first and the rest quieter; the group's move and the references on one row,
+   the references opening over the scene; a slimmer settle bar. @spec UI-SENIOR-027 */
+[data-part=curve] { margin: 0; }
+[data-part=curve] .curve-more { display: block; margin-top: 2px; font-size: 0.82rem; color: var(--muted); line-height: 1.35; }
+.calib-tools { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin: 0.6rem 0 0.2rem; }
+.calib-tools > .calib-button { margin: 0; }
+.calib-tools > details.fold { margin: 0; }
+.calib-tools > details.fold > summary { font-size: 0.84rem; color: var(--muted); cursor: pointer; }
+.calib-tools > details.fold[open] > :not(summary) { position: absolute; z-index: 3; top: calc(100% + 4px); left: 0; right: 0; margin: 0; padding: 8px 12px;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 8px 24px rgb(0 0 0 / 0.14); font-size: 0.86rem; }
+.settle-bar { padding: 6px 0 2px; gap: 6px; }
+.settle-bar .settle-choice { padding: 5px 9px; font-size: 0.82rem; }
+.settle-bar .settle-choice small { font-size: 0.72rem; line-height: 1.25; }
 .calibration table { border-collapse: collapse; margin-top: 4px; }
 .calibration td, .calibration th { padding: 3px 10px 3px 0; text-align: left; vertical-align: middle; }
 .settle-choice { display: flex; width: 100%; margin-top: 8px; }
