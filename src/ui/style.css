@@ -274,6 +274,18 @@ th, td { text-align: left; padding: 0.3rem 0.5rem; border-bottom: 1px solid var(
 .save .confirm button { margin: 4px 6px 0 0; }
 
 .measures .numbers { display: block; color: var(--muted); font-size: 0.78rem; }
+/* The review in pictures: an icon per measure, where it landed against its aim, an icon per debrief. @spec UI-REVIEW-010, UI-REVIEW-011, UI-REVIEW-012 */
+.measure-name { display: inline-flex; align-items: center; gap: 8px; }
+.measure-name .icon { flex: none; color: var(--muted); }
+.aim-gauge { display: block; margin: 3px 0 2px; max-width: 100%; }
+.aim-gauge [data-part=track] { fill: var(--line); }
+.aim-gauge [data-part=aim] { fill: color-mix(in srgb, var(--good) 35%, transparent); }
+.aim-gauge [data-part=value] { fill: var(--ink); }
+.aim-gauge[data-verdict=above] [data-part=value] { fill: var(--good); }
+.aim-gauge[data-verdict=below] [data-part=value] { fill: var(--bad); }
+.debriefs li[data-status] { list-style: none; margin-left: -1.2rem; }
+.debriefs li[data-status] > .icon { width: 16px; height: 16px; vertical-align: -3px; margin-right: 6px; color: var(--muted); }
+.debriefs li[data-status=resolved] > .icon { color: var(--good); }
 
 /* The review and the ended screen in pictures. @spec UI-REVIEW-007, UI-REVIEW-008, UI-REVIEW-009, UI-END-003, UI-END-004 */
 .outcome { display: flex; align-items: center; gap: 10px; font-size: 1.1rem; }

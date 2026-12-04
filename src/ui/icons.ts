@@ -67,6 +67,10 @@ const PATHS = {
   moon: ['M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z'],
   /** Settling calibration: a balance. */
   scale: ['M12 4v16', 'M8 20h8', 'M5 7h14', 'M5 7l-3 6h6z', 'M19 7l-3 6h6z'],
+  /** Motivation: a heart. */
+  heart: ['M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z'],
+  /** Stress: a gauge near its red line. */
+  gauge: ['M4 17a8 8 0 1 1 16 0', 'M12 17l4-5', 'M12 17h.01'],
   /** Reputation: a star. */
   star: ['M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z'],
 } as const;
@@ -102,6 +106,29 @@ export function pips(have: number, limit: number): SVGSVGElement {
     const state = i < Math.min(have, limit) ? 'in' : i < have ? 'over' : 'short';
     svg.appendChild(el('circle', { cx: i * 14 + 5, cy: 5, r: 4, 'stroke-width': 1.5, 'data-pip': state }));
   }
+  return svg;
+}
+
+/**
+ * Where a measure landed against its aim, on a short track whose right end is always better: the aim (target ± tolerance)
+ * a shaded band in the middle, the value a mark on it, clamped to the track. The range spans three tolerances either
+ * side of the target, or further when the value lies beyond that.
+ */
+// @spec UI-REVIEW-011
+export function aimGauge(m: { value: number; target: number; tolerance: number; better: 'higher' | 'lower'; verdict: string }): SVGSVGElement {
+  const W = 120;
+  const span = Math.max(3 * m.tolerance, Math.abs(m.value - m.target) * 1.15, 1e-9);
+  const at = (v: number) => {
+    const share = (v - (m.target - span)) / (2 * span);
+    return W * (m.better === 'higher' ? share : 1 - share);
+  };
+  const lo = Math.min(at(m.target - m.tolerance), at(m.target + m.tolerance));
+  const hi = Math.max(at(m.target - m.tolerance), at(m.target + m.tolerance));
+  const x = Math.min(Math.max(at(m.value), 1.5), W - 1.5);
+  const svg = el('svg', { viewBox: `0 0 ${W} 12`, width: W, height: 12, 'aria-hidden': 'true', focusable: 'false', class: 'aim-gauge', 'data-verdict': m.verdict }) as SVGSVGElement;
+  svg.appendChild(el('rect', { x: 0, y: 5, width: W, height: 2, rx: 1, 'data-part': 'track' }));
+  svg.appendChild(el('rect', { x: lo, y: 3, width: Math.max(hi - lo, 2), height: 6, rx: 2, 'data-part': 'aim' }));
+  svg.appendChild(el('rect', { x: x - 1.5, y: 0, width: 3, height: 12, rx: 1.5, 'data-part': 'value', 'data-x': x.toFixed(1) }));
   return svg;
 }
 

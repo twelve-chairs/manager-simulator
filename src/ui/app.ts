@@ -7,7 +7,7 @@ import { bandWord } from './bands';
 import { h, type Child } from './dom';
 import { RATINGS } from '../sim';
 import { popover } from './popover';
-import { battery, icon, type IconName } from './icons';
+import { aimGauge, battery, icon, type IconName } from './icons';
 import { face, reactFaces, type FaceMemory } from './faces';
 import { crew, hero } from './start-art';
 import { pictureRecaps } from './recap-art';
@@ -180,6 +180,30 @@ const VERDICTS = { above: 'above target', at: 'on target', below: 'below target'
 const VERDICT_ICONS = { above: 'up', at: 'dot', below: 'down' } as const;
 /** Each review outcome's icon. */
 const OUTCOME_ICONS = { promote: 'promotion', continue: 'check', stayed: 'flag', managedOut: 'door' } as const;
+/** Each review measure's icon, across the levels; a goal is a target, and a measure not named here a dot. */
+// @spec UI-REVIEW-010
+const MEASURE_ICONS: Record<string, IconName> = {
+  completedOnTime: 'check', projectsOnTime: 'check', onScheduleShare: 'hourglass',
+  regrettedQuits: 'door', regrettedAttrition: 'door',
+  motivation: 'heart', stress: 'gauge', oneOnOneShare: 'chat',
+  managerGrowth: 'promotion', healthHeld: 'people', calibrationQuality: 'scale',
+  betsLanded: 'goals', prioritiesLanded: 'flag',
+  executiveConfidence: 'eye', ceoConfidence: 'eye', peerConfidence: 'people',
+  reputation: 'star',
+};
+const measureIcon = (id: string): IconName => MEASURE_ICONS[id] ?? (id.startsWith('goal:') ? 'goals' : 'dot');
+/** Each debrief's icon: dealt with, let wait, passed. */
+// @spec UI-REVIEW-012
+const DEBRIEF_ICONS = { resolved: 'check', ignored: 'inbox', expired: 'hourglass' } as const;
+
+/** The review period in words, from its length in weeks: "the quarter", "these six months", "the year". */
+// @spec UI-REVIEW-013
+export function periodWords(weeks: number | undefined): string {
+  const months = Math.round(((weeks ?? 13) / 13) * 3);
+  if (months === 3) return 'the quarter';
+  if (months === 12) return 'the year';
+  return `these ${['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven'][months] ?? months} months`;
+}
 /** Each ending's icon. */
 const ENDING_ICONS: Record<string, IconName> = { burnout: 'battery-empty', managedOut: 'door', stayed: 'flag', completed: 'trophy' };
 /** Each rating's colour on the scale and in the career's marks. */
@@ -998,23 +1022,25 @@ export function createApp(root: HTMLElement, options: AppOptions) {
           h(
             'tr',
             { 'data-measure': m.id },
-            h('td', { 'data-field': 'name' }, renderer.measureName(ctx.view, m.id) ?? m.id),
+            h('td', { 'data-field': 'name' }, h('span', { class: 'measure-name' }, icon(measureIcon(m.id)), renderer.measureName(ctx.view, m.id) ?? m.id)),
             h('td', {},
               h('span', { 'data-field': 'value' }, renderer.measureValue(ctx.view, m.id, m.value) ?? round(m.value)),
+              aimGauge(m),
               h('small', { 'data-field': 'numbers', class: 'numbers' }, `${round(m.value)}; aim ${round(m.target)} ± ${round(m.tolerance)}, ${m.better} is better`)),
             // @spec UI-REVIEW-009
             h('td', { class: 'verdict' }, h('span', { 'data-part': 'verdict-icon', 'data-verdict': m.verdict, 'aria-hidden': 'true' }, icon(VERDICT_ICONS[m.verdict])), h('span', { 'data-field': 'verdict' }, VERDICTS[m.verdict])),
           ),
         ),
       ),
-      h('h2', {}, 'What shaped the quarter'),
+      h('h2', {}, `What shaped ${periodWords(options.deps.levels.find((l) => l.params.id === ctx.run.levelId)?.params.reviewEveryWeeks)}`),
       h(
         'ul',
         { class: 'debriefs' },
         review.debriefs.map((d) =>
           h(
             'li',
-            { 'data-debrief': true },
+            { 'data-debrief': true, 'data-status': d.status },
+            icon(DEBRIEF_ICONS[d.status]),
             h('strong', { 'data-field': 'title' }, titles.get(d.situationId) ?? d.situationId),
             ' — ',
             h('span', { 'data-field': 'status' }, DEBRIEF_STATUS[d.status]),

@@ -4,7 +4,8 @@ import { WANT_LEVERS, band, lineManagerLevel, type LineState, type View } from '
 import { newRun, type AnyLevel, type Dependencies, type Run } from '../../src/loop';
 import { BAND_WORDS } from '../../src/ui/bands';
 import { emphasis } from '../../src/ui/text';
-import { battery as batteryOf } from '../../src/ui/icons';
+import { aimGauge, battery as batteryOf } from '../../src/ui/icons';
+import { periodWords } from '../../src/ui/app';
 import { face } from '../../src/ui/faces';
 import { lineManagerRenderer } from '../../src/ui/line-manager';
 import { seniorManagerRenderer } from '../../src/ui/senior-manager';
@@ -1296,6 +1297,70 @@ describe('the review and ended screens in pictures', () => {
       expect(icon.getAttribute('aria-hidden')).toBe('true');
       expect(icon.dataset.verdict).toBe(verdict.textContent === 'above target' ? 'above' : verdict.textContent === 'on target' ? 'at' : 'below');
     }
+  });
+
+  // @spec UI-REVIEW-010, UI-REVIEW-012
+  it('marks each measure with an icon for what it measures, and each debrief with how it went', () => {
+    const r = atReview();
+    const { root } = makeApp({ run: r });
+    const rows = $$(root, '[data-measure]');
+    expect(rows.length).toBeGreaterThan(0);
+    const iconOf = (id: string) => root.querySelector(`[data-measure="${CSS.escape(id)}"] [data-field=name] svg`)?.getAttribute('data-icon');
+    for (const row of rows) {
+      const svg = $(row, '[data-field=name] svg');
+      expect(svg.getAttribute('aria-hidden')).toBe('true');
+      if (row.dataset.measure!.startsWith('goal:')) expect(svg.getAttribute('data-icon')).toBe('goals');
+    }
+    if (root.querySelector('[data-measure=reputation]')) expect(iconOf('reputation')).toBe('star');
+    if (root.querySelector('[data-measure=motivation]')) expect(iconOf('motivation')).toBe('heart');
+    if (root.querySelector('[data-measure=stress]')) expect(iconOf('stress')).toBe('gauge');
+    const ICONS = { resolved: 'check', ignored: 'inbox', expired: 'hourglass' } as Record<string, string>;
+    const debriefs = $$(root, '[data-debrief]');
+    expect(debriefs.length).toBeGreaterThan(0);
+    for (const li of debriefs) {
+      const svg = $(li, ':scope > svg');
+      expect(svg.getAttribute('data-icon')).toBe(ICONS[li.dataset.status!]);
+      expect(svg.getAttribute('aria-hidden')).toBe('true');
+    }
+    // @spec UI-REVIEW-013: the line manager's period is a quarter
+    expect($$(root, '[data-screen=review] h2').map((x) => x.textContent)).toContain('What shaped the quarter');
+  });
+
+  // @spec UI-REVIEW-011
+  it('draws where each measure landed against its aim, better always to the right', () => {
+    const { root } = makeApp({ run: atReview() });
+    for (const row of $$(root, '[data-measure]')) {
+      const g = $(row, 'svg.aim-gauge');
+      expect(g.getAttribute('aria-hidden')).toBe('true');
+      expect(g.dataset.verdict).toBe(row.querySelector('[data-part=verdict-icon]')!.getAttribute('data-verdict'));
+    }
+    const at = (m: Parameters<typeof aimGauge>[0]) => {
+      const g = aimGauge(m);
+      const aim = g.querySelector('[data-part=aim]')!;
+      const lo = Number(aim.getAttribute('x'));
+      return { x: Number(g.querySelector('[data-part=value]')!.getAttribute('data-x')), lo, hi: lo + Number(aim.getAttribute('width')) };
+    };
+    // higher is better: above the aim lies right of the band, below it left
+    const above = at({ value: 80, target: 55, tolerance: 10, better: 'higher', verdict: 'above' });
+    expect(above.x).toBeGreaterThan(above.hi);
+    const below = at({ value: 40, target: 55, tolerance: 10, better: 'higher', verdict: 'below' });
+    expect(below.x).toBeLessThan(below.lo);
+    // lower is better: a low value is the good one, so it lies right
+    const calm = at({ value: 2, target: 15, tolerance: 8, better: 'lower', verdict: 'above' });
+    expect(calm.x).toBeGreaterThan(calm.hi);
+    // on target sits inside the band; far off is clamped to the track
+    const on = at({ value: 55, target: 55, tolerance: 10, better: 'higher', verdict: 'at' });
+    expect(on.x).toBeGreaterThanOrEqual(on.lo);
+    expect(on.x).toBeLessThanOrEqual(on.hi);
+    expect(at({ value: 1e6, target: 1, tolerance: 1, better: 'higher', verdict: 'above' }).x).toBeLessThanOrEqual(120);
+    expect(at({ value: 0, target: 0, tolerance: 0, better: 'lower', verdict: 'at' }).x).toBeGreaterThanOrEqual(0);
+  });
+
+  // @spec UI-REVIEW-013
+  it('names the review period by its length', () => {
+    expect(periodWords(13)).toBe('the quarter');
+    expect(periodWords(26)).toBe('these six months');
+    expect(periodWords(52)).toBe('the year');
   });
 
   // @spec UI-END-003, UI-END-004
