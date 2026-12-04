@@ -3,7 +3,8 @@ import { headsLostLastQuarter, lossTrendLastQuarter, priorityLastQuarter, quitLa
 import type { Run } from '../loop';
 import { bandWord } from './bands';
 import { h, type Child } from './dom';
-import { SCHEDULE_WORDS, careerLines, dueWords, habitControls as habitControlsOf, habitsPanel, headcountChips, leaderCard, leaderChips, leaderLine, outsiderChip, peopleStrip, personChip, playerChips, plural, progressBar, recapPart, sharedMeasureValue, stayChoices, trustChips, unitCard , orgLastTurn } from './org';
+import { SCHEDULE_WORDS, careerLines, dueWords, forecastAfter, habitControls as habitControlsOf, habitsPanel, headcountChips, leaderCard, leaderChips, leaderLine, outsiderChip, peopleStrip, personChip, playerChips, plural, recapPart, sharedMeasureValue, stayChoices, trustChips, turnWords, unitCard , orgLastTurn, type Timelined } from './org';
+import { panelTimelines } from './timeline';
 import { championCard, fitLines, headcount } from './director';
 import { headsChangeLine, headsLostLine, lossesAheadLine, lossTrendLine, quitLine, shareWord } from './text';
 import type { Chip, LevelRenderer, MomentDetails, ScreenContext } from './app';
@@ -42,11 +43,12 @@ const habitControls = (ctx: ScreenContext, withHelp: boolean): Child => habitCon
 
 /** The year's heads and the company priority. */
 // @spec UI-VP-004
-function plan(v: VpView, due: (deadlineWeek: number) => string): Child {
+function plan(v: VpView, due: (deadlineWeek: number) => string, timelined: Timelined | null): Child {
   const p = v.plan;
   const division = new Map(v.divisions.map((d) => [d.id, d.name]));
   const heads = p.given === null ? 'The year is not planned yet.' : `${p.arrived} of ${p.given} new heads have arrived.`;
   const pr = p.priority;
+  const [timeline, forecast] = pr && timelined ? timelined({ id: pr.projectId }) : [null, null];
   return h(
     'section',
     { 'data-panel': 'plan', 'data-place': 'lead', class: 'projects' },
@@ -55,8 +57,8 @@ function plan(v: VpView, due: (deadlineWeek: number) => string): Child {
     h('p', { 'data-field': 'heads' }, heads),
     pr
       ? h('article', { 'data-priority': pr.projectId, class: 'project' },
-          h('p', { 'data-field': 'priority' }, h('strong', {}, pr.name), ` · ${division.get(pr.divisionId) ?? 'a division'}${pr.lead ? `, led by ${pr.lead}` : ''} · ${percentDone(pr)}% done, ${due(pr.deadlineWeek)} · ${SCHEDULE_WORDS[pr.schedule]}`),
-          progressBar(percentDone(pr)),
+          h('p', { 'data-field': 'priority' }, h('strong', {}, pr.name), ` · ${division.get(pr.divisionId) ?? 'a division'}${pr.lead ? `, led by ${pr.lead}` : ''} · ${percentDone(pr)}% done, ${due(pr.deadlineWeek)} · ${SCHEDULE_WORDS[pr.schedule]}`, ...forecastAfter(forecast)),
+          timeline,
           h('p', {}, h('small', { 'data-field': 'stake' }, stakeWords(pr.stake))))
       : h('p', { 'data-field': 'priority', class: 'quiet' }, 'No company priority is set.'),
   );
@@ -68,10 +70,16 @@ function panels(ctx: ScreenContext): Child {
   const v = viewOf(ctx);
   const due = (deadlineWeek: number) => dueWords(ctx.run.levelStartWeek, 'quarter', deadlineWeek);
   const leads = new Map(v.directors.map((m) => [m.id, m]));
-  const division = (d: VpView['divisions'][number]) => unitCard({ ...d, leaderId: d.directorId }, 'division', 'No director yet', `at the survey in quarter ${d.quarter}`, due, d.directorId ? leads.get(d.directorId)?.name : undefined);
+  // @spec UI-VP-020: the divisions' projects on one timeline, the company priority on its own, forecast in quarters
+  const startOf = (id: string) => ctx.run.sim.projects[id]?.startWeek;
+  const quarters = turnWords('quarter', ctx.run.levelStartWeek);
+  const pr = v.plan.priority;
+  const priorityLine = pr ? panelTimelines([{ ...pr, id: pr.projectId }], startOf, ctx.run.sim.week, quarters) : null;
+  const divisionLines = panelTimelines(v.divisions.flatMap((d) => d.projects), startOf, ctx.run.sim.week, quarters);
+  const division = (d: VpView['divisions'][number]) => unitCard({ ...d, leaderId: d.directorId }, 'division', 'No director yet', `at the survey in quarter ${d.quarter}`, due, d.directorId ? leads.get(d.directorId)?.name : undefined, divisionLines);
   const led = v.divisions.flatMap((d) => (d.directorId && leads.has(d.directorId) ? [leads.get(d.directorId)!] : []));
   return [
-    plan(v, due),
+    plan(v, due, priorityLine),
     // @spec UI-VP-019
     h('section', { 'data-panel': 'divisions', 'data-place': 'lead', class: 'projects' },
       h('h2', {}, 'Your divisions'),

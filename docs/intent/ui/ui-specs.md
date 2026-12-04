@@ -98,7 +98,6 @@ Design: [ui-design.md](ui-design.md)
 
 ## Projects at a glance
 
-- [x] **UI-WEEK-022**: When the UI shows a project's card on the week screen (a project of a VP's division, or the company priority), it shall show beside its "{p}% done" a progress bar holding the same share.
 
 ## Help
 
@@ -274,6 +273,7 @@ Design: [ui-design.md](ui-design.md)
 - [x] **UI-VP-004**: When the week screen is shown for the VP, the UI shall show the year's plan: the year's heads given and arrived, or that the year is not planned yet, and the company priority with its division, who leads it, progress against scope, deadline, schedule and stake in words, or that none is set.
 - [x] **UI-VP-005**: When the week screen is shown for the VP, the UI shall show the VP's habits panel: your first team and how you lead your directors, each sending a habit change when changed.
 - [x] **UI-VP-019**: When the week screen is shown for the VP, the UI shall show the divisions panel headed "Your divisions" after the year's plan, with a division card per division in the level's order, and the directors as a strip headed "Your directors" with a chip per director as UI-SENIOR-017 shows a manager's, opening their card as UI-SENIOR-018 does; no division shall be shown inside a director's card.
+- [x] **UI-VP-020**: When the VP's week screen shows the divisions' projects and the company priority, the UI shall show for each, in place of a progress bar, a timeline as UI-LINE-020 describes it, the divisions' projects on one axis of weeks and the priority on its own, and say after the schedule of each "on pace for quarter {n}", the quarter counted from 1 at the level's start as its deadline is, followed by ", {k} weeks late" when it lands after its deadline ("1 week late" for one).
 - [x] **UI-VP-006**: When a choice of a VP moment depends on a director, the UI shall show that director's management skill as a band word beside it.
 - [x] **UI-VP-007**: After a VP choice applies, the UI shall show a chip for each band that moved in a director's motivation, stress or management skill, a leadership team member's trust, the player's energy or reputation, each change in a division's headcount, and a change in the company priority's schedule.
 - [x] **UI-VP-008**: When the recap is shown for the VP, the UI shall show as what changed each director the recap reports, a new survey's results, heads that left or joined, heads cut as "{n} heads cut.", the company priority's lines, what came of the all-hands under "The all-hands", as "{division} heard its work named in front of everyone, and is {motivation} now.", "You celebrated in quarter {n}, then {news}. The function feels misled, and every division is less motivated." or "You told the function what was hard in quarter {n}, so it was braced when {news}.", directors who quit and divisions that lost heads, under "Who left" in UI-QUIT-001's and UI-QUIT-006's words, who on the leadership team trusts the player more or less, and each division the recap reports may lose people under "Who may leave" in UI-QUIT-003's words; and fold the habits' routine and the goals into The whole quarter.

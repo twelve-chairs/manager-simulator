@@ -5,7 +5,7 @@ import { behindScheduleProjects, overdueProjects } from '../../src/sim';
 import { directorLevel, type DirectorState } from '../../src/levels/director';
 import { lineManagerLevel } from '../../src/levels/line-manager';
 import { seniorManagerLevel } from '../../src/levels/senior-manager';
-import { vpLevel } from '../../src/levels/vp';
+import { vpLevel, type VpState } from '../../src/levels/vp';
 import { newRun, type Dependencies, type Run } from '../../src/loop';
 import type { LineState } from '../../src/levels/line-manager';
 import { BAND_WORDS } from '../../src/ui/bands';
@@ -366,16 +366,26 @@ describe('the week screen’s columns', () => {
     expect(range.to).toBe(2 + Math.ceil(100 / 1) + 1);
   });
 
-  // @spec UI-WEEK-022
-  it('keeps progress bars on the VP’s divisions, beside each share done', () => {
-    const vp = makeApp({ run: promoted(3), deps: steady }).root;
-    const lines = $$(vp, '[data-division] [data-project]');
-    expect(lines.length).toBeGreaterThan(0);
-    for (const line of lines) {
-      const pct = Number(/(\d+)% done/.exec(text(line, '[data-field=progress]'))![1]);
-      expect(Number($(line, 'progress[data-field=progress-bar]').getAttribute('value'))).toBe(pct);
-      expect(line.querySelector('svg[data-part=timeline]')).toBeNull();
+  // @spec UI-VP-020
+  it('puts the VP’s divisions’ projects on one timeline and the company priority on its own, forecast in quarters', () => {
+    const vp = promoted(3);
+    let lines = 0;
+    // turns, not weeks: a quarter each, inside the first review period
+    for (const quarters of [0, 1]) {
+      const r = endWeeks(vp, quarters, steady);
+      expect(r.phase).toBe('week');
+      lines += timelinesIn(r, makeApp({ run: r, deps: steady }).root, '[data-panel=divisions] [data-project]', (el) => el.dataset.project!, 'quarter');
     }
+    expect(lines).toBeGreaterThan(0);
+    // a priority set, as the planning moment would set it
+    const r = structuredClone(vp);
+    const level = r.level as VpState;
+    const p = Object.values(r.sim.projects).find((x) => level.divisionIds.includes(x.teamId) && x.status === 'active')!;
+    level.priority = { projectId: p.id, divisionId: p.teamId, stake: 2, week: r.sim.week, spreadSlow: 0 };
+    const root = makeApp({ run: r, deps: steady }).root;
+    expect(timelinesIn(r, root, '[data-panel=plan] [data-priority]', (el) => el.dataset.priority!, 'quarter')).toBe(1);
+    // nothing draws a bare progress bar any more
+    expect(root.querySelector('progress')).toBeNull();
   });
 
   /** Each project line or card in `selector` has a timeline on one axis, no progress bar, and its forecast in the turn's words. */

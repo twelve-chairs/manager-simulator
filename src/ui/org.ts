@@ -93,20 +93,11 @@ export function dueWords(levelStartWeek: number, turn: keyof typeof TURN_WEEKS, 
   return n >= 1 ? `due ${turn} ${n}` : 'due before this job began';
 }
 
-/** A bar of a project's share done, beside the words that say it. */
-// @spec UI-WEEK-022
-export function progressBar(pct: number): HTMLElement {
-  const bar = h('progress', { 'data-field': 'progress-bar', class: 'bar', max: 100, value: pct, 'aria-hidden': 'true' }) as HTMLProgressElement;
-  bar.setAttribute('value', String(pct));
-  return bar;
-}
-
-/** A project in a line: its share done, deadline and schedule, with a progress bar, or, given the panel's timelines, its forecast and its timeline under the words. */
-export const projectLine = (p: ProjectLine, due: (deadlineWeek: number) => string, timelined?: Timelined) => {
-  const [timeline, forecast] = timelined ? timelined(p) : [null, null];
+/** A project in a line: its share done, deadline, schedule and forecast, with its timeline from the panel's under the words. */
+export const projectLine = (p: ProjectLine, due: (deadlineWeek: number) => string, timelined: Timelined) => {
+  const [timeline, forecast] = timelined(p);
   return h('p', { 'data-project': p.id, class: 'project-line' },
     h('span', { 'data-field': 'name' }, p.name), ': ',
-    timeline ? null : progressBar(percentDone(p)),
     h('span', { 'data-field': 'progress' }, `${percentDone(p)}% done`), ', ', h('span', { 'data-field': 'deadline' }, due(p.deadlineWeek)),
     ' · ', h('span', { 'data-field': 'schedule' }, SCHEDULE_WORDS[p.schedule]),
     ...forecastAfter(forecast),
@@ -126,7 +117,7 @@ export interface UnitCard {
 
 /** A unit as its card shows it: name, who leads it, headcount, mood in words with where it comes from, and its projects. */
 // @spec UI-DIR-003, UI-VP-002
-export function unitCard(u: UnitCard, kind: 'group' | 'division', leaderless: string, source: string, due: (deadlineWeek: number) => string, leader?: string, timelined?: Timelined): Child {
+export function unitCard(u: UnitCard, kind: 'group' | 'division', leaderless: string, source: string, due: (deadlineWeek: number) => string, leader: string | undefined, timelined: Timelined): Child {
   return h(
     'article',
     { [`data-${kind}`]: u.id, ...(u.leaderId ? {} : { 'data-leaderless': true }), class: 'team-card project' },
