@@ -473,3 +473,15 @@ td.verdict { white-space: nowrap; }
 .pips circle[data-pip=short] { fill: none; stroke: var(--muted, currentColor); }
 button.with-icon { display: inline-flex; align-items: center; gap: 6px; }
 button.with-icon > .icon { width: 16px; height: 16px; flex: none; }
+/* Calibration's controls in the game's own style, the ways to settle as choices, and heads as squares. @spec UI-SENIOR-024, UI-SENIOR-025 */
+.calib-button { color: var(--ink); background: var(--chip); border: 1px solid var(--line); border-radius: 8px; padding: 5px 11px; font-size: 0.86rem; margin: 2px 4px 2px 0; }
+.calib-button:hover { border-color: var(--accent); }
+.calibration { margin-top: 0.9rem; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+.calibration > h3 { margin: 0 0 4px; }
+.calibration table { border-collapse: collapse; margin-top: 4px; }
+.calibration td, .calibration th { padding: 3px 10px 3px 0; text-align: left; vertical-align: middle; }
+.settle-choice { display: flex; width: 100%; margin-top: 8px; }
+.heads { display: inline-flex; flex-wrap: wrap; gap: 2px; margin-left: 6px; vertical-align: middle; max-width: 7rem; }
+.heads span { width: 8px; height: 8px; border-radius: 2px; background: var(--accent); }
+.heads span[data-tone=low] { background: var(--bad); }
+.heads span[data-tone=high] { background: var(--good); }

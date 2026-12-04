@@ -741,6 +741,31 @@ describe('calibration in pictures', () => {
     expect(states(dots)).toEqual(Array.from({ length: Math.max(held, moment.curve!) }, (_, i) => (i < Math.min(held, moment.curve!) ? 'in' : i < held ? 'over' : 'short')));
   });
 
+  // @spec UI-SENIOR-024
+  it('draws each count of heads as squares in its rating’s colour', () => {
+    const { root, moment } = atCalibration();
+    const entry = moment.calibration![0]!;
+    const team = $(root, `[data-calibration="${entry.teamId}"]`);
+    const tones = { below: 'low', partial: 'low', meets: 'mid', exceeds: 'high', outstanding: 'high' } as const;
+    for (const r of ['below', 'partial', 'meets', 'exceeds', 'outstanding'] as const) {
+      for (const [attr, n] of [['data-proposed', entry.proposed[r]], ['data-delivered', entry.delivered[r]]] as const) {
+        const cell = $(team, `[${attr}=${r}]`);
+        expect(cell.textContent).toBe(String(n));
+        const sq = $(cell, '[data-part=heads]');
+        expect(sq.getAttribute('aria-hidden')).toBe('true');
+        expect($$(sq, 'span').map((s) => s.dataset.tone)).toEqual(Array.from({ length: n }, () => tones[r]));
+      }
+    }
+  });
+
+  // @spec UI-SENIOR-025
+  it('draws its controls as the game’s buttons, and each way to settle over the curve as a choice', () => {
+    const { root } = atCalibration();
+    for (const b of $$(root, '[data-move], [data-hold-back], [data-set-delivered], [data-action=set-all-delivered]')) expect(b.classList.contains('calib-button')).toBe(true);
+    const settles = $$(root, '[data-action=settle][data-then]');
+    for (const b of settles) expect(b.classList.contains('choice')).toBe(true);
+  });
+
   // @spec UI-SENIOR-022
   it('marks the moves with icons: hold back, set to delivered, settle', () => {
     const { root } = atCalibration();

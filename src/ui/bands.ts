@@ -11,3 +11,6 @@ export const BAND_WORDS = {
 } as const;
 
 export const bandWord = (kind: keyof typeof BAND_WORDS, band: number) => BAND_WORDS[kind][Math.max(0, Math.min(4, band))]!;
+
+/** Each rating's colour: red for below and partial, amber for meets, green for exceeds and outstanding (UI-REVIEW-008). */
+export const RATING_TONES: Record<string, 'low' | 'mid' | 'high'> = { below: 'low', partial: 'low', meets: 'mid', exceeds: 'high', outstanding: 'high' };

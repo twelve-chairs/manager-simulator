@@ -3,7 +3,7 @@ import { promisesAt } from '../levels/promises';
 import { MAX_SAVE_BYTES, contentFingerprint, parseSave, restore, toSave } from '../save';
 import type { ContentError, Situation } from '../situations';
 import { REVIEW_TUNING, type Standing, type TowardPromotion } from '../review';
-import { bandWord } from './bands';
+import { RATING_TONES, bandWord } from './bands';
 import { h, type Child } from './dom';
 import { RATINGS } from '../sim';
 import { popover } from './popover';
@@ -236,8 +236,6 @@ export function periodWords(weeks: number | undefined): string {
 }
 /** Each ending's icon. */
 const ENDING_ICONS: Record<string, IconName> = { burnout: 'battery-empty', managedOut: 'door', stayed: 'flag', completed: 'trophy' };
-/** Each rating's colour on the scale and in the career's marks. */
-const RATING_TONES: Record<string, 'low' | 'mid' | 'high'> = { below: 'low', partial: 'low', meets: 'mid', exceeds: 'high', outstanding: 'high' };
 
 /** The five ratings from below to outstanding, each named, the one reached marked in its colour. */
 // @spec UI-REVIEW-008

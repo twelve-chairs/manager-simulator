@@ -6,7 +6,7 @@ import { headcountWords, moverInto } from './chips';
 import { SENIOR_TUNING, headsLostLastMonth, quitLastMonth, shippedLastMonth, type CalibrationEntry, type ManagerView, type SeniorRecap, type SeniorState, type SeniorView } from '../levels/senior-manager';
 import type { Run } from '../loop';
 import { RATINGS, type Rating } from '../sim';
-import { bandWord } from './bands';
+import { RATING_TONES, bandWord } from './bands';
 import { h, type Child } from './dom';
 import { headsChangeLine, headsLostLine, lateness, quitLine, shareWord } from './text';
 
@@ -181,6 +181,12 @@ export function holdBack(shown: Pick<Record<Rating, number>, 'exceeds' | 'outsta
   return shown.outstanding > 0 ? [...down] : [];
 }
 
+/** A count of heads at a rating as that many squares in the rating's colour, hidden from assistive technology. */
+// @spec UI-SENIOR-024
+export function heads(n: number, rating: Rating): HTMLElement {
+  return h('span', { class: 'heads', 'data-part': 'heads', 'data-count': n, 'aria-hidden': 'true' }, Array.from({ length: n }, () => h('span', { 'data-tone': RATING_TONES[rating] ?? 'mid' })));
+}
+
 /** Calibration: each team's proposal, with the player's moves so far, beside what it delivered, and the group's curve. */
 // @spec UI-SENIOR-005, UI-SENIOR-011
 function calibration(ctx: ScreenContext, moment: SeniorView['moments'][number]): Child {
@@ -239,7 +245,7 @@ function calibration(ctx: ScreenContext, moment: SeniorView['moments'][number]):
           ' set to what they delivered.'))
       : null,
     h('p', { 'data-part': 'cut-cost', class: 'help' }, 'A head rated below what it delivered costs its team motivation, more on a small team, and its manager trust. Whose it is matters: someone who can wait costs little, and someone who went without last time, or may leave, costs more. Whoever goes without is asked about again next time.'),
-    h('button', { 'data-action': 'set-all-delivered', class: 'with-icon', onClick: setAllDelivered }, icon('check'), 'Set every team to what it delivered'),
+    h('button', { 'data-action': 'set-all-delivered', class: 'with-icon calib-button', onClick: setAllDelivered }, icon('check'), 'Set every team to what it delivered'),
     moment.calibration!.map((entry) => {
       const shown = shownOf(entry);
       const move = (from: Rating, to: Rating) => () => {
@@ -272,9 +278,9 @@ function calibration(ctx: ScreenContext, moment: SeniorView['moments'][number]):
         // @spec UI-SENIOR-016
         entry.case ? h('p', { 'data-field': 'case' }, `The last top rating it earned is ${entry.case.name}’s.${entry.case.voice ? ` ${manager?.name ?? 'Their manager'}: ${entry.case.voice}` : ''}`) : null,
         // The cut itself, in one move: one earned top rating fewer here.
-        back.length ? h('button', { 'data-hold-back': entry.teamId, class: 'with-icon', onClick: hold }, icon('down'), entry.case && shown.exceeds + shown.outstanding === entry.delivered.exceeds + entry.delivered.outstanding ? `Hold ${entry.case.name}’s back` : 'Hold one top rating back') : null,
+        back.length ? h('button', { 'data-hold-back': entry.teamId, class: 'with-icon calib-button', onClick: hold }, icon('down'), entry.case && shown.exceeds + shown.outstanding === entry.delivered.exceeds + entry.delivered.outstanding ? `Hold ${entry.case.name}’s back` : 'Hold one top rating back') : null,
         // One move undoes the manager's inflation, at the same cost as moving each head.
-        h('button', { 'data-set-delivered': entry.teamId, class: 'with-icon', onClick: () => { moves[entry.teamId] = movesToDelivered(entry.proposed, entry.delivered); save(); } }, icon('check'), 'Set to what it delivered'),
+        h('button', { 'data-set-delivered': entry.teamId, class: 'with-icon calib-button', onClick: () => { moves[entry.teamId] = movesToDelivered(entry.proposed, entry.delivered); save(); } }, icon('check'), 'Set to what it delivered'),
         fold(`ratings:${entry.teamId}`, 'Every rating, head by head', h(
           'table',
           {},
@@ -284,11 +290,12 @@ function calibration(ctx: ScreenContext, moment: SeniorView['moments'][number]):
               'tr',
               {},
               h('td', {}, r),
-              h('td', { 'data-proposed': r }, shown[r]),
-              h('td', { 'data-delivered': r }, entry.delivered[r]),
+              // @spec UI-SENIOR-024: each count beside its heads, as squares in the rating's colour
+              h('td', { 'data-proposed': r }, shown[r], heads(shown[r], r)),
+              h('td', { 'data-delivered': r }, entry.delivered[r], heads(entry.delivered[r], r)),
               h('td', {},
-                shown[r] > 0 && i > 0 ? h('button', { 'data-move': `${entry.teamId}:${r}:${RATINGS[i - 1]}`, onClick: move(r, RATINGS[i - 1]!) }, `Down to ${RATINGS[i - 1]}`) : null,
-                shown[r] > 0 && i < RATINGS.length - 1 ? h('button', { 'data-move': `${entry.teamId}:${r}:${RATINGS[i + 1]}`, onClick: move(r, RATINGS[i + 1]!) }, `Up to ${RATINGS[i + 1]}`) : null),
+                shown[r] > 0 && i > 0 ? h('button', { 'data-move': `${entry.teamId}:${r}:${RATINGS[i - 1]}`, class: 'calib-button', onClick: move(r, RATINGS[i - 1]!) }, `Down to ${RATINGS[i - 1]}`) : null,
+                shown[r] > 0 && i < RATINGS.length - 1 ? h('button', { 'data-move': `${entry.teamId}:${r}:${RATINGS[i + 1]}`, class: 'calib-button', onClick: move(r, RATINGS[i + 1]!) }, `Up to ${RATINGS[i + 1]}`) : null),
             ),
           ),
         )),
@@ -306,7 +313,8 @@ function calibration(ctx: ScreenContext, moment: SeniorView['moments'][number]):
 function settleButtons(ctx: ScreenContext, moment: SeniorView['moments'][number], moves: Record<string, unknown>, over: boolean): Child {
   const send = (prefix: string) => () => ctx.send({ kind: 'answer', momentId: moment.id, choiceId: `${prefix}${JSON.stringify(moves)}` }, `moment:${moment.id}`);
   if (!over || !moment.curveChoices?.length) return h('button', { 'data-action': 'settle', class: 'primary with-icon', onClick: send('settle:') }, icon('scale'), 'Settle calibration');
-  return moment.curveChoices.map((c) => h('button', { 'data-action': 'settle', 'data-then': c.id, class: 'with-icon', onClick: send(`settle+${c.id}:`) }, icon('scale'), `Settle, and ${c.label.charAt(0).toLowerCase()}${c.label.slice(1)}`));
+  // @spec UI-SENIOR-025: settling over the curve is the decision, so each way of settling is drawn as a choice
+  return moment.curveChoices.map((c) => h('button', { 'data-action': 'settle', 'data-then': c.id, class: 'with-icon choice settle-choice', onClick: send(`settle+${c.id}:`) }, icon('scale'), `Settle, and ${c.label.charAt(0).toLowerCase()}${c.label.slice(1)}`));
 }
 
 /** A senior manager moment for the scene: the manager's skill beside choices that depend on them, and calibration's own scene. */
