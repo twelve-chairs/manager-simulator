@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { describe, expect, it, vi } from 'vitest';
 import { forecastTurnWords, forecastWeek, forecastWords, timelineRange } from '../../src/ui/timeline';
+import { behindScheduleProjects, overdueProjects } from '../../src/sim';
 import { directorLevel, type DirectorState } from '../../src/levels/director';
 import { lineManagerLevel } from '../../src/levels/line-manager';
 import { seniorManagerLevel } from '../../src/levels/senior-manager';
@@ -328,17 +329,17 @@ describe('the week screen’s columns', () => {
 
   // @spec UI-LINE-020
   it('forecasts a project late exactly when the game calls it behind or overdue', () => {
+    // Against the game's own lists of projects behind schedule and overdue, without drawing the screen; the card's
+    // schedule word comes from the same lists, and the timeline test checks the card shows this forecast.
     let checked = 0;
     for (let seed = 1; seed <= 12; seed++) {
       let r = step(run(seed), { kind: 'wait' });
       for (let w = 0; w < 12 && r.phase === 'week'; w++) {
-        const { root } = makeApp({ run: r });
-        for (const card of $$(root, '[data-panel=projects] [data-project]')) {
-          const p = r.sim.projects[card.dataset.project!]!;
+        const troubled = new Set([...behindScheduleProjects(r.sim), ...overdueProjects(r.sim)].map((p) => p.id));
+        for (const p of Object.values(r.sim.projects).filter((x) => x.status === 'active')) {
           const land = forecastWeek(p, r.sim.week);
           if (land === null) continue;
-          const schedule = text(card, '[data-field=schedule]');
-          expect(land > p.deadlineWeek, `${p.name} week ${r.sim.week}: ${schedule}, lands ${land}, due ${p.deadlineWeek}`).toBe(schedule !== 'on schedule');
+          expect(land > p.deadlineWeek, `${p.name} week ${r.sim.week}: lands ${land}, due ${p.deadlineWeek}`).toBe(troubled.has(p.id));
           checked++;
         }
         r = endWeeks(r, 1);
