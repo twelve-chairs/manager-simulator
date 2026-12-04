@@ -3,7 +3,7 @@ import type { ScreenContext } from './app';
 
 /**
  * Makes a details element a pop-over: its contents in a body the stylesheet lays over the screen, closed until the
- * player opens it, one open at a time among its sibling pop-overs, and Escape closing it back to its button. Whether it
+ * player opens it, one open at a time among the pop-overs of the nearest element marked `data-menus` (else its siblings), and Escape closing it back to its button. Whether it
  * is open is page state kept in the drafts under `key`, so it survives redraws and never reaches the save.
  */
 export function popover(ctx: ScreenContext, panel: HTMLDetailsElement, key: string): HTMLDetailsElement {
@@ -22,7 +22,9 @@ export function popover(ctx: ScreenContext, panel: HTMLDetailsElement, key: stri
   summary.addEventListener('click', (e) => {
     e.preventDefault();
     const opening = !panel.open;
-    for (const other of panel.parentElement?.querySelectorAll<HTMLDetailsElement>(':scope > details.menu') ?? []) if (other !== panel && other.open) set(other, false);
+    const scope = panel.parentElement?.closest<HTMLElement>('[data-menus]');
+    const others = scope ? scope.querySelectorAll<HTMLDetailsElement>('details.menu') : (panel.parentElement?.querySelectorAll<HTMLDetailsElement>(':scope > details.menu') ?? []);
+    for (const other of others) if (other !== panel && other.open) set(other, false);
     set(panel, opening);
   });
   panel.addEventListener('keydown', (e) => {

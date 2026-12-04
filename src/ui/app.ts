@@ -760,29 +760,38 @@ export function createApp(root: HTMLElement, options: AppOptions) {
       h(
         'header',
         { class: 'status' },
-        h('div', { class: 'status-row' },
-        // @spec UI-WEEK-023: each stat an icon beside its value, its name as hidden text and in its tooltip
-        h('div', { class: 'week-number' }, icon('calendar'), `${capital(renderer.turn)} `, h('strong', { 'data-field': 'week' }, turnNumber)),
-        h('div', { class: 'stat', 'data-part': 'review', title: `Review in ${reviewWords}` }, icon('review'), h('span', { 'data-part': 'review-label', class: 'stat-label' }, 'Review in '),
-          h('strong', { 'data-field': 'weeks-to-review' }, toReview === undefined ? '?' : toReview / step), reviewWords.slice(reviewWords.indexOf(' '))),
-        // @spec UI-WEEK-026: the days as dots, each named by its tooltip and hidden text
-        h('ol', { 'data-panel': 'days', class: 'days', 'aria-label': 'Days' }, DAYS.map((d, i) => h('li', { 'data-day': i, 'data-state': dayState(i, now), title: d, ...(i === now ? { 'aria-current': 'date' } : {}) }, h('span', { class: 'visually-hidden' }, d)))),
-        h('div', { class: 'stat energy', 'data-part': 'energy', title: `Energy: ${energyWord}` }, battery(status.energy), h('span', { class: 'visually-hidden' }, 'Energy '), h('strong', { 'data-field': 'energy' }, energyWord)),
-        h('div', { class: 'stat', 'data-part': 'reputation', title: `Reputation: ${bandWord('reputation', status.reputation)}` }, icon('star'), h('span', { class: 'visually-hidden' }, 'Reputation '), h('strong', { 'data-field': 'reputation' }, bandWord('reputation', status.reputation))),
-        // @spec UI-LAYOUT-008
-        headerMenu(ctx, h('details', { 'data-panel': 'goals' },
-          h('summary', { title: 'Your goals' }, icon('goals'), h('span', { class: 'visually-hidden' }, 'Your goals')),
-          h('h2', {}, 'Your goals'),
-          h('ul', { class: 'goals' }, status.goals.map((g) => h('li', { 'data-goal': g.id }, h('span', { 'data-field': 'text' }, g.text), ': ', h('span', { 'data-field': 'progress' }, g.progress))))) as HTMLDetailsElement),
-        // @spec UI-WEEK-017, UI-WEEK-025: where the player stands toward promotion stays in view in short, the full line a press away
-        promotion ? headerMenu(ctx, h('details', { 'data-panel': 'promotion' },
-          h('summary', { title: promotion }, icon('promotion'), promotionStatus(run.towardPromotion, opensIn)),
-          h('h2', {}, 'Your promotion'),
-          h('p', { class: 'promotion', 'data-field': 'promotion' }, promotion)) as HTMLDetailsElement) : null,
-        habits ? headerMenu(ctx, asIconMenu(habits, 'habits', 'Your habits')) : null,
-        help(ctx, renderer),
-        // @spec UI-SAVE-009: on the week screen the save tools sit in the header
-        saveArea(run),
+        // @spec UI-LAYOUT-015: the header in groups: when, the career, the player, then the tools; one header panel open at a time across them
+        h('div', { class: 'status-row', 'data-menus': '' },
+        h('div', { class: 'status-group', 'data-group': 'when', role: 'group', 'aria-label': 'When' },
+          // @spec UI-WEEK-023: each stat an icon beside its value, its name as hidden text and in its tooltip
+          h('div', { class: 'week-number' }, icon('calendar'), `${capital(renderer.turn)} `, h('strong', { 'data-field': 'week' }, turnNumber)),
+          // @spec UI-WEEK-026: the days as dots, each named by its tooltip and hidden text
+          h('ol', { 'data-panel': 'days', class: 'days', 'aria-label': 'Days' }, DAYS.map((d, i) => h('li', { 'data-day': i, 'data-state': dayState(i, now), title: d, ...(i === now ? { 'aria-current': 'date' } : {}) }, h('span', { class: 'visually-hidden' }, d)))),
+        ),
+        h('div', { class: 'status-group', 'data-group': 'career', role: 'group', 'aria-label': 'Your career' },
+          h('div', { class: 'stat', 'data-part': 'review', title: `Review in ${reviewWords}` }, icon('review'), h('span', { 'data-part': 'review-label', class: 'stat-label' }, 'Review in '),
+            h('strong', { 'data-field': 'weeks-to-review' }, toReview === undefined ? '?' : toReview / step), reviewWords.slice(reviewWords.indexOf(' '))),
+          // @spec UI-WEEK-017, UI-WEEK-025: where the player stands toward promotion stays in view in short, the full line a press away
+          promotion ? headerMenu(ctx, h('details', { 'data-panel': 'promotion' },
+            h('summary', { title: promotion }, icon('promotion'), promotionStatus(run.towardPromotion, opensIn)),
+            h('h2', {}, 'Your promotion'),
+            h('p', { class: 'promotion', 'data-field': 'promotion' }, promotion)) as HTMLDetailsElement) : null,
+        ),
+        h('div', { class: 'status-group', 'data-group': 'you', role: 'group', 'aria-label': 'You' },
+          h('div', { class: 'stat energy', 'data-part': 'energy', title: `Energy: ${energyWord}` }, battery(status.energy), h('span', { class: 'visually-hidden' }, 'Energy '), h('strong', { 'data-field': 'energy' }, energyWord)),
+          h('div', { class: 'stat', 'data-part': 'reputation', title: `Reputation: ${bandWord('reputation', status.reputation)}` }, icon('star'), h('span', { class: 'visually-hidden' }, 'Reputation '), h('strong', { 'data-field': 'reputation' }, bandWord('reputation', status.reputation))),
+          // @spec UI-LAYOUT-008
+          headerMenu(ctx, h('details', { 'data-panel': 'goals' },
+            h('summary', { title: 'Your goals' }, icon('goals'), h('span', { class: 'visually-hidden' }, 'Your goals')),
+            h('h2', {}, 'Your goals'),
+            h('ul', { class: 'goals' }, status.goals.map((g) => h('li', { 'data-goal': g.id }, h('span', { 'data-field': 'text' }, g.text), ': ', h('span', { 'data-field': 'progress' }, g.progress))))) as HTMLDetailsElement),
+          habits ? headerMenu(ctx, asIconMenu(habits, 'habits', 'Your habits')) : null,
+        ),
+        h('div', { class: 'status-group', 'data-group': 'tools', role: 'group', 'aria-label': 'Help and saving' },
+          help(ctx, renderer),
+          // @spec UI-SAVE-009: on the week screen the save tools sit in the header
+          saveArea(run),
+        ),
         ),
         edgeWarning(status, renderer.turn),
       ),

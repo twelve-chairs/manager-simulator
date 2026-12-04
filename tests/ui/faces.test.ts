@@ -235,7 +235,7 @@ describe('the week screen’s columns', () => {
   // @spec UI-LAYOUT-008
   it('puts the goals behind a target icon in the header’s first row, listing each with its text and progress', () => {
     const { root } = makeApp({ run: playing() });
-    const panel = $(root, 'header .status-row > details[data-panel=goals]') as HTMLDetailsElement;
+    const panel = $(root, 'header .status-row details[data-panel=goals]') as HTMLDetailsElement;
     expect(panel.open).toBe(false);
     const button = $(panel, ':scope > summary');
     expect(button.querySelector('svg[data-icon=goals]')).not.toBeNull();
@@ -267,7 +267,7 @@ describe('the week screen’s columns', () => {
     const r = playing();
     const at = (toward: Run['towardPromotion']) => {
       const root = makeApp({ run: { ...r, towardPromotion: toward } }).root;
-      const panel = root.querySelector<HTMLElement>('header .status-row > details[data-panel=promotion]');
+      const panel = root.querySelector<HTMLElement>('header .status-row details[data-panel=promotion]');
       if (!panel) return null;
       const button = $(panel, ':scope > summary');
       expect(button.querySelector('svg[data-icon=promotion]')).not.toBeNull();
@@ -600,5 +600,24 @@ describe('faces that move', () => {
       return;
     }
     throw new Error('no seed has a choice that moves a band');
+  });
+});
+
+describe('the header in groups', () => {
+  // @spec UI-LAYOUT-015
+  it('groups the header: when, your career, you, then help and saving', () => {
+    const { root } = makeApp({ run: step(run(5), { kind: 'wait' }) });
+    const groups = $$(root, 'header .status-row > .status-group');
+    expect(groups.map((g) => [g.dataset.group, g.getAttribute('role'), g.getAttribute('aria-label')])).toEqual([
+      ['when', 'group', 'When'], ['career', 'group', 'Your career'], ['you', 'group', 'You'], ['tools', 'group', 'Help and saving'],
+    ]);
+    const inGroup = (g: string, sel: string) => expect($(root, `[data-group=${g}]`).querySelector(sel), `${sel} in ${g}`).not.toBeNull();
+    inGroup('when', '.week-number');
+    inGroup('when', '[data-panel=days]');
+    inGroup('career', '[data-part=review]');
+    inGroup('career', '[data-panel=promotion]');
+    for (const sel of ['[data-part=energy]', '[data-part=reputation]', '[data-panel=goals]', '[data-panel=habits]']) inGroup('you', sel);
+    inGroup('tools', '[data-panel=help]');
+    inGroup('tools', '[data-panel=save]');
   });
 });

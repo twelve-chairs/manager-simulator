@@ -82,14 +82,18 @@ select { font: inherit; color: var(--ink); background: var(--surface); border: 1
 .status details.menu[data-panel=promotion] > summary { font-weight: 400; }
 [data-part=promotion-status] [data-field=promotion-short] { font-weight: 600; }
 .status details.menu[data-panel=goals] > summary { width: 1.9rem; height: 1.9rem; padding: 0; justify-content: center; }
-.status details.menu[data-panel=goals] .menu-body, .status details.menu[data-panel=promotion] .menu-body { right: auto; left: 0; }
+.status details.menu[data-panel=promotion] .menu-body { right: auto; left: 0; }
 .status .promotion, .status .burnout { margin: 0; font-size: 0.82rem; }
 
 /* Your habits and How to play: buttons at the end of the header's first row, each opening a panel laid over the columns.
    @spec UI-LAYOUT-007, UI-LAYOUT-010 */
 .status { position: relative; z-index: 2; }
 .status details.menu { background: none; border: 0; padding: 0; color: var(--ink); font-size: 1rem; }
-details.menu[data-panel=habits] { margin-left: auto; }
+/* The header's groups: when, the career, the player, then the tools at the far end. @spec UI-LAYOUT-015 */
+.status-group { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
+.status-group + .status-group { padding-left: 22px; border-left: 1px solid var(--line); }
+.status-group[data-group=tools] { margin-left: auto; gap: 6px; }
+@media (max-width: 759px) { .status-group + .status-group { padding-left: 0; border-left: 0; } }
 details.menu > summary { list-style: none; display: inline-flex; align-items: center; gap: 6px; font-weight: 600; font-size: 0.9rem;
   background: var(--chip); border: 1px solid var(--line); border-radius: 999px; padding: 3px 12px; user-select: none; }
 details.menu > summary::-webkit-details-marker { display: none; }
