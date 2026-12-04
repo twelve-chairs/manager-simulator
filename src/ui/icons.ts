@@ -23,6 +23,22 @@ const PATHS = {
   promotion: ['M4 18l6-6 4 4 6-7', 'M15 9h5v5'],
   /** Habits: sliders. */
   habits: ['M4 7h10', 'M18 7h2', 'M16 5v4', 'M4 17h4', 'M12 17h8', 'M10 15v4'],
+  /** Continuing: a tick. */
+  check: ['M5 12.5l4.5 4.5L19 7.5'],
+  /** Staying at the level: a flag. */
+  flag: ['M6 21V4', 'M6 4h11l-2.5 4 2.5 4H6'],
+  /** Managed out: an open door. */
+  door: ['M4 21h16', 'M6 21V3h9v18', 'M15 4l4 2v15', 'M12 12h.01'],
+  /** Completing the climb: a trophy. */
+  trophy: ['M8 4h8v5a4 4 0 0 1-8 0z', 'M8 6H5a3 3 0 0 0 3 4', 'M16 6h3a3 3 0 0 1-3 4', 'M12 13v4', 'M8 20h8', 'M10 17h4v3h-4z'],
+  /** Burning out: an empty battery. */
+  'battery-empty': ['M3 8h15v8H3z', 'M21 11v2', 'M7 10.5l4 3', 'M11 10.5l-4 3'],
+  /** A verdict above target. */
+  up: ['M12 19V5', 'M6 11l6-6 6 6'],
+  /** A verdict below target. */
+  down: ['M12 5v14', 'M6 13l6 6 6-6'],
+  /** A verdict on target. */
+  dot: ['M12 9a3 3 0 1 0 0 6 3 3 0 1 0 0-6z'],
   /** Reputation: a star. */
   star: ['M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z'],
 } as const;

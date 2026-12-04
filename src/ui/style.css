@@ -253,6 +253,38 @@ th, td { text-align: left; padding: 0.3rem 0.5rem; border-bottom: 1px solid var(
 .save .confirm button { margin: 4px 6px 0 0; }
 
 .measures .numbers { display: block; color: var(--muted); font-size: 0.78rem; }
+
+/* The review and the ended screen in pictures. @spec UI-REVIEW-007, UI-REVIEW-008, UI-REVIEW-009, UI-END-003, UI-END-004 */
+.outcome { display: flex; align-items: center; gap: 10px; font-size: 1.1rem; }
+.outcome .icon { width: 30px; height: 30px; padding: 5px; border-radius: 50%; background: var(--chip); }
+.outcome[data-outcome=promote] .icon { color: var(--accent); }
+.outcome[data-outcome=continue] .icon { color: var(--good); }
+.outcome[data-outcome=managedOut] .icon { color: var(--bad); }
+.outcome[data-outcome=stayed] .icon { color: var(--muted); }
+.rating-scale { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; max-width: 34rem; margin: 0.2rem 0 1rem; }
+.rating-scale span { text-align: center; font-size: 0.78rem; color: var(--muted); padding-top: 14px; position: relative; }
+.rating-scale span::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 8px; border-radius: 4px; background: var(--line); }
+.rating-scale span[data-reached] { color: var(--ink); font-weight: 700; }
+.rating-scale span[data-reached]::before { height: 10px; top: -1px; }
+.rating-scale span[data-reached][data-tone=low]::before, .rating-marks [data-tone=low] { background: var(--bad); }
+.rating-scale span[data-reached][data-tone=mid]::before, .rating-marks [data-tone=mid] { background: var(--accent); }
+.rating-scale span[data-reached][data-tone=high]::before, .rating-marks [data-tone=high] { background: var(--good); }
+td.verdict { white-space: nowrap; }
+[data-part=verdict-icon] { display: inline-flex; vertical-align: middle; margin-right: 6px; }
+[data-part=verdict-icon] .icon { width: 16px; height: 16px; }
+[data-part=verdict-icon][data-verdict=above] { color: var(--good); }
+[data-part=verdict-icon][data-verdict=at] { color: var(--muted); }
+[data-part=verdict-icon][data-verdict=below] { color: var(--bad); }
+.ending-head { display: flex; align-items: center; gap: 18px; margin-bottom: 1rem; }
+.ending-head h1 { margin: 0; }
+.ending-head p { margin: 0.3rem 0 0; }
+.ending-icon { display: inline-flex; flex: none; width: 76px; height: 76px; border-radius: 50%; align-items: center; justify-content: center; background: var(--surface); border: 2px solid var(--line); }
+.ending-icon .icon { width: 40px; height: 40px; }
+.ending-head[data-ending=completed] .ending-icon { color: var(--accent); border-color: var(--accent); }
+.ending-head[data-ending=burnout] .ending-icon, .ending-head[data-ending=managedOut] .ending-icon { color: var(--bad); border-color: var(--bad); }
+.ending-head[data-ending=stayed] .ending-icon { color: var(--muted); }
+.rating-marks { display: inline-flex; gap: 4px; margin-left: 10px; vertical-align: middle; }
+.rating-marks span { width: 14px; height: 14px; border-radius: 3px; }
 .ceiling { color: var(--bad); }
 .burnout { color: var(--bad); font-weight: 600; margin: 4px 0 0; }
 .promotion { color: var(--muted); font-size: 0.9rem; margin: 4px 0 0; }

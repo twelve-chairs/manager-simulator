@@ -79,6 +79,14 @@ The screen follows the run's phase:
 - **Handover** (handover phase): the promotion in plain words, and the one call the player makes as they leave their team: who leads it now (see *The Senior Manager's Screens*).
 - **Ended**: why the run ended (burnout, managed out, stayed at the level, completed); a short **career summary** (how many weeks the run lasted, each review's rating in order, and the level's part: for the line manager, the projects shipped on time, who joined and who left and why), so a long run ends with its story rather than only its last week; the final week's recap with *The whole week* open, since that week's moments are what explain a burnout, and a button to start a new run. The seed is not shown here either.
 
+**The review and the ended screen in pictures.** Both are read once and weighed, so each leads with a picture of its verdict before the words that explain it, drawn as inline SVG icons in the page's colours and hidden from assistive technology, since the words beside them say the same:
+
+- The review's outcome has an icon before it: an arrow climbing when the player is promoted, a tick when they continue, a flag when they stay at the level for good, and an open door when they are managed out.
+- Under the rating, a scale of the five ratings from below to outstanding, each step named in small print, with the rating reached filled in its colour: red for below and partial, amber for meets, green for exceeds and outstanding.
+- Each measure's verdict has an arrow before it: up and green above target, a dot on target, down and red below.
+- The ended screen opens with the ending's icon, large: an empty battery for burning out, an open door for being managed out, a flag for staying, and a trophy for completing the climb.
+- The career summary's reviews are a row of marks, one per review in order, each in its rating's colour and named by its tooltip, beside the ratings in words.
+
 The level's renderer names its review measures and puts their values into words ("Team stress: strained", "Projects on schedule: all"), since only the level knows what each measure is.
 
 The scene, header and recap are a shell shared by every level; the team panel, habits panel, the words beside a moment's choices and the level's part of the recap come from a renderer per career level, working from the level's view.

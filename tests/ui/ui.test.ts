@@ -1255,3 +1255,63 @@ describe('the last turn, where the player looks', () => {
     expect(first.querySelector('[data-part=last-turn]')).toBeNull();
   });
 });
+
+describe('the review and ended screens in pictures', () => {
+  const atReview = () => {
+    let r = run(2);
+    while (r.phase === 'week') r = endWeeks(r, 1);
+    return r;
+  };
+
+  // @spec UI-REVIEW-007, UI-REVIEW-008, UI-REVIEW-009
+  it('pictures the outcome, the rating on its scale, and each verdict', () => {
+    const r = atReview();
+    const outcomeIcon = (outcome: string) => {
+      const root = makeApp({ run: { ...r, review: { ...r.review!, outcome } as typeof r.review } }).root;
+      const svg = $(root, '[data-screen=review] .outcome svg');
+      expect(svg.getAttribute('aria-hidden')).toBe('true');
+      return svg.getAttribute('data-icon');
+    };
+    expect(outcomeIcon('promote')).toBe('promotion');
+    expect(outcomeIcon('continue')).toBe('check');
+    expect(outcomeIcon('stayed')).toBe('flag');
+    expect(outcomeIcon('managedOut')).toBe('door');
+
+    const { root } = makeApp({ run: { ...r, review: { ...r.review!, rating: 'exceeds' } } });
+    const scale = $(root, '[data-part=rating-scale]');
+    expect(scale.getAttribute('aria-hidden')).toBe('true');
+    const steps = $$(scale, '[data-rating]');
+    expect(steps.map((s) => s.dataset.rating)).toEqual(['below', 'partial', 'meets', 'exceeds', 'outstanding']);
+    expect(steps.map((s) => s.textContent)).toEqual(['below', 'partial', 'meets', 'exceeds', 'outstanding']);
+    expect(steps.filter((s) => s.hasAttribute('data-reached')).map((s) => s.dataset.rating)).toEqual(['exceeds']);
+    expect(steps.map((s) => s.dataset.tone)).toEqual(['low', 'low', 'mid', 'high', 'high']);
+
+    for (const row of $$(root, '[data-measure]')) {
+      const verdict = $(row, '[data-field=verdict]');
+      const icon = $(row, '[data-part=verdict-icon]');
+      expect(icon.getAttribute('aria-hidden')).toBe('true');
+      expect(icon.dataset.verdict).toBe(verdict.textContent === 'above target' ? 'above' : verdict.textContent === 'on target' ? 'at' : 'below');
+    }
+  });
+
+  // @spec UI-END-003, UI-END-004
+  it('pictures the ending, and the career’s reviews as a row of marks', () => {
+    let r = run(2);
+    while (r.phase !== 'ended') r = r.phase === 'review' ? step(r, { kind: 'acknowledge' }) : endWeeks(r, 13);
+    const icon = (ending: Run['ending']) => {
+      const svg = $(makeApp({ run: { ...r, ending } }).root, '[data-screen=ended] [data-part=ending-icon] svg');
+      return svg.getAttribute('data-icon');
+    };
+    expect(icon('burnout')).toBe('battery-empty');
+    expect(icon('managedOut')).toBe('door');
+    expect(icon('stayed')).toBe('flag');
+    expect(icon('completed')).toBe('trophy');
+    const { root } = makeApp({ run: r });
+    expect($(root, '[data-part=ending-icon]').getAttribute('aria-hidden')).toBe('true');
+    const ratings = text(root, '[data-field=ratings]').split(', ');
+    const marks = $$(root, '[data-part=rating-marks] [data-rating]');
+    expect(marks.map((m) => m.dataset.rating)).toEqual(ratings);
+    expect(marks.map((m) => m.getAttribute('title'))).toEqual(ratings);
+    expect($(root, '[data-part=rating-marks]').getAttribute('aria-hidden')).toBe('true');
+  });
+});

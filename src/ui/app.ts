@@ -5,6 +5,7 @@ import type { ContentError, Situation } from '../situations';
 import { REVIEW_TUNING, type Standing, type TowardPromotion } from '../review';
 import { bandWord } from './bands';
 import { h, type Child } from './dom';
+import { RATINGS } from '../sim';
 import { popover } from './popover';
 import { battery, icon, type IconName } from './icons';
 import { reactFaces, type FaceMemory } from './faces';
@@ -174,6 +175,20 @@ const OUTCOMES = {
 } as const;
 
 const VERDICTS = { above: 'above target', at: 'on target', below: 'below target' } as const;
+const VERDICT_ICONS = { above: 'up', at: 'dot', below: 'down' } as const;
+/** Each review outcome's icon. */
+const OUTCOME_ICONS = { promote: 'promotion', continue: 'check', stayed: 'flag', managedOut: 'door' } as const;
+/** Each ending's icon. */
+const ENDING_ICONS: Record<string, IconName> = { burnout: 'battery-empty', managedOut: 'door', stayed: 'flag', completed: 'trophy' };
+/** Each rating's colour on the scale and in the career's marks. */
+const RATING_TONES: Record<string, 'low' | 'mid' | 'high'> = { below: 'low', partial: 'low', meets: 'mid', exceeds: 'high', outstanding: 'high' };
+
+/** The five ratings from below to outstanding, each named, the one reached marked in its colour. */
+// @spec UI-REVIEW-008
+function ratingScale(reached: string): HTMLElement {
+  return h('div', { 'data-part': 'rating-scale', class: 'rating-scale', 'aria-hidden': 'true' },
+    RATINGS.map((r) => h('span', { 'data-rating': r, 'data-tone': RATING_TONES[r]!, ...(r === reached ? { 'data-reached': true } : {}) }, r)));
+}
 
 /** Where the player stands toward promotion, in words; nothing once the review promotes or ends the run. */
 const COUNTS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
@@ -956,8 +971,10 @@ export function createApp(root: HTMLElement, options: AppOptions) {
       'section',
       { 'data-screen': 'review', class: 'review' },
       h('h1', { 'data-part': 'heading', tabindex: -1 }, `${capital(renderer.turn)} ${turnOf(ctx.run, renderer, ctx.run.sim.week - STEP[renderer.turn])} review`),
-      h('p', { class: 'outcome' }, h('strong', { 'data-field': 'outcome' }, review.outcome === 'stayed' ? renderer.stayed.outcome : OUTCOMES[review.outcome])),
+      // @spec UI-REVIEW-007
+      h('p', { class: 'outcome', 'data-outcome': review.outcome }, icon(OUTCOME_ICONS[review.outcome]), h('strong', { 'data-field': 'outcome' }, review.outcome === 'stayed' ? renderer.stayed.outcome : OUTCOMES[review.outcome])),
       h('p', {}, 'Rating: ', h('strong', { 'data-field': 'rating' }, review.rating), ' ', h('small', { class: 'numbers', 'data-field': 'score' }, `score ${review.score.toFixed(2)}, from −1 to 1${bandOf(review.rating)}`)),
+      ratingScale(review.rating),
       review.ceilingReason ? h('p', { class: 'ceiling', 'data-field': 'ceiling' }, review.ceilingReason) : null,
       standingLines(review.standing, (id) => renderer.measureName(ctx.view, id) ?? id, (id) => renderer.measureLever(id, ctx.view)),
       lossesLine(review.measures),
@@ -973,7 +990,8 @@ export function createApp(root: HTMLElement, options: AppOptions) {
             h('td', {},
               h('span', { 'data-field': 'value' }, renderer.measureValue(ctx.view, m.id, m.value) ?? round(m.value)),
               h('small', { 'data-field': 'numbers', class: 'numbers' }, `${round(m.value)}; aim ${round(m.target)} ± ${round(m.tolerance)}, ${m.better} is better`)),
-            h('td', { 'data-field': 'verdict' }, VERDICTS[m.verdict]),
+            // @spec UI-REVIEW-009
+            h('td', { class: 'verdict' }, h('span', { 'data-part': 'verdict-icon', 'data-verdict': m.verdict, 'aria-hidden': 'true' }, icon(VERDICT_ICONS[m.verdict])), h('span', { 'data-field': 'verdict' }, VERDICTS[m.verdict])),
           ),
         ),
       ),
@@ -1006,7 +1024,9 @@ export function createApp(root: HTMLElement, options: AppOptions) {
       h('h2', {}, 'Your career'),
       h('ul', {},
         h('li', {}, 'Weeks played: ', h('span', { 'data-field': 'weeks' }, shownWeek(run.sim.week - 1))),
-        h('li', {}, 'Reviews: ', h('span', { 'data-field': 'ratings' }, ratings.length ? ratings.join(', ') : 'none yet')),
+        h('li', {}, 'Reviews: ', h('span', { 'data-field': 'ratings' }, ratings.length ? ratings.join(', ') : 'none yet'),
+          // @spec UI-END-004
+          ratings.length ? h('span', { 'data-part': 'rating-marks', class: 'rating-marks', 'aria-hidden': 'true' }, ratings.map((r) => h('span', { 'data-rating': r, 'data-tone': RATING_TONES[r] ?? 'mid', title: r }))) : null),
         // Each level the run left by promotion tells its part, then the level it ended at.
         run.earlierLevels.map((e) => {
           const lvl = options.deps.levels.find((l) => l.params.id === e.levelId);
@@ -1023,8 +1043,12 @@ export function createApp(root: HTMLElement, options: AppOptions) {
     return h(
       'section',
       { 'data-screen': 'ended', class: 'ended' },
-      h('h1', { 'data-part': 'heading', tabindex: -1 }, 'The end'),
-      h('p', { 'data-field': 'ending' }, endingLine(run, renderer, view)),
+      // @spec UI-END-003
+      h('div', { class: 'ending-head', 'data-ending': run.ending ?? '' },
+        h('span', { 'data-part': 'ending-icon', class: 'ending-icon', 'aria-hidden': 'true' }, icon(ENDING_ICONS[run.ending ?? 'stayed'] ?? 'flag')),
+        h('div', {},
+          h('h1', { 'data-part': 'heading', tabindex: -1 }, 'The end'),
+          h('p', { 'data-field': 'ending' }, endingLine(run, renderer, view)))),
       careerSummary(run, view, renderer),
       // The final week's moments are what explain the ending, so The whole week is open here. A run that ended before
       // its level played a turn has only the level below's recap, which this level's renderer cannot tell.
