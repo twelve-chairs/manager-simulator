@@ -9,6 +9,7 @@ import { endWeeks, step, stubReview } from '../loop/fixtures';
 import { OVER_CURVE_NEXT, curveGap, holdBack, proposesLine } from '../../src/ui/senior-manager';
 import { dueWords, leaderCard, stayChoices } from '../../src/ui/org';
 import { $, $$, CONTENT, click, makeApp, select, text } from './fixtures';
+import { sentences } from '../../src/ui/app';
 
 const both = (outcome: 'promote' | 'continue' | 'stayed' = 'promote'): Dependencies => ({ levels: [lineManagerLevel, seniorManagerLevel], review: stubReview(outcome).review });
 /** A line manager run promoted at its first review: in the handover phase. */
@@ -97,6 +98,20 @@ describe('what the handover changes, in pictures', () => {
     const grid = $(root, '[data-screen=handover] .choices');
     expect($$(grid, ':scope > [data-handover]').length).toBeGreaterThan(1);
     expect($(root, '[data-screen=handover]').classList.contains('handover')).toBe(true);
+  });
+
+  // @spec UI-HAND-009
+  it('asks its question large and lays out what each choice costs a line a sentence, beside the picture', () => {
+    const { root } = makeApp({ run: promoted(2), deps: both() });
+    expect($(root, '[data-part=question]').classList.contains('handover-question')).toBe(true);
+    const brief = $(root, '[data-screen=handover] .handover-brief');
+    expect($(brief, '[data-part=handover-picture]')).toBeTruthy();
+    const lines = $$(brief, '[data-part=trade] > li').map((li) => li.textContent);
+    expect(lines.length).toBeGreaterThan(1);
+    for (const line of lines) expect(line).toMatch(/^[A-Z].*[.!?]$/);
+    // the words read on as one passage, sentences apart
+    expect(text(root, '[data-part=trade]')).toBe(lines.join(' '));
+    expect(sentences('One thing. Two things. Then three.')).toEqual(['One thing.', 'Two things.', 'Then three.']);
   });
 
   // @spec UI-HAND-007

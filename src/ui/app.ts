@@ -228,6 +228,11 @@ const DEBRIEF_ICONS = { resolved: 'check', ignored: 'inbox', expired: 'hourglass
 /** How the period's moments went, counted in the folded list's summary. */
 const DEBRIEF_COUNT_WORDS = { resolved: 'dealt with', ignored: 'let wait', expired: 'passed' } as const;
 
+/** A paragraph's sentences, each with its full stop, for a list that reads a line a sentence. */
+export function sentences(text: string): string[] {
+  return text.split(/(?<=[.!?])\s+(?=[A-Z])/).filter((s) => s.length > 0);
+}
+
 /** The review period in words, from its length in weeks: "the quarter", "these six months", "the year". */
 // @spec UI-REVIEW-013
 export function periodWords(weeks: number | undefined): string {
@@ -1200,10 +1205,12 @@ export function createApp(root: HTMLElement, options: AppOptions) {
       h('div', { class: 'ending-head handover-head' },
         h('span', { 'data-part': 'handover-icon', class: 'ending-icon', 'aria-hidden': 'true' }, icon('promotion')),
         h('h1', { 'data-part': 'heading', tabindex: -1 }, `You've been promoted to ${name}`)),
-      h('p', { 'data-part': 'question' }, words ? words.question(team?.name ?? 'your team') : `Who leads ${team?.name ?? 'your team'} now?`),
-      // @spec UI-HAND-006: what the promotion changes, before and after, the seat this choice fills marked
-      handoverPicture((run.handoverChoices ?? []).filter((c) => c.id !== 'hire'), (c) => band(c.trust ?? 0)),
-      h('p', { 'data-part': 'trade' }, words?.trade ?? HANDOVER_TRADE),
+      // @spec UI-HAND-009: the question as the screen's subheading; what changes pictured beside what it costs, a line a sentence
+      h('p', { 'data-part': 'question', class: 'handover-question' }, words ? words.question(team?.name ?? 'your team') : `Who leads ${team?.name ?? 'your team'} now?`),
+      h('div', { class: 'handover-brief' },
+        // @spec UI-HAND-006: what the promotion changes, before and after, the seat this choice fills marked
+        handoverPicture((run.handoverChoices ?? []).filter((c) => c.id !== 'hire'), (c) => band(c.trust ?? 0)),
+        h('ul', { 'data-part': 'trade', class: 'handover-trade' }, sentences(words?.trade ?? HANDOVER_TRADE).flatMap((s, i) => (i ? [' ', h('li', {}, s)] : [h('li', {}, s)])))),
       h(
         'div',
         { class: 'choices' },

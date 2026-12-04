@@ -143,9 +143,15 @@ p.quiet { border: 0; padding: 0; }
 .scene p { margin: 0; max-width: 62ch; }
 .where { font-family: var(--mono); font-size: 0.8rem; color: var(--accent-ink); text-transform: uppercase; letter-spacing: 0.06em; }
 .choices { display: flex; flex-direction: column; gap: 8px; max-width: 46rem; }
+/* The handover's question large, its picture beside a line a sentence of what it costs. @spec UI-HAND-009 */
+.handover-question { font-family: var(--display); font-size: clamp(1.15rem, 2vw, 1.45rem); font-weight: 600; margin: 0 0 0.8rem; }
+.handover-brief { display: grid; gap: 0.6rem 1.6rem; align-items: center; margin-bottom: 1rem; }
+@media (min-width: 52rem) { .handover-brief { grid-template-columns: auto minmax(0, 1fr); } }
+.handover-brief .ho-picture { margin: 0; }
+.handover-trade { margin: 0; padding-left: 1.1rem; display: grid; gap: 3px; color: var(--muted); font-size: 0.9rem; line-height: 1.4; }
 /* The handover's people as a grid of cards, so a whole team fits beside each other. @spec UI-HAND-008 */
 .handover .choices { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(17rem, 100%), 1fr)); max-width: none; }
-.handover [data-part=trade] { max-width: 60rem; }
+
 .choice { text-align: left; color: var(--ink); background: var(--chip); border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px; transition: border-color 0.15s, transform 0.15s; }
 .choice:hover { border-color: var(--accent); transform: translateX(3px); }
 .choice small { display: block; color: var(--muted); font-size: 0.82rem; }
