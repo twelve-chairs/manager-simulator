@@ -237,6 +237,16 @@ details.whole-week summary { color: var(--accent-ink); }
 .recap li.with-face > .recap-face { width: 26px; height: 26px; margin-top: 1px; flex: none; }
 .recap li.with-face > .recap-line { flex: 1; min-width: 0; }
 .face-gone { filter: grayscale(1); opacity: 0.55; }
+/* The moment pictured. @spec UI-WEEK-029, UI-WEEK-030, UI-WEEK-031, UI-WEEK-032 */
+.where { display: flex; align-items: center; gap: 8px; }
+.where .icon { width: 18px; height: 18px; }
+.involved { display: flex; gap: 6px; }
+.involved .face { width: 40px; height: 40px; }
+.choice.with-face { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 10px; align-items: center; }
+.choice.with-face > small { grid-column: 2; }
+.choice.with-face > svg.face { grid-row: 1 / span 2; width: 34px; height: 34px; }
+.chips li[data-chip] { display: inline-flex; align-items: center; gap: 5px; }
+.chips li[data-chip] > .face { width: 18px; height: 18px; margin-left: -6px; }
 /* The look ahead, set apart from what happened. */
 .recap .watch { margin-top: 0.9rem; border-left: 3px solid var(--accent); padding: 0.2rem 0 0.2rem 0.7rem; }
 .recap .watch h3 { color: var(--accent-ink); margin: 0 0 0.2rem; }

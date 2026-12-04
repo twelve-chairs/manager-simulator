@@ -1370,3 +1370,79 @@ describe('the recap in pictures', () => {
     for (const h3 of $$(root, '[data-scene=recap] [data-part^=recap-] h3')) expect(h3.querySelectorAll('svg')).toHaveLength(1);
   });
 });
+
+describe('the moment in pictures', () => {
+  // @spec UI-WEEK-029
+  it('marks the moment’s time of day with a sun, a low sun or a moon', () => {
+    const ICONS = { morning: 'sun', afternoon: 'sunset', night: 'moon' } as const;
+    let seen = 0;
+    for (let seed = 1; seed < 8; seed++) {
+      let r = step(run(seed), { kind: 'wait' });
+      while (current(r)) {
+        const m = current(r)!;
+        const root = makeApp({ run: r }).root;
+        const svg = $(root, '[data-scene=moment] [data-field=when] svg');
+        expect(svg.getAttribute('data-icon')).toBe(ICONS[m.time]);
+        expect(svg.getAttribute('aria-hidden')).toBe('true');
+        seen++;
+        r = step(r, { kind: 'wait' });
+      }
+    }
+    expect(seen).toBeGreaterThan(5);
+  });
+
+  // @spec UI-WEEK-031
+  it('puts the person’s face before a choice that gives them the work', () => {
+    const r = atWorkMoment();
+    const { root } = makeApp({ run: r });
+    const choices = $$(root, '[data-scene] [data-choice^="give:"]');
+    expect(choices.length).toBeGreaterThan(0);
+    for (const c of choices) {
+      const id = c.dataset.choice!.split(':').at(-1)!;
+      const f = $(c, ':scope > svg[data-face]');
+      expect(f.getAttribute('data-face')).toBe(id);
+      expect(f.getAttribute('data-traits')).toBe($(root, `[data-chip="${id}"] > summary svg[data-face]`).getAttribute('data-traits'));
+    }
+    expect(root.querySelector('[data-scene] [data-choice]:not([data-choice*=":"]) svg[data-face]')).toBeNull();
+  });
+
+  // @spec UI-WEEK-030
+  it('shows the faces of the people a situation is about, as the strip shows them', () => {
+    for (let seed = 1; seed < 40; seed++) {
+      let r = step(run(seed), { kind: 'wait' });
+      while (current(r) && current(r)!.source !== 'situation') r = step(r, { kind: 'wait' });
+      const m = current(r);
+      if (!m) continue;
+      const p = r.presented.find((x) => x.id === m.id)!;
+      const { root } = makeApp({ run: r });
+      const shown = [...new Set(Object.values(p.bindings))].filter((id) => root.querySelector(`[data-chip="${id}"]`));
+      if (!shown.length) continue;
+      const row = $(root, '[data-scene=moment] [data-part=involved]');
+      expect(row.getAttribute('aria-hidden')).toBe('true');
+      expect($$(row, 'svg[data-face]').map((f) => f.getAttribute('data-face'))).toEqual(shown);
+      return;
+    }
+    throw new Error('no seed has a situation about someone the strip shows');
+  });
+
+  // @spec UI-WEEK-032
+  it('starts each change chip about a person with their face', () => {
+    for (let seed = 1; seed < 40; seed++) {
+      const r = step(run(seed), { kind: 'wait' });
+      const { root } = makeApp({ run: r });
+      const choice = root.querySelector<HTMLElement>('[data-scene] [data-choice]');
+      if (!choice) continue;
+      choice.click();
+      const chips = $$(root, '[data-scene=reaction] .chips li').filter((li) => /^(person|eng|e):/.test(li.dataset.chip ?? '') || li.dataset.chip?.split(':').some((s) => root.querySelector(`[data-chip="${s}"] > summary`)));
+      if (!chips.length) continue;
+      for (const li of chips) {
+        const id = li.dataset.chip!.split(':').find((s) => r.sim.people[s])!;
+        const f = $(li, ':scope > svg[data-face]');
+        expect(f.getAttribute('data-face')).toBe(id);
+        expect(f.getAttribute('aria-hidden')).toBe('true');
+      }
+      return;
+    }
+    throw new Error('no seed has a choice with a chip about a person');
+  });
+});

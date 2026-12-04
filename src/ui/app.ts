@@ -11,6 +11,7 @@ import { battery, icon, type IconName } from './icons';
 import { face, reactFaces, type FaceMemory } from './faces';
 import { crew, hero } from './start-art';
 import { pictureRecaps } from './recap-art';
+import { pictureScene } from './scene-art';
 import { lineManagerRenderer } from './line-manager';
 import { seniorManagerRenderer } from './senior-manager';
 import { directorRenderer } from './director';
@@ -1158,6 +1159,8 @@ export function createApp(root: HTMLElement, options: AppOptions) {
     for (const c of root.querySelectorAll<HTMLElement>('[data-column]')) c.scrollTop = scrolled.get(c.dataset.column!) ?? 0;
     // @spec UI-WEEK-027, UI-WEEK-028: the recap pictured, its faces copied from the strip before they react
     if (state.screen === 'run') pictureRecaps(root, state.run.sim.people);
+    // @spec UI-WEEK-029, UI-WEEK-030, UI-WEEK-031, UI-WEEK-032: the moment pictured
+    if (state.screen === 'run') pictureScene(root, state.run);
     // @spec UI-FACE-008: faces whose bands changed since the last redraw react
     reactFaces(root, faceMemory);
     // @spec UI-SHELL-005
