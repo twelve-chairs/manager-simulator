@@ -198,3 +198,15 @@ test('an opened card shows the person’s face twice the size of their chip’s'
   expect(Math.round(large.width)).toBe(72);
   expect(Math.round(large.height)).toBe(72);
 });
+
+// @spec UI-SHELL-018
+test('the start screen fits a 1280 by 800 window, small print included', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('./');
+  await expect(page.locator('[data-screen=start]')).toBeVisible();
+  const fit = await page.evaluate(() => ({ scroll: document.documentElement.scrollHeight, view: window.innerHeight }));
+  expect(fit.scroll).toBeLessThanOrEqual(fit.view);
+  for (const sel of ['[data-part=hero]', 'h1', '[data-part=pitch]', '[data-action=begin]', '[data-action=load]', '[data-part=ladder]', '[data-part=tiles]', '[data-part=copyright]']) {
+    await expect(page.locator(`[data-screen=start] ${sel}`).first()).toBeInViewport({ ratio: 1 });
+  }
+});

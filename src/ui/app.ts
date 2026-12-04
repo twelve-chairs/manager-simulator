@@ -729,7 +729,6 @@ export function createApp(root: HTMLElement, options: AppOptions) {
         h('p', { 'data-part': 'tagline', class: 'tagline' }, 'Every promotion is a new job.'),
         h('p', { 'data-part': 'pitch', class: 'pitch' }, PITCH),
         h('div', { class: 'start-actions' }, startButton(seed), loadControl('secondary', false, true)),
-        turnTiles(),
       ),
       h(
         'ol',
@@ -752,6 +751,8 @@ export function createApp(root: HTMLElement, options: AppOptions) {
           );
         }),
       ),
+      // @spec UI-SHELL-016: what a turn holds, one row across the screen under the pitch and the ladder
+      turnTiles(),
       h(
         'footer',
         { class: 'start-print' },

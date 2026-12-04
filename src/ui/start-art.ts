@@ -33,10 +33,10 @@ export function hero(): HTMLElement {
 
 /** What a turn holds, each with its picture: the moments, the projects, the people and the reviews. */
 const TILES = [
-  { id: 'moments', icon: 'chat', title: 'Moments', text: 'Each week brings a few: a page at night, a request, someone at your door. You choose.' },
-  { id: 'projects', icon: null, title: 'Projects', text: 'Land them by their deadlines, while risk and tech debt push back.' },
-  { id: 'people', icon: null, title: 'People', text: 'Keep the ones you would want to keep: their mood and stress are yours to watch.' },
-  { id: 'reviews', icon: 'review', title: 'Reviews', text: 'Your own manager rates you. Strong reviews in a row, and you climb.' },
+  { id: 'moments', icon: 'chat', title: 'Moments', text: 'Answer what each week brings' },
+  { id: 'projects', icon: null, title: 'Projects', text: 'Land them by their deadlines' },
+  { id: 'people', icon: null, title: 'People', text: 'Keep the ones worth keeping' },
+  { id: 'reviews', icon: 'review', title: 'Reviews', text: 'Strong reviews, and you climb' },
 ] as const;
 
 /** A project as the game draws it, one on schedule and one running late, on one timeline. */
