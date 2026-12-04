@@ -21,6 +21,8 @@ const PATHS = {
   goals: ['M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18z', 'M12 7.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 1 0 0-9z', 'M12 11.5v1'],
   /** Promotion: an arrow climbing. */
   promotion: ['M4 18l6-6 4 4 6-7', 'M15 9h5v5'],
+  /** Habits: sliders. */
+  habits: ['M4 7h10', 'M18 7h2', 'M16 5v4', 'M4 17h4', 'M12 17h8', 'M10 15v4'],
   /** Reputation: a star. */
   star: ['M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z'],
 } as const;

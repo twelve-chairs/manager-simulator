@@ -183,7 +183,10 @@ describe('the week screen’s columns', () => {
       const help = $(row, '[data-panel=help]');
       expect(energy.compareDocumentPosition(habits) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
       expect(habits.compareDocumentPosition(help) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-      expect($(habits, 'summary').textContent).toContain('Your habits');
+      expect($(habits, 'summary').textContent).toBe('Your habits');
+      expect($(habits, 'summary').getAttribute('title')).toBe('Your habits');
+      expect($(habits, 'summary svg[data-icon=habits]').getAttribute('aria-hidden')).toBe('true');
+      expect(text(habits, 'summary .visually-hidden')).toBe('Your habits');
       expect(root.querySelectorAll('[data-panel=help]').length).toBe(1);
       expect(root.querySelectorAll('[data-panel=habits]').length).toBe(1);
       expect(root.querySelector('[data-column] [data-panel=habits], [data-column] [data-panel=help]')).toBeNull();
@@ -252,6 +255,13 @@ describe('the week screen’s columns', () => {
     expect(($(root, '[data-panel=goals]') as HTMLDetailsElement).open).toBe(true);
   });
 
+  // @spec UI-WEEK-025
+  it('counts the time until promotion opens in the level’s turns', () => {
+    const { root } = makeApp({ run: promoted(1), deps: steady });
+    // The senior manager's first month: its first review is six months off and reviews come every six months.
+    expect(text(root, '[data-field=promotion-short]')).toBe('opens in 18 months');
+  });
+
   // @spec UI-WEEK-017, UI-WEEK-025
   it('puts the promotion behind an up-arrow with a short status, the full line in its panel and tooltip', () => {
     const r = playing();
@@ -264,8 +274,10 @@ describe('the week screen’s columns', () => {
       expect(button.getAttribute('title')).toBe(text(panel, '[data-field=promotion]'));
       return text(button, '[data-field=promotion-short]');
     };
-    expect(at(null)).toBe('from review 3');
-    expect(at({ kind: 'notOpenYet', reviews: 2 })).toBe('opens in 2 reviews');
+    // Week 0 of the line manager: the first review is 13 weeks off and reviews come every 13 weeks.
+    expect(at(null)).toBe('opens in 39 weeks');
+    expect(at({ kind: 'notOpenYet', reviews: 2 })).toBe('opens in 26 weeks');
+    expect(at({ kind: 'notOpenYet', reviews: 1 })).toBe('opens in 13 weeks');
     expect(at({ kind: 'oneMore', reviewsLeft: 2 })).toBe('1 more');
     expect(at({ kind: 'twoInARow', reviewsLeft: 3 })).toBe('2 in a row');
     expect(at({ kind: 'outOfTime' })).toBe('out of reach');

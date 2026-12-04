@@ -180,20 +180,21 @@ const TOWARD_PROMOTION: Record<'oneMore' | 'twoInARow' | 'outOfTime', (reviewsLe
   twoInARow: (left) => `Promotion takes two reviews in a row rated exceeds or better, and ${COUNTS[left] ?? left} are left at this level.`,
   outOfTime: () => "There aren't enough reviews left at this level for a promotion. Your reviews still count: ratings of partial or below put you on a plan and can end the run, and the end of the run tells who you kept and who you lost.",
 };
-/** Where the player stands toward promotion, in the few words the header keeps in view. */
+/** Where the player stands toward promotion, in the few words the header keeps in view; `opensIn` is the time until it opens. */
 // @spec UI-WEEK-025
-function promotionShort(p: TowardPromotion | null | undefined): string {
-  if (!p) return 'from review 3';
-  switch (p.kind) {
-    case 'oneMore':
-      return '1 more';
-    case 'twoInARow':
-      return '2 in a row';
-    case 'notOpenYet':
-      return `opens in ${p.reviews} reviews`;
-    default:
-      return 'out of reach';
-  }
+function promotionShort(p: TowardPromotion | null | undefined, opensIn: string): string {
+  if (!p || p.kind === 'notOpenYet') return `opens in ${opensIn}`;
+  if (p.kind === 'oneMore') return '1 more';
+  return p.kind === 'twoInARow' ? '2 in a row' : 'out of reach';
+}
+
+/** A level's panel opened from the header by an icon: the summary's words become its tooltip and hidden text. */
+// @spec UI-LAYOUT-007
+function asIconMenu(panel: HTMLDetailsElement, name: IconName, label: string): HTMLDetailsElement {
+  const summary = panel.querySelector(':scope > summary');
+  summary?.replaceChildren(icon(name), h('span', { class: 'visually-hidden' }, label));
+  summary?.setAttribute('title', label);
+  return panel;
 }
 
 /** Where the player stands toward promotion, as the review screen and the header say it. */
@@ -711,6 +712,11 @@ export function createApp(root: HTMLElement, options: AppOptions) {
     const now = stripDay(run, kind, renderer.turn);
     const toReview = weeksToReview(run, options.deps);
     const turns = toReview === undefined ? undefined : toReview / step;
+    // The turns until the review at which promotion opens: the third before the level's first review, else the one named.
+    const cadence = options.deps.levels.find((l) => l.params.id === run.levelId)?.params.reviewEveryWeeks;
+    const reviewsAhead = !run.towardPromotion ? 3 : run.towardPromotion.kind === 'notOpenYet' ? run.towardPromotion.reviews : undefined;
+    const opensWeeks = toReview === undefined || cadence === undefined || reviewsAhead === undefined ? undefined : toReview + (reviewsAhead - 1) * cadence;
+    const opensIn = opensWeeks === undefined ? 'later' : `${opensWeeks / step} ${renderer.turn}${opensWeeks / step === 1 ? '' : 's'}`;
     const reviewWords = `${turns ?? '?'} ${renderer.turn}${turns === 1 ? '' : 's'}`;
     const energyWord = status.edge?.at ? 'at the edge' : bandWord('energy', status.energy);
     const promotion = run.towardPromotion ? towardPromotionLine(run.towardPromotion) : 'Promotion opens at your third review, then takes two reviews in a row rated exceeds or better.';
@@ -741,10 +747,10 @@ export function createApp(root: HTMLElement, options: AppOptions) {
           h('ul', { class: 'goals' }, status.goals.map((g) => h('li', { 'data-goal': g.id }, h('span', { 'data-field': 'text' }, g.text), ': ', h('span', { 'data-field': 'progress' }, g.progress))))) as HTMLDetailsElement),
         // @spec UI-WEEK-017, UI-WEEK-025: where the player stands toward promotion stays in view in short, the full line a press away
         promotion ? headerMenu(ctx, h('details', { 'data-panel': 'promotion' },
-          h('summary', { title: promotion }, icon('promotion'), h('span', { class: 'visually-hidden' }, 'Promotion: '), h('span', { 'data-field': 'promotion-short' }, promotionShort(run.towardPromotion))),
+          h('summary', { title: promotion }, icon('promotion'), h('span', { class: 'visually-hidden' }, 'Promotion: '), h('span', { 'data-field': 'promotion-short' }, promotionShort(run.towardPromotion, opensIn))),
           h('h2', {}, 'Your promotion'),
           h('p', { class: 'promotion', 'data-field': 'promotion' }, promotion)) as HTMLDetailsElement) : null,
-        habits ? headerMenu(ctx, habits) : null,
+        habits ? headerMenu(ctx, asIconMenu(habits, 'habits', 'Your habits')) : null,
         help(ctx, renderer),
         // @spec UI-SAVE-009: on the week screen the save tools sit in the header
         saveArea(run),

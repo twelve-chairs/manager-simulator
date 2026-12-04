@@ -90,8 +90,7 @@ details.menu[data-panel=habits] { margin-left: auto; }
 details.menu > summary { list-style: none; display: inline-flex; align-items: center; gap: 6px; font-weight: 600; font-size: 0.9rem;
   background: var(--chip); border: 1px solid var(--line); border-radius: 999px; padding: 3px 12px; user-select: none; }
 details.menu > summary::-webkit-details-marker { display: none; }
-details.menu[data-panel=habits] > summary::after { content: '▾'; font-size: 0.8em; color: var(--muted); }
-details.menu[data-panel=help] > summary { width: 1.9rem; height: 1.9rem; padding: 0; justify-content: center; font-family: var(--display); font-size: 1rem; }
+details.menu[data-panel=help] > summary, details.menu[data-panel=habits] > summary { width: 1.9rem; height: 1.9rem; padding: 0; justify-content: center; font-family: var(--display); font-size: 1rem; }
 details.menu > summary:hover, details.menu[open] > summary { border-color: var(--accent); }
 details.menu[open] > summary { background: var(--surface); box-shadow: inset 0 -2px 0 var(--accent); }
 .menu-body { position: absolute; top: calc(100% + 6px); right: 0; width: min(34rem, 100%); max-height: calc(100vh - 100% - 40px); max-height: calc(100dvh - 100% - 40px); overflow-y: auto;
