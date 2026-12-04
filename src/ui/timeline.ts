@@ -72,3 +72,41 @@ export function forecastWords(p: TimelineProject, week: number): string | null {
   const late = land - p.deadlineWeek;
   return `on pace for week ${land + 1}${late > 0 ? `, ${late} week${late === 1 ? '' : 's'} late` : ''}`;
 }
+
+/** The level's turn, for words: its name, its length in weeks, and the week the level began, from which turns count. */
+export interface TurnWords {
+  name: 'month' | 'quarter';
+  weeks: number;
+  levelStartWeek: number;
+}
+
+/**
+ * The forecast in the level's turns, counted from 1 at the level's start as deadlines are: "on pace for month 7", or
+ * "on pace for month 7, 5 weeks late", the lateness in weeks since a turn is too coarse to say it.
+ */
+// @spec UI-SENIOR-023, UI-DIR-023
+export function forecastTurnWords(p: TimelineProject, week: number, turn: TurnWords): string | null {
+  const land = forecastWeek(p, week);
+  if (land === null) return null;
+  const late = land - p.deadlineWeek;
+  const n = Math.floor((land - turn.levelStartWeek) / turn.weeks) + 1;
+  return `on pace for ${turn.name} ${n}${late > 0 ? `, ${late} week${late === 1 ? '' : 's'} late` : ''}`;
+}
+
+/**
+ * Timelines for a panel's projects on one shared axis: given each project's id, its share and deadline as the panel shows
+ * them, and the week each began in the simulation, a function from a project to its timeline and its forecast in words.
+ */
+export function panelTimelines(
+  projects: readonly { id: string; progress: number; scope: number; deadlineWeek: number }[],
+  startOf: (id: string) => number | undefined,
+  week: number,
+  turn?: TurnWords,
+): (p: { id: string }) => [SVGSVGElement, string | null] {
+  const timed = new Map(projects.map((p) => [p.id, { progress: p.progress, scope: p.scope, deadlineWeek: p.deadlineWeek, startWeek: startOf(p.id) ?? week }]));
+  const range = timelineRange([...timed.values()], week);
+  return (p) => {
+    const t = timed.get(p.id)!;
+    return [projectTimeline(t, week, range), turn ? forecastTurnWords(t, week, turn) : forecastWords(t, week)];
+  };
+}

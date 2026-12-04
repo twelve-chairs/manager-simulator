@@ -6,6 +6,7 @@ import type { Chip, ScreenContext } from './app';
 import { promisesAt } from '../levels/promises';
 import { face } from './faces';
 import { popover } from './popover';
+import type { TurnWords } from './timeline';
 import type { UsualView } from '../levels/org/usual';
 
 /**
@@ -76,6 +77,15 @@ export type ProjectLine = { id: string; name: string; progress: number; scope: n
 /** Weeks in each of the upper levels' turns. */
 const TURN_WEEKS = { month: 4, quarter: 13 } as const;
 
+/** The level's turn as the timeline's forecast words count it. */
+export const turnWords = (turn: keyof typeof TURN_WEEKS, levelStartWeek: number): TurnWords => ({ name: turn, weeks: TURN_WEEKS[turn], levelStartWeek });
+
+/** A project's timeline and its forecast in words, from the panel's shared timelines. */
+export type Timelined = (p: { id: string }) => [SVGSVGElement, string | null];
+
+/** The forecast after a project's schedule, when it has one. */
+export const forecastAfter = (words: string | null): Child[] => (words ? [' · ', h('span', { 'data-field': 'forecast' }, words)] : []);
+
 /** A deadline as the turn its week falls in, counted from 1 at the level's start as the header counts turns. */
 // @spec UI-WEEK-016
 export function dueWords(levelStartWeek: number, turn: keyof typeof TURN_WEEKS, deadlineWeek: number): string {
@@ -91,12 +101,17 @@ export function progressBar(pct: number): HTMLElement {
   return bar;
 }
 
-export const projectLine = (p: ProjectLine, due: (deadlineWeek: number) => string) =>
-  h('p', { 'data-project': p.id, class: 'project-line' },
+/** A project in a line: its share done, deadline and schedule, with a progress bar, or, given the panel's timelines, its forecast and its timeline under the words. */
+export const projectLine = (p: ProjectLine, due: (deadlineWeek: number) => string, timelined?: Timelined) => {
+  const [timeline, forecast] = timelined ? timelined(p) : [null, null];
+  return h('p', { 'data-project': p.id, class: 'project-line' },
     h('span', { 'data-field': 'name' }, p.name), ': ',
-    progressBar(percentDone(p)),
+    timeline ? null : progressBar(percentDone(p)),
     h('span', { 'data-field': 'progress' }, `${percentDone(p)}% done`), ', ', h('span', { 'data-field': 'deadline' }, due(p.deadlineWeek)),
-    ' · ', h('span', { 'data-field': 'schedule' }, SCHEDULE_WORDS[p.schedule]));
+    ' · ', h('span', { 'data-field': 'schedule' }, SCHEDULE_WORDS[p.schedule]),
+    ...forecastAfter(forecast),
+    timeline);
+};
 
 export interface UnitCard {
   id: string;
@@ -111,7 +126,7 @@ export interface UnitCard {
 
 /** A unit as its card shows it: name, who leads it, headcount, mood in words with where it comes from, and its projects. */
 // @spec UI-DIR-003, UI-VP-002
-export function unitCard(u: UnitCard, kind: 'group' | 'division', leaderless: string, source: string, due: (deadlineWeek: number) => string, leader?: string): Child {
+export function unitCard(u: UnitCard, kind: 'group' | 'division', leaderless: string, source: string, due: (deadlineWeek: number) => string, leader?: string, timelined?: Timelined): Child {
   return h(
     'article',
     { [`data-${kind}`]: u.id, ...(u.leaderId ? {} : { 'data-leaderless': true }), class: 'team-card project' },
@@ -123,7 +138,7 @@ export function unitCard(u: UnitCard, kind: 'group' | 'division', leaderless: st
       ' and ', h('strong', { 'data-field': 'stress' }, bandWord('stress', u.stress)),
       ' · risk of losing people ', h('span', { 'data-field': 'attrition' }, bandWord('risk', u.attritionRisk))),
     h('p', { class: 'source' }, h('small', { 'data-field': 'source' }, source)),
-    u.projects.map((p) => projectLine(p, due)),
+    u.projects.map((p) => projectLine(p, due, timelined)),
   );
 }
 

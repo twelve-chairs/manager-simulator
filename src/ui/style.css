@@ -170,8 +170,8 @@ p.quiet { border: 0; padding: 0; }
 .timeline [data-part=forecast] { fill: var(--good); }
 .timeline[data-late=true] [data-part=forecast] { fill: var(--bad); }
 .timeline [data-part=today] { fill: var(--ink); }
-.project [data-field=forecast] { color: var(--muted); }
-.project:has(.timeline[data-late=true]) [data-field=forecast] { color: var(--bad); }
+.project [data-field=forecast], .project-line [data-field=forecast] { color: var(--muted); }
+.project:has(> .timeline[data-late=true]) [data-field=forecast], .project-line:has(> .timeline[data-late=true]) [data-field=forecast] { color: var(--bad); }
 
 /* The team strip: a chip per engineer, each opening their card over the screen, above the strip.
    @spec UI-LINE-016, UI-LINE-017 */

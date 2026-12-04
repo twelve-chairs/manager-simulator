@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { describe, expect, it, vi } from 'vitest';
-import { forecastWeek, forecastWords, timelineRange } from '../../src/ui/timeline';
-import { directorLevel } from '../../src/levels/director';
+import { forecastTurnWords, forecastWeek, forecastWords, timelineRange } from '../../src/ui/timeline';
+import { directorLevel, type DirectorState } from '../../src/levels/director';
 import { lineManagerLevel } from '../../src/levels/line-manager';
 import { seniorManagerLevel } from '../../src/levels/senior-manager';
 import { vpLevel } from '../../src/levels/vp';
@@ -366,11 +366,81 @@ describe('the week screen’s columns', () => {
   });
 
   // @spec UI-WEEK-022
-  it('shows progress bars on the senior manager’s team projects and the director’s bets', () => {
-    const senior = makeApp({ run: promoted(1), deps: steady }).root;
-    expect(senior.querySelectorAll('[data-panel=teams] [data-project] progress[data-field=progress-bar]').length).toBeGreaterThan(0);
-    const director = makeApp({ run: promoted(2), deps: steady }).root;
-    expect(director.querySelectorAll('[data-panel=groups] [data-project] progress[data-field=progress-bar]').length).toBeGreaterThan(0);
+  it('keeps progress bars on the VP’s divisions, beside each share done', () => {
+    const vp = makeApp({ run: promoted(3), deps: steady }).root;
+    const lines = $$(vp, '[data-division] [data-project]');
+    expect(lines.length).toBeGreaterThan(0);
+    for (const line of lines) {
+      const pct = Number(/(\d+)% done/.exec(text(line, '[data-field=progress]'))![1]);
+      expect(Number($(line, 'progress[data-field=progress-bar]').getAttribute('value'))).toBe(pct);
+      expect(line.querySelector('svg[data-part=timeline]')).toBeNull();
+    }
+  });
+
+  /** Each project line or card in `selector` has a timeline on one axis, no progress bar, and its forecast in the turn's words. */
+  const timelinesIn = (r: Run, root: ParentNode, selector: string, idOf: (el: HTMLElement) => string, turn: 'month' | 'quarter') => {
+    const items = $$(root, selector);
+    const ranges = new Set<string>();
+    for (const item of items) {
+      expect(item.querySelector('progress')).toBeNull();
+      const t = $(item, ':scope > svg[data-part=timeline]');
+      expect(t.getAttribute('aria-hidden')).toBe('true');
+      ranges.add(`${t.getAttribute('data-from')}-${t.getAttribute('data-to')}`);
+      const p = r.sim.projects[idOf(item)]!;
+      const shownPct = Number(/(\d+)% done/.exec(item.querySelector('[data-field=progress]')?.textContent ?? '')?.[1] ?? NaN);
+      const land = t.getAttribute('data-land');
+      const words = item.querySelector('[data-field=forecast]')?.textContent ?? null;
+      if (land === null) expect(words).toBeNull();
+      else if (!Number.isNaN(shownPct)) {
+        const n = Math.floor((Number(land) - r.levelStartWeek) / (turn === 'month' ? 4 : 13)) + 1;
+        expect(words).toMatch(new RegExp(`^on pace for ${turn} ${n}(, \\d+ weeks? late)?$`));
+        expect(words!.endsWith('late')).toBe(t.getAttribute('data-late') === 'true');
+        expect(t.getAttribute('data-late') === 'true').toBe(text(item, '[data-field=schedule]') !== 'on schedule');
+      }
+      expect(Number($(t, '[data-part=plan]').getAttribute('width'))).toBe((p.deadlineWeek + 1 - p.startWeek) * 10);
+    }
+    if (items.length) expect(ranges.size, `${selector} share one axis`).toBe(1);
+    return items.length;
+  };
+
+  // @spec UI-SENIOR-023
+  it('puts every senior manager team’s projects on one timeline, forecast in months', () => {
+    let seen = 0;
+    // turns, not weeks: a month each, inside the first review period
+    for (const months of [0, 1, 2, 3, 4]) {
+      const r = endWeeks(promoted(1), months, steady);
+      expect(r.phase).toBe('week');
+      const { root } = makeApp({ run: r, deps: steady });
+      seen += timelinesIn(r, root, '[data-panel=teams] [data-project]', (el) => el.dataset.project!, 'month');
+    }
+    expect(seen).toBeGreaterThan(3);
+  });
+
+  // @spec UI-DIR-023
+  it('puts the director’s bets on one timeline and the groups’ projects on another, forecast in quarters', () => {
+    let groups = 0;
+    // turns, not weeks: a quarter each, inside the first review period
+    for (const quarters of [0, 1]) {
+      const r = endWeeks(promoted(2), quarters, steady);
+      expect(r.phase).toBe('week');
+      groups += timelinesIn(r, makeApp({ run: r, deps: steady }).root, '[data-panel=groups] [data-project]', (el) => el.dataset.project!, 'quarter');
+    }
+    expect(groups).toBeGreaterThan(0);
+    // two funded bets, as the bets moment would fund them, on their own axis
+    const r = structuredClone(endWeeks(promoted(2), 1, steady));
+    const level = r.level as DirectorState;
+    const active = Object.values(r.sim.projects).filter((x) => level.groupIds.includes(x.teamId) && x.status === 'active').slice(0, 2);
+    expect(active.length).toBe(2);
+    level.bets = active.map((p) => ({ projectId: p.id, groupId: p.teamId, landing: 6, failing: 9, peerId: level.peerIds[0]! }));
+    expect(timelinesIn(r, makeApp({ run: r, deps: steady }).root, '[data-panel=bets] [data-bet]', (el) => el.dataset.bet!, 'quarter')).toBe(2);
+  });
+
+  // @spec UI-SENIOR-023, UI-DIR-023
+  it('words a forecast in the level’s turns, the lateness in weeks', () => {
+    const p = { progress: 30, scope: 100, startWeek: 20, deadlineWeek: 29 };
+    expect(forecastTurnWords(p, 23, { name: 'month', weeks: 4, levelStartWeek: 16 })).toBe('on pace for month 4, 1 week late');
+    expect(forecastTurnWords({ ...p, progress: 60 }, 23, { name: 'quarter', weeks: 13, levelStartWeek: 16 })).toBe('on pace for quarter 1');
+    expect(forecastTurnWords({ ...p, progress: 0 }, 23, { name: 'month', weeks: 4, levelStartWeek: 16 })).toBeNull();
   });
 
   // @spec UI-LAYOUT-006

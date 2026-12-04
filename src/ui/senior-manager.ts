@@ -1,5 +1,6 @@
 import { draftObject } from './drafts';
-import { dueWords, peopleStrip, personChip, progressBar, restingPromises, restlessSign, stayChoices, usualAnswers } from './org';
+import { dueWords, forecastAfter, peopleStrip, personChip, restingPromises, restlessSign, stayChoices, turnWords, usualAnswers } from './org';
+import { panelTimelines } from './timeline';
 import { face } from './faces';
 import { icon, pips } from './icons';
 import { headcountWords, moverInto } from './chips';
@@ -78,6 +79,8 @@ function habitControls(ctx: ScreenContext, withHelp: boolean): Child {
 function panels(ctx: ScreenContext): Child {
   const v = viewOf(ctx);
   const managers = new Map(v.managers.map((m) => [m.id, m]));
+  // @spec UI-SENIOR-023: every team's projects on one timeline, forecast in months
+  const timelined = panelTimelines(v.teams.flatMap((t) => t.projects), (id) => ctx.run.sim.projects[id]?.startWeek, ctx.run.sim.week, turnWords('month', ctx.run.levelStartWeek));
   const team = (t: SeniorView['teams'][number]) => {
     const m = t.managerId ? managers.get(t.managerId) : undefined;
     return h(
@@ -91,12 +94,15 @@ function panels(ctx: ScreenContext): Child {
         ' and ', h('strong', { 'data-field': 'stress' }, bandWord('stress', t.stress)),
         ' · risk of losing people ', h('span', { 'data-field': 'attrition' }, bandWord('risk', t.attritionRisk))),
       h('p', { class: 'source' }, h('small', { 'data-field': 'source' }, sourceOf(t, managers))),
-      t.projects.map((p) =>
-        h('p', { 'data-project': p.id, class: 'project-line' },
+      t.projects.map((p) => {
+        const [timeline, forecast] = timelined(p);
+        return h('p', { 'data-project': p.id, class: 'project-line' },
           h('span', { 'data-field': 'name' }, p.name), ': ',
-          progressBar(percentDone(p)), h('span', { 'data-field': 'progress' }, `${percentDone(p)}% done`), ', ', h('span', { 'data-field': 'deadline' }, dueWords(ctx.run.levelStartWeek, 'month', p.deadlineWeek)),
-          ' · ', h('span', { 'data-field': 'schedule' }, SCHEDULE_WORDS[p.schedule])),
-      ),
+          h('span', { 'data-field': 'progress' }, `${percentDone(p)}% done`), ', ', h('span', { 'data-field': 'deadline' }, dueWords(ctx.run.levelStartWeek, 'month', p.deadlineWeek)),
+          ' · ', h('span', { 'data-field': 'schedule' }, SCHEDULE_WORDS[p.schedule]),
+          ...forecastAfter(forecast),
+          timeline);
+      }),
     );
   };
   const card = (m: SeniorView['managers'][number]) =>
