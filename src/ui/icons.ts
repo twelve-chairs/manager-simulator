@@ -65,6 +65,8 @@ const PATHS = {
   sunset: ['M7 17a5 5 0 0 1 10 0', 'M3 17h18', 'M12 6v3', 'M5.6 10.6l1.4 1.4', 'M18.4 10.6L17 12', 'M6 21h12'],
   /** Night. */
   moon: ['M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z'],
+  /** About this: an i in a circle. */
+  info: ['M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18z', 'M12 11v6', 'M12 7.5h.01'],
   /** Projects: a bar chart. */
   bars: ['M4 20h16', 'M7 16v-5', 'M12 16V7', 'M17 16v-8'],
   /** From one thing to the next: an arrow right. */

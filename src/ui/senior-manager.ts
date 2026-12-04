@@ -1,5 +1,5 @@
 import { draftObject } from './drafts';
-import { dueWords, peopleStrip, personChip, projectLine, restingPromises, restlessSign, stayChoices, timelinesFor, turnWords, usualAnswers } from './org';
+import { dueWords, peopleStrip, personChip, projectLine, restingPromises, restlessSign, stayChoices, timelinesFor, turnWords, usualAnswers, panelHead } from './org';
 import { face } from './faces';
 import { icon, pips } from './icons';
 import { headcountWords, moverInto } from './chips';
@@ -84,8 +84,10 @@ function panels(ctx: ScreenContext): Child {
     return h(
       'article',
       { 'data-team': t.id, ...(t.managerId ? {} : { 'data-leaderless': true }), class: 'team-card project' },
-      h('strong', { 'data-field': 'team-name' }, t.name),
-      m ? h('p', { 'data-field': 'lead', class: 'role' }, `Led by ${m.name}`) : h('p', { class: 'leaderless' }, 'No manager yet'),
+      // @spec UI-LAYOUT-016: who leads it on the name's line
+      h('div', { class: 'card-head' },
+        h('strong', { 'data-field': 'team-name' }, t.name),
+        m ? h('span', { 'data-field': 'lead', class: 'role' }, `Led by ${m.name}`) : h('span', { class: 'leaderless' }, 'No manager yet')),
       h('p', { class: 'facts' },
         h('span', { 'data-field': 'headcount' }, plural(t.headcount, 'person', 'people')),
         ' · seem ', h('strong', { 'data-field': 'motivation' }, bandWord('motivation', t.motivation)),
@@ -111,8 +113,7 @@ function panels(ctx: ScreenContext): Child {
     h(
       'section',
       { 'data-panel': 'teams', 'data-place': 'lead', class: 'projects' },
-      h('h2', {}, 'Your teams'),
-      h('p', { 'data-part': 'help', class: 'help' }, PANEL_HELP.teams),
+      panelHead('Your teams', PANEL_HELP.teams),
       v.teams.map(team),
     ),
     peopleStrip('managers', 'Your managers', null, led.map((m) => personChip(ctx, m, card(m)))),

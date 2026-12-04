@@ -5,6 +5,7 @@ import { h, type Child } from './dom';
 import type { Chip, ScreenContext } from './app';
 import { promisesAt } from '../levels/promises';
 import { face } from './faces';
+import { icon } from './icons';
 import { popover } from './popover';
 import { panelTimelines, type TurnWords } from './timeline';
 import { burndownFold } from './burndown';
@@ -136,8 +137,10 @@ export function unitCard(u: UnitCard, kind: 'group' | 'division', leaderless: st
   return h(
     'article',
     { [`data-${kind}`]: u.id, ...(u.leaderId ? {} : { 'data-leaderless': true }), class: 'team-card project' },
-    h('strong', { 'data-field': `${kind}-name` }, u.name),
-    u.leaderId && leader ? h('p', { 'data-field': 'lead', class: 'role' }, `Led by ${leader}`) : u.leaderId ? null : h('p', { class: 'leaderless' }, leaderless),
+    // @spec UI-LAYOUT-016: who leads it on the name's line
+    h('div', { class: 'card-head' },
+      h('strong', { 'data-field': `${kind}-name` }, u.name),
+      u.leaderId && leader ? h('span', { 'data-field': 'lead', class: 'role' }, `Led by ${leader}`) : u.leaderId ? null : h('span', { class: 'leaderless' }, leaderless)),
     h('p', { class: 'facts' },
       h('span', { 'data-field': 'headcount' }, plural(u.headcount, 'person', 'people')),
       ' · seem ', h('strong', { 'data-field': 'motivation' }, bandWord('motivation', u.motivation)),
@@ -196,8 +199,23 @@ function chipOf(ctx: ScreenContext, p: { id: string; name: string }, look: { mou
 /** A strip of the people the player manages, under the columns: its heading, an optional help line, and their chips. */
 export const peopleStrip = (panel: string, title: string, help: string | null, chips: Child): HTMLElement =>
   h('section', { 'data-panel': panel, 'data-place': 'strip', class: 'team' },
-    h('div', { class: 'strip-head' }, h('h2', {}, title), help ? h('p', { 'data-part': 'help', class: 'help' }, help) : null),
+    h('div', { class: 'strip-head' }, panelHead(title, help)),
     h('div', { class: 'chips-row' }, chips));
+
+/**
+ * A panel's heading with its help a press away: an info button beside the heading that opens the help line under it,
+ * closed at first. The help is reference, read once; shown open, it crowded every panel of the work column.
+ */
+// @spec UI-HELP-002
+export function panelHead(title: string, help: string | null): HTMLElement {
+  return h('div', { class: 'panel-head' },
+    h('h2', {}, title),
+    help
+      ? h('details', { 'data-part': 'help-toggle', class: 'panel-help' },
+          h('summary', { title: `About ${title}`, 'aria-label': `About ${title}` }, icon('info')),
+          h('p', { 'data-part': 'help', class: 'help' }, help))
+      : null);
+}
 
 /** The line under a restless person's mood: a quit is coming, and what answers it. */
 // @spec UI-QUIT-002

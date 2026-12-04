@@ -210,3 +210,16 @@ test('the start screen fits a 1280 by 800 window, small print included', async (
     await expect(page.locator(`[data-screen=start] ${sel}`).first()).toBeInViewport({ ratio: 1 });
   }
 });
+
+// @spec UI-LAYOUT-016
+test('on a wide screen the work column takes close to half the width', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await firstMoment(page);
+  const [lead, scene] = await Promise.all([page.locator('[data-column=lead]').boundingBox(), page.locator('[data-column=scene]').boundingBox()]);
+  expect(lead!.width).toBeGreaterThanOrEqual(352);
+  expect(lead!.width / (lead!.width + scene!.width)).toBeGreaterThan(0.4);
+  // help is a press away, not open under the heading
+  await expect(page.locator('[data-panel=projects] [data-part=help]')).toBeHidden();
+  await page.locator('[data-panel=projects] [data-part=help-toggle] > summary').click();
+  await expect(page.locator('[data-panel=projects] [data-part=help]')).toBeVisible();
+});

@@ -84,6 +84,7 @@ Design: [ui-design.md](ui-design.md)
 - [x] **UI-LAYOUT-012**: When the player presses Escape while focus is in an open header panel (the habits, How to play, the goals or the promotion), the UI shall close that panel and move focus to the button that opens it.
 - [x] **UI-LAYOUT-013**: When the week screen is shown in a window at least 760 CSS pixels wide and 600 tall, the UI shall show the header across the top, below it two columns, the level's work on the left (the line manager's projects panel followed by the open roles; the senior manager's teams panel; the director's bets panel followed by the groups panel; the VP's year's plan followed by the divisions panel) and the scene with its End the {turn} button on the right, and below the columns, across their full width, the strip of the level's people.
 - [x] **UI-LAYOUT-015**: When the week screen is shown, the UI shall show the header's first row in four groups, in this order, each named for assistive technology: the turn and the day strip ("When"); the weeks to the review and the promotion ("Your career"); energy, reputation, the goals and Your habits ("You"); and How to play and the save tools ("Help and saving"), at the row's far end; and shall keep one header panel open at a time across the groups.
+- [x] **UI-LAYOUT-016**: When the week screen is shown in a window at least 1100 CSS pixels wide and 600 tall, the UI shall give the work column at least 22rem and close to half the width beside the scene, show who leads a team, group or division on the line of its name, show each project line's words beside its timeline, and size each strip of people to its chips, so two strips share a row.
 - [x] **UI-LAYOUT-014**: When the week screen is shown in a window under 760 CSS pixels wide or under 600 tall, the UI shall show one column in which the page scrolls: the header, the scene with its End the {turn} button, the level's work, then the strip of the level's people.
 
 ## Faces
@@ -109,7 +110,7 @@ Design: [ui-design.md](ui-design.md)
 ## Help
 
 - [x] **UI-HELP-001**: When the week screen is shown, the UI shall show in the header a How to play button, marked with a question mark and named "How to play" for assistive technology, that opens a How to play panel with the active level's help topics (for the line manager: How to play, Moments, Habits, Your people, Energy, Reviews; for the senior manager: How to play, Managers, What you're told, Calibration, Energy, Reviews, Usual answers), closed by default at every turn, and keeping the player's choice to open or close it across redraws.
-- [x] **UI-HELP-002**: When the week screen is shown for the line manager, the UI shall show the help text's line under the team, projects and habits panels' headings.
+- [x] **UI-HELP-002**: When the week screen shows a panel of the work column or a strip that has a help line, at any level, the UI shall show beside the panel's heading an info button, named "About {heading}" for assistive technology and in its tooltip, that opens the help line under the heading, closed at first; the habits panel shows its help line under its heading.
 
 ## Line manager panels and scenes
 

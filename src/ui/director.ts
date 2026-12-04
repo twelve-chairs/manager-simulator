@@ -6,7 +6,7 @@ import { band } from '../levels/line-manager';
 import { bandWord } from './bands';
 import { h, type Child } from './dom';
 import { askFacts, askHistory, headsChangeLine, headsLostLine, lossesAheadLine, lossTrendLine, quitLine, shareWord } from './text';
-import { SCHEDULE_WORDS, careerLines, dueWords, forecastAfter, habitControls as habitControlsOf, habitsPanel, headcountChips, leaderCard, leaderChips, leaderLine, outsiderChip, peopleStrip, personChip, playerChips, plural, recapPart, sharedMeasureValue, stayChoices, timelinesFor, trustChips, turnWords, unitCard , orgLastTurn } from './org';
+import { SCHEDULE_WORDS, careerLines, dueWords, forecastAfter, habitControls as habitControlsOf, habitsPanel, headcountChips, leaderCard, leaderChips, leaderLine, outsiderChip, peopleStrip, personChip, playerChips, plural, recapPart, sharedMeasureValue, stayChoices, timelinesFor, trustChips, turnWords, unitCard, orgLastTurn, panelHead } from './org';
 import type { Chip, LevelRenderer, MomentDetails, ScreenContext } from './app';
 
 
@@ -66,8 +66,7 @@ function panels(ctx: ScreenContext): Child {
     h(
       'section',
       { 'data-panel': 'bets', 'data-place': 'lead', class: 'projects' },
-      h('h2', {}, 'Your bets'),
-      h('p', { 'data-part': 'help', class: 'help' }, PANEL_HELP.bets),
+      panelHead('Your bets', PANEL_HELP.bets),
       v.bets.length
         ? v.bets.map((b) => {
             const { fold, forecast } = betLine({ id: b.projectId });
@@ -85,8 +84,7 @@ function panels(ctx: ScreenContext): Child {
     ),
     // @spec UI-DIR-024
     h('section', { 'data-panel': 'groups', 'data-place': 'lead', class: 'projects' },
-      h('h2', {}, 'Your groups'),
-      h('p', { 'data-part': 'help', class: 'help' }, PANEL_HELP.groups),
+      panelHead('Your groups', PANEL_HELP.groups),
       v.groups.map(group)),
     peopleStrip('senior-managers', 'Your senior managers', null, led.map((m) => personChip(ctx, m, leaderCard(m, 'data-senior-manager', 'senior manager')))),
     peopleStrip('upward', 'Above and beside you', PANEL_HELP.upward, v.upward.map((u) => outsiderChip(ctx, u, { executive: 'your executive', peer: 'a peer director' }))),

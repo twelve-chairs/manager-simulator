@@ -4,7 +4,7 @@ import type { Run } from '../loop';
 import { bandWord } from './bands';
 import { h, type Child } from './dom';
 import { HELP_TOPICS, PANEL_HELP } from './help';
-import { forecastAfter, peopleStrip, personChip, restlessSign, timelinesFor } from './org';
+import { forecastAfter, peopleStrip, personChip, restlessSign, timelinesFor, panelHead } from './org';
 import { moveBar } from './recap-art';
 import { face } from './faces';
 import { lateness, moveLine, quitLine, shareWord } from './text';
@@ -104,8 +104,7 @@ function panels(ctx: ScreenContext): Child {
     h(
       'section',
       { 'data-panel': 'projects', 'data-place': 'lead', class: 'projects' },
-      h('h2', {}, 'Projects'),
-      h('p', { 'data-part': 'help', class: 'help' }, PANEL_HELP.projects),
+      panelHead('Projects', PANEL_HELP.projects),
       v.projects.map((p) => {
         const { fold, forecast } = timelined(p);
         return h(

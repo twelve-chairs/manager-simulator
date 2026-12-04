@@ -3,7 +3,7 @@ import { headsLostLastQuarter, lossTrendLastQuarter, priorityLastQuarter, quitLa
 import type { Run } from '../loop';
 import { bandWord } from './bands';
 import { h, type Child } from './dom';
-import { SCHEDULE_WORDS, careerLines, dueWords, forecastAfter, habitControls as habitControlsOf, habitsPanel, headcountChips, leaderCard, leaderChips, leaderLine, outsiderChip, peopleStrip, personChip, playerChips, plural, recapPart, sharedMeasureValue, stayChoices, timelinesFor, trustChips, turnWords, unitCard , orgLastTurn, type Timelined } from './org';
+import { SCHEDULE_WORDS, careerLines, dueWords, forecastAfter, habitControls as habitControlsOf, habitsPanel, headcountChips, leaderCard, leaderChips, leaderLine, outsiderChip, peopleStrip, personChip, playerChips, plural, recapPart, sharedMeasureValue, stayChoices, timelinesFor, trustChips, turnWords, unitCard, orgLastTurn, type Timelined, panelHead } from './org';
 import { championCard, fitLines, headcount } from './director';
 import { headsChangeLine, headsLostLine, lossesAheadLine, lossTrendLine, quitLine, shareWord } from './text';
 import type { Chip, LevelRenderer, MomentDetails, ScreenContext } from './app';
@@ -51,8 +51,7 @@ function plan(v: VpView, due: (deadlineWeek: number) => string, timelined: Timel
   return h(
     'section',
     { 'data-panel': 'plan', 'data-place': 'lead', class: 'projects' },
-    h('h2', {}, 'The year’s plan'),
-    h('p', { 'data-part': 'help', class: 'help' }, PANEL_HELP.plan),
+    panelHead('The year’s plan', PANEL_HELP.plan),
     h('p', { 'data-field': 'heads' }, heads),
     pr
       ? h('article', { 'data-priority': pr.projectId, class: 'project' },
@@ -80,8 +79,7 @@ function panels(ctx: ScreenContext): Child {
     plan(v, due, priorityLine),
     // @spec UI-VP-019
     h('section', { 'data-panel': 'divisions', 'data-place': 'lead', class: 'projects' },
-      h('h2', {}, 'Your divisions'),
-      h('p', { 'data-part': 'help', class: 'help' }, PANEL_HELP.divisions),
+      panelHead('Your divisions', PANEL_HELP.divisions),
       v.divisions.map(division)),
     peopleStrip('directors', 'Your directors', null, led.map((m) => personChip(ctx, m, leaderCard(m, 'data-director', 'director')))),
     // @spec UI-VP-018

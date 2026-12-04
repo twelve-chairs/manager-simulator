@@ -912,3 +912,41 @@ describe('the career in pictures', () => {
     expect(timeWords(26, 'quarter')).toBe('2 quarters');
   });
 });
+
+describe('the week screen, calm', () => {
+  // @spec UI-HELP-002
+  it('puts each panel’s help behind an info button beside its heading, closed at first', () => {
+    for (const [r, panels] of [
+      [step(run(5), { kind: 'wait' }), ['projects', 'team']],
+      [promoted(1), ['teams']],
+      [promoted(2), ['bets', 'groups', 'upward']],
+      [promoted(3), ['plan', 'divisions']],
+    ] as const) {
+      const { root } = makeApp({ run: r, deps: steady });
+      for (const panel of panels) {
+        const head = $(root, `[data-panel=${panel}] .panel-head`);
+        const title = text(head, 'h2');
+        const toggle = $(head, '[data-part=help-toggle]') as HTMLDetailsElement;
+        expect(toggle.open, panel).toBe(false);
+        expect($(toggle, 'summary').getAttribute('aria-label')).toBe(`About ${title}`);
+        expect($(toggle, 'summary svg').getAttribute('data-icon')).toBe('info');
+        expect(text(toggle, '[data-part=help]').length).toBeGreaterThan(10);
+      }
+    }
+  });
+
+  // @spec UI-LAYOUT-016
+  it('names who leads a team, group or division on its name’s line', () => {
+    for (const [n, sel] of [[1, '[data-panel=teams] [data-team]'], [2, '[data-panel=groups] [data-group]'], [3, '[data-panel=divisions] [data-division]']] as const) {
+      const { root } = makeApp({ run: promoted(n), deps: steady });
+      const cards = $$(root, sel);
+      expect(cards.length).toBeGreaterThan(0);
+      for (const card of cards) {
+        const head = $(card, ':scope > .card-head');
+        expect(head.querySelector('strong')).not.toBeNull();
+        const lead = card.querySelector('[data-field=lead]');
+        if (lead) expect(lead.parentElement).toBe(head);
+      }
+    }
+  });
+});
