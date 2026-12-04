@@ -20,6 +20,7 @@ Four principles shape it:
 
 The start screen sells the game's core idea, that every promotion is a new job, by showing the climb itself. In order, it shows:
 
+1. A small picture of the job: the player's face at the top of an org chart, joined to five engineers below, each with their own mood, one of them strained. It is drawn with the game's faces, so the first thing a player sees is the people they will manage.
 1. The game's name, and the line **Every promotion is a new job.**
 2. The pitch: "Start with a team of five engineers and a pager. Earn your way to managing managers, then a whole organization, and learn a new job at every step."
 3. Two buttons: **Start a new game**, the primary button, which begins a run; and **Load a saved game**, a secondary button that opens the browser's file picker for an exported save and loads it as the start screen's import does (see *Saving*). The file input itself is hidden behind that button; a bare "Choose File" control reads as a form, not a game.
@@ -32,11 +33,11 @@ The start screen sells the game's core idea, that every promotion is a new job, 
 | Senior manager | several teams, through their managers | a month |
 | Director and above | an organization | a quarter |
 
-A rung reads as two sentences under its name: "You manage a team of five engineers. Each turn is a week." 
+A rung reads as two sentences under its name: "You manage a team of five engineers. Each turn is a week." Beside the sentences, each rung shows who that is, in faces: five engineers at the line manager; three managers, each with a row of dots for their team, at the senior manager; and three leaders over larger blocks of dots at director and above, so the climb reads as the same people seen from further away. 
 
 The rungs follow the HLD's table of career levels. Which rungs are playable is read from the levels the game was started with, not written into the text, so a level lights up when its module ships. Each rung names the level modules it stands for: line manager is `line-manager`, senior manager is `senior-manager`, and director and above is `director` and any other level module, since that rung may span several levels (such as director and VP); a rung is playable when the game has any of its modules. The ladder is an ordered list from line manager upward; only the drawing runs bottom to top, so a screen reader reads the climb in order.
 
-On a wide screen the pitch and buttons sit on the left and the ladder on the right, on an opaque panel so the background pattern stays behind it; at phone width they stack, ladder below the buttons. The page has no animation: the ladder is the one strong element, and everything around it stays quiet.
+On a wide screen the pitch and buttons sit on the left and the ladder on the right, on an opaque panel so the background pattern stays behind it; at phone width they stack, ladder below the buttons. The ladder stays the one strong element: the picture above the name is small and the rungs' faces smaller still. The faces blink as they do in the game, and are still when the system asks for reduced motion. The pictures are decoration: hidden from assistive technology, since the words say the same.
 
 ## The Disclaimer
 

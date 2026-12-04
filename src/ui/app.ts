@@ -8,6 +8,7 @@ import { h, type Child } from './dom';
 import { popover } from './popover';
 import { battery, icon, type IconName } from './icons';
 import { reactFaces, type FaceMemory } from './faces';
+import { crew, hero } from './start-art';
 import { lineManagerRenderer } from './line-manager';
 import { seniorManagerRenderer } from './senior-manager';
 import { directorRenderer } from './director';
@@ -653,6 +654,7 @@ export function createApp(root: HTMLElement, options: AppOptions) {
       h(
         'div',
         { class: 'start-pitch' },
+        hero(),
         h('h1', {}, 'Manager Simulator'),
         h('p', { 'data-part': 'tagline', class: 'tagline' }, 'Every promotion is a new job.'),
         h('p', { 'data-part': 'pitch', class: 'pitch' }, PITCH),
@@ -661,7 +663,7 @@ export function createApp(root: HTMLElement, options: AppOptions) {
       h(
         'ol',
         { 'data-part': 'ladder', class: 'ladder', 'aria-label': 'The career ladder' },
-        LADDER.map((rung) => {
+        LADDER.map((rung, i) => {
           const open = playable(rung);
           return h(
             'li',
@@ -672,6 +674,7 @@ export function createApp(root: HTMLElement, options: AppOptions) {
               { class: 'rung' },
               h('h2', { 'data-field': 'level' }, rung.level),
               h('p', { 'data-part': 'rung-text' }, `You manage ${rung.manages}. Each turn is ${rung.turn}.`),
+              crew(i),
               h('p', { 'data-field': 'status', class: 'status-tag' }, open ? 'Playable now' : 'Coming later'),
             ),
           );

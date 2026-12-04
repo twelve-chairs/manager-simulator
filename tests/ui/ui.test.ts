@@ -36,6 +36,34 @@ function atWorkMoment(): Run {
 }
 
 describe('the page', () => {
+  // @spec UI-SHELL-012
+  it('opens on an org chart of faces above the game’s name: the player over five engineers, one strained', () => {
+    const { root } = makeApp();
+    const hero = $(root, '[data-screen=start] [data-part=hero]');
+    expect(hero.getAttribute('aria-hidden')).toBe('true');
+    expect(hero.compareDocumentPosition($(root, '[data-screen=start] h1')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect($$(hero, '[data-part=hero-you] svg[data-face]')).toHaveLength(1);
+    const team = $$(hero, '[data-part=hero-team] svg[data-face]');
+    expect(team).toHaveLength(5);
+    expect(new Set(team.map((f) => f.getAttribute('data-traits'))).size).toBe(5);
+    expect(new Set(team.map((f) => f.getAttribute('data-mood'))).size).toBeGreaterThan(1);
+    expect(team.filter((f) => f.getAttribute('data-brows') === 'worried')).toHaveLength(1);
+  });
+
+  // @spec UI-SHELL-013
+  it('shows who each rung manages in faces: engineers, managers with their teams, leaders over their organizations', () => {
+    const { root } = makeApp();
+    const rungs = $$(root, '[data-part=ladder] li');
+    const crew = (i: number) => $(rungs[i]!, '[data-part=crew]');
+    for (let i = 0; i < 3; i++) expect(crew(i).getAttribute('aria-hidden')).toBe('true');
+    expect($$(crew(0), 'svg[data-face]')).toHaveLength(5);
+    expect($$(crew(0), '.crew-dot')).toHaveLength(0);
+    expect($$(crew(1), 'svg[data-face]')).toHaveLength(3);
+    expect($$(crew(1), '.crew-unit').map((u) => u.querySelectorAll('.crew-dot').length)).toEqual([4, 4, 4]);
+    expect($$(crew(2), 'svg[data-face]')).toHaveLength(3);
+    expect($$(crew(2), '.crew-unit').map((u) => u.querySelectorAll('.crew-dot').length)).toEqual([8, 8, 8]);
+  });
+
   // @spec UI-SHELL-001
   it('starts on the start screen with a new seed, and begins a run from it', () => {
     const { root, app } = makeApp();

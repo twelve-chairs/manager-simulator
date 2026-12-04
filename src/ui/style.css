@@ -285,6 +285,26 @@ th, td { text-align: left; padding: 0.3rem 0.5rem; border-bottom: 1px solid var(
 .status-tag { display: inline-block; margin-top: 0.45rem !important; font-size: 0.8rem; font-weight: 600; padding: 2px 10px; border-radius: 999px; border: 1px dashed var(--line); }
 .ladder li[data-state='playable'] .status-tag { background: var(--accent); border: 1px solid var(--accent); color: #1b1200; }
 
+/* The start screen's pictures: the job as an org chart above the name, and each rung's people in faces.
+   @spec UI-SHELL-012, UI-SHELL-013 */
+.hero { display: inline-grid; justify-items: center; gap: 14px; margin: 0 0 1.4rem; position: relative; }
+.hero .face { width: 46px; height: 46px; }
+.hero-you .face { width: 62px; height: 62px; box-shadow: 0 0 0 3px var(--accent); }
+.hero-team { display: flex; gap: 12px; position: relative; padding-top: 14px; }
+/* The org chart's lines: down from you, across the team, and down to each engineer. */
+.hero-team::before { content: ''; position: absolute; top: 0; left: 23px; right: 23px; height: 2px; background: var(--line); }
+.hero-you { position: relative; }
+.hero-you::after { content: ''; position: absolute; left: 50%; bottom: -14px; width: 2px; height: 14px; margin-left: -1px; background: var(--line); }
+.hero-member { position: relative; }
+.hero-member::before { content: ''; position: absolute; left: 50%; top: -14px; width: 2px; height: 14px; margin-left: -1px; background: var(--line); }
+.crew { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 6px 10px; margin: 0.5rem 0 0; }
+.crew .face { width: 28px; height: 28px; }
+.crew-unit { display: inline-flex; align-items: center; gap: 4px; }
+.crew-org { flex-direction: column; }
+.crew-dots { display: inline-grid; grid-template-columns: repeat(2, 6px); gap: 3px; }
+.crew-org .crew-dots { grid-template-columns: repeat(4, 6px); }
+.crew-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--muted); opacity: 0.55; }
+.ladder li[data-state='coming'] .crew { opacity: 0.55; filter: grayscale(0.6); }
 .start-print { grid-column: 1 / -1; border-top: 1px solid var(--line); padding-top: 1rem; }
 .disclaimer { color: var(--muted); font-size: 0.82rem; max-width: 44rem; margin: 0 0 0.4rem; }
 .version { color: var(--muted); font-size: 0.78rem; margin: 0 0 0.2rem; }
