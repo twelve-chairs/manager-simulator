@@ -198,6 +198,27 @@ p.quiet { border: 0; padding: 0; }
 .face { display: block; width: 44px; height: 44px; border-radius: 50%; flex: none; }
 .face-disc { fill: var(--chip); }
 .face-ring { stroke: var(--bad); }
+
+/* Faces move a little: a reaction when a choice changes their bands, a blink now and then, a turning restless ring.
+   @spec UI-FACE-008, UI-FACE-009, UI-FACE-010, UI-FACE-011 */
+.face { overflow: hidden; }
+.face [data-part=mouth] { transition: d 0.6s ease-out; }
+.face[data-react=better] { animation: face-lift 0.7s ease-out; }
+.face[data-react=worse] { animation: face-shake 0.6s ease-in-out; }
+.face .eye { transform-box: fill-box; transform-origin: center; animation: face-blink 5.3s infinite; }
+.face[data-blink='1'] .eye { animation-duration: 6.1s; animation-delay: -1.7s; }
+.face[data-blink='2'] .eye { animation-duration: 4.7s; animation-delay: -3.1s; }
+.face[data-blink='3'] .eye { animation-duration: 6.7s; animation-delay: -0.9s; }
+.face[data-blink='4'] .eye { animation-duration: 5.9s; animation-delay: -4.2s; }
+.face-ring { transform-box: fill-box; transform-origin: center; animation: face-turn 14s linear infinite; }
+@keyframes face-blink { 0%, 95%, 100% { transform: scaleY(1); } 97% { transform: scaleY(0.1); } }
+@keyframes face-lift { 0% { transform: translateY(0) scale(1); } 35% { transform: translateY(-4px) scale(1.08); } 100% { transform: translateY(0) scale(1); } }
+@keyframes face-shake { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-3px) rotate(-4deg); } 40% { transform: translateX(3px) rotate(4deg); } 60% { transform: translateX(-2px) rotate(-2deg); } 80% { transform: translateX(2px); } }
+@keyframes face-turn { to { transform: rotate(360deg); } }
+/* @spec UI-FACE-012 */
+@media (prefers-reduced-motion: reduce) {
+  .face, .face *, .face[data-react] { animation: none !important; transition: none !important; }
+}
 progress.bar { width: 4.5rem; height: 0.55rem; vertical-align: middle; margin-right: 0.35em; accent-color: var(--accent); }
 details.habits, details.help { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
 details summary { cursor: pointer; font-weight: 600; }

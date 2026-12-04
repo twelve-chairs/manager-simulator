@@ -79,6 +79,12 @@ Design: [ui-design.md](ui-design.md)
 - [x] **UI-FACE-005**: When the UI draws the face of an executive, CEO or peer, it shall draw the mouth by their trust band as UI-FACE-003 draws it by motivation, and relaxed brows.
 - [x] **UI-FACE-006**: When the UI draws the face of a person the view marks restless, it shall ring the face in the warning colour.
 - [x] **UI-FACE-007**: The UI shall hide every face from assistive technology.
+- [x] **UI-FACE-008**: When the screen is redrawn and the page drew a person's face before, the UI shall mark that face as reacting for the better when its mouth band less its stress band rose since the page last drew it, and for the worse when it fell; it shall mark no face the first time the page draws it.
+- [x] **UI-FACE-009**: When a face is marked as reacting and the browser can animate a path's shape, the UI shall move its mouth from the shape it had when the page last drew it to its new shape.
+- [x] **UI-FACE-010**: The UI shall let every face blink now and then, giving each person one of five blink timings chosen from their id and name, so faces side by side do not blink in step.
+- [x] **UI-FACE-011**: The UI shall turn a restless person's ring slowly.
+- [x] **UI-FACE-012**: When the player's system asks for reduced motion, the UI shall play no face animation: no reaction, mouth movement, blink or turning ring.
+- [x] **UI-FACE-013**: The UI shall keep the faces' last drawn expressions only as page state, never in the run or the save, and forget them when another run is shown.
 
 ## Projects at a glance
 

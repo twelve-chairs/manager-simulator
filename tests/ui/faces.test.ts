@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { directorLevel } from '../../src/levels/director';
 import { lineManagerLevel } from '../../src/levels/line-manager';
 import { seniorManagerLevel } from '../../src/levels/senior-manager';
@@ -7,7 +7,7 @@ import { vpLevel } from '../../src/levels/vp';
 import { newRun, type Dependencies, type Run } from '../../src/loop';
 import type { LineState } from '../../src/levels/line-manager';
 import { BAND_WORDS } from '../../src/ui/bands';
-import { face } from '../../src/ui/faces';
+import { face, reactFaces, type FaceMemory } from '../../src/ui/faces';
 import { endWeeks, step, stubReview } from '../loop/fixtures';
 import { $, $$, CONTENT, click, makeApp, run, text } from './fixtures';
 
@@ -488,5 +488,117 @@ describe('the director’s and VP’s strips', () => {
       // A new page opens with none.
       expect($$(makeApp({ run: r, deps: steady }).root, `[data-panel=${panel}] [data-chip]`).every((c) => !(c as HTMLDetailsElement).open)).toBe(true);
     }
+  });
+});
+
+describe('faces that move', () => {
+  const draw = (...faces: SVGSVGElement[]) => {
+    const root = document.createElement('div');
+    root.append(...faces);
+    return root;
+  };
+  const ada = (mouth: number, stress: number) => face({ id: 'p1', name: 'Ada' }, { mouth, stress });
+  const reaction = (root: ParentNode) => [...root.querySelectorAll('svg[data-face]')].map((f) => f.getAttribute('data-react'));
+
+  // @spec UI-FACE-008
+  it('marks a face reacting for the better or the worse by its mouth less its stress, and none on first drawing', () => {
+    const memory: FaceMemory = new Map();
+    const first = draw(ada(2, 1));
+    reactFaces(first, memory);
+    expect(reaction(first)).toEqual([null]);
+    const same = draw(ada(2, 1));
+    reactFaces(same, memory);
+    expect(reaction(same)).toEqual([null]);
+    const happier = draw(ada(3, 1));
+    reactFaces(happier, memory);
+    expect(reaction(happier)).toEqual(['better']);
+    const strained = draw(ada(3, 3));
+    reactFaces(strained, memory);
+    expect(reaction(strained)).toEqual(['worse']);
+    const evened = draw(ada(4, 4));
+    reactFaces(evened, memory);
+    expect(reaction(evened)).toEqual([null]);
+  });
+
+  // @spec UI-FACE-008
+  it('marks every face of the same person on the screen, as a chip and a card show it twice', () => {
+    const memory: FaceMemory = new Map();
+    reactFaces(draw(ada(2, 1), ada(2, 1)), memory);
+    const after = draw(ada(1, 1), ada(1, 1), face({ id: 'p2', name: 'Ben' }, { mouth: 2, stress: 2 }));
+    reactFaces(after, memory);
+    expect(reaction(after)).toEqual(['worse', 'worse', null]);
+  });
+
+  // @spec UI-FACE-009
+  it('moves a reacting face’s mouth from its old shape to its new one where paths can be animated', () => {
+    const memory: FaceMemory = new Map();
+    reactFaces(draw(ada(2, 1)), memory);
+    const old = ada(2, 1).querySelector('[data-part=mouth]')!.getAttribute('d')!;
+    const shapes: string[] = [];
+    const css = globalThis.CSS;
+    const raf = globalThis.requestAnimationFrame;
+    vi.stubGlobal('CSS', { ...css, supports: () => true });
+    vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => {
+      shapes.push(mouth.style.getPropertyValue('d'));
+      cb(0);
+      return 0;
+    });
+    const happier = draw(ada(4, 1));
+    const mouth = happier.querySelector('[data-part=mouth]') as SVGElement;
+    try {
+      reactFaces(happier, memory);
+    } finally {
+      vi.stubGlobal('CSS', css);
+      vi.stubGlobal('requestAnimationFrame', raf);
+    }
+    expect(shapes[0]).toBe(`path("${old}")`);
+    expect(mouth.style.getPropertyValue('d')).toBe(`path("${mouth.getAttribute('d')}")`);
+    // Where paths cannot be animated, nothing is set.
+    vi.stubGlobal('CSS', { ...css, supports: () => false });
+    const plain = draw(ada(1, 1));
+    try {
+      reactFaces(plain, memory);
+    } finally {
+      vi.stubGlobal('CSS', css);
+    }
+    expect((plain.querySelector('[data-part=mouth]') as SVGElement).style.getPropertyValue('d')).toBe('');
+  });
+
+  // @spec UI-FACE-010
+  it('gives each face two eyes that blink, on one of five timings chosen from the person', () => {
+    const f = face({ id: 'p1', name: 'Ada' }, { mouth: 2 });
+    expect(f.querySelectorAll('.eye')).toHaveLength(2);
+    const timing = f.getAttribute('data-blink');
+    expect(['0', '1', '2', '3', '4']).toContain(timing);
+    expect(face({ id: 'p1', name: 'Ada' }, { mouth: 0, stress: 4 }).getAttribute('data-blink')).toBe(timing);
+    const timings = new Set(['Ada', 'Ben', 'Carmen', 'Dario', 'Eun-ji', 'Farah', 'Gus', 'Hana'].map((name, i) => face({ id: `p${i}`, name }, { mouth: 2 }).getAttribute('data-blink')));
+    expect(timings.size).toBeGreaterThan(2);
+  });
+
+  // @spec UI-FACE-013
+  it('remembers expressions only on the page: a new page draws every face without a reaction', () => {
+    const r = step(run(5), { kind: 'wait' });
+    const { root } = makeApp({ run: r });
+    expect($$(root, 'svg[data-face][data-react]')).toHaveLength(0);
+    const again = makeApp({ run: endWeeks(r, 3) }).root;
+    expect($$(again, 'svg[data-face][data-react]')).toHaveLength(0);
+  });
+
+  // @spec UI-FACE-008
+  it('reacts on the faces whose bands a choice moved, after the redraw', () => {
+    for (let seed = 1; seed < 40; seed++) {
+      const r = step(run(seed), { kind: 'wait' });
+      const { root } = makeApp({ run: r });
+      const before = new Map($$(root, '[data-panel=team] [data-chip] > summary svg[data-face]').map((f) => [f.getAttribute('data-face')!, `${f.getAttribute('data-mood')}/${f.getAttribute('data-stress')}`]));
+      const choice = root.querySelector<HTMLElement>('[data-scene] [data-choice]');
+      if (!choice) continue;
+      choice.click();
+      const after = $$(root, '[data-panel=team] [data-chip] > summary svg[data-face]');
+      const moved = after.filter((f) => before.has(f.getAttribute('data-face')!) && before.get(f.getAttribute('data-face')!) !== `${f.getAttribute('data-mood')}/${f.getAttribute('data-stress')}`);
+      if (!moved.length) continue;
+      for (const f of after) expect(f.hasAttribute('data-react')).toBe(moved.includes(f));
+      return;
+    }
+    throw new Error('no seed has a choice that moves a band');
   });
 });

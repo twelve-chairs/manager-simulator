@@ -98,8 +98,8 @@ export function face(who: { id: string; name: string }, mood: { mouth: number; s
     el('ellipse', { cx: 19, cy: 30, rx: 2.2, ry: 3, fill: skin }),
     el('ellipse', { cx: 45, cy: 30, rx: 2.2, ry: 3, fill: skin }),
     ...h.front,
-    el('circle', { cx: 26.5, cy: 28.5, r: 1.6, fill: ink }),
-    el('circle', { cx: 37.5, cy: 28.5, r: 1.6, fill: ink }),
+    el('circle', { class: 'eye', cx: 26.5, cy: 28.5, r: 1.6, fill: ink }),
+    el('circle', { class: 'eye', cx: 37.5, cy: 28.5, r: 1.6, fill: ink }),
     ...brows,
     el('path', { 'data-part': 'mouth', 'data-width': m.width, d: m.d, stroke: ink, 'stroke-width': 1.8, 'stroke-linecap': 'round', fill: 'none' }),
   ];
@@ -114,6 +114,11 @@ export function face(who: { id: string; name: string }, mood: { mouth: number; s
     'data-traits': `${t.skin}-${t.hair}-${t.hairColour}-${t.top}-${t.glasses ? 1 : 0}`,
     'data-mouth': m.kind,
     'data-brows': worried ? 'worried' : 'relaxed',
+    // The bands the expression shows, for a redraw to compare with, and the person's blink timing.
+    'data-mood': mood.mouth,
+    'data-stress': mood.stress ?? 0,
+    // @spec UI-FACE-010
+    'data-blink': hash(`${who.id}|${who.name}|blink`) % 5,
     'aria-hidden': 'true',
     focusable: 'false',
     class: 'face',
@@ -122,4 +127,38 @@ export function face(who: { id: string; name: string }, mood: { mouth: number; s
     height: 44,
   }, ...parts) as SVGSVGElement;
   return svg;
+}
+
+/** Each person's expression the last time the page drew them: the bands it showed and the mouth's shape. */
+export type FaceMemory = Map<string, { mood: number; stress: number; mouth: string }>;
+
+/**
+ * Marks each face whose expression changed since the page last drew that person as reacting for the better or the
+ * worse, moves its mouth from the old shape to the new where the browser can animate a path, and remembers what every
+ * face shows now. A person drawn for the first time is remembered, not marked.
+ */
+// @spec UI-FACE-008, UI-FACE-009, UI-FACE-013
+export function reactFaces(root: ParentNode, memory: FaceMemory): void {
+  const seen = new Map<string, { mood: number; stress: number; mouth: string }>();
+  for (const svg of root.querySelectorAll<SVGSVGElement>('svg[data-face]')) {
+    const id = svg.getAttribute('data-face')!;
+    const mouth = svg.querySelector('[data-part=mouth]');
+    const now = { mood: Number(svg.getAttribute('data-mood')), stress: Number(svg.getAttribute('data-stress')), mouth: mouth?.getAttribute('d') ?? '' };
+    seen.set(id, now);
+    const was = memory.get(id);
+    if (!was) continue;
+    const change = now.mood - was.mood - (now.stress - was.stress);
+    if (change === 0) continue;
+    svg.setAttribute('data-react', change > 0 ? 'better' : 'worse');
+    if (mouth instanceof SVGElement && was.mouth !== now.mouth) morph(mouth, was.mouth, now.mouth);
+  }
+  for (const [id, now] of seen) memory.set(id, now);
+}
+
+/** Moves a path from one shape to another through the stylesheet's transition on `d`, where the browser has one. */
+function morph(path: SVGElement, from: string, to: string) {
+  if (typeof CSS === 'undefined' || !CSS.supports?.('d', 'path("M0 0")') || typeof requestAnimationFrame === 'undefined') return;
+  // Set through the CSS object model, which the Content-Security-Policy allows, unlike a style attribute.
+  path.style.setProperty('d', `path("${from}")`);
+  requestAnimationFrame(() => requestAnimationFrame(() => path.style.setProperty('d', `path("${to}")`)));
 }

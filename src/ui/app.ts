@@ -7,6 +7,7 @@ import { bandWord } from './bands';
 import { h, type Child } from './dom';
 import { popover } from './popover';
 import { battery, icon, type IconName } from './icons';
+import { reactFaces, type FaceMemory } from './faces';
 import { lineManagerRenderer } from './line-manager';
 import { seniorManagerRenderer } from './senior-manager';
 import { directorRenderer } from './director';
@@ -345,6 +346,8 @@ export function createApp(root: HTMLElement, options: AppOptions) {
   /** Another tab has written or removed the save since this tab last did: this tab's run is no longer the saved one. */
   let otherTab = false;
   const drafts = new Map<string, Record<string, string>>();
+  /** Each face's last drawn expression, kept only on the page (UI-FACE-013). */
+  const faceMemory: FaceMemory = new Map();
   // Where the player is looking, kept only on the page (UI-WEEK-009): a reload never shows a reaction again.
   let reaction: Reaction | null = null;
   /** The level start week of the first turn the player has started from its opening scene. */
@@ -355,6 +358,7 @@ export function createApp(root: HTMLElement, options: AppOptions) {
   let focusScene = false;
   /** Forgets where the player was looking, for a run that has just begun or been loaded. */
   const resetPage = () => {
+    faceMemory.clear();
     reaction = null;
     startedFirstTurn = null;
     closedRecapWeek = null;
@@ -1118,6 +1122,8 @@ export function createApp(root: HTMLElement, options: AppOptions) {
     // The week screen holds the save tools in its header; the other run screens have them below.
     if (state.screen === 'run' && screen.dataset.screen !== 'week') root.append(saveArea(state.run) as Node);
     for (const c of root.querySelectorAll<HTMLElement>('[data-column]')) c.scrollTop = scrolled.get(c.dataset.column!) ?? 0;
+    // @spec UI-FACE-008: faces whose bands changed since the last redraw react
+    reactFaces(root, faceMemory);
     // @spec UI-SHELL-005
     if (focusScene) root.querySelector<HTMLElement>('[data-scene] [data-part=heading], [data-screen] > [data-part=heading]')?.focus();
     else restoreFocus(root, focus);

@@ -173,3 +173,15 @@ test('faces draw under the Content-Security-Policy', async ({ page }) => {
   expect(b.width).toBeGreaterThan(30);
   expect(problems).toEqual([]);
 });
+
+// @spec UI-FACE-010, UI-FACE-011, UI-FACE-012
+test('faces blink unless the system asks for reduced motion', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await firstMoment(page);
+  const eye = page.locator('[data-panel=team] svg[data-face] .eye').first();
+  expect(await eye.evaluate((e) => getComputedStyle(e).animationName)).not.toBe('none');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  expect(await eye.evaluate((e) => getComputedStyle(e).animationName)).toBe('none');
+  // A restless ring would turn; under reduced motion no face part animates at all.
+  expect(await page.evaluate(() => [...document.querySelectorAll('svg[data-face], svg[data-face] *')].every((e) => getComputedStyle(e).animationName === 'none'))).toBe(true);
+});
