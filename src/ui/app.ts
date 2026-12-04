@@ -9,7 +9,7 @@ import { RATINGS } from '../sim';
 import { popover } from './popover';
 import { aimGauge, battery, icon, type IconName } from './icons';
 import { face, reactFaces, type FaceMemory } from './faces';
-import { crew, hero } from './start-art';
+import { crew, hero, turnTiles } from './start-art';
 import { pictureRecaps } from './recap-art';
 import { pictureScene } from './scene-art';
 import { lineManagerRenderer } from './line-manager';
@@ -553,7 +553,7 @@ export function createApp(root: HTMLElement, options: AppOptions) {
 
   /** Load a saved game: a button that opens the picker of a file input hidden behind it, the same on every screen. */
   // @spec UI-SAVE-009
-  function loadControl(className?: string, asIcon = false): Child {
+  function loadControl(className?: string, asIcon = false, withIcon = false): Child {
     const input = h('input', {
       type: 'file',
       accept: '.json,application/json',
@@ -570,7 +570,8 @@ export function createApp(root: HTMLElement, options: AppOptions) {
       },
     });
     const onClick = () => input.click();
-    return [asIcon ? iconButton('load', 'upload', 'Load a saved game', onClick) : h('button', { 'data-action': 'load', class: className, onClick }, 'Load a saved game'), input];
+    // @spec UI-SHELL-017: on the start screen, the upload arrow the header's load button uses, beside its words
+    return [asIcon ? iconButton('load', 'upload', 'Load a saved game', onClick) : h('button', { 'data-action': 'load', class: className, onClick }, withIcon ? icon('upload') : null, 'Load a saved game'), input];
   }
 
   function startImport(file: Pick<File, 'size' | 'text'>) {
@@ -728,7 +729,8 @@ export function createApp(root: HTMLElement, options: AppOptions) {
         h('h1', {}, 'Manager Simulator'),
         h('p', { 'data-part': 'tagline', class: 'tagline' }, 'Every promotion is a new job.'),
         h('p', { 'data-part': 'pitch', class: 'pitch' }, PITCH),
-        h('div', { class: 'start-actions' }, startButton(seed), loadControl('secondary')),
+        h('div', { class: 'start-actions' }, startButton(seed), loadControl('secondary', false, true)),
+        turnTiles(),
       ),
       h(
         'ol',
@@ -769,7 +771,8 @@ export function createApp(root: HTMLElement, options: AppOptions) {
         resetPage();
         save(state.run);
         render();
-      } }, 'Start a new game');
+        // @spec UI-SHELL-017
+      } }, icon('play'), 'Start a new game');
   }
 
   /** The day the strip marks as now: the moment's or the reaction's day, past Friday once the turn is done, before Monday otherwise. */

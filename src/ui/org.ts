@@ -167,7 +167,7 @@ export interface LeaderCard {
  * A person's chip in a strip of the people the player manages: their face, name and mood in words, opening their
  * card over the screen.
  */
-// @spec UI-LINE-016, UI-LINE-017, UI-LINE-018, UI-LINE-019, UI-SENIOR-017, UI-SENIOR-018, UI-DIR-020, UI-DIR-021, UI-VP-019
+// @spec UI-LINE-016, UI-LINE-017, UI-LINE-018, UI-LINE-019, UI-SENIOR-017, UI-SENIOR-018, UI-DIR-024, UI-DIR-021, UI-VP-019
 export function personChip(ctx: ScreenContext, p: { id: string; name: string; motivation: number; stress: number; restless: boolean }, card: Child): HTMLDetailsElement {
   return chipOf(ctx, p, { mouth: p.motivation, stress: p.stress, restless: p.restless }, `${bandWord('motivation', p.motivation)} · ${bandWord('stress', p.stress)}`, card);
 }

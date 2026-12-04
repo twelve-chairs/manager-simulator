@@ -65,6 +65,8 @@ const PATHS = {
   sunset: ['M7 17a5 5 0 0 1 10 0', 'M3 17h18', 'M12 6v3', 'M5.6 10.6l1.4 1.4', 'M18.4 10.6L17 12', 'M6 21h12'],
   /** Night. */
   moon: ['M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z'],
+  /** Starting a game: a play triangle. */
+  play: ['M7 4.5v15l12-7.5z'],
   /** Settling calibration: a balance. */
   scale: ['M12 4v16', 'M8 20h8', 'M5 7h14', 'M5 7l-3 6h6z', 'M19 7l-3 6h6z'],
   /** Motivation: a heart. */

@@ -147,7 +147,7 @@ describe('the week screen’s columns', () => {
     expect(root.querySelector('[data-column=side]')).toBeNull();
   });
 
-  // @spec UI-LAYOUT-013, UI-LAYOUT-014, UI-DIR-020, UI-DIR-004
+  // @spec UI-LAYOUT-013, UI-LAYOUT-014, UI-DIR-024, UI-DIR-004
   it('leads the director’s quarter with the bets and groups, and puts the senior managers and the room above in the strip', () => {
     const { root } = makeApp({ run: promoted(2), deps: steady });
     expect($$(root, '[data-screen=week] [data-column]').map((c) => c.dataset.column)).toEqual(['lead', 'scene', 'strip']);
@@ -590,7 +590,7 @@ describe('the director’s and VP’s strips', () => {
   const chip = (root: ParentNode, id: string) => $(root, `[data-chip="${id}"]`) as HTMLDetailsElement;
   const press = (root: ParentNode, id: string) => $(chip(root, id), ':scope > summary').click();
 
-  // @spec UI-DIR-020, UI-VP-019
+  // @spec UI-DIR-024, UI-VP-019
   it('shows a chip per leader with their face, name and mood, opening their card', () => {
     for (const [r, panel, attr] of [[promoted(2), 'senior-managers', 'seniorManager'], [promoted(3), 'directors', 'director']] as const) {
       const { root } = makeApp({ run: r, deps: steady });

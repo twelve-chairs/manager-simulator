@@ -1,5 +1,7 @@
 import { h } from './dom';
 import { face } from './faces';
+import { icon } from './icons';
+import { projectTimeline } from './timeline';
 
 /**
  * The start screen's pictures, drawn with the game's own faces: the job as an org chart, and who each rung of the
@@ -22,15 +24,48 @@ const LEADS = [
 ];
 
 /** The job at a glance: the player at the top of an org chart, joined to five engineers. */
-// @spec UI-SHELL-012
+// @spec UI-SHELL-014
 export function hero(): HTMLElement {
   return h('div', { 'data-part': 'hero', class: 'hero', 'aria-hidden': 'true' },
     h('div', { 'data-part': 'hero-you', class: 'hero-you' }, face(YOU, { mouth: 3, stress: 1 })),
     h('div', { 'data-part': 'hero-team', class: 'hero-team' }, TEAM.map((p) => h('span', { class: 'hero-member' }, face(p, { mouth: p.mouth, stress: p.stress })))));
 }
 
+/** What a turn holds, each with its picture: the moments, the projects, the people and the reviews. */
+const TILES = [
+  { id: 'moments', icon: 'chat', title: 'Moments', text: 'Each week brings a few: a page at night, a request, someone at your door. You choose.' },
+  { id: 'projects', icon: null, title: 'Projects', text: 'Land them by their deadlines, while risk and tech debt push back.' },
+  { id: 'people', icon: null, title: 'People', text: 'Keep the ones you would want to keep: their mood and stress are yours to watch.' },
+  { id: 'reviews', icon: 'review', title: 'Reviews', text: 'Your own manager rates you. Strong reviews in a row, and you climb.' },
+] as const;
+
+/** A project as the game draws it, one on schedule and one running late, on one timeline. */
+function sampleTimelines(): HTMLElement {
+  const range = { from: 0, to: 14 };
+  return h('span', { class: 'tile-art tile-timelines' },
+    projectTimeline({ progress: 55, scope: 100, startWeek: 0, deadlineWeek: 12 }, 5, range),
+    projectTimeline({ progress: 25, scope: 100, startWeek: 0, deadlineWeek: 9 }, 5, range));
+}
+
+/** The four things a turn holds, as tiles with their pictures; the pictures hidden from assistive technology. */
+// @spec UI-SHELL-016
+export function turnTiles(): HTMLElement {
+  return h('ul', { 'data-part': 'tiles', class: 'start-tiles' },
+    TILES.map((t) => h('li', { 'data-tile': t.id },
+      h('span', { class: 'tile-pic', 'aria-hidden': 'true' }, tilePicture(t)),
+      h('strong', {}, t.title),
+      h('span', {}, t.text))));
+}
+
+/** A tile's picture: the projects as timelines, the people as faces, the others as their icon. */
+function tilePicture(t: (typeof TILES)[number]): Element {
+  if (t.id === 'projects') return sampleTimelines();
+  if (t.id === 'people') return h('span', { class: 'tile-art tile-faces' }, TEAM.slice(1, 4).map((p) => face(p, { mouth: p.mouth, stress: p.stress })));
+  return icon(t.icon ?? 'dot');
+}
+
 /** Who a rung manages, in faces: engineers; managers with their teams; leaders over their organizations. */
-// @spec UI-SHELL-013
+// @spec UI-SHELL-015
 export function crew(rung: number): HTMLElement {
   const dots = (n: number) => Array.from({ length: n }, () => h('span', { class: 'crew-dot' }));
   const body =

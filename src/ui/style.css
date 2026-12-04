@@ -382,6 +382,22 @@ td.verdict { white-space: nowrap; }
 .pitch { font-size: 1.1rem; max-width: 33rem; margin: 0 0 2rem; }
 .start-actions { display: flex; flex-wrap: wrap; gap: 12px; }
 .start-actions button { flex: 1 1 12rem; max-width: 16rem; font-size: 1.08rem; padding: 13px 24px; border-radius: 10px; }
+/* The start buttons' icons, and what a turn holds as four tiles. @spec UI-SHELL-016, UI-SHELL-017 */
+.start-actions button { display: inline-flex; align-items: center; justify-content: center; gap: 10px; }
+.start-actions button > .icon { width: 18px; height: 18px; flex: none; }
+.start-actions button.primary > .icon { fill: currentColor; }
+.start-tiles { list-style: none; margin: 1.6rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(13rem, 100%), 1fr)); gap: 10px; max-width: 34rem; }
+.start-pitch { min-width: 0; }
+.start-tiles li { display: grid; grid-template-columns: 54px minmax(0, 1fr); grid-template-rows: auto 1fr; column-gap: 10px; align-items: start;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; font-size: 0.82rem; line-height: 1.4; color: var(--muted); }
+.start-tiles li strong { color: var(--ink); font-size: 0.95rem; }
+.start-tiles .tile-pic { grid-row: 1 / span 2; display: flex; align-items: center; justify-content: center; width: 54px; height: 54px; border-radius: 10px; background: var(--chip); color: var(--accent); }
+.start-tiles .tile-pic > .icon { width: 26px; height: 26px; }
+.start-tiles .tile-timelines { display: grid; gap: 5px; width: 44px; }
+.start-tiles .tile-timelines .timeline { margin: 0; height: 10px; }
+.start-tiles .tile-faces { display: flex; }
+.start-tiles .tile-faces .face { width: 24px; height: 24px; margin-left: -6px; }
+.start-tiles .tile-faces .face:first-child { margin-left: 0; }
 .secondary { font-weight: 600; background: var(--surface); color: var(--ink); border: 2px solid var(--ink); }
 .secondary:hover { background: var(--chip); }
 .primary:hover { filter: brightness(1.06); }
@@ -402,7 +418,7 @@ td.verdict { white-space: nowrap; }
 .ladder li[data-state='playable'] .status-tag { background: var(--accent); border: 1px solid var(--accent); color: #1b1200; }
 
 /* The start screen's pictures: the job as an org chart above the name, and each rung's people in faces.
-   @spec UI-SHELL-012, UI-SHELL-013 */
+   @spec UI-SHELL-014, UI-SHELL-015 */
 .hero { display: inline-grid; justify-items: center; gap: 14px; margin: 0 0 1.4rem; position: relative; }
 .hero .face { width: 46px; height: 46px; }
 .hero-you .face { width: 62px; height: 62px; box-shadow: 0 0 0 3px var(--accent); }

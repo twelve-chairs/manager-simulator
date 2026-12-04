@@ -83,7 +83,7 @@ function panels(ctx: ScreenContext): Child {
           })
         : h('p', { class: 'quiet' }, 'No bet is funded.'),
     ),
-    // @spec UI-DIR-020
+    // @spec UI-DIR-024
     h('section', { 'data-panel': 'groups', 'data-place': 'lead', class: 'projects' },
       h('h2', {}, 'Your groups'),
       h('p', { 'data-part': 'help', class: 'help' }, PANEL_HELP.groups),

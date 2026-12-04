@@ -38,7 +38,7 @@ function atWorkMoment(): Run {
 }
 
 describe('the page', () => {
-  // @spec UI-SHELL-012
+  // @spec UI-SHELL-014
   it('opens on an org chart of faces above the game’s name: the player over five engineers, one strained', () => {
     const { root } = makeApp();
     const hero = $(root, '[data-screen=start] [data-part=hero]');
@@ -52,7 +52,37 @@ describe('the page', () => {
     expect(team.filter((f) => f.getAttribute('data-brows') === 'worried')).toHaveLength(1);
   });
 
-  // @spec UI-SHELL-013
+  // @spec UI-SHELL-016
+  it('shows what a turn holds in four tiles after the buttons, each with its picture', () => {
+    const { root } = makeApp();
+    const tiles = $(root, '[data-screen=start] [data-part=tiles]');
+    expect($(root, '[data-screen=start] .start-actions').compareDocumentPosition(tiles) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const items = $$(tiles, ':scope > li');
+    expect(items.map((li) => li.dataset.tile)).toEqual(['moments', 'projects', 'people', 'reviews']);
+    expect(items.map((li) => text(li, 'strong'))).toEqual(['Moments', 'Projects', 'People', 'Reviews']);
+    for (const li of items) {
+      expect($(li, '.tile-pic').getAttribute('aria-hidden')).toBe('true');
+      expect(text(li, 'strong + span').length).toBeGreaterThan(20);
+    }
+    expect($(items[0]!, 'svg').getAttribute('data-icon')).toBe('chat');
+    const lines = $$(items[1]!, 'svg[data-part=timeline]');
+    expect(lines.map((l) => l.getAttribute('data-late'))).toEqual(['false', 'true']);
+    expect($$(items[2]!, 'svg[data-face]')).toHaveLength(3);
+    expect($(items[3]!, 'svg').getAttribute('data-icon')).toBe('review');
+  });
+
+  // @spec UI-SHELL-017
+  it('marks the start buttons with a play triangle and an upload arrow', () => {
+    const { root } = makeApp();
+    const iconOf = (sel: string) => $(root, `[data-screen=start] ${sel} > svg`);
+    expect(iconOf('[data-action=begin]').getAttribute('data-icon')).toBe('play');
+    expect(iconOf('[data-action=load]').getAttribute('data-icon')).toBe('upload');
+    for (const sel of ['[data-action=begin]', '[data-action=load]']) expect(iconOf(sel).getAttribute('aria-hidden')).toBe('true');
+    expect(text(root, '[data-screen=start] [data-action=begin]')).toBe('Start a new game');
+    expect(text(root, '[data-screen=start] [data-action=load]')).toBe('Load a saved game');
+  });
+
+  // @spec UI-SHELL-015
   it('shows who each rung manages in faces: engineers, managers with their teams, leaders over their organizations', () => {
     const { root } = makeApp();
     const rungs = $$(root, '[data-part=ladder] li');
