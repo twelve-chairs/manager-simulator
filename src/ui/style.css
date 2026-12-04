@@ -286,6 +286,16 @@ details.whole-week summary { color: var(--accent-ink); }
 /* The recap pictured: an icon before each heading, a face before each line about a person. @spec UI-WEEK-027, UI-WEEK-028 */
 .recap h3 { display: flex; align-items: center; gap: 8px; }
 .recap h3 > .icon { width: 18px; height: 18px; color: var(--accent-ink); flex: none; }
+/* The recap at a glance: Start beside the heading, each part's heading a small label over its lines, the whole week's
+   parts side by side on a wide scene. @spec UI-WEEK-037 */
+.recap-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 0.6rem 1.5rem; }
+.recap-head .where { margin: 0 0 0.2rem; }
+.recap-head h2 { margin: 0; }
+.recap [data-part^=recap-] > h3, .recap .recap-week > h3 { font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); margin: 0.9rem 0 0.25rem; }
+.recap [data-part^=recap-] > h3 > .icon, .recap .recap-week > h3 > .icon { width: 15px; height: 15px; }
+.recap ul { margin: 0.1rem 0 0.4rem; }
+.recap li { font-size: 0.92rem; }
+.whole-week-body { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(17rem, 100%), 1fr)); gap: 0 1.5rem; align-items: start; }
 .recap li.with-face { list-style: none; margin-left: -1.2rem; display: flex; align-items: flex-start; gap: 8px; }
 .recap li.with-face > .recap-face { width: 26px; height: 26px; margin-top: 1px; flex: none; }
 .recap li.with-face > .recap-line { flex: 1; min-width: 0; }

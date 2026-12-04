@@ -653,13 +653,13 @@ describe('the scene', () => {
     const { root } = makeApp({ run: r });
     expect(scene(root)).toBe('recap');
     expect(text(root, '[data-scene] .where')).toBe('The weekend');
-    // What changed first, then the whole week folded away, then Start week.
+    // Start week beside the heading, then what changed, then the whole week folded away (UI-WEEK-037).
     const whole = $(root, '[data-part=recap-whole-week]') as HTMLDetailsElement;
     expect(whole.tagName).toBe('DETAILS');
     expect(whole.open).toBe(false);
     expect(text(whole, 'summary')).toBe('The whole week');
     const order = $$(root, '[data-part=recap-changes], [data-part=recap-whole-week], [data-action=close-recap]').map((el) => el.dataset.part ?? el.dataset.action);
-    expect(order).toEqual(['recap-changes', 'recap-whole-week', 'close-recap']);
+    expect(order).toEqual(['close-recap', 'recap-changes', 'recap-whole-week']);
     expect($$(whole, '[data-part=recap-moments] li').map((li) => li.dataset.moment)).toEqual(r.lastWeek!.moments.map((m) => m.id));
     const answered = r.lastWeek!.moments.find((m) => m.status === 'answered')!;
     expect(text(whole, `[data-part=recap-moments] [data-moment="${answered.id}"]`)).toContain(answered.text!);
@@ -1490,6 +1490,22 @@ describe('the recap in pictures', () => {
     expect($(root, '[data-part=recap-whole-week] h3 svg').getAttribute('data-icon')).toBe('calendar');
     // one icon each; the watch's heading may also hold a face (UI-WEEK-036)
     for (const h3 of $$(root, '[data-scene=recap] [data-part^=recap-] h3')) expect(h3.querySelectorAll('svg:not([data-face])')).toHaveLength(1);
+  });
+});
+
+describe('the recap, calm', () => {
+  // @spec UI-WEEK-037
+  it('puts Start beside the heading, before the parts, and the whole week’s parts in a body that lays them side by side', () => {
+    const r = endWeeks(step(run(4), { kind: 'wait' }), 2);
+    const { root } = makeApp({ run: r });
+    const head = $(root, '[data-scene=recap] [data-part=recap-head]');
+    const start = $(head, '[data-action=close-recap]');
+    expect(start.textContent).toBe('Start week 3');
+    expect(head.compareDocumentPosition($(root, '[data-scene=recap] [data-part=recap]')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect($(head, '[data-part=heading]').textContent).toBe('How week 2 went');
+    const body = $(root, '[data-part=recap-whole-week] > .whole-week-body');
+    expect($(body, '.recap-week [data-part=recap-moments]')).toBeTruthy();
+    expect(body.querySelector('[data-part=recap-habits]')).not.toBeNull();
   });
 });
 

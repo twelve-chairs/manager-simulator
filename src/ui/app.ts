@@ -934,10 +934,13 @@ export function createApp(root: HTMLElement, options: AppOptions) {
         return h(
           'section',
           { 'data-scene': 'recap', class: 'scene recap' },
-          h('p', { class: 'where' }, 'The weekend'),
-          heading(`How ${renderer.turn} ${turnOf(run, renderer, run.sim.week - STEP[renderer.turn])} went`),
+          // @spec UI-WEEK-037: the one thing to do beside the heading, in view however long the recap runs
+          h('div', { 'data-part': 'recap-head', class: 'recap-head' },
+            h('div', {},
+              h('p', { class: 'where' }, 'The weekend'),
+              heading(`How ${renderer.turn} ${turnOf(run, renderer, run.sim.week - STEP[renderer.turn])} went`)),
+            h('button', { 'data-action': 'close-recap', class: 'primary', onClick: () => moveOn(() => (closedRecapWeek = run.sim.week)) }, `Start ${renderer.turn} ${turnOf(run, renderer, run.sim.week)}`)),
           recapView(run, renderer, wholeWeekOpen ?? false),
-          h('button', { 'data-action': 'close-recap', class: 'primary', onClick: () => moveOn(() => (closedRecapWeek = run.sim.week)) }, `Start ${renderer.turn} ${turnOf(run, renderer, run.sim.week)}`),
         );
       case 'reaction': {
         const m = run.week.find((x) => x.id === reaction!.momentId)!;
@@ -1027,9 +1030,12 @@ export function createApp(root: HTMLElement, options: AppOptions) {
           },
         },
         h('summary', {}, `The whole ${renderer.turn}`),
-        h('h3', {}, 'The week'),
-        h('ul', { 'data-part': 'recap-moments' }, run.lastWeek.moments.map((m) => h('li', { 'data-moment': m.id, 'data-status': m.status }, h('strong', {}, `${when(m, renderer.turn)} · ${m.title}: `), outcome(m)))),
-        part.routine,
+        // @spec UI-WEEK-037: its parts side by side on a wide scene
+        h('div', { class: 'whole-week-body' },
+          h('div', { class: 'recap-week' },
+            h('h3', {}, 'The week'),
+            h('ul', { 'data-part': 'recap-moments' }, run.lastWeek.moments.map((m) => h('li', { 'data-moment': m.id, 'data-status': m.status }, h('strong', {}, `${when(m, renderer.turn)} · ${m.title}: `), outcome(m))))),
+          part.routine),
       ),
     );
   }
