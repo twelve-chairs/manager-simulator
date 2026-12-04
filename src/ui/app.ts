@@ -1025,7 +1025,7 @@ export function createApp(root: HTMLElement, options: AppOptions) {
         },
         h('summary', {}, `The whole ${renderer.turn}`),
         h('h3', {}, 'The week'),
-        h('ul', { 'data-part': 'recap-moments' }, run.lastWeek.moments.map((m) => h('li', { 'data-moment': m.id }, h('strong', {}, `${when(m, renderer.turn)} · ${m.title}: `), outcome(m)))),
+        h('ul', { 'data-part': 'recap-moments' }, run.lastWeek.moments.map((m) => h('li', { 'data-moment': m.id, 'data-status': m.status }, h('strong', {}, `${when(m, renderer.turn)} · ${m.title}: `), outcome(m)))),
         part.routine,
       ),
     );

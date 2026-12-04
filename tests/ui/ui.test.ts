@@ -7,6 +7,7 @@ import { emphasis } from '../../src/ui/text';
 import { aimGauge, battery as batteryOf } from '../../src/ui/icons';
 import { periodWords } from '../../src/ui/app';
 import { face } from '../../src/ui/faces';
+import { moveBar } from '../../src/ui/recap-art';
 import { lineManagerRenderer } from '../../src/ui/line-manager';
 import { seniorManagerRenderer } from '../../src/ui/senior-manager';
 import { directorRenderer } from '../../src/ui/director';
@@ -1462,7 +1463,66 @@ describe('the recap in pictures', () => {
     expect(icon.getAttribute('data-icon')).toBe('people');
     expect(icon.getAttribute('aria-hidden')).toBe('true');
     expect($(root, '[data-part=recap-whole-week] h3 svg').getAttribute('data-icon')).toBe('calendar');
-    for (const h3 of $$(root, '[data-scene=recap] [data-part^=recap-] h3')) expect(h3.querySelectorAll('svg')).toHaveLength(1);
+    // one icon each; the watch's heading may also hold a face (UI-WEEK-036)
+    for (const h3 of $$(root, '[data-scene=recap] [data-part^=recap-] h3')) expect(h3.querySelectorAll('svg:not([data-face])')).toHaveLength(1);
+  });
+});
+
+describe('the recap’s moves, moments and watch in pictures', () => {
+  // @spec UI-WEEK-034
+  it('draws each project’s move as a bar of its scope, the gain in green or the loss in red', () => {
+    let checked = 0;
+    for (let seed = 1; seed < 12 && checked < 3; seed++) {
+      const r = endWeeks(step(run(seed), { kind: 'wait' }), 2);
+      const { root } = makeApp({ run: r });
+      for (const li of $$(root, '[data-part=recap-projects] li[data-project], [data-part=recap-lost-ground] li[data-project]')) {
+        const [, start, end, scope] = /went from (\d+) to (\d+) of (\d+)/.exec(li.textContent ?? '')!.map(Number);
+        const bar = $(li, '[data-part=move-bar]');
+        expect(bar.getAttribute('aria-hidden')).toBe('true');
+        expect(bar.dataset.direction).toBe(end! > start! ? 'up' : end! < start! ? 'down' : 'flat');
+        const move = $(bar, end! >= start! ? '.move-gain' : '.move-loss');
+        expect(Number(move.dataset.from)).toBeCloseTo((Math.min(start!, end!) / scope!) * 100, 0);
+        checked++;
+      }
+    }
+    expect(checked).toBeGreaterThan(0);
+    // the bar on its own: a setback shows red from where it fell to where it was
+    const down = moveBar(50, 30, 100);
+    expect(down.dataset.direction).toBe('down');
+    expect([$(down, '.move-loss').dataset.from, $(down, '.move-loss').dataset.width]).toEqual(['30.0', '20.0']);
+  });
+
+  // @spec UI-WEEK-035
+  it('starts each of the week’s moments with what happened to it', () => {
+    const r = endWeeks(step(run(4), { kind: 'wait' }), 1);
+    const { root } = makeApp({ run: r });
+    const ICONS = { answered: 'check', waited: 'hourglass', expired: 'alert' } as Record<string, string>;
+    const items = $$(root, '[data-part=recap-moments] > li');
+    expect(items.length).toBeGreaterThan(0);
+    for (const li of items) {
+      const svg = $(li, ':scope > svg');
+      expect(svg.getAttribute('data-icon')).toBe(ICONS[li.dataset.status!]);
+      expect(svg.getAttribute('aria-hidden')).toBe('true');
+    }
+  });
+
+  // @spec UI-WEEK-036
+  it('shows whom the watch is about by their face, or the player’s own', () => {
+    let seen = 0;
+    for (let seed = 1; seed < 30 && seen < 2; seed++) {
+      const r = endWeeks(step(run(seed), { kind: 'wait' }), 3);
+      const { root } = makeApp({ run: r });
+      const watch = root.querySelector<HTMLElement>('[data-part=recap-watch][data-subject]');
+      if (!watch) continue;
+      const id = watch.dataset.subject!;
+      const f = watch.querySelector('h3 svg[data-face]');
+      if (id === 'player') expect(f?.getAttribute('data-face')).toBe('start-you');
+      else if (root.querySelector(`[data-chip="${id}"]`)) expect(f?.getAttribute('data-face')).toBe(id);
+      else expect(f).toBeNull();
+      if (f) expect(f.getAttribute('aria-hidden')).toBe('true');
+      seen++;
+    }
+    expect(seen).toBeGreaterThan(0);
   });
 });
 

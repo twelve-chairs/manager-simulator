@@ -1,5 +1,7 @@
 import { face } from './faces';
 import { icon, type IconName } from './icons';
+import { YOU } from './start-art';
+import { h } from './dom';
 
 /**
  * The recap pictured: a face before each line about a person, and an icon before each part's heading. Applied to the
@@ -15,6 +17,7 @@ const PART_ICONS: Record<string, IconName> = {
   'recap-ahead': 'alert',
   'recap-slipped': 'hourglass', 'recap-open': 'hourglass',
   'recap-lost-ground': 'trend-down', 'recap-trend': 'trend-down',
+  'recap-projects': 'bars',
   'recap-shipped': 'check', 'recap-recovered': 'check', 'recap-usual': 'check',
   'recap-evaluations': 'review', 'recap-halfway': 'review',
   'recap-held': 'inbox',
@@ -29,6 +32,33 @@ const PART_ICONS: Record<string, IconName> = {
   'recap-whole-week': 'calendar',
   'recap-watch': 'eye', 'recap-watch-label': 'eye',
 };
+
+/**
+ * How a project moved in the turn, as a bar of its scope: filled to where it ended, or started if lower, and the turn's
+ * gain drawn in green or the ground it lost in red. Hidden from assistive technology; the line's words say the same.
+ */
+// @spec UI-WEEK-034
+export function moveBar(start: number, end: number, scope: number): HTMLElement {
+  const pct = (x: number) => Math.max(0, Math.min(100, (x / Math.max(scope, 1)) * 100));
+  const lo = pct(Math.min(start, end));
+  const hi = pct(Math.max(start, end));
+  let direction = 'flat';
+  if (end > start) direction = 'up';
+  else if (end < start) direction = 'down';
+  const bar = h('span', { 'data-part': 'move-bar', class: 'move-bar', 'aria-hidden': 'true', 'data-direction': direction });
+  const seg = (cls: string, from: number, width: number) => {
+    const s = h('span', { class: cls, 'data-from': from.toFixed(1), 'data-width': width.toFixed(1) });
+    // Widths go through the CSSOM, which the Content-Security-Policy allows, not a style attribute, which it does not.
+    s.style.setProperty('left', `${from}%`);
+    s.style.setProperty('width', `${width}%`);
+    return s;
+  };
+  bar.append(seg('move-done', 0, lo), seg(end >= start ? 'move-gain' : 'move-loss', lo, hi - lo));
+  return bar;
+}
+
+/** Each moment's outcome in the recap's week, as an icon: answered, let wait, or passed. */
+const MOMENT_ICONS: Record<string, IconName> = { answered: 'check', waited: 'hourglass', expired: 'alert' };
 
 /** The data attributes that mark a recap line as about a person, at each level. */
 const PERSON_ATTRS = ['data-person', 'data-manager', 'data-senior-manager', 'data-director'];
@@ -59,6 +89,24 @@ export function pictureRecaps(root: ParentNode, people: Readonly<Record<string, 
       words.append(...li.childNodes);
       li.classList.add('with-face');
       li.append(f, words);
+    }
+    // @spec UI-WEEK-035: how each of the week's moments went
+    for (const li of recap.querySelectorAll<HTMLElement>('[data-part=recap-moments] > li[data-status]')) {
+      if (li.querySelector(':scope > svg')) continue;
+      li.prepend(icon(MOMENT_ICONS[li.dataset.status!] ?? 'dot'));
+      li.classList.add('with-status');
+    }
+    // @spec UI-WEEK-036: whom the watch is about, by their face, or the player's own
+    for (const watch of recap.querySelectorAll<HTMLElement>('[data-part=recap-watch][data-subject]')) {
+      const label = watch.querySelector('h3');
+      if (!label || label.querySelector('svg[data-face]')) continue;
+      const id = watch.dataset.subject!;
+      const chip = root.querySelector<SVGSVGElement>(`[data-chip="${CSS.escape(id)}"] > summary svg[data-face]`);
+      const f = id === 'player' ? face(YOU, { mouth: 2, stress: 3 }) : (chip?.cloneNode(true) as SVGSVGElement | undefined);
+      if (!f) continue;
+      f.removeAttribute('data-react');
+      f.classList.add('watch-face');
+      label.append(f);
     }
     for (const h3 of recap.querySelectorAll('h3')) {
       if (h3.querySelector(':scope > svg')) continue;

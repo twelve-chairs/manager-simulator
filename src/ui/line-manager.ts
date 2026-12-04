@@ -5,6 +5,7 @@ import { bandWord } from './bands';
 import { h, type Child } from './dom';
 import { HELP_TOPICS, PANEL_HELP } from './help';
 import { forecastAfter, peopleStrip, personChip, restlessSign, timelinesFor } from './org';
+import { moveBar } from './recap-art';
 import { face } from './faces';
 import { lateness, moveLine, quitLine, shareWord } from './text';
 import type { Chip, LevelRenderer, MomentDetails, ScreenContext } from './app';
@@ -330,19 +331,19 @@ function recap(run: Run, recapValue: unknown): { changes: Child; routine: Child 
       recapPeople(r),
       part('recap-evaluations', 'Evaluations', r.evaluations.map((e) => h('li', { 'data-person': e.personId }, `You rated ${e.name} ${RATING_WORDS[e.rating]} on what they delivered.`))),
       part('recap-habit-changes', 'Habits that changed', r.habitChanges.map((line) => h('li', {}, line))),
-      part('recap-lost-ground', 'Projects that lost ground', lostGround.map((m) => h('li', { 'data-project': m.projectId }, moveLine(m)))),
+      part('recap-lost-ground', 'Projects that lost ground', lostGround.map((m) => h('li', { 'data-project': m.projectId }, moveLine(m), moveBar(m.start, m.end, m.scope)))),
       part('recap-slipped', 'What slipped', r.expired.map((e) => h('li', {}, `A ${WORK_LABELS[e.kind]} for ${subject(e.subject)}`))),
       part('recap-held', 'Waiting for you', r.held.map((p) => h('li', { 'data-person': p.personId }, `${p.name}'s final evaluation waits for you on Monday.`))),
       part('recap-assigned', 'New work', r.assigned.map((p) => h('li', {}, `Your manager assigned ${p.name} to the team.`))),
       // @spec UI-LINE-008
       part('recap-breather', 'Breather', r.breather ? [h('li', {}, r.breather)] : []),
       watch
-        ? h('div', { 'data-part': 'recap-watch', class: 'watch' }, h('h3', { 'data-part': 'recap-watch-label' }, 'Watch'), h('p', { 'data-part': 'recap-watch-text' }, watch.text))
+        ? h('div', { 'data-part': 'recap-watch', class: 'watch', 'data-subject': watch.subject }, h('h3', { 'data-part': 'recap-watch-label' }, 'Watch'), h('p', { 'data-part': 'recap-watch-text' }, watch.text))
         : null,
     ],
     routine: [
       part('recap-habits', 'Your habits', r.habits.map((line) => h('li', {}, line))),
-      part('recap-projects', 'Projects', moved.map((m) => h('li', { 'data-project': m.projectId }, moveLine(m)))),
+      part('recap-projects', 'Projects', moved.map((m) => h('li', { 'data-project': m.projectId }, moveLine(m), moveBar(m.start, m.end, m.scope)))),
       part('recap-goals', 'Goals', ((run.level as LineState).goalsTold ?? []).map((g) => h('li', {}, `${g.text}: ${g.progress}.`))),
     ],
   };
