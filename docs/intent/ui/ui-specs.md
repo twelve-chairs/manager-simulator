@@ -85,6 +85,7 @@ Design: [ui-design.md](ui-design.md)
 - [x] **UI-FACE-011**: The UI shall turn a restless person's ring slowly.
 - [x] **UI-FACE-012**: When the player's system asks for reduced motion, the UI shall play no face animation: no reaction, mouth movement, blink or turning ring.
 - [x] **UI-FACE-013**: The UI shall keep the faces' last drawn expressions only as page state, never in the run or the save, and forget them when another run is shown.
+- [x] **UI-FACE-014**: When the player opens a person's card from their chip, the UI shall draw the card's face 72 CSS pixels across, twice the 36 of the chip's face.
 
 ## Projects at a glance
 

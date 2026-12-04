@@ -168,7 +168,10 @@ p.quiet { border: 0; padding: 0; }
 .chips-row { display: flex; flex-wrap: wrap; gap: 8px; flex: 1 1 30rem; }
 .strip details.chip-card { background: none; border: 0; padding: 0; }
 .strip details.chip-card > summary { border-radius: 12px; padding: 3px 12px 3px 3px; gap: 8px; font-weight: 400; }
-.chip-card .face { width: 36px; height: 36px; }
+.chip-card > summary .face { width: 36px; height: 36px; }
+/* The card a chip opens shows the person up close, twice the chip's face. @spec UI-FACE-014 */
+.chip-card .menu-body .person { grid-template-columns: 72px minmax(0, 1fr); column-gap: 12px; }
+.chip-card .menu-body .person > .face { width: 72px; height: 72px; }
 .chip-text { display: flex; flex-direction: column; line-height: 1.2; }
 .chip-text small { color: var(--muted); font-size: 0.78rem; }
 .chip-text .restless { color: var(--bad); font-weight: 600; }

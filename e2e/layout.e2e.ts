@@ -185,3 +185,16 @@ test('faces blink unless the system asks for reduced motion', async ({ page }) =
   // A restless ring would turn; under reduced motion no face part animates at all.
   expect(await page.evaluate(() => [...document.querySelectorAll('svg[data-face], svg[data-face] *')].every((e) => getComputedStyle(e).animationName === 'none'))).toBe(true);
 });
+
+// @spec UI-FACE-014
+test('an opened card shows the person’s face twice the size of their chip’s', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await firstMoment(page);
+  const chip = page.locator('[data-chip]').first();
+  const small = (await chip.locator(':scope > summary svg[data-face]').boundingBox())!;
+  await chip.locator(':scope > summary').click();
+  const large = (await chip.locator('[data-part=menu-body] svg[data-face]').boundingBox())!;
+  expect(Math.round(small.width)).toBe(36);
+  expect(Math.round(large.width)).toBe(72);
+  expect(Math.round(large.height)).toBe(72);
+});
