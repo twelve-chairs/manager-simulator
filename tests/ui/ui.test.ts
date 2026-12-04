@@ -226,7 +226,8 @@ describe('the header', () => {
     expect(text(row, '.week-number')).toBe('Week 1');
     const review = $(row, '[data-part=review]');
     expect($(review, 'svg[data-icon=review]')).toBeTruthy();
-    expect(text(review, '.visually-hidden')).toBe('Review in ');
+    expect(review.querySelector('.visually-hidden')).toBeNull();
+    expect(text(review, '[data-part=review-label]')).toBe('Review in ');
     expect(review.getAttribute('title')).toBe('Review in 13 weeks');
     const energy = $(row, '[data-part=energy]');
     expect(text(energy, '.visually-hidden')).toBe('Energy ');

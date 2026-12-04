@@ -734,7 +734,7 @@ export function createApp(root: HTMLElement, options: AppOptions) {
         h('div', { class: 'status-row' },
         // @spec UI-WEEK-023: each stat an icon beside its value, its name as hidden text and in its tooltip
         h('div', { class: 'week-number' }, icon('calendar'), `${capital(renderer.turn)} `, h('strong', { 'data-field': 'week' }, turnNumber)),
-        h('div', { class: 'stat', 'data-part': 'review', title: `Review in ${reviewWords}` }, icon('review'), h('span', { class: 'visually-hidden' }, 'Review in '),
+        h('div', { class: 'stat', 'data-part': 'review', title: `Review in ${reviewWords}` }, icon('review'), h('span', { 'data-part': 'review-label', class: 'stat-label' }, 'Review in '),
           h('strong', { 'data-field': 'weeks-to-review' }, toReview === undefined ? '?' : toReview / step), reviewWords.slice(reviewWords.indexOf(' '))),
         // @spec UI-WEEK-026: the days as dots, each named by its tooltip and hidden text
         h('ol', { 'data-panel': 'days', class: 'days', 'aria-label': 'Days' }, DAYS.map((d, i) => h('li', { 'data-day': i, 'data-state': dayState(i, now), title: d, ...(i === now ? { 'aria-current': 'date' } : {}) }, h('span', { class: 'visually-hidden' }, d)))),

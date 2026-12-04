@@ -65,6 +65,7 @@ select { font: inherit; color: var(--ink); background: var(--surface); border: 1
 .days li[data-state='now'] { width: 14px; height: 14px; border-color: var(--accent); background: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 30%, transparent); }
 .week-number, .stat { display: inline-flex; align-items: center; gap: 6px; }
 .status .icon { flex: none; color: var(--muted); }
+.stat-label { color: var(--muted); white-space: pre; }
 /* The battery's cells take the tone of the energy band. @spec UI-WEEK-024 */
 .battery { color: var(--ink); }
 .battery .cell[data-cell=off] { fill: none; }
