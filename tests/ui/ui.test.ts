@@ -1195,14 +1195,17 @@ describe('review and end', () => {
     expect(text(root, '[data-field=ending]')).toMatch(/line manager/i);
   });
 
-  // @spec UI-END-001
+  // @spec UI-END-001, UI-END-008
   it('says why the run ended, shows the final week’s recap, and starts over with a new seed', () => {
     const last = answerAndEnd(playing());
     const ended = { ...last, phase: 'ended' as const, ending: 'burnout' as const };
     const { root, app } = makeApp({ run: ended, seeds: [7] });
     expect(text(root, '[data-field=ending]')).toMatch(/burn/i);
-    // the final week's moments are what explain the ending, so the whole week is open here
-    expect(($(root, '[data-part=recap-whole-week]') as HTMLDetailsElement).open).toBe(true);
+    // the recap waits under one line, closed; inside it the whole week is open, since its moments explain the ending
+    const lastTurn = $(root, '[data-screen=ended] [data-part=last-turn]') as HTMLDetailsElement;
+    expect(lastTurn.open).toBe(false);
+    expect(text(lastTurn, ':scope > summary')).toBe('How the last week went');
+    expect(($(lastTurn, '[data-part=recap-whole-week]') as HTMLDetailsElement).open).toBe(true);
     expect($$(root, '[data-part=recap-moments] li')).toHaveLength(last.lastWeek!.moments.length);
     click(root, '[data-action=new-run]');
     expect($(root, '[data-screen]').dataset.screen).toBe('start');

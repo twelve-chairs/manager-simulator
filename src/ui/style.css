@@ -418,6 +418,11 @@ td.verdict { white-space: nowrap; }
 @media (min-width: 60rem) { .ended-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
 .ended-main > .primary { margin-top: 0.2rem; padding: 11px 28px; }
 .ended .career h2 { margin-top: 0; }
+/* The end, calm: the career's lines that say nothing or repeat the heading out of sight; the last turn's recap under one
+   line. @spec UI-END-008 */
+.ended .career li[data-quiet] { display: none; }
+.last-turn { border-top: 1px solid var(--line); padding-top: 0.6rem; }
+.last-turn > summary { cursor: pointer; font-family: var(--display); font-weight: 600; font-size: 1.05rem; color: var(--accent-ink); }
 .career-ladder { display: flex; align-items: flex-end; gap: 6px; list-style: none; margin: 0.4rem 0 1rem; padding: 0; max-width: 40rem; }
 .career-ladder li { flex: 1; min-width: 0; display: grid; gap: 2px; align-content: start; justify-items: start; padding: 8px 10px; border-radius: 8px 8px 2px 2px;
   background: var(--chip); border-top: 3px solid var(--accent); font-size: 0.8rem; color: var(--muted); }

@@ -904,6 +904,20 @@ describe('the career in pictures', () => {
     if (recap) expect(career.compareDocumentPosition(recap) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
+  // @spec UI-END-008
+  it('keeps the career’s empty lines and repeated times out of sight', () => {
+    const r = managedOutAsDirector();
+    const { root } = makeApp({ run: r, deps: all });
+    const career = $(root, '[data-screen=ended] [data-part=career]');
+    for (const li of $$(career, 'li')) {
+      const value = li.querySelector<HTMLElement>('[data-field]');
+      const field = value?.dataset.field ?? '';
+      const quiet = value?.textContent === 'nobody' ? 'empty' : field === 'months' || field === 'quarters' ? 'repeat' : undefined;
+      expect(li.dataset.quiet, `${field}: ${value?.textContent}`).toBe(quiet);
+    }
+    expect($$(career, 'li[data-quiet=repeat]')).toHaveLength(2);
+  });
+
   // @spec UI-END-002
   it('says time at a level in its own turns', () => {
     expect(timeWords(13, 'week')).toBe('13 weeks');

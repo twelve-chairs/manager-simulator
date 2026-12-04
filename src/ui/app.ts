@@ -182,12 +182,19 @@ function careerIcon(field: string): IconName {
   return 'dot';
 }
 
-/** Starts each line of a career list with its icon. */
+/**
+ * Starts each line of a career list with its icon, and marks the lines with nothing to say ("nobody") and the time at a
+ * level, which the level's heading and the ladder already say, so the screen can leave them out of sight.
+ */
+// @spec UI-END-008
 function withCareerIcons(list: HTMLElement): HTMLElement {
-  for (const li of list.querySelectorAll(':scope > li')) {
-    const field = li.querySelector<HTMLElement>('[data-field]')?.dataset.field ?? '';
+  for (const li of list.querySelectorAll<HTMLElement>(':scope > li')) {
+    const value = li.querySelector<HTMLElement>('[data-field]');
+    const field = value?.dataset.field ?? '';
     li.prepend(icon(careerIcon(field)));
     li.classList.add('with-icon');
+    if (value?.textContent === 'nobody') li.dataset.quiet = 'empty';
+    if (field === 'months' || field === 'quarters') li.dataset.quiet = 'repeat';
   }
   return list;
 }
@@ -1179,9 +1186,13 @@ export function createApp(root: HTMLElement, options: AppOptions) {
             render();
           } }, 'Start a new run')),
         career),
-      // The final week's moments are what explain the ending, so The whole week is open here. A run that ended before
-      // its level played a turn has only the level below's recap, which this level's renderer cannot tell.
-      run.sim.week > run.levelStartWeek ? recapView(run, renderer, true) : null,
+      // The final week's moments explain the ending, so The whole week is open inside; the recap itself waits under one
+      // line, since the ending's sentence already says why. A run that ended before its level played a turn has only the
+      // level below's recap, which this level's renderer cannot tell.
+      // @spec UI-END-001, UI-END-008
+      run.sim.week > run.levelStartWeek
+        ? h('details', { 'data-part': 'last-turn', class: 'last-turn' }, h('summary', {}, `How the last ${renderer.turn} went`), recapView(run, renderer, true))
+        : null,
     );
   }
 
