@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 import { describe, expect, it, vi } from 'vitest';
+import { forecastWeek, forecastWords, timelineRange } from '../../src/ui/timeline';
 import { directorLevel } from '../../src/levels/director';
 import { lineManagerLevel } from '../../src/levels/line-manager';
 import { seniorManagerLevel } from '../../src/levels/senior-manager';
@@ -295,18 +296,73 @@ describe('the week screen’s columns', () => {
     }
   });
 
-  // @spec UI-WEEK-022
-  it('shows a progress bar of the same share beside each project’s percentage', () => {
+  // @spec UI-LINE-020
+  it('puts the line manager’s projects on one timeline, each with its forecast', () => {
     const r = endWeeks(playing(), 3);
     const { root } = makeApp({ run: r });
     const cards = $$(root, '[data-panel=projects] [data-project]');
     expect(cards.length).toBeGreaterThan(0);
+    const week = r.sim.week;
+    const ranges = new Set<string>();
     for (const card of cards) {
-      const pct = Number(/(\d+)% done/.exec($(card, '[data-field=progress]').textContent ?? '')![1]);
-      const bar = $(card, 'progress[data-field=progress-bar]') as HTMLProgressElement;
-      expect(Number(bar.getAttribute('max'))).toBe(100);
-      expect(Number(bar.getAttribute('value'))).toBe(pct);
+      expect(card.querySelector('progress')).toBeNull();
+      const t = $(card, 'svg[data-part=timeline]');
+      expect(t.getAttribute('aria-hidden')).toBe('true');
+      ranges.add(`${t.getAttribute('data-from')}-${t.getAttribute('data-to')}`);
+      const p = r.sim.projects[card.dataset.project!]!;
+      expect($(t, '[data-part=today]').getAttribute('data-week')).toBe(String(week));
+      // the plan runs from the start to the end of the deadline week, ten units a week, filled to the share done
+      const from = Number(t.getAttribute('data-from'));
+      const plan = $(t, '[data-part=plan]');
+      expect(Number(plan.getAttribute('x'))).toBe((p.startWeek - from) * 10);
+      expect(Number(plan.getAttribute('width'))).toBe((p.deadlineWeek + 1 - p.startWeek) * 10);
+      expect(Number($(t, '[data-part=done]').getAttribute('width'))).toBeCloseTo(Math.min(1, p.progress / p.scope) * (p.deadlineWeek + 1 - p.startWeek) * 10);
+      const land = forecastWeek(p, week);
+      expect(t.getAttribute('data-land')).toBe(land === null ? null : String(land));
+      expect(card.querySelector('[data-field=forecast]')?.textContent ?? null).toBe(forecastWords(p, week));
+      expect(t.querySelector('[data-part=late]') !== null).toBe(land !== null && land > p.deadlineWeek);
     }
+    // one axis for every card
+    expect(ranges.size).toBe(1);
+  });
+
+  // @spec UI-LINE-020
+  it('forecasts a project late exactly when the game calls it behind or overdue', () => {
+    let checked = 0;
+    for (let seed = 1; seed <= 12; seed++) {
+      let r = step(run(seed), { kind: 'wait' });
+      for (let w = 0; w < 12 && r.phase === 'week'; w++) {
+        const { root } = makeApp({ run: r });
+        for (const card of $$(root, '[data-panel=projects] [data-project]')) {
+          const p = r.sim.projects[card.dataset.project!]!;
+          const land = forecastWeek(p, r.sim.week);
+          if (land === null) continue;
+          const schedule = text(card, '[data-field=schedule]');
+          expect(land > p.deadlineWeek, `${p.name} week ${r.sim.week}: ${schedule}, lands ${land}, due ${p.deadlineWeek}`).toBe(schedule !== 'on schedule');
+          checked++;
+        }
+        r = endWeeks(r, 1);
+      }
+    }
+    expect(checked).toBeGreaterThan(20);
+  });
+
+  // @spec UI-LINE-020
+  it('words the forecast in weeks counted from 1, and has none before a project has a pace', () => {
+    const p = { progress: 30, scope: 100, startWeek: 0, deadlineWeek: 9 };
+    // 30 in 3 weeks: 10 a week, 10 weeks for the scope, landing in game week 10, one past the deadline
+    expect(forecastWeek(p, 3)).toBe(10);
+    expect(forecastWords(p, 3)).toBe('on pace for week 11, 1 week late');
+    expect(forecastWords({ ...p, progress: 60 }, 3)).toBe('on pace for week 6');
+    expect(forecastWords({ ...p, progress: 15 }, 3)).toBe('on pace for week 21, 11 weeks late');
+    expect(forecastWeek({ ...p, progress: 0 }, 3)).toBeNull();
+    expect(forecastWeek(p, 0)).toBeNull();
+    // never before the current week
+    expect(forecastWeek({ ...p, progress: 99 }, 3)).toBe(4);
+    expect(forecastWeek({ ...p, progress: 100 }, 3)).toBe(3);
+    const range = timelineRange([p, { ...p, startWeek: 2, deadlineWeek: 12, progress: 1 }], 3);
+    expect(range.from).toBe(0);
+    expect(range.to).toBe(2 + Math.ceil(100 / 1) + 1);
   });
 
   // @spec UI-WEEK-022

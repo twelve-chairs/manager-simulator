@@ -161,6 +161,17 @@ p.quiet { border: 0; padding: 0; }
 .lead { display: grid; gap: 12px; align-content: start; }
 .lead .project > strong { font-family: var(--display); font-size: 1.05rem; }
 .lead progress.bar { width: 7rem; }
+/* The projects on a shared timeline: the plan, what is done, today, the forecast and the weeks it runs late. @spec UI-LINE-020 */
+.timeline { display: block; width: 100%; height: 16px; margin: 4px 0 2px; }
+.timeline [data-part=track] { fill: var(--line); }
+.timeline [data-part=plan] { fill: var(--chip); stroke: var(--line); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.timeline [data-part=done] { fill: var(--accent); }
+.timeline [data-part=late] { fill: var(--bad); opacity: 0.55; }
+.timeline [data-part=forecast] { fill: var(--good); }
+.timeline[data-late=true] [data-part=forecast] { fill: var(--bad); }
+.timeline [data-part=today] { fill: var(--ink); }
+.project [data-field=forecast] { color: var(--muted); }
+.project:has(.timeline[data-late=true]) [data-field=forecast] { color: var(--bad); }
 
 /* The team strip: a chip per engineer, each opening their card over the screen, above the strip.
    @spec UI-LINE-016, UI-LINE-017 */

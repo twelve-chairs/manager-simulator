@@ -98,7 +98,7 @@ Design: [ui-design.md](ui-design.md)
 
 ## Projects at a glance
 
-- [x] **UI-WEEK-022**: When the UI shows a project's card on the week screen (a project of the line manager's or of a senior manager's team, a director's or VP's unit, a bet or the company priority), it shall show beside its "{p}% done" a progress bar holding the same share.
+- [x] **UI-WEEK-022**: When the UI shows a project's card on the week screen (a project of a senior manager's team, a director's or VP's unit, a bet or the company priority), it shall show beside its "{p}% done" a progress bar holding the same share.
 
 ## Help
 
@@ -112,6 +112,7 @@ Design: [ui-design.md](ui-design.md)
 - [x] **UI-LINE-017**: When the player presses an engineer's chip in the team strip, the UI shall show that engineer's card over the screen, above the strip, and close any other engineer's card that is open; pressing the chip again closes the card.
 - [x] **UI-LINE-018**: When the player presses Escape while focus is in an engineer's open card or on its chip, the UI shall close the card and move focus to the chip.
 - [x] **UI-LINE-019**: The UI shall keep which engineer's card is open across redraws as page state, never in the run or the save, and show none open when the page loads.
+- [x] **UI-LINE-020**: When the line manager's week screen shows the projects, the UI shall show in each project's card, in place of a progress bar, a timeline hidden from assistive technology on an axis of weeks all the cards share (from the earliest start or the current week to past the latest deadline or forecast): a bar from the project's start to the end of its deadline week, filled to the share of its scope done, a line at the current week, and, once the project has a pace (a week worked and some progress), a mark at the end of the week it lands in at its average pace so far (its start plus the weeks that pace needs for its scope, never before the current week), with the weeks past the deadline to that mark drawn in the warning colour; and shall say after its schedule "on pace for week {n}", followed by ", {k} weeks late" when it lands after its deadline ("1 week late" for one), with weeks counted from 1.
 - [x] **UI-LINE-002**: When the week screen is shown for the line manager, the UI shall list each active project with name, progress against scope, deadline week, schedule status as on schedule, behind or overdue, and risk and tech debt as band words.
 - [x] **UI-LINE-005**: When the week screen is shown for the line manager, the UI shall show each open vacancy with its interview count ("1 interview so far", otherwise "N interviews so far").
 - [x] **UI-LINE-006**: When the week screen is shown for the line manager, the UI shall show a habits panel with a control per habit that sends a plan command changing it at once, offering the team's engineers by name for a habit that names one, and for the breather also whoever is most stressed.
