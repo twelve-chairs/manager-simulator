@@ -141,6 +141,9 @@ p.quiet { border: 0; padding: 0; }
 .scene p { margin: 0; max-width: 62ch; }
 .where { font-family: var(--mono); font-size: 0.8rem; color: var(--accent-ink); text-transform: uppercase; letter-spacing: 0.06em; }
 .choices { display: flex; flex-direction: column; gap: 8px; max-width: 46rem; }
+/* The handover's people as a grid of cards, so a whole team fits beside each other. @spec UI-HAND-008 */
+.handover .choices { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(17rem, 100%), 1fr)); max-width: none; }
+.handover [data-part=trade] { max-width: 60rem; }
 .choice { text-align: left; color: var(--ink); background: var(--chip); border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px; transition: border-color 0.15s, transform 0.15s; }
 .choice:hover { border-color: var(--accent); transform: translateX(3px); }
 .choice small { display: block; color: var(--muted); font-size: 0.82rem; }
@@ -374,6 +377,11 @@ td.verdict { white-space: nowrap; }
 .ending-head { display: flex; align-items: center; gap: 18px; margin-bottom: 1rem; }
 /* The career in pictures: the levels climbed as steps, each line with its icon, each level's part under its own heading.
    @spec UI-END-005, UI-END-006 */
+/* The end at a glance: how it ended, the climb and Start a new run beside the career; the last week under both. @spec UI-END-007 */
+.ended-grid { display: grid; gap: 1rem 2.5rem; align-items: start; margin-bottom: 1rem; }
+@media (min-width: 60rem) { .ended-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+.ended-main > .primary { margin-top: 0.2rem; padding: 11px 28px; }
+.ended .career h2 { margin-top: 0; }
 .career-ladder { display: flex; align-items: flex-end; gap: 6px; list-style: none; margin: 0.4rem 0 1rem; padding: 0; max-width: 40rem; }
 .career-ladder li { flex: 1; min-width: 0; display: grid; gap: 2px; align-content: start; justify-items: start; padding: 8px 10px; border-radius: 8px 8px 2px 2px;
   background: var(--chip); border-top: 3px solid var(--accent); font-size: 0.8rem; color: var(--muted); }
@@ -517,6 +525,19 @@ button.with-icon > .icon { width: 16px; height: 16px; flex: none; }
 .calib-button:hover { border-color: var(--accent); }
 .calibration { margin-top: 0.9rem; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
 .calibration > h3 { margin: 0 0 4px; }
+/* Each team compact, its moves beside it; the cost a line away; settling pinned in view. @spec UI-SENIOR-026 */
+.calibration { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; align-items: start; }
+.calibration > * { grid-column: 1; }
+.calibration > .calib-actions { grid-column: 2; grid-row: 1 / span 4; display: grid; gap: 4px; align-content: start; }
+.calibration > .calib-actions .calib-button { margin: 0; }
+.calibration > details.fold { grid-column: 1 / -1; }
+.calibration > p { margin: 0 0 2px; font-size: 0.9rem; }
+.calibration > [data-field=bears], .calibration > [data-field=case] { color: var(--muted); font-size: 0.84rem; }
+.settle-bar { position: sticky; bottom: 0; z-index: 1; margin-top: 0.8rem; padding: 8px 0 4px; background: var(--surface); border-top: 1px solid var(--line); display: grid; grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr)); gap: 6px; }
+.settle-bar .settle-choice { padding: 7px 10px; font-size: 0.86rem; align-items: flex-start; }
+.settle-bar .settle-choice small { display: block; font-size: 0.78rem; color: var(--muted); line-height: 1.3; }
+.settle-bar .settle-choice, .settle-bar .primary { margin: 0; }
+.cut-cost-fold > summary { font-size: 0.86rem; color: var(--muted); }
 .calibration table { border-collapse: collapse; margin-top: 4px; }
 .calibration td, .calibration th { padding: 3px 10px 3px 0; text-align: left; vertical-align: middle; }
 .settle-choice { display: flex; width: 100%; margin-top: 8px; }

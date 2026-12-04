@@ -348,6 +348,12 @@ function playInPage(options: InPage): PlaySummary {
     else if (!title.startsWith('Onboarding')) summary.seen.waitedWithoutLesson.push(title);
   }
 
+  /** On a wide window, a screen's action is in view without scrolling the page. */
+  function inView(where: string, selector: string, name: string) {
+    const el = q(selector);
+    if (el && window.innerWidth >= 960 && el.getBoundingClientRect().bottom > window.innerHeight) flag(where, `${name} below the fold at ${window.innerWidth}x${window.innerHeight}`);
+  }
+
   function checkReview() {
     const week = text('[data-part=heading]');
     const measures = qa('[data-measure]');
@@ -359,8 +365,7 @@ function playInPage(options: InPage): PlaySummary {
     }
     for (const d of qa('[data-debrief]')) checkDebrief(d);
     // On a wide window the verdict's one action is in view without scrolling (UI-REVIEW-014).
-    const ack = q('[data-action=acknowledge]');
-    if (ack && window.innerWidth >= 960 && ack.getBoundingClientRect().bottom > window.innerHeight) flag('review', `Acknowledge below the fold at ${window.innerWidth}x${window.innerHeight}`);
+    inView('review', '[data-action=acknowledge]', 'Acknowledge');
     const ceiling = q('[data-field=ceiling]')?.textContent ?? null;
     summary.reviews.push({ week, rating: text('[data-field=rating]'), ceiling, outcome: text('[data-field=outcome]') });
   }
@@ -764,12 +769,16 @@ function playInPage(options: InPage): PlaySummary {
       if (options.until === 'seniorHandover') return stopAt('senior handover');
     }
     read('handover', q('[data-screen]'));
+    // UI-HAND-008: every choice in view
+    inView('handover', '[data-handover="hire"]', 'the last handover choice');
     press(q(`[data-handover="${choice}"]`));
     return 'next';
   }
 
   function endedStep(): Next {
     checkText('ended');
+    // UI-END-007
+    inView('ended', '[data-action=new-run]', 'Start a new run');
     checkEnded();
     read('ended', q('[data-screen]'));
     const leftText = text('[data-part=career] [data-field=left]');

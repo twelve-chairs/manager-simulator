@@ -244,7 +244,8 @@ function calibration(ctx: ScreenContext, moment: SeniorView['moments'][number]):
           h('strong', { 'data-curve-delivered': '' }, String(deliveredTop)),
           ' set to what they delivered.'))
       : null,
-    h('p', { 'data-part': 'cut-cost', class: 'help' }, 'A head rated below what it delivered costs its team motivation, more on a small team, and its manager trust. Whose it is matters: someone who can wait costs little, and someone who went without last time, or may leave, costs more. Whoever goes without is asked about again next time.'),
+    // @spec UI-SENIOR-026: what a cut costs, a line away rather than a paragraph in the way
+    h('details', { class: 'fold cut-cost-fold' }, h('summary', {}, 'What holding a rating back costs'), h('p', { 'data-part': 'cut-cost', class: 'help' }, 'A head rated below what it delivered costs its team motivation, more on a small team, and its manager trust. Whose it is matters: someone who can wait costs little, and someone who went without last time, or may leave, costs more. Whoever goes without is asked about again next time.')),
     h('button', { 'data-action': 'set-all-delivered', class: 'with-icon calib-button', onClick: setAllDelivered }, icon('check'), 'Set every team to what it delivered'),
     moment.calibration!.map((entry) => {
       const shown = shownOf(entry);
@@ -277,10 +278,12 @@ function calibration(ctx: ScreenContext, moment: SeniorView['moments'][number]):
         // Whose the last one is, and their manager's word for them.
         // @spec UI-SENIOR-016
         entry.case ? h('p', { 'data-field': 'case' }, `The last top rating it earned is ${entry.case.name}’s.${entry.case.voice ? ` ${manager?.name ?? 'Their manager'}: ${entry.case.voice}` : ''}`) : null,
+        // The team's two moves, beside what they act on.
+        h('div', { class: 'calib-actions' },
         // The cut itself, in one move: one earned top rating fewer here.
         back.length ? h('button', { 'data-hold-back': entry.teamId, class: 'with-icon calib-button', onClick: hold }, icon('down'), entry.case && shown.exceeds + shown.outstanding === entry.delivered.exceeds + entry.delivered.outstanding ? `Hold ${entry.case.name}’s back` : 'Hold one top rating back') : null,
         // One move undoes the manager's inflation, at the same cost as moving each head.
-        h('button', { 'data-set-delivered': entry.teamId, class: 'with-icon calib-button', onClick: () => { moves[entry.teamId] = movesToDelivered(entry.proposed, entry.delivered); save(); } }, icon('check'), 'Set to what it delivered'),
+        h('button', { 'data-set-delivered': entry.teamId, class: 'with-icon calib-button', onClick: () => { moves[entry.teamId] = movesToDelivered(entry.proposed, entry.delivered); save(); } }, icon('check'), 'Set to what it delivered')),
         fold(`ratings:${entry.teamId}`, 'Every rating, head by head', h(
           'table',
           {},
@@ -301,7 +304,8 @@ function calibration(ctx: ScreenContext, moment: SeniorView['moments'][number]):
         )),
       );
     }),
-    settleButtons(ctx, moment, moves, moment.curve !== undefined && held > moment.curve),
+    // @spec UI-SENIOR-026: settling stays in view while the player works through the teams
+    h('div', { 'data-part': 'settle-bar', class: 'settle-bar' }, settleButtons(ctx, moment, moves, moment.curve !== undefined && held > moment.curve)),
   ];
 }
 
@@ -314,7 +318,13 @@ function settleButtons(ctx: ScreenContext, moment: SeniorView['moments'][number]
   const send = (prefix: string) => () => ctx.send({ kind: 'answer', momentId: moment.id, choiceId: `${prefix}${JSON.stringify(moves)}` }, `moment:${moment.id}`);
   if (!over || !moment.curveChoices?.length) return h('button', { 'data-action': 'settle', class: 'primary with-icon', onClick: send('settle:') }, icon('scale'), 'Settle calibration');
   // @spec UI-SENIOR-025: settling over the curve is the decision, so each way of settling is drawn as a choice
-  return moment.curveChoices.map((c) => h('button', { 'data-action': 'settle', 'data-then': c.id, class: 'with-icon choice settle-choice', onClick: send(`settle+${c.id}:`) }, icon('scale'), `Settle, and ${c.label.charAt(0).toLowerCase()}${c.label.slice(1)}`));
+  return moment.curveChoices.map((c) => {
+    const label = `Settle, and ${c.label.charAt(0).toLowerCase()}${c.label.slice(1)}`;
+    // The move in bold, what it costs under it: the same words, laid out to keep the pinned bar short.
+    const cut = label.indexOf(': ');
+    const words = cut < 0 ? [label] : [h('strong', {}, label.slice(0, cut + 1)), ' ', h('small', {}, label.slice(cut + 2))];
+    return h('button', { 'data-action': 'settle', 'data-then': c.id, class: 'with-icon choice settle-choice', onClick: send(`settle+${c.id}:`) }, icon('scale'), h('span', {}, words));
+  });
 }
 
 /** A senior manager moment for the scene: the manager's skill beside choices that depend on them, and calibration's own scene. */

@@ -1109,7 +1109,7 @@ export function createApp(root: HTMLElement, options: AppOptions) {
   /** The run's story at its end: weeks played, each review's rating, and the level's part. */
   // @spec UI-END-002
   // @spec UI-END-002, UI-END-005, UI-END-006
-  function careerSummary(run: Run, view: unknown, renderer: LevelRenderer): Child {
+  function careerSummary(run: Run, view: unknown, renderer: LevelRenderer): { ladder: HTMLElement; career: HTMLElement } {
     const ratings = run.sim.player.ratingHistory.filter((r) => r.cause.kind === 'rule' && r.cause.ruleId === 'review.quarterly').map((r) => r.rating);
     // Each level the run reached, with the weeks it spent there: those it left by promotion, then the one it ended at.
     const stints = [
@@ -1122,16 +1122,16 @@ export function createApp(root: HTMLElement, options: AppOptions) {
       { levelId: run.levelId, from: run.levelStartWeek, to: run.sim.week, lines: renderer.career(view) },
     ];
     const spent = (s: (typeof stints)[number]) => timeWords(s.to - s.from, RENDERERS[s.levelId]?.turn ?? 'week');
-    return h(
+    // @spec UI-END-005: the levels the run climbed, as steps, the last marked with the ending
+    const ladder = h('ol', { 'data-part': 'career-ladder', class: 'career-ladder', 'aria-hidden': 'true' },
+      stints.map((s, i) => h('li', { 'data-level': s.levelId, 'data-step': i, ...(i === stints.length - 1 ? { 'data-current': '', 'data-ending': run.ending ?? '' } : {}) },
+        i === stints.length - 1 ? icon(ENDING_ICONS[run.ending ?? 'stayed'] ?? 'flag') : icon('promotion'),
+        h('strong', {}, capital(LEVEL_NAMES[s.levelId] ?? s.levelId)),
+        h('span', {}, spent(s)))));
+    const career = h(
       'div',
       { 'data-part': 'career', class: 'career' },
       h('h2', {}, 'Your career'),
-      // @spec UI-END-005: the levels the run climbed, as steps, the last marked with the ending
-      h('ol', { 'data-part': 'career-ladder', class: 'career-ladder', 'aria-hidden': 'true' },
-        stints.map((s, i) => h('li', { 'data-level': s.levelId, 'data-step': i, ...(i === stints.length - 1 ? { 'data-current': '', 'data-ending': run.ending ?? '' } : {}) },
-          i === stints.length - 1 ? icon(ENDING_ICONS[run.ending ?? 'stayed'] ?? 'flag') : icon('promotion'),
-          h('strong', {}, capital(LEVEL_NAMES[s.levelId] ?? s.levelId)),
-          h('span', {}, spent(s))))),
       withCareerIcons(h('ul', {},
         h('li', {}, 'Weeks played: ', h('span', { 'data-field': 'weeks' }, shownWeek(run.sim.week - 1))),
         h('li', {}, 'Reviews: ', h('span', { 'data-field': 'ratings' }, ratings.length ? ratings.join(', ') : 'none yet'),
@@ -1142,29 +1142,35 @@ export function createApp(root: HTMLElement, options: AppOptions) {
         h('h3', {}, `${capital(LEVEL_NAMES[s.levelId] ?? s.levelId)} · ${spent(s)}`),
         withCareerIcons(h('ul', {}, s.lines)))),
     );
+    return { ladder, career };
   }
 
-  // @spec UI-END-001
+  // @spec UI-END-001, UI-END-007
   function endedScreen(run: Run, renderer: LevelRenderer, view: unknown) {
+    const { ladder, career } = careerSummary(run, view, renderer);
     return h(
       'section',
       { 'data-screen': 'ended', class: 'ended' },
-      // @spec UI-END-003
-      h('div', { class: 'ending-head', 'data-ending': run.ending ?? '' },
-        h('span', { 'data-part': 'ending-icon', class: 'ending-icon', 'aria-hidden': 'true' }, icon(ENDING_ICONS[run.ending ?? 'stayed'] ?? 'flag')),
-        h('div', {},
-          h('h1', { 'data-part': 'heading', tabindex: -1 }, 'The end'),
-          h('p', { 'data-field': 'ending' }, endingLine(run, renderer, view)))),
-      careerSummary(run, view, renderer),
+      h('div', { class: 'ended-grid' },
+        // How the run ended, the climb, and the one thing to do next; the career's lines beside them.
+        h('div', { 'data-part': 'ending', class: 'ended-main' },
+          // @spec UI-END-003
+          h('div', { class: 'ending-head', 'data-ending': run.ending ?? '' },
+            h('span', { 'data-part': 'ending-icon', class: 'ending-icon', 'aria-hidden': 'true' }, icon(ENDING_ICONS[run.ending ?? 'stayed'] ?? 'flag')),
+            h('div', {},
+              h('h1', { 'data-part': 'heading', tabindex: -1 }, 'The end'),
+              h('p', { 'data-field': 'ending' }, endingLine(run, renderer, view)))),
+          ladder,
+          h('button', { 'data-action': 'new-run', class: 'primary', onClick: () => {
+            state = { screen: 'start', seed: options.newSeed() };
+            error = null;
+            resetPage();
+            render();
+          } }, 'Start a new run')),
+        career),
       // The final week's moments are what explain the ending, so The whole week is open here. A run that ended before
       // its level played a turn has only the level below's recap, which this level's renderer cannot tell.
       run.sim.week > run.levelStartWeek ? recapView(run, renderer, true) : null,
-      h('button', { 'data-action': 'new-run', onClick: () => {
-        state = { screen: 'start', seed: options.newSeed() };
-        error = null;
-        resetPage();
-        render();
-      } }, 'Start a new run'),
     );
   }
 

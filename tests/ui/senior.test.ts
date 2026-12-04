@@ -91,6 +91,14 @@ describe('what the handover changes, in pictures', () => {
     expect($$(units[0]!, 'svg[data-face]').map((f) => f.getAttribute('data-face'))).toEqual(people);
   });
 
+  // @spec UI-HAND-008
+  it('lays the choices out as a grid of cards', () => {
+    const { root } = makeApp({ run: promoted(2), deps: both() });
+    const grid = $(root, '[data-screen=handover] .choices');
+    expect($$(grid, ':scope > [data-handover]').length).toBeGreaterThan(1);
+    expect($(root, '[data-screen=handover]').classList.contains('handover')).toBe(true);
+  });
+
   // @spec UI-HAND-007
   it('shows each person’s skill as pips filled to its band', () => {
     const run = promoted(2);
@@ -764,6 +772,21 @@ describe('calibration in pictures', () => {
     for (const b of $$(root, '[data-move], [data-hold-back], [data-set-delivered], [data-action=set-all-delivered]')) expect(b.classList.contains('calib-button')).toBe(true);
     const settles = $$(root, '[data-action=settle][data-then]');
     for (const b of settles) expect(b.classList.contains('choice')).toBe(true);
+  });
+
+  // @spec UI-SENIOR-026
+  it('puts each team’s moves beside it, folds what a cut costs, and pins settling in view', () => {
+    const { root, moment } = atCalibration();
+    for (const entry of moment.calibration!) {
+      const actions = $(root, `[data-calibration="${entry.teamId}"] > .calib-actions`);
+      expect(actions.querySelector('[data-set-delivered]')).not.toBeNull();
+    }
+    const fold = $(root, '[data-scene] .cut-cost-fold') as HTMLDetailsElement;
+    expect(fold.open).toBe(false);
+    expect(text(fold, ':scope > summary')).toBe('What holding a rating back costs');
+    expect($(fold, '[data-part=cut-cost]').textContent).toMatch(/more on a small team/);
+    const bar = $(root, '[data-scene] [data-part=settle-bar]');
+    expect($$(bar, '[data-action=settle]').length).toBeGreaterThan(0);
   });
 
   // @spec UI-SENIOR-022

@@ -875,7 +875,7 @@ describe('the career in pictures', () => {
     const r = managedOutAsDirector();
     const { root } = makeApp({ run: r, deps: all });
     const career = $(root, '[data-part=career]');
-    expect($$(career, '[data-career-level] > h3').map((x) => x.textContent)).toEqual($$(career, '[data-part=career-ladder] > li').map((s) => `${text(s, 'strong')} · ${text(s, 'span')}`));
+    expect($$(career, '[data-career-level] > h3').map((x) => x.textContent)).toEqual($$(root, '[data-part=career-ladder] > li').map((s) => `${text(s, 'strong')} · ${text(s, 'span')}`));
     const iconOf = (field: string) => $(career, `li:has([data-field="${field}"]) > svg`).getAttribute('data-icon');
     expect(iconOf('weeks')).toBe('calendar');
     expect(iconOf('ratings')).toBe('review');
@@ -887,6 +887,21 @@ describe('the career in pictures', () => {
     expect(iconOf('managers-let-go')).toBe('door');
     expect(iconOf('quarters')).toBe('hourglass');
     for (const li of $$(career, 'ul > li')) expect($(li, ':scope > svg').getAttribute('aria-hidden')).toBe('true');
+  });
+
+  // @spec UI-END-007
+  it('leads with how it ended, the climb and Start a new run, the career beside them, the last week after', () => {
+    const r = managedOutAsDirector();
+    const { root } = makeApp({ run: r, deps: all });
+    const main = $(root, '[data-screen=ended] [data-part=ending]');
+    expect($(main, '[data-field=ending]')).toBeTruthy();
+    expect($(main, '[data-part=career-ladder]')).toBeTruthy();
+    const start = $(main, '[data-action=new-run]');
+    expect(start.classList.contains('primary')).toBe(true);
+    const career = $(root, '[data-screen=ended] [data-part=career]');
+    expect(main.compareDocumentPosition(career) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const recap = root.querySelector('[data-screen=ended] [data-part=recap]');
+    if (recap) expect(career.compareDocumentPosition(recap) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   // @spec UI-END-002
