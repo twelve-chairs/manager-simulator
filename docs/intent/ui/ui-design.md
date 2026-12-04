@@ -86,6 +86,7 @@ The screen follows the run's phase:
 - Each measure's verdict has an arrow before it: up and green above target, a dot on target, down and red below.
 - The ended screen opens with the ending's icon, large: an empty battery for burning out, an open door for being managed out, a flag for staying, and a trophy for completing the climb.
 - The career summary's reviews are a row of marks, one per review in order, each in its rating's colour and named by its tooltip, beside the ratings in words.
+- The handover screen opens with a large climbing arrow beside the promotion, in the accent colour, and each person the player could hand their team to shows their face, the one their chip showed, with the mouth by their trust in the player, since trust is what the choice weighs; the outside hire is a blank figure with a question mark, someone the player does not know yet.
 
 The level's renderer names its review measures and puts their values into words ("Team stress: strained", "Projects on schedule: all"), since only the level knows what each measure is.
 

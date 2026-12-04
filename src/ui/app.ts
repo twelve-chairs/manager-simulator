@@ -8,7 +8,7 @@ import { h, type Child } from './dom';
 import { RATINGS } from '../sim';
 import { popover } from './popover';
 import { battery, icon, type IconName } from './icons';
-import { reactFaces, type FaceMemory } from './faces';
+import { face, reactFaces, type FaceMemory } from './faces';
 import { crew, hero } from './start-art';
 import { lineManagerRenderer } from './line-manager';
 import { seniorManagerRenderer } from './senior-manager';
@@ -1078,7 +1078,10 @@ export function createApp(root: HTMLElement, options: AppOptions) {
     return h(
       'section',
       { 'data-screen': 'handover', class: 'handover' },
-      h('h1', { 'data-part': 'heading', tabindex: -1 }, `You've been promoted to ${name}`),
+      // @spec UI-HAND-004
+      h('div', { class: 'ending-head handover-head' },
+        h('span', { 'data-part': 'handover-icon', class: 'ending-icon', 'aria-hidden': 'true' }, icon('promotion')),
+        h('h1', { 'data-part': 'heading', tabindex: -1 }, `You've been promoted to ${name}`)),
       h('p', { 'data-part': 'question' }, words ? words.question(team?.name ?? 'your team') : `Who leads ${team?.name ?? 'your team'} now?`),
       h('p', { 'data-part': 'trade' }, words?.trade ?? HANDOVER_TRADE),
       h(
@@ -1089,9 +1092,11 @@ export function createApp(root: HTMLElement, options: AppOptions) {
           return h(
             'button',
             { 'data-handover': c.id, class: 'choice', onClick: () => ctx.send({ kind: 'handover', choice: c.id }, 'handover') },
+            // @spec UI-HAND-005: the people the player knows by their faces, the hire as a stranger
             c.id === 'hire'
-              ? (words?.hire ?? 'An outside hire: a capable manager you don\'t know yet')
+              ? [h('span', { 'data-part': 'stranger', class: 'stranger', 'aria-hidden': 'true' }, '?'), h('span', {}, words?.hire ?? 'An outside hire: a capable manager you don\'t know yet')]
               : [
+                  face(c, { mouth: band(c.trust ?? 0) }),
                   h('strong', {}, c.name),
                   h('small', {}, 'Skill ', h('span', { 'data-field': 'skill' }, bandWord('skill', band(c.skill ?? 0))), ' · ', h('span', { 'data-field': 'trust' }, bandWord('trust', band(c.trust ?? 0))),
                     want && want !== 'unknown' ? [' · wants ', h('span', { 'data-field': 'want' }, want)] : null),

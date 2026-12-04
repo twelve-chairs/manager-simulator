@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest';
-import { lineManagerLevel } from '../../src/levels/line-manager';
+import { band, lineManagerLevel } from '../../src/levels/line-manager';
 import { CURVE_CHOICES, SENIOR_TUNING, beginMonth, endMonth, seniorManagerLevel, seniorView, type SeniorState } from '../../src/levels/senior-manager';
 import { newRun, type Dependencies, type Run } from '../../src/loop';
 import { BAND_WORDS } from '../../src/ui/bands';
@@ -47,6 +47,30 @@ describe('the handover screen', () => {
     const state = app.state();
     expect(state.screen === 'run' && state.run.levelId).toBe('senior-manager');
     expect($(root, '[data-screen]').dataset.screen).toBe('week');
+  });
+});
+
+describe('the handover in pictures', () => {
+  // @spec UI-HAND-004, UI-HAND-005
+  it('shows a climbing arrow beside the promotion, each person’s face by their trust, and a blank figure for the hire', () => {
+    const run = promoted(2);
+    const { root } = makeApp({ run, deps: both() });
+    const arrow = $(root, '[data-screen=handover] [data-part=handover-icon]');
+    expect(arrow.getAttribute('aria-hidden')).toBe('true');
+    expect(arrow.querySelector('svg[data-icon=promotion]')).not.toBeNull();
+    for (const choice of run.handoverChoices!) {
+      const button = $(root, `[data-handover="${choice.id}"]`);
+      if (choice.id === 'hire') {
+        expect(button.querySelector('svg[data-face]')).toBeNull();
+        expect($(button, '[data-part=stranger]').getAttribute('aria-hidden')).toBe('true');
+        continue;
+      }
+      const f = $(button, 'svg[data-face]');
+      expect(f.getAttribute('data-face')).toBe(choice.id);
+      expect(f.getAttribute('data-mood')).toBe(String(band(choice.trust ?? 0)));
+      expect(f.getAttribute('data-brows')).toBe('relaxed');
+      expect(f.compareDocumentPosition($(button, 'strong')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    }
   });
 });
 

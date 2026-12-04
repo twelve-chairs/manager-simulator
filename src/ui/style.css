@@ -283,6 +283,12 @@ td.verdict { white-space: nowrap; }
 .ending-head[data-ending=completed] .ending-icon { color: var(--accent); border-color: var(--accent); }
 .ending-head[data-ending=burnout] .ending-icon, .ending-head[data-ending=managedOut] .ending-icon { color: var(--bad); border-color: var(--bad); }
 .ending-head[data-ending=stayed] .ending-icon { color: var(--muted); }
+/* The handover: the promotion's arrow, and each choice led by a face or, for the hire, a stranger. @spec UI-HAND-004, UI-HAND-005 */
+.handover-head .ending-icon { color: var(--accent); border-color: var(--accent); }
+[data-handover] { display: grid; grid-template-columns: 44px minmax(0, 1fr); column-gap: 12px; align-items: center; }
+[data-handover] > .face, [data-handover] > .stranger { grid-row: 1 / span 2; }
+[data-handover] > :not(.face):not(.stranger) { grid-column: 2; }
+.stranger { display: inline-flex; width: 44px; height: 44px; border-radius: 50%; align-items: center; justify-content: center; background: var(--line); color: var(--muted); font-family: var(--display); font-size: 1.4rem; font-weight: 700; }
 .rating-marks { display: inline-flex; gap: 4px; margin-left: 10px; vertical-align: middle; }
 .rating-marks span { width: 14px; height: 14px; border-radius: 3px; }
 .ceiling { color: var(--bad); }

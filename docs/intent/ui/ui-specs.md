@@ -120,6 +120,8 @@ Design: [ui-design.md](ui-design.md)
 - [x] **UI-HAND-001**: When the handover screen is shown, the UI shall say the player has been promoted to the next level and ask who leads their team now, offering each handover choice: an engineer with their name, skill and trust as band words and their want if a 1:1 revealed it, and the outside hire described as a capable manager the player doesn't know yet, with a line saying what each costs: "Someone from the team leaves it an engineer short, and starts out managing at learning, or at developing if they trust you and want to grow. An outside hire keeps every engineer, but a stranger in charge unsettles the team at first."
 - [x] **UI-HAND-003**: When the handover screen offers people from the level the player is leaving, the UI shall show each one's want when that level's view reports it as known, whichever level it is (its engineers, managers or senior managers), and no want otherwise.
 - [x] **UI-HAND-002**: When the player picks a handover choice, the UI shall send the hand over command with that choice.
+- [x] **UI-HAND-004**: When the handover screen is shown, the UI shall show beside its heading a large climbing-arrow icon in the accent colour, hidden from assistive technology.
+- [x] **UI-HAND-005**: When the handover screen offers a person, the UI shall show their face before their name, drawn from their id and name as everywhere else, with the mouth by their trust band and relaxed brows; and before the outside hire, a blank figure with a question mark; both hidden from assistive technology.
 
 ## Senior manager panels and scenes
 
