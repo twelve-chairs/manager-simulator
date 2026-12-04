@@ -364,7 +364,7 @@ function playInPage(options: InPage): PlaySummary {
 
   function checkEnded() {
     summary.ending = text('[data-field=ending]');
-    summary.career = qa('[data-part=career] li').map((l) => l.textContent ?? '');
+    summary.career = qa('[data-part=career] ul > li').map((l) => l.textContent ?? '');
     if (!q('[data-part=career]')) flag('ended', 'no career summary');
     const ratings = text('[data-part=career] [data-field=ratings]');
     const reviewed = summary.reviews.map((r) => r.rating).join(', ');

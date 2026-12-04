@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 import { describe, expect, it, vi } from 'vitest';
+import { timeWords } from '../../src/ui/app';
 import { forecastTurnWords, forecastWeek, forecastWords, timelineRange } from '../../src/ui/timeline';
 import { burndown, burndownPoints } from '../../src/ui/burndown';
 import { behindScheduleProjects, overdueProjects } from '../../src/sim';
@@ -836,5 +837,63 @@ describe('a project’s burndown', () => {
         expect($(fold, 'svg[data-part=burndown]').getAttribute('aria-label')).toMatch(new RegExp(`^Burndown of .+ in (month|quarter) \\d+;`));
       }
     }
+  });
+});
+
+describe('the career in pictures', () => {
+  /** A run promoted twice, then managed out at the director level. */
+  const managedOutAsDirector = () => {
+    let r = promoted(2);
+    const out: Dependencies = { levels: all.levels, review: stubReview('managedOut').review };
+    r = endWeeks(r, 200, out);
+    return step(r, { kind: 'acknowledge' }, out);
+  };
+
+  // @spec UI-END-005
+  it('draws the levels climbed as steps, the last marked with the ending', () => {
+    const r = managedOutAsDirector();
+    expect(r.phase).toBe('ended');
+    const { root } = makeApp({ run: r, deps: all });
+    const ladder = $(root, '[data-part=career-ladder]');
+    expect(ladder.getAttribute('aria-hidden')).toBe('true');
+    const steps = $$(ladder, ':scope > li');
+    expect(steps.map((s) => s.dataset.level)).toEqual(['line-manager', 'senior-manager', 'director']);
+    expect(steps.map((s) => s.dataset.step)).toEqual(['0', '1', '2']);
+    expect(steps.map((s) => $(s, 'svg').getAttribute('data-icon'))).toEqual(['promotion', 'promotion', 'door']);
+    expect(steps.at(-1)!.dataset.ending).toBe('managedOut');
+    expect(steps.filter((s) => s.hasAttribute('data-current'))).toHaveLength(1);
+    const [lm, sm] = r.earlierLevels;
+    expect(steps.map((s) => text(s, 'span'))).toEqual([
+      timeWords(lm!.endWeek, 'week'),
+      timeWords(sm!.endWeek - lm!.endWeek, 'month'),
+      timeWords(r.sim.week - r.levelStartWeek, 'quarter'),
+    ]);
+  });
+
+  // @spec UI-END-002, UI-END-006
+  it('puts each level’s part under a heading with its time, each line with its icon', () => {
+    const r = managedOutAsDirector();
+    const { root } = makeApp({ run: r, deps: all });
+    const career = $(root, '[data-part=career]');
+    expect($$(career, '[data-career-level] > h3').map((x) => x.textContent)).toEqual($$(career, '[data-part=career-ladder] > li').map((s) => `${text(s, 'strong')} · ${text(s, 'span')}`));
+    const iconOf = (field: string) => $(career, `li:has([data-field="${field}"]) > svg`).getAttribute('data-icon');
+    expect(iconOf('weeks')).toBe('calendar');
+    expect(iconOf('ratings')).toBe('review');
+    expect(iconOf('shipped')).toBe('check');
+    expect(iconOf('joined')).toBe('plus');
+    expect(iconOf('left')).toBe('door');
+    expect(iconOf('months')).toBe('hourglass');
+    expect(iconOf('managers-joined')).toBe('plus');
+    expect(iconOf('managers-let-go')).toBe('door');
+    expect(iconOf('quarters')).toBe('hourglass');
+    for (const li of $$(career, 'ul > li')) expect($(li, ':scope > svg').getAttribute('aria-hidden')).toBe('true');
+  });
+
+  // @spec UI-END-002
+  it('says time at a level in its own turns', () => {
+    expect(timeWords(13, 'week')).toBe('13 weeks');
+    expect(timeWords(1, 'week')).toBe('1 week');
+    expect(timeWords(24, 'month')).toBe('6 months');
+    expect(timeWords(26, 'quarter')).toBe('2 quarters');
   });
 });

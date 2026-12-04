@@ -335,6 +335,25 @@ td.verdict { white-space: nowrap; }
 [data-part=verdict-icon][data-verdict=at] { color: var(--muted); }
 [data-part=verdict-icon][data-verdict=below] { color: var(--bad); }
 .ending-head { display: flex; align-items: center; gap: 18px; margin-bottom: 1rem; }
+/* The career in pictures: the levels climbed as steps, each line with its icon, each level's part under its own heading.
+   @spec UI-END-005, UI-END-006 */
+.career-ladder { display: flex; align-items: flex-end; gap: 6px; list-style: none; margin: 0.4rem 0 1rem; padding: 0; max-width: 40rem; }
+.career-ladder li { flex: 1; min-width: 0; display: grid; gap: 2px; align-content: start; justify-items: start; padding: 8px 10px; border-radius: 8px 8px 2px 2px;
+  background: var(--chip); border-top: 3px solid var(--accent); font-size: 0.8rem; color: var(--muted); }
+.career-ladder li strong { color: var(--ink); font-size: 0.9rem; }
+.career-ladder li .icon { color: var(--accent); }
+.career-ladder li[data-step='0'] { min-height: 74px; }
+.career-ladder li[data-step='1'] { min-height: 104px; }
+.career-ladder li[data-step='2'] { min-height: 134px; }
+.career-ladder li[data-step='3'] { min-height: 164px; }
+.career-ladder li[data-current] { background: var(--surface); border: 1px solid var(--line); border-top: 3px solid var(--accent); }
+.career-ladder li[data-ending=burnout], .career-ladder li[data-ending=managedOut] { border-top-color: var(--bad); }
+.career-ladder li[data-ending=burnout] .icon, .career-ladder li[data-ending=managedOut] .icon { color: var(--bad); }
+.career-ladder li[data-ending=completed] .icon { color: var(--good); }
+.career ul { padding-left: 0; }
+.career li.with-icon { list-style: none; margin: 3px 0; }
+.career li.with-icon > .icon { width: 16px; height: 16px; color: var(--muted); vertical-align: -3px; margin-right: 8px; }
+.career-level h3 { margin: 0.8rem 0 0.2rem; font-size: 0.95rem; }
 .ending-head h1 { margin: 0; }
 .ending-head p { margin: 0.3rem 0 0; }
 .ending-icon { display: inline-flex; flex: none; width: 76px; height: 76px; border-radius: 50%; align-items: center; justify-content: center; background: var(--surface); border: 2px solid var(--line); }

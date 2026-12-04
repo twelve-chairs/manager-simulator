@@ -161,6 +161,35 @@ const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
 const when = (m: { day: number; time: string }, turn: Turn = 'week') =>
   turn !== 'week' ? `Week ${Math.floor(m.day / 5) + 1}, ${DAYS[m.day % 5] ?? ''} ${m.time}` : `${DAYS[m.day] ?? ''} ${m.time}`;
 const capital = (word: string) => word[0]!.toUpperCase() + word.slice(1);
+
+/** Weeks in the level's turns, rounded: "13 weeks", "6 months", "2 quarters". */
+const TURN_LENGTH = { week: 1, month: 4, quarter: 13 } as const;
+export function timeWords(weeks: number, turn: keyof typeof TURN_LENGTH): string {
+  const n = Math.round(weeks / TURN_LENGTH[turn]);
+  return `${n} ${turn}${n === 1 ? '' : 's'}`;
+}
+
+/** Each career line's icon, by the field it shows: the weeks, the reviews, projects shipped, who joined, who left. */
+// @spec UI-END-006
+function careerIcon(field: string): IconName {
+  if (field === 'weeks') return 'calendar';
+  if (field === 'ratings') return 'review';
+  if (field === 'shipped') return 'check';
+  if (field === 'months' || field === 'quarters') return 'hourglass';
+  if (field === 'joined' || field.endsWith('-joined')) return 'plus';
+  if (field === 'left' || field.endsWith('-let-go')) return 'door';
+  return 'dot';
+}
+
+/** Starts each line of a career list with its icon. */
+function withCareerIcons(list: HTMLElement): HTMLElement {
+  for (const li of list.querySelectorAll(':scope > li')) {
+    const field = li.querySelector<HTMLElement>('[data-field]')?.dataset.field ?? '';
+    li.prepend(icon(careerIcon(field)));
+    li.classList.add('with-icon');
+  }
+  return list;
+}
 const NUMBER_WORDS: Record<number, string> = { 1: 'one', 2: 'two', 3: 'three', 4: 'four', 5: 'five', 6: 'six' };
 
 /** The reaction to the player's last choice, waiting to be read; only the page remembers it. */
@@ -1054,25 +1083,39 @@ export function createApp(root: HTMLElement, options: AppOptions) {
 
   /** The run's story at its end: weeks played, each review's rating, and the level's part. */
   // @spec UI-END-002
+  // @spec UI-END-002, UI-END-005, UI-END-006
   function careerSummary(run: Run, view: unknown, renderer: LevelRenderer): Child {
     const ratings = run.sim.player.ratingHistory.filter((r) => r.cause.kind === 'rule' && r.cause.ruleId === 'review.quarterly').map((r) => r.rating);
+    // Each level the run reached, with the weeks it spent there: those it left by promotion, then the one it ended at.
+    const stints = [
+      ...run.earlierLevels.map((e, i) => ({ levelId: e.levelId, from: i === 0 ? 0 : run.earlierLevels[i - 1]!.endWeek, to: e.endWeek, lines: (() => {
+        const lvl = options.deps.levels.find((l) => l.params.id === e.levelId);
+        const r = RENDERERS[e.levelId];
+        // As that level saw the run when it left it, before the next level reshaped the organization.
+        return lvl && r ? r.career(lvl.view(e.level, e.sim)) : null;
+      })() })),
+      { levelId: run.levelId, from: run.levelStartWeek, to: run.sim.week, lines: renderer.career(view) },
+    ];
+    const spent = (s: (typeof stints)[number]) => timeWords(s.to - s.from, RENDERERS[s.levelId]?.turn ?? 'week');
     return h(
       'div',
       { 'data-part': 'career', class: 'career' },
       h('h2', {}, 'Your career'),
-      h('ul', {},
+      // @spec UI-END-005: the levels the run climbed, as steps, the last marked with the ending
+      h('ol', { 'data-part': 'career-ladder', class: 'career-ladder', 'aria-hidden': 'true' },
+        stints.map((s, i) => h('li', { 'data-level': s.levelId, 'data-step': i, ...(i === stints.length - 1 ? { 'data-current': '', 'data-ending': run.ending ?? '' } : {}) },
+          i === stints.length - 1 ? icon(ENDING_ICONS[run.ending ?? 'stayed'] ?? 'flag') : icon('promotion'),
+          h('strong', {}, capital(LEVEL_NAMES[s.levelId] ?? s.levelId)),
+          h('span', {}, spent(s))))),
+      withCareerIcons(h('ul', {},
         h('li', {}, 'Weeks played: ', h('span', { 'data-field': 'weeks' }, shownWeek(run.sim.week - 1))),
         h('li', {}, 'Reviews: ', h('span', { 'data-field': 'ratings' }, ratings.length ? ratings.join(', ') : 'none yet'),
           // @spec UI-END-004
-          ratings.length ? h('span', { 'data-part': 'rating-marks', class: 'rating-marks', 'aria-hidden': 'true' }, ratings.map((r) => h('span', { 'data-rating': r, 'data-tone': RATING_TONES[r] ?? 'mid', title: r }))) : null),
-        // Each level the run left by promotion tells its part, then the level it ended at.
-        run.earlierLevels.map((e) => {
-          const lvl = options.deps.levels.find((l) => l.params.id === e.levelId);
-          const r = RENDERERS[e.levelId];
-          // As that level saw the run when it left it, before the next level reshaped the organization.
-          return lvl && r ? r.career(lvl.view(e.level, e.sim)) : null;
-        }),
-        renderer.career(view)),
+          ratings.length ? h('span', { 'data-part': 'rating-marks', class: 'rating-marks', 'aria-hidden': 'true' }, ratings.map((r) => h('span', { 'data-rating': r, 'data-tone': RATING_TONES[r] ?? 'mid', title: r }))) : null))),
+      // @spec UI-END-006: each level's part under a heading naming the level and the time spent at it
+      stints.map((s) => h('section', { 'data-career-level': s.levelId, class: 'career-level' },
+        h('h3', {}, `${capital(LEVEL_NAMES[s.levelId] ?? s.levelId)} · ${spent(s)}`),
+        withCareerIcons(h('ul', {}, s.lines)))),
     );
   }
 
