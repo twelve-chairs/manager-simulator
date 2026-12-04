@@ -180,12 +180,16 @@ const TOWARD_PROMOTION: Record<'oneMore' | 'twoInARow' | 'outOfTime', (reviewsLe
   twoInARow: (left) => `Promotion takes two reviews in a row rated exceeds or better, and ${COUNTS[left] ?? left} are left at this level.`,
   outOfTime: () => "There aren't enough reviews left at this level for a promotion. Your reviews still count: ratings of partial or below put you on a plan and can end the run, and the end of the run tells who you kept and who you lost.",
 };
-/** Where the player stands toward promotion, in the few words the header keeps in view; `opensIn` is the time until it opens. */
+/**
+ * Where the player stands toward promotion, in a phrase the header keeps in view: "Promotion" in muted text, then the
+ * rest. `opensIn` is the time until promotion opens.
+ */
 // @spec UI-WEEK-025
-function promotionShort(p: TowardPromotion | null | undefined, opensIn: string): string {
-  if (!p || p.kind === 'notOpenYet') return `opens in ${opensIn}`;
-  if (p.kind === 'oneMore') return '1 more';
-  return p.kind === 'twoInARow' ? '2 in a row' : 'out of reach';
+function promotionStatus(p: TowardPromotion | null | undefined, opensIn: string): HTMLElement {
+  const rest = !p || p.kind === 'notOpenYet' ? `opens in ${opensIn}` : p.kind === 'oneMore' ? 'after 1 more strong review' : p.kind === 'twoInARow' ? 'after 2 strong reviews in a row' : null;
+  return rest
+    ? h('span', { 'data-part': 'promotion-status' }, h('span', { class: 'stat-label' }, 'Promotion '), h('span', { 'data-field': 'promotion-short' }, rest))
+    : h('span', { 'data-part': 'promotion-status' }, h('span', { 'data-field': 'promotion-short' }, 'No promotion at this level'));
 }
 
 /** A level's panel opened from the header by an icon: the summary's words become its tooltip and hidden text. */
@@ -747,7 +751,7 @@ export function createApp(root: HTMLElement, options: AppOptions) {
           h('ul', { class: 'goals' }, status.goals.map((g) => h('li', { 'data-goal': g.id }, h('span', { 'data-field': 'text' }, g.text), ': ', h('span', { 'data-field': 'progress' }, g.progress))))) as HTMLDetailsElement),
         // @spec UI-WEEK-017, UI-WEEK-025: where the player stands toward promotion stays in view in short, the full line a press away
         promotion ? headerMenu(ctx, h('details', { 'data-panel': 'promotion' },
-          h('summary', { title: promotion }, icon('promotion'), h('span', { class: 'visually-hidden' }, 'Promotion: '), h('span', { 'data-field': 'promotion-short' }, promotionShort(run.towardPromotion, opensIn))),
+          h('summary', { title: promotion }, icon('promotion'), promotionStatus(run.towardPromotion, opensIn)),
           h('h2', {}, 'Your promotion'),
           h('p', { class: 'promotion', 'data-field': 'promotion' }, promotion)) as HTMLDetailsElement) : null,
         habits ? headerMenu(ctx, asIconMenu(habits, 'habits', 'Your habits')) : null,

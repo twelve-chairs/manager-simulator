@@ -78,7 +78,9 @@ select { font: inherit; color: var(--ink); background: var(--surface); border: 1
 .goals li { background: var(--chip); border-radius: 8px; padding: 6px 10px; }
 .goals [data-field=progress] { font-weight: 600; }
 /* The goals and the promotion open from the header like the habits; the promotion keeps its short status beside its icon. */
-.status details.menu[data-panel=goals] > summary, .status details.menu[data-panel=promotion] > summary { font-weight: 600; }
+.status details.menu[data-panel=goals] > summary { font-weight: 600; }
+.status details.menu[data-panel=promotion] > summary { font-weight: 400; }
+[data-part=promotion-status] [data-field=promotion-short] { font-weight: 600; }
 .status details.menu[data-panel=goals] > summary { width: 1.9rem; height: 1.9rem; padding: 0; justify-content: center; }
 .status details.menu[data-panel=goals] .menu-body, .status details.menu[data-panel=promotion] .menu-body { right: auto; left: 0; }
 .status .promotion, .status .burnout { margin: 0; font-size: 0.82rem; }

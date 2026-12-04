@@ -259,7 +259,7 @@ describe('the week screen’s columns', () => {
   it('counts the time until promotion opens in the level’s turns', () => {
     const { root } = makeApp({ run: promoted(1), deps: steady });
     // The senior manager's first month: its first review is six months off and reviews come every six months.
-    expect(text(root, '[data-field=promotion-short]')).toBe('opens in 18 months');
+    expect(text(root, '[data-part=promotion-status]')).toBe('Promotion opens in 18 months');
   });
 
   // @spec UI-WEEK-017, UI-WEEK-025
@@ -272,15 +272,15 @@ describe('the week screen’s columns', () => {
       const button = $(panel, ':scope > summary');
       expect(button.querySelector('svg[data-icon=promotion]')).not.toBeNull();
       expect(button.getAttribute('title')).toBe(text(panel, '[data-field=promotion]'));
-      return text(button, '[data-field=promotion-short]');
+      return text(button, '[data-part=promotion-status]');
     };
     // Week 0 of the line manager: the first review is 13 weeks off and reviews come every 13 weeks.
-    expect(at(null)).toBe('opens in 39 weeks');
-    expect(at({ kind: 'notOpenYet', reviews: 2 })).toBe('opens in 26 weeks');
-    expect(at({ kind: 'notOpenYet', reviews: 1 })).toBe('opens in 13 weeks');
-    expect(at({ kind: 'oneMore', reviewsLeft: 2 })).toBe('1 more');
-    expect(at({ kind: 'twoInARow', reviewsLeft: 3 })).toBe('2 in a row');
-    expect(at({ kind: 'outOfTime' })).toBe('out of reach');
+    expect(at(null)).toBe('Promotion opens in 39 weeks');
+    expect(at({ kind: 'notOpenYet', reviews: 2 })).toBe('Promotion opens in 26 weeks');
+    expect(at({ kind: 'notOpenYet', reviews: 1 })).toBe('Promotion opens in 13 weeks');
+    expect(at({ kind: 'oneMore', reviewsLeft: 2 })).toBe('Promotion after 1 more strong review');
+    expect(at({ kind: 'twoInARow', reviewsLeft: 3 })).toBe('Promotion after 2 strong reviews in a row');
+    expect(at({ kind: 'outOfTime' })).toBe('No promotion at this level');
     expect(at({ kind: 'ended' })).toBeNull();
     expect(at({ kind: 'promoted' })).toBeNull();
   });
