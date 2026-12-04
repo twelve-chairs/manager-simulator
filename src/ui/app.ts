@@ -730,7 +730,8 @@ export function createApp(root: HTMLElement, options: AppOptions) {
         h('div', { class: 'week-number' }, icon('calendar'), `${capital(renderer.turn)} `, h('strong', { 'data-field': 'week' }, turnNumber)),
         h('div', { class: 'stat', 'data-part': 'review', title: `Review in ${reviewWords}` }, icon('review'), h('span', { class: 'visually-hidden' }, 'Review in '),
           h('strong', { 'data-field': 'weeks-to-review' }, toReview === undefined ? '?' : toReview / step), reviewWords.slice(reviewWords.indexOf(' '))),
-        h('ol', { 'data-panel': 'days', class: 'days' }, DAYS.map((d, i) => h('li', { 'data-day': i, 'data-state': dayState(i, now) }, d.slice(0, 3)))),
+        // @spec UI-WEEK-026: the days as dots, each named by its tooltip and hidden text
+        h('ol', { 'data-panel': 'days', class: 'days', 'aria-label': 'Days' }, DAYS.map((d, i) => h('li', { 'data-day': i, 'data-state': dayState(i, now), title: d, ...(i === now ? { 'aria-current': 'date' } : {}) }, h('span', { class: 'visually-hidden' }, d)))),
         h('div', { class: 'stat energy', 'data-part': 'energy', title: `Energy: ${energyWord}` }, battery(status.energy), h('span', { class: 'visually-hidden' }, 'Energy '), h('strong', { 'data-field': 'energy' }, energyWord)),
         h('div', { class: 'stat', 'data-part': 'reputation', title: `Reputation: ${bandWord('reputation', status.reputation)}` }, icon('star'), h('span', { class: 'visually-hidden' }, 'Reputation '), h('strong', { 'data-field': 'reputation' }, bandWord('reputation', status.reputation))),
         // @spec UI-LAYOUT-008

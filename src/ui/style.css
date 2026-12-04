@@ -58,10 +58,11 @@ select { font: inherit; color: var(--ink); background: var(--surface); border: 1
 .status { display: grid; gap: 6px; margin-bottom: 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 8px 14px; }
 .status-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 22px; }
 .week-number { font-family: var(--display); font-size: 1.1rem; }
-.days { display: grid; grid-template-columns: repeat(5, minmax(2.6rem, 1fr)); gap: 4px; list-style: none; margin: 0; padding: 0; flex: 0 1 20rem; }
-.days li { background: var(--chip); border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px; font-family: var(--display); font-size: 0.85rem; text-align: center; }
-.days li[data-state='now'] { border-color: var(--accent); box-shadow: inset 0 -3px 0 var(--accent); background: var(--surface); font-weight: 600; }
-.days li[data-state='past'] { opacity: 0.45; }
+/* The days as dots: gone by filled, ahead hollow, the current moment's day larger in the accent colour. @spec UI-WEEK-026 */
+.days { display: flex; align-items: center; gap: 7px; list-style: none; margin: 0; padding: 0; }
+.days li { position: relative; width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--muted); background: transparent; }
+.days li[data-state='past'] { background: var(--muted); opacity: 0.6; }
+.days li[data-state='now'] { width: 14px; height: 14px; border-color: var(--accent); background: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 30%, transparent); }
 .week-number, .stat { display: inline-flex; align-items: center; gap: 6px; }
 .status .icon { flex: none; color: var(--muted); }
 /* The battery's cells take the tone of the energy band. @spec UI-WEEK-024 */

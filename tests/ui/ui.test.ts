@@ -239,6 +239,18 @@ describe('the header', () => {
     expect(row.querySelector('meter')).toBeNull();
   });
 
+  // @spec UI-WEEK-026
+  it('shows the days as dots named by tooltip and hidden text, the current day marked', () => {
+    const r = waitUntil(playing(), 'level');
+    const { root } = makeApp({ run: r });
+    const dots = $$(root, 'header [data-panel=days] [data-day]');
+    expect(dots.map((d) => d.getAttribute('title'))).toEqual(DAY_NAMES);
+    expect(dots.map((d) => d.textContent)).toEqual(DAY_NAMES);
+    expect(dots.every((d) => d.querySelector('.visually-hidden') !== null)).toBe(true);
+    const day = current(r)!.day;
+    expect(dots.map((d) => d.getAttribute('aria-current'))).toEqual(DAY_NAMES.map((_, i) => (i === day ? 'date' : null)));
+  });
+
   // @spec UI-WEEK-024
   it('fills the energy battery to the band, red when empty, amber when low, green above', () => {
     for (const band of [0, 1, 2, 3, 4]) {
