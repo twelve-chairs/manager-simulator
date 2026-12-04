@@ -368,3 +368,13 @@ td.verdict { white-space: nowrap; }
 
 /* The curve's count turns to the warning colour while the moves stand over it. */
 [data-part=curve].over strong { color: var(--bad); }
+
+/* Calibration in pictures: each manager's face, top ratings as dots, icons on the moves. @spec UI-SENIOR-020, UI-SENIOR-021, UI-SENIOR-022 */
+.calibration > h3.with-face { display: flex; align-items: center; gap: 8px; }
+.calibration > h3 .face { width: 32px; height: 32px; flex: none; }
+.pips { display: block; max-width: 100%; height: auto; margin: 4px 0; overflow: visible; }
+.pips circle { stroke: var(--accent); fill: var(--accent); }
+.pips circle[data-pip=over] { stroke: var(--bad); fill: var(--bad); }
+.pips circle[data-pip=short] { fill: none; stroke: var(--muted, currentColor); }
+button.with-icon { display: inline-flex; align-items: center; gap: 6px; }
+button.with-icon > .icon { width: 16px; height: 16px; flex: none; }

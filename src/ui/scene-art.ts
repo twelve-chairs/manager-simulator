@@ -19,7 +19,7 @@ function stripFace(root: ParentNode, id: string): SVGSVGElement | null {
   return copy;
 }
 
-// @spec UI-WEEK-029, UI-WEEK-030, UI-WEEK-031, UI-WEEK-032
+// @spec UI-WEEK-029, UI-WEEK-030, UI-WEEK-031, UI-WEEK-032, UI-SENIOR-020
 export function pictureScene(root: ParentNode, run: Run): void {
   const scene = root.querySelector<HTMLElement>('[data-scene=moment], [data-scene=reaction]');
   if (!scene) return;
@@ -51,6 +51,16 @@ export function pictureScene(root: ParentNode, run: Run): void {
     if (!f) continue;
     choice.prepend(f);
     choice.classList.add('with-face');
+  }
+
+  // Each calibrated team's manager, before the team's name.
+  for (const team of scene.querySelectorAll<HTMLElement>('[data-calibration][data-manager]')) {
+    const h3 = team.querySelector(':scope > h3');
+    if (!h3 || h3.querySelector('svg[data-face]')) continue;
+    const f = stripFace(root, team.dataset.manager!);
+    if (!f) continue;
+    h3.prepend(f);
+    h3.classList.add('with-face');
   }
 
   // The person each change chip is about; someone who has left is drawn faded.

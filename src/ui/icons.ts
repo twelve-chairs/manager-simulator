@@ -65,6 +65,8 @@ const PATHS = {
   sunset: ['M7 17a5 5 0 0 1 10 0', 'M3 17h18', 'M12 6v3', 'M5.6 10.6l1.4 1.4', 'M18.4 10.6L17 12', 'M6 21h12'],
   /** Night. */
   moon: ['M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z'],
+  /** Settling calibration: a balance. */
+  scale: ['M12 4v16', 'M8 20h8', 'M5 7h14', 'M5 7l-3 6h6z', 'M19 7l-3 6h6z'],
   /** Reputation: a star. */
   star: ['M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z'],
 } as const;
@@ -82,6 +84,24 @@ const LINE = { fill: 'none', stroke: 'currentColor', 'stroke-width': 2, 'stroke-
 export function icon(name: IconName): SVGSVGElement {
   const svg = el('svg', { viewBox: '0 0 24 24', width: 18, height: 18, ...LINE, class: 'icon', 'data-icon': name }) as SVGSVGElement;
   for (const d of PATHS[name]) svg.appendChild(el('path', { d }));
+  return svg;
+}
+
+/**
+ * A count against a limit as a row of dots, one per slot up to the larger of the two: filled for each the count holds
+ * within the limit ("in"), filled in the warning colour for each over it ("over"), and hollow for each the limit allows
+ * that the count leaves empty ("short"). Calibration draws a team's top ratings against what it earned, and the group's
+ * against the curve, this way.
+ */
+// @spec UI-SENIOR-020, UI-SENIOR-021
+export function pips(have: number, limit: number): SVGSVGElement {
+  const n = Math.max(have, limit, 0);
+  const w = Math.max(n * 14 - 4, 1);
+  const svg = el('svg', { viewBox: `0 0 ${w} 10`, width: w, height: 10, 'aria-hidden': 'true', focusable: 'false', class: 'pips', 'data-pips': `${have}/${limit}` }) as SVGSVGElement;
+  for (let i = 0; i < n; i++) {
+    const state = i < Math.min(have, limit) ? 'in' : i < have ? 'over' : 'short';
+    svg.appendChild(el('circle', { cx: i * 14 + 5, cy: 5, r: 4, 'stroke-width': 1.5, 'data-pip': state }));
+  }
   return svg;
 }
 

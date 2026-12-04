@@ -367,6 +367,8 @@ describe('calibration over the curve', () => {
     if (scene(root) === 'opening') click(root, '[data-action=start-week]');
     expect(text(root, '[data-part=over-curve]')).toContain('9 top ratings');
     expect(text(root, '[data-part=over-curve]')).toContain('6');
+    // @spec UI-SENIOR-021: nine held against six allowed, the three over in the warning colour
+    expect([...$(root, '[data-part=over-curve] > svg.pips').querySelectorAll('circle')].map((c) => c.getAttribute('data-pip'))).toEqual([...Array(6).fill('in'), ...Array(3).fill('over')]);
     expect(text(root, '[data-choice=argue]')).toMatch(/spends your reputation/i);
     // the reputation the room holds for was met at the line manager's calibration (SENIOR-CAL-009)
     expect(text(root, '[data-choice=argue]')).not.toMatch(/good or excellent reputation/i);
@@ -660,5 +662,63 @@ describe('help and words', () => {
     const run = endWeeks(senior(15, 'stayed'), 6, both('stayed'));
     expect(run.phase).toBe('review');
     expect(text(makeApp({ run, deps: both('stayed') }).root, '[data-field=outcome]')).toMatch(/last review as a senior manager/i);
+  });
+});
+
+describe('calibration in pictures', () => {
+  const atCalibration = () => {
+    let run = senior(7);
+    run = endWeeks(run, 5, both('continue'));
+    const calibrationId = level(run).moments.find((m) => m.kind === 'calibration')!.id;
+    while (run.week.find((m) => m.status === 'open')?.id !== calibrationId) run = step(run, { kind: 'wait' }, both('continue'));
+    const made = makeApp({ run, deps: both('continue') });
+    if (scene(made.root) === 'recap') click(made.root, '[data-action=close-recap]');
+    if (scene(made.root) === 'opening') click(made.root, '[data-action=start-week]');
+    return { run, ...made, moment: level(run).moments.find((m) => m.id === calibrationId)! };
+  };
+  const topOf = (c: { exceeds: number; outstanding: number }) => c.exceeds + c.outstanding;
+  const states = (svg: Element) => [...svg.querySelectorAll('circle')].map((c) => c.getAttribute('data-pip'));
+
+  // @spec UI-SENIOR-020
+  it('starts each team with its manager’s face from the strip, and draws its top ratings against what it earned', () => {
+    const { root, moment } = atCalibration();
+    for (const entry of moment.calibration!) {
+      const team = $(root, `[data-calibration="${entry.teamId}"]`);
+      if (entry.managerId) {
+        const f = $(team, ':scope > h3 > svg[data-face]');
+        expect(f.getAttribute('data-face')).toBe(entry.managerId);
+        expect(f.getAttribute('data-traits')).toBe($(root, `[data-chip="${entry.managerId}"] > summary svg[data-face]`).getAttribute('data-traits'));
+      }
+      const dots = $(team, ':scope > svg.pips');
+      expect(dots.getAttribute('aria-hidden')).toBe('true');
+      const p = topOf(entry.proposed);
+      const d = topOf(entry.delivered);
+      expect(states(dots)).toEqual(Array.from({ length: Math.max(p, d) }, (_, i) => (i < Math.min(p, d) ? 'in' : i < p ? 'over' : 'short')));
+    }
+    // holding one back empties a dot: one fewer held
+    const holds = moment.calibration!.find((c) => topOf(c.proposed) > 0)!;
+    click(root, `[data-hold-back="${holds.teamId}"]`);
+    const after = $(root, `[data-calibration="${holds.teamId}"] > svg.pips`);
+    expect(after.getAttribute('data-pips')).toBe(`${topOf(holds.proposed) - 1}/${topOf(holds.delivered)}`);
+  });
+
+  // @spec UI-SENIOR-021
+  it('draws the group’s top ratings against the curve', () => {
+    const { root, moment } = atCalibration();
+    const held = moment.calibration!.reduce((n, c) => n + topOf(c.proposed), 0);
+    const dots = $(root, '[data-part=curve] > svg.pips');
+    expect(dots.getAttribute('aria-hidden')).toBe('true');
+    expect(states(dots)).toEqual(Array.from({ length: Math.max(held, moment.curve!) }, (_, i) => (i < Math.min(held, moment.curve!) ? 'in' : i < held ? 'over' : 'short')));
+  });
+
+  // @spec UI-SENIOR-022
+  it('marks the moves with icons: hold back, set to delivered, settle', () => {
+    const { root } = atCalibration();
+    for (const b of $$(root, '[data-hold-back]')) expect($(b, ':scope > svg').getAttribute('data-icon')).toBe('down');
+    for (const b of $$(root, '[data-set-delivered], [data-action=set-all-delivered]')) expect($(b, ':scope > svg').getAttribute('data-icon')).toBe('check');
+    for (const b of $$(root, '[data-action=settle]')) {
+      expect($(b, ':scope > svg').getAttribute('data-icon')).toBe('scale');
+      expect($(b, ':scope > svg').getAttribute('aria-hidden')).toBe('true');
+    }
   });
 });

@@ -1,6 +1,7 @@
 import { draftObject } from './drafts';
 import { dueWords, peopleStrip, personChip, progressBar, restingPromises, restlessSign, stayChoices, usualAnswers } from './org';
 import { face } from './faces';
+import { icon, pips } from './icons';
 import { headcountWords, moverInto } from './chips';
 import { SENIOR_TUNING, headsLostLastMonth, quitLastMonth, shippedLastMonth, type CalibrationEntry, type ManagerView, type SeniorRecap, type SeniorState, type SeniorView } from '../levels/senior-manager';
 import type { Run } from '../loop';
@@ -190,7 +191,7 @@ function calibration(ctx: ScreenContext, moment: SeniorView['moments'][number]):
   const v = viewOf(ctx);
   // Settled over the curve: what is left is the room's question, asked by the moment's own choices.
   if (moment.overCurve) {
-    return h('p', { 'data-part': 'over-curve' }, `Your teams hold ${curveGap(moment.overCurve.held, moment.overCurve.room)}. ${moment.choices.some((c) => c.id === 'argue') ? 'Argue for an exception, or let' : 'Let'} the room trim to the curve.`, ' ', h('small', {}, `(${moment.overCurve.held} top ratings, exceeds and outstanding, against ${moment.overCurve.room})`));
+    return h('p', { 'data-part': 'over-curve' }, pips(moment.overCurve.held, moment.overCurve.room), `Your teams hold ${curveGap(moment.overCurve.held, moment.overCurve.room)}. ${moment.choices.some((c) => c.id === 'argue') ? 'Argue for an exception, or let' : 'Let'} the room trim to the curve.`, ' ', h('small', {}, `(${moment.overCurve.held} top ratings, exceeds and outstanding, against ${moment.overCurve.room})`));
   }
   const key = `calibration:${moment.id}`;
   const moves = draftObject<{ from: Rating; to: Rating; count: number }[]>(ctx.drafts.get(key)?.moves);
@@ -226,6 +227,8 @@ function calibration(ctx: ScreenContext, moment: SeniorView['moments'][number]):
       ? h(
           'p',
           { 'data-part': 'curve', class: held > moment.curve ? 'over' : undefined },
+          // @spec UI-SENIOR-021: the group's top ratings against the curve, in dots
+          pips(held, moment.curve),
           h('span', { 'data-field': 'curve-words' }, `As the moves stand, your teams hold ${curveGap(held, moment.curve)}. Set to what they delivered, they would hold ${curveGap(deliveredTop, moment.curve, true)}.${held > moment.curve ? overNext : ''}`),
         )
       : null,
@@ -240,7 +243,7 @@ function calibration(ctx: ScreenContext, moment: SeniorView['moments'][number]):
           ' set to what they delivered.'))
       : null,
     h('p', { 'data-part': 'cut-cost', class: 'help' }, 'A head rated below what it delivered costs its team motivation, more on a small team, and its manager trust. Whose it is matters: someone who can wait costs little, and someone who went without last time, or may leave, costs more. Whoever goes without is asked about again next time.'),
-    h('button', { 'data-action': 'set-all-delivered', onClick: setAllDelivered }, 'Set every team to what it delivered'),
+    h('button', { 'data-action': 'set-all-delivered', class: 'with-icon', onClick: setAllDelivered }, icon('check'), 'Set every team to what it delivered'),
     moment.calibration!.map((entry) => {
       const shown = shownOf(entry);
       const move = (from: Rating, to: Rating) => () => {
@@ -258,9 +261,12 @@ function calibration(ctx: ScreenContext, moment: SeniorView['moments'][number]):
       };
       return h(
         'div',
-        { 'data-calibration': entry.teamId, class: 'calibration' },
+        // The manager's face is added after the redraw, copied from the strip (UI-SENIOR-020).
+        { 'data-calibration': entry.teamId, 'data-manager': entry.managerId ?? undefined, class: 'calibration' },
         h('h3', {}, names.get(entry.teamId) ?? entry.teamId),
         // Whose proposal it is, against what the team earned, before any count.
+        // @spec UI-SENIOR-020: the team's top ratings as the moves stand against what it earned, in dots
+        pips(shown.exceeds + shown.outstanding, entry.delivered.exceeds + entry.delivered.outstanding),
         h('p', { 'data-field': 'proposes' }, proposesLine(manager?.name, names.get(entry.teamId) ?? entry.teamId, entry.proposed.exceeds + entry.proposed.outstanding, entry.delivered.exceeds + entry.delivered.outstanding, shown.exceeds + shown.outstanding)),
         // Who can bear a cut: the team's size and its risk of losing people, as its panel shows it.
         team
@@ -270,9 +276,9 @@ function calibration(ctx: ScreenContext, moment: SeniorView['moments'][number]):
         // @spec UI-SENIOR-016
         entry.case ? h('p', { 'data-field': 'case' }, `The last top rating it earned is ${entry.case.name}’s.${entry.case.voice ? ` ${manager?.name ?? 'Their manager'}: ${entry.case.voice}` : ''}`) : null,
         // The cut itself, in one move: one earned top rating fewer here.
-        back.length ? h('button', { 'data-hold-back': entry.teamId, onClick: hold }, entry.case && shown.exceeds + shown.outstanding === entry.delivered.exceeds + entry.delivered.outstanding ? `Hold ${entry.case.name}’s back` : 'Hold one top rating back') : null,
+        back.length ? h('button', { 'data-hold-back': entry.teamId, class: 'with-icon', onClick: hold }, icon('down'), entry.case && shown.exceeds + shown.outstanding === entry.delivered.exceeds + entry.delivered.outstanding ? `Hold ${entry.case.name}’s back` : 'Hold one top rating back') : null,
         // One move undoes the manager's inflation, at the same cost as moving each head.
-        h('button', { 'data-set-delivered': entry.teamId, onClick: () => { moves[entry.teamId] = movesToDelivered(entry.proposed, entry.delivered); save(); } }, 'Set to what it delivered'),
+        h('button', { 'data-set-delivered': entry.teamId, class: 'with-icon', onClick: () => { moves[entry.teamId] = movesToDelivered(entry.proposed, entry.delivered); save(); } }, icon('check'), 'Set to what it delivered'),
         fold(`ratings:${entry.teamId}`, 'Every rating, head by head', h(
           'table',
           {},
@@ -303,8 +309,8 @@ function calibration(ctx: ScreenContext, moment: SeniorView['moments'][number]):
 // @spec UI-SENIOR-005
 function settleButtons(ctx: ScreenContext, moment: SeniorView['moments'][number], moves: Record<string, unknown>, over: boolean): Child {
   const send = (prefix: string) => () => ctx.send({ kind: 'answer', momentId: moment.id, choiceId: `${prefix}${JSON.stringify(moves)}` }, `moment:${moment.id}`);
-  if (!over || !moment.curveChoices?.length) return h('button', { 'data-action': 'settle', class: 'primary', onClick: send('settle:') }, 'Settle calibration');
-  return moment.curveChoices.map((c) => h('button', { 'data-action': 'settle', 'data-then': c.id, onClick: send(`settle+${c.id}:`) }, `Settle, and ${c.label.charAt(0).toLowerCase()}${c.label.slice(1)}`));
+  if (!over || !moment.curveChoices?.length) return h('button', { 'data-action': 'settle', class: 'primary with-icon', onClick: send('settle:') }, icon('scale'), 'Settle calibration');
+  return moment.curveChoices.map((c) => h('button', { 'data-action': 'settle', 'data-then': c.id, class: 'with-icon', onClick: send(`settle+${c.id}:`) }, icon('scale'), `Settle, and ${c.label.charAt(0).toLowerCase()}${c.label.slice(1)}`));
 }
 
 /** A senior manager moment for the scene: the manager's skill beside choices that depend on them, and calibration's own scene. */
