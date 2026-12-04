@@ -39,6 +39,26 @@ const PATHS = {
   down: ['M12 5v14', 'M6 13l6 6 6-6'],
   /** A verdict on target. */
   dot: ['M12 9a3 3 0 1 0 0 6 3 3 0 1 0 0-6z'],
+  /** People. */
+  people: ['M9 11a3 3 0 1 0 0-6 3 3 0 1 0 0 6z', 'M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6', 'M16 11a2.5 2.5 0 1 0 0-5', 'M17.5 14c2 .6 3.5 2.8 3.5 6'],
+  /** A warning. */
+  alert: ['M12 4l9 16H3z', 'M12 10v4', 'M12 17h.01'],
+  /** Time running out. */
+  hourglass: ['M7 3h10', 'M7 21h10', 'M8 3c0 5 8 5 8 9s-8 4-8 9', 'M16 3c0 5-8 5-8 9s8 4 8 9'],
+  /** Ground lost. */
+  'trend-down': ['M4 7l6 6 4-4 6 7', 'M15 16h5v-5'],
+  /** Waiting. */
+  inbox: ['M4 13l2-8h12l2 8', 'M4 13v6h16v-6', 'M4 13h5l1 2h4l1-2h5'],
+  /** Something new. */
+  plus: ['M12 5v14', 'M5 12h14'],
+  /** A promise kept in mind. */
+  bookmark: ['M7 3h10v18l-5-4-5 4z'],
+  /** Something said. */
+  chat: ['M4 5h16v11H9l-5 4z'],
+  /** Energy. */
+  bolt: ['M13 3L5 14h6l-1 7 8-11h-6z'],
+  /** Watching. */
+  eye: ['M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12z', 'M12 9a3 3 0 1 0 0 6 3 3 0 1 0 0-6z'],
   /** Reputation: a star. */
   star: ['M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z'],
 } as const;

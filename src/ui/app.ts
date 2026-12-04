@@ -10,6 +10,7 @@ import { popover } from './popover';
 import { battery, icon, type IconName } from './icons';
 import { face, reactFaces, type FaceMemory } from './faces';
 import { crew, hero } from './start-art';
+import { pictureRecaps } from './recap-art';
 import { lineManagerRenderer } from './line-manager';
 import { seniorManagerRenderer } from './senior-manager';
 import { directorRenderer } from './director';
@@ -1155,6 +1156,8 @@ export function createApp(root: HTMLElement, options: AppOptions) {
     // The week screen holds the save tools in its header; the other run screens have them below.
     if (state.screen === 'run' && screen.dataset.screen !== 'week') root.append(saveArea(state.run) as Node);
     for (const c of root.querySelectorAll<HTMLElement>('[data-column]')) c.scrollTop = scrolled.get(c.dataset.column!) ?? 0;
+    // @spec UI-WEEK-027, UI-WEEK-028: the recap pictured, its faces copied from the strip before they react
+    if (state.screen === 'run') pictureRecaps(root, state.run.sim.people);
     // @spec UI-FACE-008: faces whose bands changed since the last redraw react
     reactFaces(root, faceMemory);
     // @spec UI-SHELL-005

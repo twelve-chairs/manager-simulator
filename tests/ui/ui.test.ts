@@ -5,6 +5,7 @@ import { newRun, type AnyLevel, type Dependencies, type Run } from '../../src/lo
 import { BAND_WORDS } from '../../src/ui/bands';
 import { emphasis } from '../../src/ui/text';
 import { battery as batteryOf } from '../../src/ui/icons';
+import { face } from '../../src/ui/faces';
 import { lineManagerRenderer } from '../../src/ui/line-manager';
 import { seniorManagerRenderer } from '../../src/ui/senior-manager';
 import { directorRenderer } from '../../src/ui/director';
@@ -1316,5 +1317,56 @@ describe('the review and ended screens in pictures', () => {
     expect(marks.map((m) => m.dataset.rating)).toEqual(ratings);
     expect(marks.map((m) => m.getAttribute('title'))).toEqual(ratings);
     expect($(root, '[data-part=rating-marks]').getAttribute('aria-hidden')).toBe('true');
+  });
+});
+
+describe('the recap in pictures', () => {
+  /** A run at the recap of a week in which someone's stress or motivation moved, so Your people has lines. */
+  const atRecap = () => {
+    for (let seed = 1; seed < 40; seed++) {
+      const r = endWeeks(step(run(seed), { kind: 'wait' }), 1);
+      const { root } = makeApp({ run: r });
+      if (scene(root) === 'recap' && root.querySelector('[data-part=recap-people] li[data-person]')) return r;
+    }
+    throw new Error('no seed has a recap with people');
+  };
+
+  // @spec UI-WEEK-027
+  it('starts each line about a person with the face their chip shows', () => {
+    const { root } = makeApp({ run: atRecap() });
+    const lines = $$(root, '[data-scene=recap] li[data-person]');
+    expect(lines.length).toBeGreaterThan(0);
+    for (const li of lines) {
+      const f = $(li, ':scope > svg[data-face]');
+      expect(f.getAttribute('aria-hidden')).toBe('true');
+      const chip = $(root, `[data-chip="${li.dataset.person}"] > summary svg[data-face]`);
+      expect([f.getAttribute('data-traits'), f.getAttribute('data-mood'), f.getAttribute('data-stress')]).toEqual([chip.getAttribute('data-traits'), chip.getAttribute('data-mood'), chip.getAttribute('data-stress')]);
+      expect(f.classList.contains('face-gone')).toBe(false);
+    }
+  });
+
+  // @spec UI-WEEK-027
+  it('draws someone the strip does not show from their id and name, faded when they have left', () => {
+    const r = structuredClone(atRecap());
+    const id = $$(makeApp({ run: r }).root, '[data-scene=recap] li[data-person]')[0]!.dataset.person!;
+    r.sim.people[id]!.status = 'departed';
+    const { root } = makeApp({ run: r });
+    const li = root.querySelector<HTMLElement>(`[data-scene=recap] li[data-person="${id}"]`);
+    if (!li) return;
+    const f = $(li, ':scope > svg[data-face]');
+    expect(f.getAttribute('data-traits')).toBe(face({ id, name: r.sim.people[id]!.name }, { mouth: 1 }).getAttribute('data-traits'));
+    expect(f.getAttribute('data-mouth')).toBe('flat');
+    expect(f.classList.contains('face-gone')).toBe(true);
+  });
+
+  // @spec UI-WEEK-028
+  it('starts each part’s heading with an icon for its kind', () => {
+    const { root } = makeApp({ run: atRecap() });
+    const heading = $(root, '[data-part=recap-people] h3');
+    const icon = $(heading, 'svg');
+    expect(icon.getAttribute('data-icon')).toBe('people');
+    expect(icon.getAttribute('aria-hidden')).toBe('true');
+    expect($(root, '[data-part=recap-whole-week] h3 svg').getAttribute('data-icon')).toBe('calendar');
+    for (const h3 of $$(root, '[data-scene=recap] [data-part^=recap-] h3')) expect(h3.querySelectorAll('svg')).toHaveLength(1);
   });
 });
