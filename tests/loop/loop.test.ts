@@ -495,3 +495,35 @@ describe('reviews', () => {
     expect(run).toMatchObject({ phase: 'ended', ending });
   });
 });
+
+describe('the progress log', () => {
+  // @spec LOOP-RUN-006
+  it('records each active project as each turn begins, and a finished one once more', () => {
+    let run = start(3);
+    const first = Object.values(run.sim.projects).filter((p) => p.status === 'active');
+    expect(first.length).toBeGreaterThan(0);
+    for (const p of first) expect(run.progressLog[p.id]).toEqual([{ week: 0, progress: p.progress, scope: p.scope, done: false }]);
+    for (let week = 0; week < 40 && run.phase !== 'ended'; week++) {
+      if (run.phase === 'review') run = step(run, { kind: 'acknowledge' });
+      if (run.phase !== 'week') break;
+      run = step(run, { kind: 'endWeek' });
+      if (run.phase !== 'week') continue;
+      for (const p of Object.values(run.sim.projects).filter((x) => x.status === 'active')) {
+        expect(run.progressLog[p.id]!.at(-1)).toEqual({ week: run.sim.week, progress: p.progress, scope: p.scope, done: false });
+      }
+    }
+    let finished = 0;
+    for (const [id, log] of Object.entries(run.progressLog)) {
+      // one record a week, in order, and nothing after the record that says it finished
+      expect(log.map((x) => x.week)).toEqual([...new Set(log.map((x) => x.week))].sort((a, b) => a - b));
+      expect(log.slice(0, -1).every((x) => !x.done)).toBe(true);
+      if (run.sim.projects[id]!.status !== 'active' && log.at(-1)!.done) {
+        finished++;
+        expect(log.at(-1)!.progress).toBe(run.sim.projects[id]!.progress);
+      }
+    }
+    expect(finished).toBeGreaterThan(0);
+    // a replay rebuilds it
+    expect(replay(3, CONTENT, deps(), run.commands).progressLog).toEqual(run.progressLog);
+  });
+});

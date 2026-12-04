@@ -4,6 +4,9 @@
  * deadline drawn in the warning colour. Inline SVG, hidden from assistive technology: the card's words say the same.
  */
 
+import type { ProgressPoint } from '../loop';
+import { burndown, type Burndown } from './burndown';
+
 const SVG = 'http://www.w3.org/2000/svg';
 
 export interface TimelineProject {
@@ -93,20 +96,42 @@ export function forecastTurnWords(p: TimelineProject, week: number, turn: TurnWo
   return `on pace for ${turn.name} ${n}${late > 0 ? `, ${late} week${late === 1 ? '' : 's'} late` : ''}`;
 }
 
+/** A week as the level counts it, from 1: "week 12" at the line manager, else the turn it falls in ("month 3"). */
+export function weekLabel(week: number, turn?: TurnWords): string {
+  if (!turn) return `week ${week + 1}`;
+  const n = Math.floor((week - turn.levelStartWeek) / turn.weeks) + 1;
+  return n >= 1 ? `${turn.name} ${n}` : 'before this job began';
+}
+
+/** A project as its panel draws it: its timeline, its forecast in words, and its burndown with the words that read it. */
+export interface Timed {
+  name: string;
+  timeline: SVGSVGElement;
+  forecast: string | null;
+  burndown: Burndown;
+}
+
+/** What the panel's timelines read from the run: the simulation's start weeks and the loop's record of progress. */
+export interface TimelineSource {
+  sim: { week: number; projects: Readonly<Record<string, { startWeek: number }>> };
+  progressLog: Readonly<Record<string, readonly ProgressPoint[]>>;
+}
+
 /**
- * Timelines for a panel's projects on one shared axis: given each project's id, its share and deadline as the panel shows
- * them, and the week each began in the simulation, a function from a project to its timeline and its forecast in words.
+ * Timelines for a panel's projects on one shared axis: given each project's id, name, share and deadline as the panel shows
+ * them, a function from a project to its timeline, its forecast in words and its burndown.
  */
 export function panelTimelines(
-  projects: readonly { id: string; progress: number; scope: number; deadlineWeek: number }[],
-  startOf: (id: string) => number | undefined,
-  week: number,
+  projects: readonly { id: string; name: string; progress: number; scope: number; deadlineWeek: number }[],
+  source: TimelineSource,
   turn?: TurnWords,
-): (p: { id: string }) => [SVGSVGElement, string | null] {
-  const timed = new Map(projects.map((p) => [p.id, { progress: p.progress, scope: p.scope, deadlineWeek: p.deadlineWeek, startWeek: startOf(p.id) ?? week }]));
+): (p: { id: string }) => Timed {
+  const week = source.sim.week;
+  const timed = new Map(projects.map((p) => [p.id, { name: p.name, progress: p.progress, scope: p.scope, deadlineWeek: p.deadlineWeek, startWeek: source.sim.projects[p.id]?.startWeek ?? week }]));
   const range = timelineRange([...timed.values()], week);
   return (p) => {
     const t = timed.get(p.id)!;
-    return [projectTimeline(t, week, range), turn ? forecastTurnWords(t, week, turn) : forecastWords(t, week)];
+    const forecast = turn ? forecastTurnWords(t, week, turn) : forecastWords(t, week);
+    return { name: t.name, timeline: projectTimeline(t, week, range), forecast, burndown: burndown(t, source.progressLog[p.id] ?? [], week, forecastWeek(t, week), forecast, (w) => weekLabel(w, turn)) };
   };
 }

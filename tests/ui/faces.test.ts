@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { describe, expect, it, vi } from 'vitest';
 import { forecastTurnWords, forecastWeek, forecastWords, timelineRange } from '../../src/ui/timeline';
+import { burndown, burndownPoints } from '../../src/ui/burndown';
 import { behindScheduleProjects, overdueProjects } from '../../src/sim';
 import { directorLevel, type DirectorState } from '../../src/levels/director';
 import { lineManagerLevel } from '../../src/levels/line-manager';
@@ -394,7 +395,7 @@ describe('the week screen’s columns', () => {
     const ranges = new Set<string>();
     for (const item of items) {
       expect(item.querySelector('progress')).toBeNull();
-      const t = $(item, ':scope > svg[data-part=timeline]');
+      const t = $(item, ':scope > .burndown-fold > summary > svg[data-part=timeline]');
       expect(t.getAttribute('aria-hidden')).toBe('true');
       ranges.add(`${t.getAttribute('data-from')}-${t.getAttribute('data-to')}`);
       const p = r.sim.projects[idOf(item)]!;
@@ -756,5 +757,84 @@ describe('the header in groups', () => {
     for (const sel of ['[data-part=energy]', '[data-part=reputation]', '[data-panel=goals]', '[data-panel=habits]']) inGroup('you', sel);
     inGroup('tools', '[data-panel=help]');
     inGroup('tools', '[data-panel=save]');
+  });
+});
+
+describe('a project’s burndown', () => {
+  const playing = (seed = 5) => endWeeks(step(run(seed), { kind: 'wait' }), 4);
+
+  // @spec UI-WEEK-033
+  it('opens from the project’s timeline, closed at first and kept open across redraws', () => {
+    const r = playing();
+    const { root } = makeApp({ run: r });
+    const id = $$(root, '[data-panel=projects] [data-project]')[0]!.dataset.project!;
+    const fold = $(root, `[data-burndown="${id}"]`) as HTMLDetailsElement;
+    expect(fold.open).toBe(false);
+    const summary = $(fold, ':scope > summary');
+    expect($(summary, 'svg[data-part=timeline]')).toBeTruthy();
+    expect(text(summary, '.visually-hidden')).toBe(`Burndown of ${r.sim.projects[id]!.name}`);
+    fold.open = true;
+    fold.dispatchEvent(new Event('toggle'));
+    // any redraw: closing the recap, or letting the moment wait
+    click(root, root.querySelector('[data-action=close-recap]') ? '[data-action=close-recap]' : '[data-scene] [data-action=wait]');
+    expect(($(root, `[data-burndown="${id}"]`) as HTMLDetailsElement).open).toBe(true);
+  });
+
+  // @spec UI-WEEK-033
+  it('draws the plan, what happened from the loop’s record, and the forecast, named in one sentence', () => {
+    const r = playing();
+    const { root } = makeApp({ run: r });
+    for (const card of $$(root, '[data-panel=projects] [data-project]')) {
+      const id = card.dataset.project!;
+      const p = r.sim.projects[id]!;
+      const chart = $(card, 'svg[data-part=burndown]');
+      expect(chart.getAttribute('role')).toBe('img');
+      const done = Math.floor((Math.min(p.progress, p.scope) / p.scope) * 100);
+      const forecast = forecastWords(p, r.sim.week);
+      expect(chart.getAttribute('aria-label')).toBe(`Burndown of ${p.name}: ${100 - done}% of its scope left in week ${r.sim.week + 1}; the plan reaches none by the end of week ${p.deadlineWeek + 1}${forecast ? `; ${forecast}` : ''}.`);
+      // one point for each turn recorded before now, then now
+      const before = r.progressLog[id]!.filter((x) => x.week < r.sim.week).length;
+      expect(Number($(chart, '[data-part=actual]').getAttribute('data-points'))).toBe(before + 1);
+      expect(before).toBeGreaterThan(0);
+      expect($(chart, '[data-part=plan]').getAttribute('points')!.split(' ')).toHaveLength(2);
+      const land = forecastWeek(p, r.sim.week);
+      const line = chart.querySelector('[data-part=forecast]');
+      expect(line !== null).toBe(land !== null && p.progress < p.scope);
+      if (line) expect(line.getAttribute('data-late')).toBe(String(land! > p.deadlineWeek));
+      expect(text(card, '[data-field=burndown-caption]')).toMatch(/^Scope left, week \d+ to week \d+\. Dashed: the plan\. Solid: so far\.( Dotted: at this pace\.)?$/);
+    }
+  });
+
+  // @spec UI-WEEK-033
+  it('puts the line where the record says: the scope left at each turn, falling as work is done', () => {
+    const p = { name: 'Atlas', progress: 60, scope: 100, startWeek: 0, deadlineWeek: 9 };
+    const log = [
+      { week: 0, progress: 0, scope: 100, done: false },
+      { week: 1, progress: 20, scope: 100, done: false },
+      { week: 2, progress: 30, scope: 100, done: false },
+      { week: 3, progress: 50, scope: 100, done: false },
+    ];
+    expect(burndownPoints(p, log, 3)).toEqual([{ week: 0, left: 100 }, { week: 1, left: 80 }, { week: 2, left: 70 }, { week: 3, left: 40 }]);
+    const { chart, caption } = burndown(p, log, 3, 4, 'on pace for week 5', (w) => `week ${w + 1}`);
+    const ys = $(chart, '[data-part=actual]').getAttribute('points')!.split(' ').map((xy) => Number(xy.split(',')[1]));
+    expect([...ys].sort((a, b) => a - b)).toEqual(ys);
+    expect(caption).toBe('Scope left, week 1 to week 10. Dashed: the plan. Solid: so far. Dotted: at this pace.');
+    // a finished project has nothing left to forecast
+    expect(burndown({ ...p, progress: 100 }, log, 3, 3, 'on pace for week 4', (w) => `week ${w + 1}`).chart.querySelector('[data-part=forecast]')).toBeNull();
+  });
+
+  // @spec UI-WEEK-033
+  it('opens a burndown from every level’s timelines', () => {
+    for (const [times, selector] of [[1, '[data-panel=teams] [data-project]'], [2, '[data-panel=groups] [data-project]'], [3, '[data-panel=divisions] [data-project]']] as const) {
+      const r = promoted(times);
+      const { root } = makeApp({ run: r, deps: steady });
+      const lines = $$(root, selector);
+      expect(lines.length, selector).toBeGreaterThan(0);
+      for (const line of lines) {
+        const fold = $(line, ':scope > [data-burndown]');
+        expect(fold.dataset.burndown).toBe(line.dataset.project);
+        expect($(fold, 'svg[data-part=burndown]').getAttribute('aria-label')).toMatch(new RegExp(`^Burndown of .+ in (month|quarter) \\d+;`));
+      }
+    }
   });
 });

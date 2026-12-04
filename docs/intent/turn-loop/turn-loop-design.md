@@ -37,6 +37,7 @@ Four principles shape it:
 | toward promotion | What the active level's last acknowledged review said the next reviews can do toward promotion; none before the level's first review |
 | ending | In the `ended` phase, why the run ended: `burnout`, `managedOut`, `stayed` or `completed` |
 | commands | Every command applied successfully, in order; a command that failed changed nothing and is not recorded |
+| progress log | For each project, its progress and scope as each turn began (the game week, the progress, the scope, and whether it had finished or been cancelled), so the UI can draw its burndown. Each turn's beginning records every active project, and a project that finished or was cancelled since its last record once more, so its line ends where it ended; a second record in one week replaces the first. Like the rest of the run it is rebuilt by replaying the commands, so a save does not carry it |
 
 ## Phases and Commands
 
@@ -136,6 +137,7 @@ The loop is given the career levels it can run and the performance review as dep
 | Burnout before review | The burnout check runs before a due review | Review first | A burned-out player does not sit through a review; the run has already ended. |
 | Promotion past the top level | Ends the run as `completed` | Keep playing the top level | The HLD ends a run on promotion past the top level; until more levels exist, the highest level the loop is given is the top. |
 | Promotion below the top level | A handover phase with the next level's choices, then a hand over command | Hand over automatically; carry the choice in the acknowledge command | The handover is the player's first decision at the new level and deserves its own scene; a separate command keeps acknowledging a review the same at every outcome, and records the choice in the command list so a replayed run takes the same path. |
+| Each project's progress over time | Recorded by the turn loop as each turn begins, on the run | Kept on each project in the simulation core; drawn from the change log; kept by the UI as the player plays | The simulation core moves projects and needs no history to do it; the change log holds one turn; the UI's own record would be lost on a reload. The loop sees every turn's beginning at every level, and the run is rebuilt from its commands, so the record costs the save nothing. |
 | Review cadence at a later level | Counted from the week the level began | Counted from week 0 of the run | A level reached by promotion begins at whatever week the promotion came, which need not fall on its cadence; counting from its start gives it a full period before its first review. |
 
 ## Open Questions & Future Decisions

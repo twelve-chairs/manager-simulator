@@ -6,7 +6,8 @@ import type { Chip, ScreenContext } from './app';
 import { promisesAt } from '../levels/promises';
 import { face } from './faces';
 import { popover } from './popover';
-import type { TurnWords } from './timeline';
+import { panelTimelines, type TurnWords } from './timeline';
+import { burndownFold } from './burndown';
 import type { UsualView } from '../levels/org/usual';
 
 /**
@@ -81,7 +82,20 @@ const TURN_WEEKS = { month: 4, quarter: 13 } as const;
 export const turnWords = (turn: keyof typeof TURN_WEEKS, levelStartWeek: number): TurnWords => ({ name: turn, weeks: TURN_WEEKS[turn], levelStartWeek });
 
 /** A project's timeline and its forecast in words, from the panel's shared timelines. */
-export type Timelined = (p: { id: string }) => [SVGSVGElement, string | null];
+export type Timelined = (p: { id: string }) => { fold: HTMLDetailsElement; forecast: string | null };
+
+/**
+ * A panel's projects on one timeline, each as the fold whose button is its timeline and whose body is its burndown, with
+ * its forecast in words; turns given, the forecast is said in them.
+ */
+// @spec UI-WEEK-033
+export function timelinesFor(ctx: ScreenContext, projects: readonly { id: string; name: string; progress: number; scope: number; deadlineWeek: number }[], turn?: TurnWords): Timelined {
+  const timed = panelTimelines(projects, ctx.run, turn);
+  return (p) => {
+    const t = timed(p);
+    return { fold: burndownFold(ctx, p.id, t), forecast: t.forecast };
+  };
+}
 
 /** The forecast after a project's schedule, when it has one. */
 export const forecastAfter = (words: string | null): Child[] => (words ? [' · ', h('span', { 'data-field': 'forecast' }, words)] : []);
@@ -95,13 +109,14 @@ export function dueWords(levelStartWeek: number, turn: keyof typeof TURN_WEEKS, 
 
 /** A project in a line: its share done, deadline, schedule and forecast, with its timeline from the panel's under the words. */
 export const projectLine = (p: ProjectLine, due: (deadlineWeek: number) => string, timelined: Timelined) => {
-  const [timeline, forecast] = timelined(p);
-  return h('p', { 'data-project': p.id, class: 'project-line' },
-    h('span', { 'data-field': 'name' }, p.name), ': ',
-    h('span', { 'data-field': 'progress' }, `${percentDone(p)}% done`), ', ', h('span', { 'data-field': 'deadline' }, due(p.deadlineWeek)),
-    ' · ', h('span', { 'data-field': 'schedule' }, SCHEDULE_WORDS[p.schedule]),
-    ...forecastAfter(forecast),
-    timeline);
+  const { fold, forecast } = timelined(p);
+  return h('div', { 'data-project': p.id, class: 'project-line' },
+    h('p', { class: 'project-words' },
+      h('span', { 'data-field': 'name' }, p.name), ': ',
+      h('span', { 'data-field': 'progress' }, `${percentDone(p)}% done`), ', ', h('span', { 'data-field': 'deadline' }, due(p.deadlineWeek)),
+      ' · ', h('span', { 'data-field': 'schedule' }, SCHEDULE_WORDS[p.schedule]),
+      ...forecastAfter(forecast)),
+    fold);
 };
 
 export interface UnitCard {

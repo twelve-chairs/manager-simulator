@@ -170,7 +170,24 @@ p.quiet { border: 0; padding: 0; }
 .timeline[data-late=true] [data-part=forecast] { fill: var(--bad); }
 .timeline [data-part=today] { fill: var(--ink); }
 .project [data-field=forecast], .project-line [data-field=forecast] { color: var(--muted); }
-.project:has(> .timeline[data-late=true]) [data-field=forecast], .project-line:has(> .timeline[data-late=true]) [data-field=forecast] { color: var(--bad); }
+.project:has(> .burndown-fold .timeline[data-late=true]) [data-field=forecast], .project-line:has(> .burndown-fold .timeline[data-late=true]) [data-field=forecast] { color: var(--bad); }
+.project-line > .project-words { margin: 0; }
+/* The timeline is the button that opens the project's burndown under it. @spec UI-WEEK-033 */
+.burndown-fold > summary { list-style: none; cursor: pointer; border-radius: 4px; }
+.burndown-fold > summary::-webkit-details-marker { display: none; }
+.burndown-fold > summary:hover .timeline [data-part=plan], .burndown-fold[open] > summary .timeline [data-part=plan] { stroke: var(--accent); }
+.burndown-fold > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.burndown-body { margin: 4px 0 6px; }
+.burndown { display: block; width: 100%; height: 110px; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; }
+.burndown line, .burndown polyline { fill: none; vector-effect: non-scaling-stroke; }
+.burndown [data-part=axis] { stroke: var(--line); stroke-width: 1; }
+.burndown [data-part=deadline] { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 2 3; }
+.burndown [data-part=today] { stroke: var(--ink); stroke-width: 1; }
+.burndown [data-part=plan] { stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 6 4; }
+.burndown [data-part=actual] { stroke: var(--accent); stroke-width: 2.5; stroke-linejoin: round; }
+.burndown [data-part=forecast] { stroke: var(--good); stroke-width: 2; stroke-dasharray: 1 4; stroke-linecap: round; }
+.burndown [data-part=forecast][data-late=true] { stroke: var(--bad); }
+.burndown-caption { margin: 2px 0 0; font-size: 0.75rem; color: var(--muted); }
 
 /* The team strip: a chip per engineer, each opening their card over the screen, above the strip.
    @spec UI-LINE-016, UI-LINE-017 */

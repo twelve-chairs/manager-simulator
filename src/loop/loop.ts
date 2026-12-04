@@ -28,8 +28,30 @@ const TIME_ORDER = { morning: 0, afternoon: 1, night: 2 } as const;
 
 /** Begins the run's next week: the level makes its moments, situations are presented, and both are ordered into one sequence. */
 // @spec LOOP-WEEK-005, LOOP-WEEK-008, LOOP-WEEK-010
+/**
+ * Records each project's progress as a turn begins: every active project, and a project that finished or was cancelled
+ * since its last record, once more, so its line ends where it ended. A second record in the same week replaces the first.
+ */
+// @spec LOOP-RUN-006
+function recordProgress(run: Run) {
+  // The run before this command shares the log, so the log and each list it changes are new, never changed in place.
+  const next = { ...run.progressLog };
+  for (const id of Object.keys(run.sim.projects).sort()) {
+    const p = run.sim.projects[id]!;
+    const log = next[id];
+    const done = p.status !== 'active';
+    if (done && (!log || log.at(-1)!.done)) continue;
+    const point = { week: run.sim.week, progress: p.progress, scope: p.scope, done };
+    if (!log) next[id] = [point];
+    else if (log.at(-1)!.week === point.week) next[id] = [...log.slice(0, -1), point];
+    else next[id] = [...log, point];
+  }
+  run.progressLog = next;
+}
+
 function beginWeek(run: Run, level: AnyLevel, content: Situation[]) {
   run.level = level.beginWeek(run.level, run.sim);
+  recordProgress(run);
   const levelMoments = level.moments(run.level, run.sim).filter((m) => m.open);
   const { engine, presented } = selectSituations(run.engine, run.sim, content, level.params.id, level.params.situationLimit, timingOf(run, level), levelMoments.length);
   run.engine = engine;
@@ -75,6 +97,7 @@ export function newRun(seed: number, content: Situation[], deps: Dependencies): 
     towardPromotion: null,
     ending: null,
     commands: [],
+    progressLog: {},
   };
   beginWeek(run, level, content);
   return run;

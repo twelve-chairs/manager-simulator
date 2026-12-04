@@ -9,6 +9,7 @@ Design: [turn-loop-design.md](turn-loop-design.md)
 - [x] **LOOP-RUN-003**: The turn loop shall return a new run from every command and leave the input run unchanged.
 - [x] **LOOP-RUN-004**: When a command is applied successfully, the turn loop shall append it to the run's command list; a command that fails shall not be recorded.
 - [x] **LOOP-RUN-005**: When a run is replayed from a seed, content and list of commands, the turn loop shall produce a run identical to the one those commands produced when applied one by one.
+- [x] **LOOP-RUN-006**: When a turn begins, the turn loop shall record on the run, for each active project and for each project that finished or was cancelled since its last record, the game week, the project's progress and scope, and whether it has finished or been cancelled, replacing a record made earlier in the same week, and shall record nothing more for a project once a record says it finished or was cancelled.
 
 ## Commands
 

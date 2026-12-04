@@ -4,8 +4,7 @@ import type { Run } from '../loop';
 import { bandWord } from './bands';
 import { h, type Child } from './dom';
 import { HELP_TOPICS, PANEL_HELP } from './help';
-import { peopleStrip, personChip, restlessSign } from './org';
-import { forecastWords, projectTimeline, timelineRange } from './timeline';
+import { forecastAfter, peopleStrip, personChip, restlessSign, timelinesFor } from './org';
 import { face } from './faces';
 import { lateness, moveLine, quitLine, shareWord } from './text';
 import type { Chip, LevelRenderer, MomentDetails, ScreenContext } from './app';
@@ -78,10 +77,8 @@ function habitControls(ctx: ScreenContext, withHelp: boolean): Child {
 // @spec UI-LINE-001, UI-LINE-002, UI-LINE-005, UI-LINE-006, UI-HELP-002
 function panels(ctx: ScreenContext): Child {
   const v = viewOf(ctx);
-  // The projects on one shared axis of weeks, each forecast at its pace so far (UI-LINE-020).
-  const week = ctx.run.sim.week;
-  const timed = new Map(v.projects.map((p) => [p.id, { ...p, startWeek: ctx.run.sim.projects[p.id]?.startWeek ?? week }]));
-  const range = timelineRange([...timed.values()], week);
+  // The projects on one shared axis of weeks, each forecast at its pace so far (UI-LINE-020), its burndown under it.
+  const timelined = timelinesFor(ctx, v.projects);
   return [
     peopleStrip('team', 'Your team', PANEL_HELP.team, v.people.map((p) => personChip(ctx, p,
         h(
@@ -108,20 +105,21 @@ function panels(ctx: ScreenContext): Child {
       { 'data-panel': 'projects', 'data-place': 'lead', class: 'projects' },
       h('h2', {}, 'Projects'),
       h('p', { 'data-part': 'help', class: 'help' }, PANEL_HELP.projects),
-      v.projects.map((p) =>
-        h(
+      v.projects.map((p) => {
+        const { fold, forecast } = timelined(p);
+        return h(
           'article',
           { 'data-project': p.id, class: 'project' },
           h('strong', { 'data-field': 'name' }, p.name),
           // @spec UI-LINE-020: the project on the shared timeline, its forecast in words beside its schedule
-          projectTimeline(timed.get(p.id)!, week, range),
+          fold,
           h('p', {},
             h('span', { 'data-field': 'progress' }, `${percentDone(p)}% done`), ', due week ', h('span', { 'data-field': 'deadline' }, p.deadlineWeek + 1),
             ' · ', h('span', { 'data-field': 'schedule' }, SCHEDULE_WORDS[p.schedule]),
-            ...((f) => (f ? [' · ', h('span', { 'data-field': 'forecast' }, f)] : []))(forecastWords(timed.get(p.id)!, week))),
+            ...forecastAfter(forecast)),
           h('p', {}, 'Risk ', h('span', { 'data-field': 'risk' }, bandWord('risk', p.risk)), ' · tech debt ', h('span', { 'data-field': 'tech-debt' }, bandWord('risk', p.techDebt))),
-        ),
-      ),
+        );
+      }),
     ),
     v.vacancies.length
       ? h(

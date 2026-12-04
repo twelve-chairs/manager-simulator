@@ -1,12 +1,11 @@
 import { draftObject } from './drafts';
-import { dueWords, forecastAfter, peopleStrip, personChip, restingPromises, restlessSign, stayChoices, turnWords, usualAnswers } from './org';
-import { panelTimelines } from './timeline';
+import { dueWords, peopleStrip, personChip, projectLine, restingPromises, restlessSign, stayChoices, timelinesFor, turnWords, usualAnswers } from './org';
 import { face } from './faces';
 import { icon, pips } from './icons';
 import { headcountWords, moverInto } from './chips';
 import { SENIOR_TUNING, headsLostLastMonth, quitLastMonth, shippedLastMonth, type CalibrationEntry, type ManagerView, type SeniorRecap, type SeniorState, type SeniorView } from '../levels/senior-manager';
 import type { Run } from '../loop';
-import { RATINGS, percentDone, type Rating } from '../sim';
+import { RATINGS, type Rating } from '../sim';
 import { bandWord } from './bands';
 import { h, type Child } from './dom';
 import { headsChangeLine, headsLostLine, lateness, quitLine, shareWord } from './text';
@@ -45,7 +44,6 @@ const HABITS = {
   skipLevel: { label: 'Skip-level listening', options: { none: 'None', monthly: 'Monthly' }, what: 'Each month you listen to one team directly: you see how it really is, and hear what its manager hasn’t said.' },
 } as const;
 const OVERSIGHT = { handsOff: 'Hands-off', coaching: 'Coaching', close: 'Close' } as const;
-const SCHEDULE_WORDS = { onSchedule: 'on schedule', behind: 'behind', overdue: 'overdue' } as const;
 
 const viewOf = (ctx: ScreenContext) => ctx.view as SeniorView;
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
@@ -80,7 +78,7 @@ function panels(ctx: ScreenContext): Child {
   const v = viewOf(ctx);
   const managers = new Map(v.managers.map((m) => [m.id, m]));
   // @spec UI-SENIOR-023: every team's projects on one timeline, forecast in months
-  const timelined = panelTimelines(v.teams.flatMap((t) => t.projects), (id) => ctx.run.sim.projects[id]?.startWeek, ctx.run.sim.week, turnWords('month', ctx.run.levelStartWeek));
+  const timelined = timelinesFor(ctx, v.teams.flatMap((t) => t.projects), turnWords('month', ctx.run.levelStartWeek));
   const team = (t: SeniorView['teams'][number]) => {
     const m = t.managerId ? managers.get(t.managerId) : undefined;
     return h(
@@ -94,15 +92,7 @@ function panels(ctx: ScreenContext): Child {
         ' and ', h('strong', { 'data-field': 'stress' }, bandWord('stress', t.stress)),
         ' · risk of losing people ', h('span', { 'data-field': 'attrition' }, bandWord('risk', t.attritionRisk))),
       h('p', { class: 'source' }, h('small', { 'data-field': 'source' }, sourceOf(t, managers))),
-      t.projects.map((p) => {
-        const [timeline, forecast] = timelined(p);
-        return h('p', { 'data-project': p.id, class: 'project-line' },
-          h('span', { 'data-field': 'name' }, p.name), ': ',
-          h('span', { 'data-field': 'progress' }, `${percentDone(p)}% done`), ', ', h('span', { 'data-field': 'deadline' }, dueWords(ctx.run.levelStartWeek, 'month', p.deadlineWeek)),
-          ' · ', h('span', { 'data-field': 'schedule' }, SCHEDULE_WORDS[p.schedule]),
-          ...forecastAfter(forecast),
-          timeline);
-      }),
+      t.projects.map((p) => projectLine(p, (d) => dueWords(ctx.run.levelStartWeek, 'month', d), timelined)),
     );
   };
   const card = (m: SeniorView['managers'][number]) =>

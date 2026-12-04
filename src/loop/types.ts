@@ -83,6 +83,14 @@ export interface WeekMoment {
   text?: string;
 }
 
+/** A project as a turn began: the game week, the progress made and the scope, and whether it had finished or been cancelled. */
+export interface ProgressPoint {
+  week: number;
+  progress: number;
+  scope: number;
+  done: boolean;
+}
+
 export interface Run {
   seed: number;
   levelId: string;
@@ -107,6 +115,8 @@ export interface Run {
   towardPromotion: ReviewResult['standing']['promotion'] | null;
   ending: 'burnout' | 'managedOut' | 'stayed' | 'completed' | null;
   commands: Command[];
+  /** Each project's progress as each turn began, for its burndown; rebuilt by replaying the commands, never saved. */
+  progressLog: Record<string, ProgressPoint[]>;
 }
 
 export type ApplyResult = { ok: true; run: Run } | { ok: false; error: string; run: Run };
