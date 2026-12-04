@@ -311,6 +311,32 @@ th, td { text-align: left; padding: 0.3rem 0.5rem; border-bottom: 1px solid var(
 .save .confirm button { margin: 4px 6px 0 0; }
 
 .measures .numbers { display: block; color: var(--muted); font-size: 0.78rem; }
+/* The review at a glance: the verdict and Acknowledge beside one line per measure, the numbers on request, what shaped
+   the period folded under its counts. @spec UI-REVIEW-014 */
+.review-grid { display: grid; gap: 1rem 2.5rem; align-items: start; }
+@media (min-width: 60rem) { .review-grid { grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr); } }
+.review-verdict > p { margin: 0 0 0.6rem; }
+.review-verdict ul { margin: 0 0 0.6rem; padding-left: 1.1rem; font-size: 0.92rem; }
+.review-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.6rem 2rem; margin-bottom: 0.6rem; }
+.review-head h1 { margin: 0; }
+.review-ack .primary { padding: 11px 28px; }
+.review .measures { width: 100%; border-collapse: collapse; }
+.review .measures th { font-size: 0.8rem; color: var(--muted); text-align: left; padding: 0 8px 4px 0; }
+.review .measures td { padding: 5px 8px 5px 0; border-top: 1px solid var(--line); vertical-align: middle; font-size: 0.92rem; }
+.review .measures td.result > [data-field=value] { white-space: nowrap; }
+.review .measures td.gauge { width: 96px; }
+.review .measures td.gauge > .aim-gauge { display: block; margin: 0; width: 90px; }
+.review .measures td.verdict { white-space: nowrap; }
+.review .measures .numbers { display: none; white-space: normal; }
+.review:has(.numbers-toggle[open]) .measures .numbers { display: block; }
+.numbers-toggle { margin-top: 0.5rem; font-size: 0.82rem; color: var(--muted); }
+.numbers-toggle > summary { cursor: pointer; }
+.debrief-fold { margin-top: 1.2rem; border-top: 1px solid var(--line); padding-top: 0.6rem; }
+.debrief-fold > summary { cursor: pointer; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; }
+.debrief-fold > summary h2 { display: inline; margin: 0; font-size: 1.1rem; }
+.debrief-counts { display: inline-flex; flex-wrap: wrap; gap: 4px 14px; color: var(--muted); font-size: 0.86rem; }
+.debrief-counts .icon { width: 15px; height: 15px; vertical-align: -3px; margin-right: 4px; }
+.debrief-counts [data-count=resolved] .icon { color: var(--good); }
 /* The review in pictures: an icon per measure, where it landed against its aim, an icon per debrief. @spec UI-REVIEW-010, UI-REVIEW-011, UI-REVIEW-012 */
 .measure-name { display: inline-flex; align-items: center; gap: 8px; }
 .measure-name .icon { flex: none; color: var(--muted); }

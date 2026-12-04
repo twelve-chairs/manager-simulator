@@ -358,6 +358,9 @@ function playInPage(options: InPage): PlaySummary {
       if (!text('[data-field=numbers]', m)) flag('review', `no numbers for ${name}`);
     }
     for (const d of qa('[data-debrief]')) checkDebrief(d);
+    // On a wide window the verdict's one action is in view without scrolling (UI-REVIEW-014).
+    const ack = q('[data-action=acknowledge]');
+    if (ack && window.innerWidth >= 960 && ack.getBoundingClientRect().bottom > window.innerHeight) flag('review', `Acknowledge below the fold at ${window.innerWidth}x${window.innerHeight}`);
     const ceiling = q('[data-field=ceiling]')?.textContent ?? null;
     summary.reviews.push({ week, rating: text('[data-field=rating]'), ceiling, outcome: text('[data-field=outcome]') });
   }

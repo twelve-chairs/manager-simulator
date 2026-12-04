@@ -225,6 +225,8 @@ const measureIcon = (id: string): IconName => MEASURE_ICONS[id] ?? (id.startsWit
 /** Each debrief's icon: dealt with, let wait, passed. */
 // @spec UI-REVIEW-012
 const DEBRIEF_ICONS = { resolved: 'check', ignored: 'inbox', expired: 'hourglass' } as const;
+/** How the period's moments went, counted in the folded list's summary. */
+const DEBRIEF_COUNT_WORDS = { resolved: 'dealt with', ignored: 'let wait', expired: 'passed' } as const;
 
 /** The review period in words, from its length in weeks: "the quarter", "these six months", "the year". */
 // @spec UI-REVIEW-013
@@ -1033,12 +1035,20 @@ export function createApp(root: HTMLElement, options: AppOptions) {
   }
 
   // @spec UI-REVIEW-001
+  // @spec UI-REVIEW-014
   function reviewScreen(ctx: ScreenContext, renderer: LevelRenderer) {
     const review = ctx.run.review!;
+    const count = (status: string) => review.debriefs.filter((d) => d.status === status).length;
     return h(
       'section',
       { 'data-screen': 'review', class: 'review' },
-      h('h1', { 'data-part': 'heading', tabindex: -1 }, `${capital(renderer.turn)} ${turnOf(ctx.run, renderer, ctx.run.sim.week - STEP[renderer.turn])} review`),
+      // The one thing to do here, beside the heading, so it is in view however long the verdict runs.
+      h('div', { 'data-part': 'review-head', class: 'review-head' },
+        h('h1', { 'data-part': 'heading', tabindex: -1 }, `${capital(renderer.turn)} ${turnOf(ctx.run, renderer, ctx.run.sim.week - STEP[renderer.turn])} review`),
+        h('div', { class: 'review-ack' }, h('button', { 'data-action': 'acknowledge', class: 'primary', onClick: () => ctx.send({ kind: 'acknowledge' }, 'acknowledge') }, 'Acknowledge'), ctx.errorFor('acknowledge'))),
+      h('div', { class: 'review-grid' },
+      // The verdict and what it means, with the one thing to do about it; the measures beside it.
+      h('div', { 'data-part': 'verdict', class: 'review-verdict' },
       // @spec UI-REVIEW-007
       h('p', { class: 'outcome', 'data-outcome': review.outcome }, icon(OUTCOME_ICONS[review.outcome]), h('strong', { 'data-field': 'outcome' }, review.outcome === 'stayed' ? renderer.stayed.outcome : OUTCOMES[review.outcome])),
       h('p', {}, 'Rating: ', h('strong', { 'data-field': 'rating' }, review.rating), ' ', h('small', { class: 'numbers', 'data-field': 'score' }, `score ${review.score.toFixed(2)}, from −1 to 1${bandOf(review.rating)}`)),
@@ -1046,25 +1056,37 @@ export function createApp(root: HTMLElement, options: AppOptions) {
       review.ceilingReason ? h('p', { class: 'ceiling', 'data-field': 'ceiling' }, review.ceilingReason) : null,
       standingLines(review.standing, (id) => renderer.measureName(ctx.view, id) ?? id, (id) => renderer.measureLever(id, ctx.view)),
       lossesLine(review.measures),
+      ),
+      h('div', { 'data-part': 'measures-panel', class: 'review-measures' },
       h(
         'table',
         { class: 'measures' },
-        h('tr', {}, h('th', {}, 'Measure'), h('th', {}, 'Result'), h('th', {}, 'Verdict')),
+        h('tr', {}, h('th', {}, 'Measure'), h('th', {}, 'Result'), h('th', { 'aria-hidden': 'true' }), h('th', {}, 'Verdict')),
         review.measures.map((m) =>
           h(
             'tr',
             { 'data-measure': m.id },
             h('td', { 'data-field': 'name' }, h('span', { class: 'measure-name' }, icon(measureIcon(m.id)), renderer.measureName(ctx.view, m.id) ?? m.id)),
-            h('td', {},
+            h('td', { class: 'result' },
               h('span', { 'data-field': 'value' }, renderer.measureValue(ctx.view, m.id, m.value) ?? round(m.value)),
-              aimGauge(m),
               h('small', { 'data-field': 'numbers', class: 'numbers' }, `${round(m.value)}; aim ${round(m.target)} ± ${round(m.tolerance)}, ${m.better} is better`)),
+            // @spec UI-REVIEW-011: where it landed, beside the result
+            h('td', { class: 'gauge' }, aimGauge(m)),
             // @spec UI-REVIEW-009
             h('td', { class: 'verdict' }, h('span', { 'data-part': 'verdict-icon', 'data-verdict': m.verdict, 'aria-hidden': 'true' }, icon(VERDICT_ICONS[m.verdict])), h('span', { 'data-field': 'verdict' }, VERDICTS[m.verdict])),
           ),
         ),
       ),
-      h('h2', {}, `What shaped ${periodWords(options.deps.levels.find((l) => l.params.id === ctx.run.levelId)?.params.reviewEveryWeeks)}`),
+      // The exact numbers are there for a player who wants them, not in the way of one who does not.
+      h('details', { 'data-part': 'numbers-toggle', class: 'numbers-toggle' }, h('summary', {}, 'Show the numbers')),
+      ),
+      ),
+      // What shaped the period, folded under a count of how it went; it is the long part, read when wanted.
+      h('details', { 'data-part': 'debriefs', class: 'debrief-fold' },
+      h('summary', {},
+        h('h2', {}, `What shaped ${periodWords(options.deps.levels.find((l) => l.params.id === ctx.run.levelId)?.params.reviewEveryWeeks)}`),
+        h('span', { 'data-part': 'debrief-counts', class: 'debrief-counts' },
+          (['resolved', 'ignored', 'expired'] as const).map((s) => h('span', { 'data-count': s }, icon(DEBRIEF_ICONS[s]), `${count(s)} ${DEBRIEF_COUNT_WORDS[s]}`)))),
       h(
         'ul',
         { class: 'debriefs' },
@@ -1080,7 +1102,7 @@ export function createApp(root: HTMLElement, options: AppOptions) {
           ),
         ),
       ),
-      h('div', {}, h('button', { 'data-action': 'acknowledge', onClick: () => ctx.send({ kind: 'acknowledge' }, 'acknowledge') }, 'Acknowledge'), ctx.errorFor('acknowledge')),
+      ),
     );
   }
 

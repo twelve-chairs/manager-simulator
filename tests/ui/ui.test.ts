@@ -1357,6 +1357,31 @@ describe('the review and ended screens in pictures', () => {
     expect($$(root, '[data-screen=review] h2').map((x) => x.textContent)).toContain('What shaped the quarter');
   });
 
+  // @spec UI-REVIEW-014
+  it('leads with the verdict and Acknowledge, the measures beside it, the numbers and what shaped the period folded', () => {
+    const r = atReview();
+    const { root } = makeApp({ run: r });
+    const verdict = $(root, '[data-screen=review] [data-part=verdict]');
+    const ack = $(root, '[data-screen=review] [data-part=review-head] [data-action=acknowledge]');
+    expect(ack.compareDocumentPosition(verdict) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(ack.classList.contains('primary')).toBe(true);
+    expect(ack.compareDocumentPosition($(root, '[data-part=measures-panel]')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect($(verdict, '[data-field=outcome]')).toBeTruthy();
+    expect($(verdict, '[data-part=rating-scale]')).toBeTruthy();
+    expect(($(root, '[data-part=numbers-toggle]') as HTMLDetailsElement).open).toBe(false);
+    expect(text(root, '[data-part=numbers-toggle] > summary')).toBe('Show the numbers');
+    const fold = $(root, '[data-screen=review] [data-part=debriefs]') as HTMLDetailsElement;
+    expect(fold.open).toBe(false);
+    expect($(fold, ':scope > summary h2').textContent).toMatch(/^What shaped /);
+    const n = (s: string) => r.review!.debriefs.filter((d) => d.status === s).length;
+    expect($$(fold, '[data-part=debrief-counts] > span').map((x) => [x.dataset.count, x.textContent, $(x, 'svg').getAttribute('data-icon')])).toEqual([
+      ['resolved', `${n('resolved')} dealt with`, 'check'],
+      ['ignored', `${n('ignored')} let wait`, 'inbox'],
+      ['expired', `${n('expired')} passed`, 'hourglass'],
+    ]);
+    expect($$(fold, '[data-debrief]')).toHaveLength(r.review!.debriefs.length);
+  });
+
   // @spec UI-REVIEW-011
   it('draws where each measure landed against its aim, better always to the right', () => {
     const { root } = makeApp({ run: atReview() });
