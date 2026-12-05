@@ -21,6 +21,10 @@ A game about the career of a software engineering manager, where the people reme
 
 ---
 
+<p align="center">
+  <a href="https://www.manager-simulator.io/"><img src="docs/images/week.png" alt="A line manager's week: two projects with their progress, forecast and an open burndown chart; a moment where an engineer pitches a risky idea, with four ways to answer; the team below, each with a face and a mood" width="900"></a>
+</p>
+
 ## A week in the job
 
 Monday morning, the project check-in: *Billing migration is behind. Re-plan it with the team, cut scope, move the deadline, or push on?*
@@ -40,6 +44,35 @@ Friday, the recap tells you who's more stressed, who learned something, and what
 - **Your energy is the budget.** Everything you take on yourself costs you. Push it to the edge for four weeks in a row and you burn out.
 - **Consequences you can trace.** Push back on a design review and it comes back as tech debt. Ignore what someone wants and they start looking around. The quarterly review connects the outcome to the choices that caused it.
 - **Good management actually wins.** On every build, a balance harness plays over a hundred seeded runs with scripted strategies, and the build fails unless sound practice clearly outscores always saying yes, always delegating, doing everything yourself and doing nothing.
+
+## See it
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/images/start.png" alt="The start screen: the career ladder from line manager to director and above"></td>
+    <td width="50%"><img src="docs/images/handover.png" alt="The promotion handover: a picture of the team before and after, and the people who could lead it"></td>
+  </tr>
+  <tr>
+    <td><b>Every promotion is a new job.</b> Start with five engineers and climb to running a whole organization.</td>
+    <td><b>Promoted.</b> Now pick who leads the team you're leaving, and live with what that costs them.</td>
+  </tr>
+  <tr>
+    <td><img src="docs/images/calibration.png" alt="Senior manager calibration: dots for the top ratings against the curve, and each team's case"></td>
+    <td><img src="docs/images/director.png" alt="A director's quarter: groups with their projects and quit risk, a moment about a conference keynote, and the people above and beside you"></td>
+  </tr>
+  <tr>
+    <td><b>Calibration.</b> Your teams hold five more top ratings than the curve allows. Whose do you hold back?</td>
+    <td><b>Director.</b> Groups, strategy bets, peers who want things, and marketing wants a keynote.</td>
+  </tr>
+  <tr>
+    <td><img src="docs/images/review.png" alt="The quarterly review: a rating on a five-step scale and every measure against its target"></td>
+    <td><img src="docs/images/week-dark.png" alt="The week screen in dark mode"></td>
+  </tr>
+  <tr>
+    <td><b>The review.</b> Every measure against its target, and how close you came to the next rating.</td>
+    <td><b>Dark mode,</b> for the night pages.</td>
+  </tr>
+</table>
 
 ## Status
 
@@ -154,6 +187,7 @@ Every push to `main` is typechecked, linted, unit- and end-to-end tested, built 
 | `.github/workflows/codeql.yml` | CodeQL code scanning |
 | `.github/dependabot.yml` | Weekly dependency and action updates |
 | `vite.config.ts` | Build configuration, including the plugin that compiles situations into the page |
+| `docs/images/` | Screenshots of the game, for this README |
 | `docs/high-level-design.md` | Project-level design |
 | `docs/intent/` | Component designs and their requirements (EARS specs) |
 | `docs/decisions/` | Project-level decision records |
