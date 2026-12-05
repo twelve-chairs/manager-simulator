@@ -140,6 +140,32 @@ test('Your habits and How to play open from the header over the columns, one at 
   await expect(page.locator('[data-panel=habits] > summary')).toBeFocused();
 });
 
+// @spec UI-LAYOUT-017
+test('a press outside an open pop-over closes it, and a press on another pop-over’s button opens that one', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await firstMoment(page);
+  const habits = page.locator('[data-panel=habits] [data-part=menu-body]');
+  await page.locator('[data-panel=habits] > summary').click();
+  await expect(habits).toBeVisible();
+  // a press inside keeps it open
+  await habits.click({ position: { x: 8, y: 8 } });
+  await expect(habits).toBeVisible();
+  // a press outside, in an empty corner of the page, closes it
+  await page.mouse.click(8, 892);
+  await expect(habits).toBeHidden();
+  // a press on another pop-over's button: the one open closes, that one opens
+  await page.locator('[data-panel=habits] > summary').click();
+  await page.locator('[data-panel=help] > summary').click();
+  await expect(habits).toBeHidden();
+  await expect(page.locator('[data-panel=help] [data-part=menu-body]')).toBeVisible();
+  // a person's card closes the same way
+  await page.locator('details.chip-card > summary').first().click();
+  await expect(page.locator('details.chip-card[open]')).toHaveCount(1);
+  await page.mouse.click(8, 892);
+  await expect(page.locator('details.chip-card[open]')).toHaveCount(0);
+  await expect(page.locator('[data-panel=help] [data-part=menu-body]')).toBeHidden();
+});
+
 // @spec UI-SAVE-009, UI-SAVE-011
 test('the save tools sit in the header as icons, and a discard asks under the header without moving the columns', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });

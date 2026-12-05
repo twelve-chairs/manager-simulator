@@ -6,7 +6,7 @@ import { REVIEW_TUNING, type Standing, type TowardPromotion } from '../review';
 import { RATING_TONES, bandWord } from './bands';
 import { h, type Child } from './dom';
 import { RATINGS } from '../sim';
-import { popover } from './popover';
+import { closeOnPressOutside, popover } from './popover';
 import { aimGauge, battery, icon, type IconName } from './icons';
 import { face, reactFaces, type FaceMemory } from './faces';
 import { crew, hero, turnTiles } from './start-art';
@@ -430,6 +430,7 @@ export function createApp(root: HTMLElement, options: AppOptions) {
   /** Another tab has written or removed the save since this tab last did: this tab's run is no longer the saved one. */
   let otherTab = false;
   const drafts = new Map<string, Record<string, string>>();
+  closeOnPressOutside(root, drafts);
   /** Each face's last drawn expression, kept only on the page (UI-FACE-013). */
   const faceMemory: FaceMemory = new Map();
   // Where the player is looking, kept only on the page (UI-WEEK-009): a reload never shows a reaction again.

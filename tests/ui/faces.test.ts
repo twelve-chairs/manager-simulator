@@ -236,6 +236,31 @@ describe('the week screen’s columns', () => {
     }
   });
 
+  // @spec UI-LAYOUT-017
+  it('closes an open pop-over on a press outside it, and keeps it closed across redraws', () => {
+    const { root } = makeApp({ run: playing(), attach: true });
+    const press = (el: Element) => el.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    const summary = (sel: string) => $(root, `${sel} > summary`);
+    // a header panel: a press inside keeps it open, a press outside closes it
+    summary('[data-panel=habits]').click();
+    press($(root, '[data-panel=habits] [data-part=menu-body]'));
+    expect(($(root, '[data-panel=habits]') as HTMLDetailsElement).open).toBe(true);
+    press($(root, '[data-scene]'));
+    expect(($(root, '[data-panel=habits]') as HTMLDetailsElement).open).toBe(false);
+    click(root, '[data-scene] [data-action=wait]');
+    expect(($(root, '[data-panel=habits]') as HTMLDetailsElement).open).toBe(false);
+    // a person's card
+    summary('details.chip-card').click();
+    expect(($(root, 'details.chip-card') as HTMLDetailsElement).open).toBe(true);
+    press(document.body);
+    expect(root.querySelector('details.chip-card[open]')).toBeNull();
+    // a panel's help
+    const help = $(root, 'details.panel-help') as HTMLDetailsElement;
+    help.open = true;
+    press($(root, 'header'));
+    expect(help.open).toBe(false);
+  });
+
   // @spec UI-LAYOUT-008
   it('puts the goals behind a target icon in the header’s first row, listing each with its text and progress', () => {
     const { root } = makeApp({ run: playing() });

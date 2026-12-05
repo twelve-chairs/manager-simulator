@@ -6,6 +6,23 @@ import type { ScreenContext } from './app';
  * player opens it, one open at a time among the pop-overs of the nearest element marked `data-menus` (else its siblings), and Escape closing it back to its button. Whether it
  * is open is page state kept in the drafts under `key`, so it survives redraws and never reaches the save.
  */
+/**
+ * Closes the pop-overs open in `root` when a pointer is pressed outside them: the header panels and the people's cards,
+ * whose open state is kept in the drafts, and the panels' help. It listens on the press, before any click handler redraws
+ * the screen, so what was pressed is still in the page it was pressed in.
+ */
+// @spec UI-LAYOUT-017
+export function closeOnPressOutside(root: HTMLElement, drafts: ScreenContext['drafts']): void {
+  root.ownerDocument.addEventListener('pointerdown', (e) => {
+    const target = e.target instanceof Node ? e.target : null;
+    for (const open of root.querySelectorAll<HTMLDetailsElement>('details.menu[open], details.panel-help[open]')) {
+      if (target && open.contains(target)) continue;
+      open.open = false;
+      if (open.dataset.key) drafts.set(open.dataset.key, { open: 'false' });
+    }
+  }, true);
+}
+
 export function popover(ctx: ScreenContext, panel: HTMLDetailsElement, key: string): HTMLDetailsElement {
   const summary = panel.querySelector<HTMLElement>(':scope > summary')!;
   const body = h('div', { 'data-part': 'menu-body', class: 'menu-body' }, [...panel.childNodes].filter((n) => n !== summary));
