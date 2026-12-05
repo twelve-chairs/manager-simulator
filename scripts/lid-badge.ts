@@ -49,12 +49,15 @@ export function readArrow(root: string): Arrow {
   return { specs, cited, tested };
 }
 
+/** Orders IDs by their code units, the same on every machine. */
+const byCodeUnits = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
+
 /** What is wrong with the arrow: citations of IDs with no spec, and implemented specs no test cites. */
 export function problems(a: Arrow): { dangling: string[]; untested: string[] } {
   const ids = new Set(a.specs.map((s) => s.id));
   return {
-    dangling: [...a.cited.keys()].filter((id) => !ids.has(id)).sort(),
-    untested: a.specs.filter((s) => s.marker === 'x' && !a.tested.has(s.id)).map((s) => s.id).sort(),
+    dangling: [...a.cited.keys()].filter((id) => !ids.has(id)).sort(byCodeUnits),
+    untested: a.specs.filter((s) => s.marker === 'x' && !a.tested.has(s.id)).map((s) => s.id).sort(byCodeUnits),
   };
 }
 
