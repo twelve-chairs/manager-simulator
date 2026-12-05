@@ -1,5 +1,5 @@
 import { callBack } from './callbacks';
-import { applyEffects, behindScheduleProjects, overdueProjects, type Effect, type Rating, type SimState } from '../../sim';
+import { applyEffects, behindScheduleProjects, overdueProjects, percentDone, type Effect, type Rating, type SimState } from '../../sim';
 import { RATING_WORDS, action, band, calmRisk, generatePerson, generateProject, isEngineer, peopleNames, personEffect, playerEffect, projectEffect, projectNames, subjectValid, teamEngineers, teamProjects, workServes } from './core';
 import { breatherOf } from './habits';
 import { reaction } from './reactions';
@@ -357,7 +357,11 @@ function rollBack(sim: SimState, effects: Effect[], item: WorkItem, thing: strin
   const slip = p ? Math.min(R.progress, Math.floor(p.progress)) : 0;
   if (p && slip > 0) effects.push(projectEffect(p.id, 'progress', -slip, action(ROLL_BACK)));
   if (onCall) effects.push(personEffect(onCall, 'stress', R.stress, action(ROLL_BACK)));
-  return said(reaction('rollBack', p?.name ?? thing));
+  // What it cost and what it did not give, in so many words: rolled back every time, the answers otherwise read alike.
+  const [from, to] = p ? [percentDone(p), percentDone({ ...p, progress: p.progress - slip })] : [0, 0];
+  const cost = !p || slip === 0 ? '' : from === to ? ` ${p.name} loses a little of its progress.` : ` ${p.name} goes back from ${from}% to ${to}% done.`;
+  const unlearned = onCall ? ` ${sim.people[onCall]!.name} learns nothing from it, so the next page like it comes to you too.` : '';
+  return said(`${reaction('rollBack', p?.name ?? thing)}${cost}${unlearned}`);
 }
 
 /** A night page: roll back, take it over, back the on-call engineer up, or leave it with them. */

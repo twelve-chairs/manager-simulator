@@ -94,11 +94,23 @@ function panels(ctx: ScreenContext): Child {
 
 /** Headcount planning: each senior manager's ask in their words, with what the player can see beside it. */
 // @spec UI-DIR-007
-export function headcount(m: { settled?: string[]; asks?: AskView[] }): Child {
+/** The numbers an ask for heads weighs, side by side, each under its label: needed, asked for, and to place. */
+// @spec UI-DIR-025
+function planSums(m: { asks?: AskView[]; planned?: number; heads?: number }): Child {
+  const sums: [string, number | undefined][] = [
+    ['The plan needs', m.planned],
+    ['Asked for in all', m.asks?.length ? m.asks.reduce((n, a) => n + a.size, 0) : undefined],
+    ['Yours to place', m.heads],
+  ];
+  const shown = sums.filter((s): s is [string, number] => s[1] !== undefined);
+  return shown.length ? h('dl', { 'data-detail': 'plan-sums', class: 'plan-sums' }, shown.map(([label, n]) => h('div', {}, h('dt', {}, label), h('dd', {}, String(n))))) : null;
+}
+
+export function headcount(m: { settled?: string[]; asks?: AskView[]; planned?: number; heads?: number }): Child {
   const settled = m.settled?.length ? h('div', { 'data-detail': 'settled' }, h('h3', {}, 'Since the last planning'), h('ul', {}, m.settled.map((line) => h('li', {}, line)))) : null;
-  return h('div', {}, settled, h('ul', { 'data-detail': 'asks', class: 'asks' }, (m.asks ?? []).map((a) =>
+  return h('div', {}, settled, planSums(m), h('ul', { 'data-detail': 'asks', class: 'asks' }, (m.asks ?? []).map((a) =>
     h('li', { 'data-ask': a.groupId },
-      h('strong', {}, `${a.lead}, ${a.group}: ${a.size}`), ' ',
+      h('strong', {}, `${a.lead}, ${a.group}: asks for ${a.size}`), ' ',
       h('span', { 'data-field': 'voice' }, a.voice),
       h('p', { 'data-field': 'facts', class: 'facts' }, askFacts(a)),
       askHistory(a) ? h('p', { 'data-field': 'history', class: 'facts' }, askHistory(a)) : null))));

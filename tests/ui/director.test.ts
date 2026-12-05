@@ -149,7 +149,10 @@ describe('the director’s scenes', () => {
     const rows = $$(root, '[data-detail=asks] [data-ask]');
     expect(rows).toHaveLength(m.asks!.length);
     const a = m.asks![0]!;
-    expect(rows[0]!.textContent).toContain(`${run.sim.people[a.leadId]!.name}, ${run.sim.teams[a.groupId]!.name}: ${a.size}`);
+    expect(rows[0]!.textContent).toContain(`${run.sim.people[a.leadId]!.name}, ${run.sim.teams[a.groupId]!.name}: asks for ${a.size}`);
+    // @spec UI-DIR-025: the numbers side by side, each under its label
+    const sums = $$(root, '[data-detail=plan-sums] > div').map((d) => [text(d, 'dt'), text(d, 'dd')]);
+    expect(sums).toEqual([['Asked for in all', String(m.asks!.reduce((n, x) => n + x.size, 0))], ['Yours to place', String(m.heads)]]);
     expect(text(rows[0]!, '[data-field=voice]')).toMatch(/^".+"$/);
     expect(text(rows[0]!, '[data-field=facts]')).toMatch(/ at the survey; (nothing on|\d+ projects?, \d+ behind)/);
     expect(rows[0]!.querySelector('[data-field=history]')).toBeNull();

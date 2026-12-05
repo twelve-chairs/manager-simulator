@@ -89,6 +89,10 @@ describe('what the handover changes, in pictures', () => {
     const units = $$(pic, '[data-part=after] .ho-unit');
     expect(units.map((u) => u.dataset.unit)).toEqual(['yours', 'joining', 'joining']);
     expect(text(units[0]!, '[data-part=open-seat]')).toBe('?');
+    // captioned, so the marks read on their own
+    expect(text(pic, '[data-part=before] > .ho-caption')).toBe('Now');
+    expect(text(pic, '[data-part=after] > .ho-caption')).toBe('After');
+    expect(units.map((u) => text(u, '.ho-caption'))).toEqual(['Who leads them?', 'New to you', 'New to you']);
     expect($$(units[0]!, 'svg[data-face]').map((f) => f.getAttribute('data-face'))).toEqual(people);
   });
 

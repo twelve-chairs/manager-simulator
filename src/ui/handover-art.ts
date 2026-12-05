@@ -20,7 +20,8 @@ interface Person {
 const joining = () =>
   h('span', { class: 'ho-unit', 'data-unit': 'joining' },
     h('span', { class: 'ho-seat ho-seat-new' }),
-    h('span', { class: 'ho-dots' }, Array.from({ length: 4 }, () => h('span', { class: 'ho-dot' }))));
+    h('span', { class: 'ho-dots' }, Array.from({ length: 4 }, () => h('span', { class: 'ho-dot' }))),
+    h('span', { class: 'ho-caption' }, 'New to you'));
 
 // @spec UI-HAND-006
 export function handoverPicture(people: readonly Person[], mood: (p: Person) => number): HTMLElement {
@@ -28,16 +29,19 @@ export function handoverPicture(people: readonly Person[], mood: (p: Person) => 
   return h('div', { 'data-part': 'handover-picture', class: 'ho-picture', 'aria-hidden': 'true' },
     h('div', { class: 'ho-org', 'data-part': 'before' },
       h('span', { class: 'ho-you' }, face(YOU, { mouth: 3, stress: 1 })),
-      h('span', { class: 'ho-row' }, people.map(faceOf))),
+      h('span', { class: 'ho-row' }, people.map(faceOf)),
+      h('span', { class: 'ho-caption' }, 'Now')),
     h('span', { class: 'ho-arrow' }, icon('arrow')),
     h('div', { class: 'ho-org', 'data-part': 'after' },
       h('span', { class: 'ho-you' }, face(YOU, { mouth: 3, stress: 1 })),
       h('span', { class: 'ho-units' },
         h('span', { class: 'ho-unit', 'data-unit': 'yours' },
           h('span', { class: 'ho-seat ho-seat-open', 'data-part': 'open-seat' }, '?'),
-          h('span', { class: 'ho-row ho-small' }, people.map(faceOf))),
+          h('span', { class: 'ho-row ho-small' }, people.map(faceOf)),
+          h('span', { class: 'ho-caption' }, 'Who leads them?')),
         joining(),
-        joining())));
+        joining()),
+      h('span', { class: 'ho-caption' }, 'After')));
 }
 
 /** A skill band as a row of five pips, as many filled as the band and one. */

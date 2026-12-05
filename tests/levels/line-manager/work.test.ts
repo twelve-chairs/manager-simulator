@@ -303,7 +303,15 @@ describe('on-call moments', () => {
     expect(r.sim.people[out.onCall]!.stress).toBe(start.people[out.onCall]!.stress + R.stress);
     expect(r.sim.people[out.onCall]!.skill).toBe(start.people[out.onCall]!.skill);
     expect(r.level.items).toEqual([]);
-    expect(r.reaction.length).toBeGreaterThan(0);
+    // says what it cost and what it did not give
+    const name = start.people[out.onCall]!.name;
+    const scope = start.projects[p]!.scope;
+    const from = Math.floor((20 / scope) * 100);
+    const to = Math.floor(((20 - R.progress) / scope) * 100);
+    expect(r.reaction).toContain(from === to ? `${start.projects[p]!.name} loses a little of its progress.` : `${start.projects[p]!.name} goes back from ${from}% to ${to}% done.`);
+    expect(r.reaction).toContain(`${name} learns nothing from it, so the next page like it comes to you too.`);
+    const big = patch(out.sim, (s) => { s.projects[p]!.scope = 20; s.projects[p]!.progress = 10; });
+    expect(choose(out.level, big, momentFor(out.level, out.id).id, 'rollBack').reaction).toContain(`${start.projects[p]!.name} goes back from 50% to ${Math.floor(((10 - R.progress) / 20) * 100)}% done.`);
     // never below zero
     const fresh = patch(out.sim, (s) => (s.projects[p]!.progress = 2));
     expect(choose(out.level, fresh, momentFor(out.level, out.id).id, 'rollBack').sim.projects[p]!.progress).toBe(0);

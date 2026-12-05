@@ -129,8 +129,13 @@ describe('the VP’s week screen', () => {
     const asked = show(begun, planning.id);
     enter(asked.root);
     expect($$(asked.root, '[data-detail=asks] [data-ask]')).toHaveLength(3);
+    // @spec UI-DIR-025: what the plan needs and what is asked for, side by side; what there is to place once given
+    const sums = () => $$(asked.root, '[data-detail=plan-sums] > div').map((d) => text(d, 'dt'));
+    expect(sums()).toEqual(['The plan needs', 'Asked for in all']);
+    expect(text(asked.root, '[data-detail=plan-sums] > div:first-child dd')).toBe(String(planning.planned));
     click(asked.root, '[data-choice=plan]');
     if (scene(asked.root) === 'reaction') click(asked.root, '[data-action=continue]');
+    expect(sums()).toEqual(['The plan needs', 'Asked for in all', 'Yours to place']);
     expect(text(asked.root, '[data-scene]')).toMatch(/The leadership team gave you \d+ new heads for the year/);
     expect(asked.root.querySelector('[data-choice=strain]')).not.toBeNull();
     const priority = begun.moments.find((m) => m.kind === 'priority')!;

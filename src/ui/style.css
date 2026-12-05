@@ -461,6 +461,8 @@ td.verdict { white-space: nowrap; }
 .ho-small .face { width: 18px; height: 18px; }
 .ho-arrow .icon { width: 28px; height: 28px; color: var(--accent); }
 .ho-units { display: flex; gap: 10px; }
+.ho-caption { font-size: 0.72rem; color: var(--muted); line-height: 1.2; text-align: center; }
+.ho-org > .ho-caption { font-weight: 600; letter-spacing: 0.02em; }
 .ho-unit { display: grid; justify-items: center; gap: 4px; padding: 6px 8px; border-radius: 8px; background: var(--chip); }
 .ho-seat { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 0.8rem; }
 .ho-seat-open { border: 2px dashed var(--accent); color: var(--accent); background: var(--surface); }
@@ -583,6 +585,11 @@ button.with-icon > .icon { width: 16px; height: 16px; flex: none; }
    the references opening over the scene; a slimmer settle bar. @spec UI-SENIOR-027 */
 [data-part=curve] { margin: 0; }
 [data-part=curve] .curve-more { display: block; margin-top: 2px; font-size: 0.82rem; color: var(--muted); line-height: 1.35; }
+/* Planning's numbers side by side, each under its label. @spec UI-DIR-025 */
+.plan-sums { display: flex; flex-wrap: wrap; gap: 6px 22px; margin: 0 0 0.7rem; }
+.plan-sums > div { display: grid; gap: 1px; }
+.plan-sums dt { font-size: 0.76rem; color: var(--muted); }
+.plan-sums dd { margin: 0; font-family: var(--display); font-size: 1.35rem; font-weight: 600; line-height: 1.1; }
 .calib-tools { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin: 0.6rem 0 0.2rem; }
 .calib-tools > .calib-button { margin: 0; }
 .calib-tools > details.fold { margin: 0; }
