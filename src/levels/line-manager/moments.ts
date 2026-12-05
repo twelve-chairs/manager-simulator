@@ -4,7 +4,7 @@ import { RATING_WORDS, action, band, calmRisk, generatePerson, generateProject, 
 import { breatherOf } from './habits';
 import { reaction } from './reactions';
 import { ACCEPT_INTAKE, CHECK_IN, DECLINE_INTAKE, DELEGATE, DO_IT_YOURSELF, FINAL_EVALUATION, INTERVIEW, LINE_TUNING, MOMENT_KINDS, ON_CALL, PAY_DOWN, ROLL_BACK, SMALLER_CHANGE } from './tuning';
-import { FELL_SHORT, WORK_LABELS, consequence, repeatAsks, tallyProgress, workChoices } from './work';
+import { FELL_SHORT, WORK_LABELS, consequence, longestWaiting, repeatAsks, tallyProgress, workChoices } from './work';
 import type { ChoiceResult, LevelMoment, LevelResult, LineState, MomentChoice, WorkItem } from './types';
 
 /** The engineer the night pages habit puts on call this week, if any. */
@@ -233,6 +233,32 @@ function assignRoutineWork(b: WeekBuilder) {
     if (able[0]) s.routineWork[item.id] = able[0];
   }
   for (const id of Object.keys(s.routineWork)) b.covered.add(id);
+  assignWaitedWork(b);
+}
+
+/**
+ * Work that would give someone what they have waited for, given to whoever has waited longest when the habit says so:
+ * a customer request, or a design review with no debt worth paying down, since paying it down is the player's call.
+ */
+// @spec LINE-HABIT-024
+function assignWaitedWork(b: WeekBuilder) {
+  const { s, sim } = b;
+  s.waitedWork = {};
+  if (s.habits.stretchWork !== 'waiting') return;
+  for (const item of b.open(['designReview', 'customerRequest']).filter((i) => !b.covered.has(i.id))) {
+    if (item.kind === 'designReview' && (item.subject.kind !== 'project' || band(sim.projects[item.subject.id]?.techDebt ?? 0) >= LINE_TUNING.payDown.band)) continue;
+    const requester = item.subject.kind === 'person' ? item.subject.id : undefined;
+    const who = longestWaiting(s, sim, item, [requester, breatherOf(s, sim)]);
+    if (!who) continue;
+    s.waitedWork[item.id] = who;
+    b.covered.add(item.id);
+  }
+}
+
+/** Gives a work item to an engineer as a work moment's choice would, for a habit that gives it with no moment. */
+export function giveAsChosen(s: LineState, sim: SimState, item: WorkItem, id: string, effects: Effect[]): boolean {
+  const picked = pickGive({ s, sim, moment: { id: '', kind: 'work', ref: item.id, week: sim.week, day: 0, time: 'morning', choices: [], status: 'open' }, choiceId: `give:${id}`, effects }, item, WORK_LABELS[item.kind]);
+  return picked.ok;
 }
 
 /** Routine reviews left only because everyone who could take them is strained are one problem, and one moment. */

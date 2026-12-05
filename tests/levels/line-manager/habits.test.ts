@@ -11,7 +11,7 @@ const actionCauses = (log: { cause: { kind: string; actionId?: string } }[]) =>
 describe('habits', () => {
   // @spec LINE-HABIT-001
   it('starts every run with the default habits', () => {
-    expect(run(1).level.habits).toEqual({ nightPages: 'rotation', oneOnOnes: 'fortnightly', approvals: 'me', ceremonies: 'full', growth: 'nobody', breather: 'nobody' });
+    expect(run(1).level.habits).toEqual({ nightPages: 'rotation', oneOnOnes: 'fortnightly', approvals: 'me', ceremonies: 'full', growth: 'nobody', breather: 'nobody', stretchWork: 'decide' });
   });
 
   // @spec LINE-HABIT-002

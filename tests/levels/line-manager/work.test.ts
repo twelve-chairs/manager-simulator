@@ -1,7 +1,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { PERSONALITIES } from '../../../src/personalities';
-import { CALLBACKS, LINE_TUNING, NAMES, WORK_KINDS, beginWeek, chooseMoment, view, type LineState, type WorkItem } from '../../../src/levels/line-manager';
+import { CALLBACKS, LINE_TUNING, NAMES, WORK_KINDS, beginWeek, chooseMoment, setHabit, view, type LineState, type WorkItem } from '../../../src/levels/line-manager';
 import { workChoices } from '../../../src/levels/line-manager/work';
 import type { Person, SimState } from '../../../src/sim';
 import { begin, choose, end, engineers, expectRefused, momentFor, patch, projects, quietRun, run, seeds, teamOf, withItem } from './fixtures';
@@ -597,6 +597,42 @@ describe('trades in routine work', () => {
     const changed = (over: Partial<Person>) => { const s = structuredClone(later); Object.assign(s.people[d]!, over); return s; };
     expect(labels(known, changed({ stress: 70 }))).toEqual([]);
     expect(labels({ ...known, learnedWants: { [d]: { want: 'recognition', week: 0 } } }, changed({ want: 'recognition' }))).toEqual([]);
+  });
+
+  // @spec LINE-HABIT-024
+  it('gives work someone waited for to whoever has waited longest, by the habit, as a stretch when it is one', () => {
+    const q = quietRun(1);
+    const setup = patch(q.sim, (s) => {
+      const [a, b, c, d, ...rest] = Object.keys(s.people).sort();
+      for (const x of rest) Object.assign(s.people[x]!, { skill: 10, stress: 50 });
+      for (const x of [a!, b!]) Object.assign(s.people[x]!, { skill: 80, stress: 70 });
+      Object.assign(s.people[c!]!, { skill: 20, stress: 10 });
+      Object.assign(s.people[d!]!, { skill: 20, stress: 20, want: 'growth' });
+      s.projects[project(s).id]!.techDebt = 0;
+    });
+    const d = engineers(setup)[3]!;
+    const sim = { ...setup, week: setup.people[d]!.wantServedWeek + LINE_TUNING.wantShownWeeks };
+    const known = { ...q.level, learnedWants: { [d]: { want: 'growth' as const, week: 0 } } };
+    const made = (habitValue: string) => {
+      const set = setHabit(known, sim, 'stretchWork', habitValue);
+      if (!set.ok) throw new Error(set.error);
+      const { level, id } = withItem(set.level, { kind: 'designReview', subject: project(sim), size: 5, difficulty: 50, lastWeek: sim.week + 2 });
+      return { level: begin(level, sim), id };
+    };
+    // asked each time, it is a moment
+    const asked = made('decide');
+    expect(asked.level.moments.some((m) => m.ref === asked.id)).toBe(true);
+    // by the habit, no moment, and it is theirs at the week's end: a stretch, so they grow and it falls short a little
+    const given = made('waiting');
+    expect(given.level.moments.some((m) => m.ref === given.id)).toBe(false);
+    const after = end(given.level, sim);
+    expect(after.sim.people[d]!.skill).toBe(sim.people[d]!.skill + LINE_TUNING.work.stretchSkill);
+    expect(after.sim.people[d]!.stress).toBeGreaterThan(sim.people[d]!.stress);
+    expect(after.sim.people[d]!.history.some((n) => n.note === 'Took on a design review')).toBe(true);
+    expect(after.recap.habits).toContain(`${sim.people[d]!.name} took the design review they had waited for.`);
+    expect(after.level.items.some((i) => i.id === given.id)).toBe(false);
+    // and the habit's setting is checked like any other
+    expect(setHabit(known, sim, 'stretchWork', 'sometimes').ok).toBe(false);
   });
 
   // @spec LINE-WORK-002, LINE-WORK-008

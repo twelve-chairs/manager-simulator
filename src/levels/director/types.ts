@@ -264,6 +264,8 @@ export interface DirectorState {
   /** The peer and group of the last ask, and how many asks there have been. */
   lastAsk?: { peerId: string; groupId: string };
   peerAsks?: number;
+  /** Each peer whose last ask the player answered with a trade (DIR-PEER-005). */
+  tradedLast?: Record<string, boolean>;
   /** The week each group last received heads, so its people don't say nobody has done anything about a shortage. */
   headsPlaced?: Record<string, number>;
   /** Per senior manager: how far above or below their need they ask, drawn once; how often each of their lines has been said; and when they were last refused. */

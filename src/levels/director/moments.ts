@@ -266,7 +266,9 @@ function peerAskDrafts(s: DirectorState, sim: SimState): Draft[] {
   const g = groups.find((x) => x !== s.lastAsk?.groupId) ?? groups[0];
   if (!g) return [];
   const subject = PEER_ASKS[(s.peerAsks ?? 0) % PEER_ASKS.length]!;
-  return [{ kind: 'peerAsk', personId: peer, groupId: g, title: `${name(sim, peer)} needs something`, text: `${name(sim, peer)} needs ${groupName(sim, g)} ${subject}.`, choices: CHOICES.peerAsk }];
+  // @spec DIR-PEER-005
+  const choices = s.tradedLast?.[peer] ? CHOICES.peerAsk.map((c) => (c.id === 'negotiate' ? { ...c, label: `${c.label}; you traded last time they asked, and a second trade running earns none of their trust` } : c)) : CHOICES.peerAsk;
+  return [{ kind: 'peerAsk', personId: peer, groupId: g, title: `${name(sim, peer)} needs something`, text: `${name(sim, peer)} needs ${groupName(sim, g)} ${subject}.`, choices }];
 }
 
 /** Groups grown too large for one senior manager, or shrunk too small to carry one. */
@@ -586,9 +588,12 @@ function chooseTrouble({ s, sim0, m, choiceId, log }: Ctx): Handled {
   return { ok: true, sim, reaction: `${name(sim0, lead)} goes. ${groupName(sim, g)} has no senior manager for now.` };
 }
 
-function choosePeerAsk({ sim0, m, choiceId, log }: Ctx): Handled {
+function choosePeerAsk({ s, sim0, m, choiceId, log }: Ctx): Handled {
   const peer = m.personId!;
   const p = T.peer;
+  // @spec DIR-PEER-005
+  const again = s.tradedLast?.[peer] === true;
+  (s.tradedLast ??= {})[peer] = choiceId === 'negotiate';
   if (choiceId === 'agree') {
     const sim = apply(sim0, [value('team', m.groupId!, 'stress', p.askStress, 'director.peer'), value('person', peer, 'trust', p.agreeTrust, 'director.peer')], log);
     return { ok: true, sim, reaction: `${name(sim0, peer)} is grateful. ${groupName(sim, m.groupId!)} is busier.` };
@@ -597,8 +602,10 @@ function choosePeerAsk({ sim0, m, choiceId, log }: Ctx): Handled {
   if (choiceId === 'negotiate') {
     const trusted = sim0.people[peer]!.trust >= p.negotiateAt;
     const part = trusted && m.groupId ? [value('team', m.groupId, 'stress', p.tradeStress, 'director.peer')] : [];
-    const sim = apply(sim0, [value('person', peer, 'trust', trusted ? p.negotiateTrust : -p.negotiateTrust, 'director.peer'), ...part], log);
-    return { ok: true, sim, reaction: trusted ? `You trade what each of you can give. ${groupName(sim0, m.groupId!)} takes on part of it.` : `${name(sim0, peer)} doesn't trust you enough to trade, and hears it as a no.` };
+    const gain = !trusted ? -p.negotiateTrust : again ? 0 : p.negotiateTrust;
+    const sim = apply(sim0, [...(gain ? [value('person', peer, 'trust', gain, 'director.peer')] : []), ...part], log);
+    const traded = `You trade what each of you can give. ${groupName(sim0, m.groupId!)} takes on part of it.`;
+    return { ok: true, sim, reaction: !trusted ? `${name(sim0, peer)} doesn't trust you enough to trade, and hears it as a no.` : again ? `${traded} ${name(sim0, peer)} goes along with it, but wanted a plain yes this time.` : traded };
   }
   const sim = apply(sim0, [value('person', peer, 'trust', -p.refuseTrust, 'director.peer')], log);
   return { ok: true, sim, reaction: choiceId === 'refuse' ? `${name(sim0, peer)} takes the no, and remembers it.` : `You trade what each of you can give.` };

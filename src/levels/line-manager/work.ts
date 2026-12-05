@@ -197,6 +197,14 @@ function waitedFor(level: LineState, sim: SimState, id: string, item: WorkItem):
   return workServes(item.kind).includes(sim.people[id]!.want) && !repeatAsks(sim, id, item) ? weeksWithout(level, sim, id) : undefined;
 }
 
+/** Of those who could be given an item, the one below strained who has waited longest for what it would give them. */
+// @spec LINE-HABIT-024
+export function longestWaiting(level: LineState, sim: SimState, item: WorkItem, exclude: readonly (string | undefined)[]): string | undefined {
+  return teamEngineers(level, sim)
+    .filter((id) => !exclude.includes(id) && band(sim.people[id]!.stress) < 3 && waitedFor(level, sim, id, item) !== undefined)
+    .sort((a, b) => waitedFor(level, sim, b, item)! - waitedFor(level, sim, a, item)! || (a < b ? -1 : 1))[0];
+}
+
 /** The label of a choice giving work to an engineer: with how often they were asked lately, when it wears on them, or how long they have waited for what it gives. */
 function giveLabel(level: LineState, sim: SimState, id: string, item: WorkItem): string {
   const name = sim.people[id]!.name;

@@ -12,13 +12,14 @@ const OPTIONS: Record<HabitId, readonly string[] | 'engineer'> = {
   ceremonies: ['full', 'light'],
   growth: 'engineer',
   breather: 'engineer',
+  stretchWork: ['decide', 'waiting'],
 };
 /** The setting of a habit that names an engineer when it names nobody. */
 /** The breather's setting that follows whoever is most stressed, each until rested. */
 export const MOST_STRESSED = 'mostStressed';
 const NOBODY = { approvals: 'me', growth: 'nobody', breather: 'nobody' } as const;
 
-export const DEFAULT_HABITS: Habits = { nightPages: 'rotation', oneOnOnes: 'fortnightly', approvals: 'me', ceremonies: 'full', growth: 'nobody', breather: 'nobody' };
+export const DEFAULT_HABITS: Habits = { nightPages: 'rotation', oneOnOnes: 'fortnightly', approvals: 'me', ceremonies: 'full', growth: 'nobody', breather: 'nobody', stretchWork: 'decide' };
 
 /** Changes one habit; moments already produced keep the choices they were made with. */
 // @spec LINE-HABIT-002, LINE-HABIT-003

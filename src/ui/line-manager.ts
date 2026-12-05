@@ -36,6 +36,11 @@ const HABITS: Record<HabitId, { label: string; what: string; options: Record<str
     options: { full: 'Full', light: 'Light' },
   },
   growth: { label: 'Growth focus', what: 'One engineer you coach each week.', options: { nobody: 'Nobody' } },
+  stretchWork: {
+    label: 'Work someone waited for',
+    what: 'A customer request, or a design review with no debt to pay down, that would give an engineer what they’ve gone weeks without. Given by the habit, it goes to whoever has waited longest, as a stretch when it’s beyond them.',
+    options: { decide: 'Ask me each time', waiting: 'Give it to whoever has waited longest' },
+  },
   breather: { label: 'Breather', what: 'One engineer off routine work and night pages, recovering each week until they’re rested, when it frees itself or moves on. The others cover for them, and projects move a little slower.', options: { nobody: 'Nobody', mostStressed: 'Whoever is most stressed' } },
 };
 const HABIT_IDS = Object.keys(HABITS) as HabitId[];

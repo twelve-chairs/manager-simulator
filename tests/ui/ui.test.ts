@@ -434,7 +434,7 @@ describe('the scene', () => {
     const r = run();
     const { root, app } = makeApp({ run: r });
     expect(scene(root)).toBe('before-monday');
-    expect($$(root, '[data-scene] [data-habit]').map((h) => h.dataset.habit)).toEqual(['nightPages', 'oneOnOnes', 'approvals', 'ceremonies', 'growth', 'breather']);
+    expect($$(root, '[data-scene] [data-habit]').map((h) => h.dataset.habit)).toEqual(['nightPages', 'oneOnOnes', 'approvals', 'ceremonies', 'growth', 'stretchWork', 'breather']);
     expect(root.querySelector('[data-scene] [data-panel=help]')).toBeNull();
     expect(text(root, '[data-scene] [data-part=help-pointer]')).toBe('How to play is behind the question mark at the top, whenever you want it.');
     select(root, '[data-scene] [data-habit=oneOnOnes]', 'weekly');

@@ -10,6 +10,7 @@ export const PLAYER_ACTIONS = {
     'line-manager.habit.approvals',
     'line-manager.habit.ceremonies',
     'line-manager.habit.growth',
+    'line-manager.habit.stretch-work',
     'line-manager.self',
     'line-manager.delegate',
     'line-manager.on-call',

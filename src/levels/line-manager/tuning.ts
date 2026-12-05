@@ -177,6 +177,7 @@ export const HABIT_CAUSE: Record<HabitId, string> = {
   ceremonies: 'line-manager.habit.ceremonies',
   growth: 'line-manager.habit.growth',
   breather: 'line-manager.habit.breather',
+  stretchWork: 'line-manager.habit.stretch-work',
 };
 export const DO_IT_YOURSELF = 'line-manager.self';
 export const DELEGATE = 'line-manager.delegate';

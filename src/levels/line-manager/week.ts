@@ -4,7 +4,7 @@ import { recallInRecap } from './callbacks';
 import { setGoals } from './goals';
 import { STRESS_CAUSE_WORDS } from './stress';
 import { MOST_STRESSED, breatherOf, fallBack, habitEffects } from './habits';
-import { LOW, addMoments, backupEngineer, oneMoreQuarter } from './moments';
+import { LOW, addMoments, backupEngineer, giveAsChosen, oneMoreQuarter } from './moments';
 import { DELEGATE, HABIT_CAUSE, LINE_TUNING, ROUTINE_KINDS } from './tuning';
 import { EXPIRED, WORK_LABELS, arriveWork, consequence, intakeWaiting, tallyProgress, teamStretched } from './work';
 import type { LevelResult, LineState, Recap, StressCause, WeekResult } from './types';
@@ -181,6 +181,19 @@ function routineWork({ s, sim, effects, recap, signed }: WeekEnd) {
   s.routineWork = {};
 }
 
+// @spec LINE-HABIT-024
+// Work the habit gave to whoever had waited longest, given as the work moment's choice would give it.
+function waitedWork({ s, sim, effects, recap, signed }: WeekEnd) {
+  for (const [itemId, id] of Object.entries(s.waitedWork ?? {})) {
+    const item = s.items.find((i) => i.id === itemId);
+    if (!item || signed.has(itemId) || !isEngineer(s, sim, id)) continue;
+    if (!giveAsChosen(s, sim, item, id, effects)) continue;
+    signed.add(itemId);
+    recap.habits.push(`${nameOf(sim, id)} took the ${WORK_LABELS[item.kind]} they had waited for.`);
+  }
+  s.waitedWork = {};
+}
+
 /** Night pages with no moment this week (the player takes pages, they arrived while the player did, or nobody could be on call) are the player's. */
 function playerPages({ s, week, effects, recap, signed }: WeekEnd) {
   const covered = new Set([...s.moments.filter((m) => m.week === week).map((m) => m.ref), ...signed]);
@@ -302,6 +315,7 @@ export function endWeek(level: LineState, sim: SimState): LevelResult<WeekResult
   signApprovals(w);
   routineNightPages(w);
   routineWork(w);
+  waitedWork(w);
   playerPages(w);
   s.items = s.items.filter((i) => !w.signed.has(i.id));
   const habits = habitEffects(s, sim);

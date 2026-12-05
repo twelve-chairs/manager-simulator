@@ -839,6 +839,29 @@ describe('peers', () => {
     expect(ok(chooseDirector(level, cold, m.id, 'negotiate')).reaction).toBe(`${sim.people[peer]!.name} doesn't trust you enough to trade, and hears it as a no.`);
   });
 
+  // @spec DIR-PEER-005
+  it('earns no trust for a second trade running with the same peer, and says so before and after', () => {
+    const { level, sim, m } = asked();
+    const peer = m.personId!;
+    const warm = fx(sim, [{ type: 'value', target: { kind: 'person', id: peer }, field: 'trust', amount: 100 }]);
+    const first = ok(chooseDirector(level, warm, m.id, 'negotiate'));
+    expect(first.level.tradedLast).toEqual({ [peer]: true });
+    // their next ask: the choice says so, and the trade earns nothing
+    const next = { ...first.level, moments: first.level.moments.map((x) => (x.id === m.id ? { ...x, status: 'open' as const } : x)) };
+    let nextDraft: (typeof m) | undefined;
+    for (let q = 1; q < 30 && !nextDraft; q++) {
+      const later = beginQuarter({ ...first.level, moments: [], peerIds: [peer], lastPeerAsk: undefined }, { ...structuredClone(warm), week: warm.week + q * T.weeksPerQuarter });
+      nextDraft = later.moments.find((x) => x.kind === 'peerAsk');
+    }
+    expect(nextDraft!.choices.find((c) => c.id === 'negotiate')!.label).toMatch(/you traded last time they asked, and a second trade running earns none of their trust$/);
+    const second = ok(chooseDirector(next, warm, m.id, 'negotiate'));
+    expect(second.sim.people[peer]!.trust).toBe(warm.people[peer]!.trust);
+    expect(second.reaction).toMatch(/wanted a plain yes this time\.$/);
+    // agreeing in between resets it
+    const agreed = ok(chooseDirector(next, warm, m.id, 'agree'));
+    expect(agreed.level.tradedLast).toEqual({ [peer]: false });
+  });
+
   // @spec DIR-PEER-002
   it('has a distrustful peer raise it with the executive, once a period', () => {
     const { level, sim } = director(3);

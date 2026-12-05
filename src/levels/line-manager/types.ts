@@ -18,7 +18,7 @@ export interface WorkItem {
   offer?: { kind: 'launch' | 'handover' | 'rewrite'; engineerId?: string };
 }
 
-export type HabitId = 'nightPages' | 'oneOnOnes' | 'approvals' | 'ceremonies' | 'growth' | 'breather';
+export type HabitId = 'nightPages' | 'oneOnOnes' | 'approvals' | 'ceremonies' | 'growth' | 'breather' | 'stretchWork';
 
 export interface Habits {
   nightPages: 'rotation' | 'me' | 'seniors' | 'backup';
@@ -30,6 +30,8 @@ export interface Habits {
   growth: string;
   /** `nobody`, `mostStressed`, or the id of the engineer given a breather: no routine work or night pages, and time to recover. */
   breather: string;
+  /** Work someone waited for: asked each time, or given to whoever has waited longest (LINE-HABIT-024). */
+  stretchWork: 'decide' | 'waiting';
 }
 
 export interface MomentChoice {
@@ -122,6 +124,8 @@ export interface LineState {
   backedPages: Record<string, string>;
   /** This week's design reviews and customer requests the team takes with no moment: item id to the engineer taking it. */
   routineWork: Record<string, string>;
+  /** Work the habit gave to whoever had waited longest for it this week, by item, to resolve at the week's end. */
+  waitedWork?: Record<string, string>;
   /** Project id to the week the player last answered a design review on it, and its tech debt band then. */
   reviewAnswered?: Record<string, { week: number; band: number }>;
   /** The week the player last answered a customer request other than by pushing back. */
