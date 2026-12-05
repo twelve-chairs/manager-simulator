@@ -31,7 +31,7 @@ async function throughOutages<T>(request: () => Promise<T>, wait: (ms: number) =
 }
 
 /**
- * The AI playtester's client: the model each request names (Opus 5.5, or Sonnet 5.5 for decisions) with adaptive thinking, a structured reply validated against a Zod
+ * The AI playtester's client, streaming each request: the model each request names (Opus 5.5, or Sonnet 5.5 for decisions) with adaptive thinking, a structured reply validated against a Zod
  * schema, the system prompt cached across the run, and refusal fallbacks. A refused or unparseable reply is null.
  * Credentials come from the environment (an API key, a token or a signed-in profile), as the SDK resolves them.
  */
@@ -46,7 +46,9 @@ export function anthropicClient(wait: (ms: number) => Promise<void> = sleep): Ai
       delete self.lastError;
       let response;
       try {
-        const request = () => client.beta.messages.parse({
+        // Streamed, then read whole: the API refuses an unstreamed request whose allowance could take over ten minutes,
+        // as an interview asked again with its larger allowance does.
+        const request = () => client.beta.messages.stream({
           model,
           max_tokens: maxTokens,
           betas: ['server-side-fallback-2026-07-01'],
@@ -55,7 +57,7 @@ export function anthropicClient(wait: (ms: number) => Promise<void> = sleep): Ai
           output_config: { effort, format: betaZodOutputFormat(schema) },
           system: [{ type: 'text', text: system, cache_control: { type: 'ephemeral' } }],
           messages: [{ role: 'user', content: user }],
-        });
+        }).finalMessage();
         response = await throughOutages(request, wait);
       } catch (error) {
         // A reply the SDK cannot parse as the schema is an invalid reply, sent back once like any other; an error from

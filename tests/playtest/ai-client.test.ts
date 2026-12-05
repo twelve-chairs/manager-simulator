@@ -16,7 +16,8 @@ vi.mock('@anthropic-ai/sdk', () => {
     default: class {
       static APIError = APIError;
       static APIConnectionError = APIConnectionError;
-      beta = { messages: { parse } };
+      // the client streams each request and reads the final message, which the tests answer through `parse`
+      beta = { messages: { stream: (body: unknown) => ({ finalMessage: () => parse(body) }) } };
       constructor(options: unknown) {
         constructed.push(options);
       }
@@ -41,6 +42,17 @@ describe('the AI playtester’s client', () => {
     await expect(client.ask('sys', 'user', z.object({}), 'medium', 'm')).resolves.toBeNull();
     parse.mockRejectedValueOnce(new Anthropic.APIError('400 credit balance is too low'));
     await expect(client.ask('sys', 'user', z.object({}), 'medium', 'm')).rejects.toThrow('credit balance');
+  });
+
+  // @spec PLAY-AI-009, PLAY-AI-011
+  it('streams every request, the interview asked again with its larger allowance included', async () => {
+    parse.mockReset();
+    const { anthropicClient } = await import('../../playtest/ai/client');
+    const { AI_TUNING } = await import('../../playtest/ai/core');
+    parse.mockResolvedValueOnce({ usage: { input_tokens: 1, output_tokens: 1 }, stop_reason: 'end_turn', parsed_output: { ok: true } });
+    const client = anthropicClient();
+    await expect(client.ask('sys', 'user', z.object({ ok: z.boolean() }), 'high', 'm', AI_TUNING.interviewRetryTokens)).resolves.toEqual({ ok: true });
+    expect(parse.mock.calls[0]![0]).toMatchObject({ max_tokens: AI_TUNING.interviewRetryTokens });
   });
 
   type ErrorClass = new (message: string, status?: number) => Error;
