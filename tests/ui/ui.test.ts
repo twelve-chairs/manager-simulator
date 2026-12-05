@@ -396,6 +396,20 @@ describe('the header while the recap shows', () => {
     expect(promotion({ kind: 'ended' })).toBeNull();
   });
 
+  // @spec UI-WEEK-038
+  it('shows the reviews at this level under where the player stands, in words and marks', () => {
+    const r = structuredClone(waitUntil(playing(), 'level'));
+    const shown = (run: Run) => makeApp({ run: { ...run, towardPromotion: { kind: 'twoInARow', reviewsLeft: 3 } } }).root.querySelector('header.status [data-field=reviews-here]');
+    expect(shown(r)).toBeNull();
+    const review = (week: number, rating: 'exceeds' | 'meets') => ({ week, cause: { kind: 'rule' as const, ruleId: 'review.quarterly' }, rating });
+    r.sim.player.ratingHistory.push(review(r.levelStartWeek + 13, 'exceeds'), review(r.levelStartWeek + 26, 'meets'));
+    // and a rating from before this level does not count
+    r.sim.player.ratingHistory.unshift(review(r.levelStartWeek - 1, 'meets'));
+    const here = shown(r)!;
+    expect(text(here, '[data-field=ratings-here]')).toBe('exceeds, meets');
+    expect($$(here, '.rating-marks span').map((s) => s.dataset.rating)).toEqual(['exceeds', 'meets']);
+  });
+
   // @spec UI-WEEK-001, UI-WEEK-011
   it('shows the week the recap is about, then the new week once it is closed', () => {
     const r = answerAndEnd(playing());
@@ -888,6 +902,19 @@ describe('line manager panels', () => {
     expect($(makeApp({ run: answerAndEnd(playing()) }).root, '[data-part=recap-changes]').querySelector('[data-part=recap-halfway] li')).toBeNull();
   });
 
+  // @spec UI-LINE-021
+  it('lists the goals not yet met before the review as something that changed', () => {
+    const r = structuredClone(answerAndEnd(playing()));
+    (r.level as LineState).goalsAhead = { weeks: 3, goals: [{ text: 'Help Wen Albrecht grow', progress: 'Not yet' }] };
+    const part = $(makeApp({ run: r }).root, '[data-part=recap-changes] [data-part=recap-goals-ahead]');
+    expect(text(part, 'h3')).toBe('Before your review in 3 weeks');
+    expect($$(part, 'li').map((li) => li.textContent)).toEqual(['Help Wen Albrecht grow: Not yet.']);
+    (r.level as LineState).goalsAhead = { weeks: 1, goals: [{ text: 'Keep everyone on the team', progress: 'Ada Brennan quit' }] };
+    expect(text($(makeApp({ run: r }).root, '[data-part=recap-goals-ahead]'), 'h3')).toBe('Before your review in 1 week');
+    delete (r.level as LineState).goalsAhead;
+    expect($(makeApp({ run: r }).root, '[data-part=recap-changes]').querySelector('[data-part=recap-goals-ahead] li')).toBeNull();
+  });
+
   // @spec UI-LINE-006
   it('offers the breather to whoever is most stressed', () => {
     const { root } = makeApp({ run: playing() });
@@ -1069,6 +1096,18 @@ describe('review and end', () => {
     expect(text($(nearly, '[data-measure=oneOnOneShare]'), '[data-field=value]')).toBe('99%');
     expect(text($(nearly, '[data-measure=onScheduleShare]'), '[data-field=value]')).toBe('1%');
     expect($$(root, '[data-measure] [data-field=target]')).toHaveLength(0);
+  });
+
+  // @spec UI-REVIEW-015
+  it('says when a streak toward promotion broke, and the count starts again', () => {
+    const r = structuredClone(endWeeks(run(), 13));
+    const promotionLine = (before: Run['towardPromotion'], now: NonNullable<typeof r.review>['standing']['promotion']) =>
+      makeApp({ run: { ...r, towardPromotion: before, review: { ...r.review!, standing: { ...r.review!.standing, promotion: now } } } }).root.querySelector('[data-screen=review] [data-field=promotion]')?.textContent ?? null;
+    expect(promotionLine({ kind: 'oneMore', reviewsLeft: 4 }, { kind: 'twoInARow', reviewsLeft: 3 })).toBe("Your last review was exceeds or better and this one wasn't, so the count starts again. Promotion takes two reviews in a row rated exceeds or better, and three are left at this level.");
+    expect(promotionLine({ kind: 'oneMore', reviewsLeft: 2 }, { kind: 'outOfTime' })).toMatch(/^Your last review was exceeds or better and this one wasn't, so the count starts again\. There aren't enough reviews left/);
+    // not when the streak goes on, or there was none
+    expect(promotionLine({ kind: 'twoInARow', reviewsLeft: 4 }, { kind: 'oneMore', reviewsLeft: 3 })).toBe("One more review rated exceeds or better and you'll be promoted.");
+    expect(promotionLine(null, { kind: 'twoInARow', reviewsLeft: 3 })).toBe('Promotion takes two reviews in a row rated exceeds or better, and three are left at this level.');
   });
 
   // @spec UI-REVIEW-001, UI-REVIEW-002, UI-REVIEW-003, UI-REVIEW-004, REVIEW-STAND-005

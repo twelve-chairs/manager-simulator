@@ -480,6 +480,8 @@ td.verdict { white-space: nowrap; }
 .skill-pips span[data-on=true] { background: var(--accent); border-color: var(--accent); }
 .stranger { display: inline-flex; width: 44px; height: 44px; border-radius: 50%; align-items: center; justify-content: center; background: var(--line); color: var(--muted); font-family: var(--display); font-size: 1.4rem; font-weight: 700; }
 .rating-marks { display: inline-flex; gap: 4px; margin-left: 10px; vertical-align: middle; }
+/* The reviews at this level, under the promotion line. @spec UI-WEEK-038 */
+.reviews-here { margin: 0.5rem 0 0; font-size: 0.86rem; color: var(--muted); }
 .rating-marks span { width: 14px; height: 14px; border-radius: 3px; }
 .ceiling { color: var(--bad); }
 .burnout { color: var(--bad); font-weight: 600; margin: 4px 0 0; }

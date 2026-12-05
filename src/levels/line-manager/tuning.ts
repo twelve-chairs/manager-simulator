@@ -21,6 +21,8 @@ export const LINE_TUNING = {
   promotionFromReview: 3,
   /** The level's last review is its eighth: two years at a review every 13 weeks. */
   lastReview: 8,
+  /** The weeks before a review in which the recap lists the goals not yet met. */
+  goalsAheadWeeks: 4,
   /** Average team stress band (overwhelmed) at or above which a review's rating is capped at meets. */
   stretchedTeamBand: 4,
   /** Overwhelmed weeks in a review period beyond which the rating is capped at partial: more than half of 13. */

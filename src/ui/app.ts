@@ -286,6 +286,15 @@ function asIconMenu(panel: HTMLDetailsElement, name: IconName, label: string): H
   return panel;
 }
 
+/** The reviews at the active level, in order: each rating in words and as a mark in its tone. */
+// @spec UI-WEEK-038
+function reviewsHere(run: Run): HTMLElement | null {
+  const ratings = run.sim.player.ratingHistory.filter((r) => r.week >= run.levelStartWeek && r.cause.kind === 'rule' && r.cause.ruleId === 'review.quarterly').map((r) => r.rating);
+  if (!ratings.length) return null;
+  return h('p', { class: 'reviews-here', 'data-field': 'reviews-here' }, 'Your reviews here: ', h('span', { 'data-field': 'ratings-here' }, ratings.join(', ')),
+    h('span', { class: 'rating-marks', 'aria-hidden': 'true' }, ratings.map((r) => h('span', { 'data-rating': r, 'data-tone': RATING_TONES[r] ?? 'mid', title: r }))));
+}
+
 /** Where the player stands toward promotion, as the review screen and the header say it. */
 function towardPromotionLine(p: TowardPromotion): string | null {
   if (p.kind === 'notOpenYet') return `Promotion opens in ${p.reviews} reviews, then takes two in a row rated exceeds or better.`;
@@ -313,9 +322,12 @@ function heldBackLine(ids: string[], name: (id: string) => string): string {
 
 /** The standing's words: margins, the way to promotion, what held the rating back and what moves it, and the plan's next step. */
 // @spec UI-REVIEW-002, UI-REVIEW-003
-function standingLines(s: Standing, name: (id: string) => string, lever: (id: string) => string | undefined): Child[] {
+function standingLines(s: Standing, name: (id: string) => string, lever: (id: string) => string | undefined, before: TowardPromotion | null = null): Child[] {
   const p = s.promotion;
-  const toward = towardPromotionLine(p);
+  // @spec UI-REVIEW-015: a streak that broke says so, rather than the same goal read again
+  const broke = before?.kind === 'oneMore' && p.kind !== 'promoted' ? "Your last review was exceeds or better and this one wasn't, so the count starts again." : null;
+  const line = towardPromotionLine(p);
+  const toward = broke ? [broke, line].filter(Boolean).join(' ') : line;
   const held = s.heldBack ? heldBackLine(s.heldBack, name) : null;
   const levers = (s.heldBack ?? []).flatMap((id) => {
     const what = lever(id);
@@ -846,7 +858,8 @@ export function createApp(root: HTMLElement, options: AppOptions) {
           promotion ? headerMenu(ctx, h('details', { 'data-panel': 'promotion' },
             h('summary', { title: promotion }, icon('promotion'), promotionStatus(run.towardPromotion, opensIn)),
             h('h2', {}, 'Your promotion'),
-            h('p', { class: 'promotion', 'data-field': 'promotion' }, promotion)) as HTMLDetailsElement) : null,
+            h('p', { class: 'promotion', 'data-field': 'promotion' }, promotion),
+            reviewsHere(run)) as HTMLDetailsElement) : null,
         ),
         h('div', { class: 'status-group', 'data-group': 'you', role: 'group', 'aria-label': 'You' },
           h('div', { class: 'stat energy', 'data-part': 'energy', title: `Energy: ${energyWord}` }, battery(status.energy), h('span', { class: 'visually-hidden' }, 'Energy '), h('strong', { 'data-field': 'energy' }, energyWord)),
@@ -1073,7 +1086,7 @@ export function createApp(root: HTMLElement, options: AppOptions) {
       h('p', {}, 'Rating: ', h('strong', { 'data-field': 'rating' }, review.rating), ' ', h('small', { class: 'numbers', 'data-field': 'score' }, `score ${review.score.toFixed(2)}, from −1 to 1${bandOf(review.rating)}`)),
       ratingScale(review.rating),
       review.ceilingReason ? h('p', { class: 'ceiling', 'data-field': 'ceiling' }, review.ceilingReason) : null,
-      standingLines(review.standing, (id) => renderer.measureName(ctx.view, id) ?? id, (id) => renderer.measureLever(id, ctx.view)),
+      standingLines(review.standing, (id) => renderer.measureName(ctx.view, id) ?? id, (id) => renderer.measureLever(id, ctx.view), ctx.run.towardPromotion),
       lossesLine(review.measures),
       ),
       h('div', { 'data-part': 'measures-panel', class: 'review-measures' },

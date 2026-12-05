@@ -339,6 +339,34 @@ describe('goals', () => {
   });
 });
 
+describe('goals before the review', () => {
+  // @spec LINE-RECAP-015
+  it('lists the goals not yet met in the last four weeks before a review, with the weeks left', () => {
+    const { level, sim } = run(1);
+    const [a, b] = engineers(sim) as [string, string];
+    const goals: Goal[] = [
+      { id: 'g-keep', kind: 'keepEveryone', periodStart: 0 },
+      { id: 'g-grow', kind: 'growSomeone', personId: a, startValue: sim.people[a]!.skill, target: 10, periodStart: 0 },
+      { id: 'g-grow-gone', kind: 'growSomeone', personId: b, startValue: sim.people[b]!.skill, target: 10, periodStart: 0 },
+    ];
+    const gone = (week: number) => patch(sim, (s) => {
+      s.week = week;
+      Object.assign(s.people[b]!, { status: 'departed', departure: { week: 2, reason: 'fired' } });
+    });
+    const ahead = (week: number) => afterAdvance({ ...level, goals, goalsPeriod: 0 }, gone(week)).level.goalsAhead;
+    // nobody quit, so that goal is met; the growth goal is not, and the one about someone who left is dropped
+    expect(ahead(10)).toEqual({ weeks: 3, goals: [{ text: `Help ${sim.people[a]!.name} grow`, progress: 'Not yet' }] });
+    expect(ahead(9)?.weeks).toBe(4);
+    expect(ahead(12)?.weeks).toBe(1);
+    // not earlier, and not in the review's own week
+    expect(ahead(8)).toBeUndefined();
+    expect(ahead(13)).toBeUndefined();
+    // and not once every goal is met
+    const grown = patch(gone(10), (s) => (s.people[a]!.skill += 12));
+    expect(afterAdvance({ ...level, goals, goalsPeriod: 0 }, grown).level.goalsAhead).toBeUndefined();
+  });
+});
+
 describe('goals and moved deadlines', () => {
   // @spec LINE-GOAL-003
   it('judges a ship-by-deadline goal by the deadline it recorded, not a moved one', () => {

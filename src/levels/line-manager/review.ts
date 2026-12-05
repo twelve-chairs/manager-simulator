@@ -61,6 +61,10 @@ export function afterAdvance(level: LineState, sim: SimState, log: ChangeLogEntr
   s.halfway = halfway(s, sim);
   // @spec LINE-RECAP-013
   s.goalsTold = s.goals.map((g) => goalStatus(g, s, sim)).map(({ text, progress }) => ({ text, progress }));
+  // @spec LINE-RECAP-015
+  const weeksLeft = LEVEL.reviewEveryWeeks - (sim.week % LEVEL.reviewEveryWeeks);
+  const open = s.goals.map((g) => goalStatus(g, s, sim)).filter((g) => !g.achieved && !g.dropped).map(({ text, progress }) => ({ text, progress }));
+  s.goalsAhead = weeksLeft < LEVEL.reviewEveryWeeks && weeksLeft <= LINE_TUNING.goalsAheadWeeks && open.length ? { weeks: weeksLeft, goals: open } : undefined;
   s.burnoutWeeks = sim.player.stress >= LINE_TUNING.burnoutThreshold ? s.burnoutWeeks + 1 : 0;
   const burnedOut = s.burnoutWeeks >= LINE_TUNING.burnoutWeeks;
   watchAfterAdvance(s, sim, burnedOut);

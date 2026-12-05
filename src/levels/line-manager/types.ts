@@ -149,6 +149,8 @@ export interface LineState {
   goals: Goal[];
   /** The period's goals as the last advance left them, for the recap. */
   goalsTold?: { text: string; progress: string }[];
+  /** In the weeks just before a review: the period's goals not yet met, and the weeks left, for the recap. */
+  goalsAhead?: { weeks: number; goals: { text: string; progress: string }[] };
   /** How much each source has raised the engineers' stress since the review period began. */
   periodStress?: Partial<Record<StressSource, number>>;
   /** The first week of the review period the goals belong to; -1 before any are set. */
