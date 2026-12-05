@@ -209,6 +209,8 @@ export interface VpState {
   goals: VpGoal[];
   /** The period's goals as the last advance left them, for the recap. */
   goalsTold?: { text: string; progress: string }[];
+  /** When the review comes at the end of the coming turn: the period's goals not yet met, and the weeks left, for the recap. */
+  goalsAhead?: { weeks: number; goals: { text: string; progress: string }[] };
   periodStart: number;
   /** Each division's rating counts as the level last saw them, so heads lost from them can be counted. */
   knownRatings: Record<string, RatingCounts>;

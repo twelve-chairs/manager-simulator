@@ -85,6 +85,8 @@ The screen follows the run's phase:
 
 **A burndown a press away, and said so.** A project's timeline opens its burndown, but a bar that looks like a picture does not look like a button: players read it and moved on. So its end carries a cue, a small burndown icon, the word *Burndown* and the arrow every fold uses, turning down while the chart is open.
 
+**Habits you can see working.** A habit is set once and then runs every turn, so its effects arrive in small steps that rarely move a band the player can see, and players set them and could not tell what they did. So the recap says, among what changed, what each habit moved that turn, in plain words and without numbers: "1:1s: Ada and Wen trust you more; it cost you energy." A habit that moved nothing says nothing.
+
 **Promotion as a count you can see.** The promotion line says what promotion takes, two reviews in a row rated exceeds or better, but a player reading it after a run of reviews could not tell how far along they were, or whether a weaker review had cost them their place: one spent fifty weeks believing they were one review away. So the promotion panel shows the reviews at this level, each as a mark in its rating's colour beside its word, and a review that breaks a streak says so in as many words: the count starts again.
 
 **Asks for heads, as sums.** Planning puts three numbers in play, what the plan needs, what is asked for and what there is to give, and read inside sentences they blur: a player meeting "12", "21" and "14" in three places could not say which was which. So the card sets them side by side above the asks, each under its own label, and each ask says "asks for 15" rather than a bare number, so the player can add up who they can back before reading what each says.

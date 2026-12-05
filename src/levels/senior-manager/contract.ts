@@ -85,6 +85,7 @@ function settle(level: SeniorState, sim: SimState, momentId: string, json: strin
 // @spec SENIOR-CONTRACT-001
 const seniorMonths: CareerLevel<SeniorState> = {
   params: SENIOR_LEVEL,
+  habitNames: { 'senior.oversight': 'Oversight', 'senior.oneOnOnes': '1:1s with your managers', 'senior.skipLevel': 'Skip-level listening' },
   start() {
     throw new Error('the senior manager level is reached by promotion, not started');
   },

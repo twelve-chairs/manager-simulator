@@ -37,6 +37,7 @@ function answerable(level: VpState, sim: SimState, m: VpMoment): boolean {
 // @spec VP-CONTRACT-001, VP-STATE-001, VP-VIS-005, VP-GOAL-002
 const vpQuarters: CareerLevel<VpState> = {
   params: VP_LEVEL,
+  habitNames: { 'vp.firstTeam': 'Your first team', 'vp.directors': 'How you lead your directors' },
   start() {
     throw new Error('the VP level is reached by promotion, not started');
   },

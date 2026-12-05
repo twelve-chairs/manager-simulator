@@ -324,15 +324,12 @@ function recap(run: Run, recapValue: unknown): { changes: Child; routine: Child 
   };
   const part = (name: string, title: string, items: Child[]) => (items.length ? h('div', { 'data-part': name }, h('h3', {}, title), h('ul', {}, items)) : h('div', { 'data-part': name }));
   const halfway = (run.level as LineState).halfway ?? [];
-  const ahead = (run.level as LineState).goalsAhead;
-  const quiet = !(halfway.length || ahead || r.recalled || r.people.length || r.evaluations.length || r.habitChanges.length || r.expired.length || r.held.length || r.assigned.length || shipped.length || quits.length || lostGround.length);
+  const quiet = !(halfway.length || (run.level as LineState).goalsAhead || r.recalled || r.people.length || r.evaluations.length || r.habitChanges.length || r.expired.length || r.held.length || r.assigned.length || shipped.length || quits.length || lostGround.length);
   return {
     changes: [
       quiet ? h('p', { 'data-part': 'recap-quiet', class: 'quiet' }, 'A quiet week.') : null,
       // @spec UI-LINE-015
       part('recap-halfway', 'Halfway to your review', halfway.map((id) => h('li', {}, `Your manager says that as it stands the team’s ${id} would hold your review back: ${MEASURE_LEVERS[id]}.`))),
-      // @spec UI-LINE-021
-      part('recap-goals-ahead', `Before your review in ${ahead?.weeks ?? 0} week${ahead?.weeks === 1 ? '' : 's'}`, (ahead?.goals ?? []).map((g) => h('li', {}, `${g.text}: ${g.progress}.`))),
       part('recap-shipped', 'Shipped', shipped.map((p) => h('li', {}, `${p.name} shipped ${lateness(p.weeksLate)}.`))),
       part('recap-left', 'Who left', quits.map((q) => h('li', { 'data-person': q.personId }, quitLine(q)))),
       recapPeople(r),

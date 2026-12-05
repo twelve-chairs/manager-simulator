@@ -1,3 +1,4 @@
+import { goalsAhead } from '../org/goals-ahead';
 import { LINE_TUNING, band, quitsIn, type Quit } from '../line-manager';
 import { attritionDriver, behindScheduleProjects, compareCodeUnits, overdueProjects, type AttritionDriver, type SimState } from '../../sim';
 import type { Assessment, Measure } from '../../review';
@@ -126,6 +127,8 @@ export function afterAdvanceSenior(level: SeniorState, sim: SimState): { level: 
   for (const t of s.teamIds) noticeTeam(s, sim, t);
   // @spec SENIOR-RECAP-010
   s.goalsTold = s.goals.map((g) => goalStatus(g, s, sim)).map(({ text, progress }) => ({ text, progress }));
+  // @spec SENIOR-RECAP-012
+  s.goalsAhead = goalsAhead(s.goals.map((g) => goalStatus(g, s, sim)), s.startWeek, sim, SENIOR_LEVEL);
   s.burnoutMonths = sim.player.stress >= LINE_TUNING.burnoutThreshold ? s.burnoutMonths + 1 : 0;
   return { level: s, burnedOut: s.burnoutMonths >= LINE_TUNING.burnoutWeeks };
 }

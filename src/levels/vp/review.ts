@@ -1,3 +1,4 @@
+import { goalsAhead } from '../org/goals-ahead';
 import { LINE_TUNING, quitsIn, type Quit } from '../line-manager';
 import { headsLostSince, knownRatings, lossTrend, regrettedSince, rememberRisk } from '../org';
 import type { AttritionDriver, SimState } from '../../sim';
@@ -44,6 +45,8 @@ export function afterAdvanceVp(level: VpState, sim: SimState): { level: VpState;
   const settled = settlePriority(s, sim);
   // @spec VP-RECAP-010
   s.goalsTold = s.goals.map((g) => goalStatus(g, s, settled)).map(({ text, progress }) => ({ text, progress }));
+  // @spec VP-RECAP-012
+  s.goalsAhead = goalsAhead(s.goals.map((g) => goalStatus(g, s, settled)), s.startWeek, settled, VP_LEVEL);
   return { level: s, burnedOut: s.burnoutQuarters >= T.burnoutQuarters, sim: settled };
 }
 

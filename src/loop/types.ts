@@ -1,3 +1,4 @@
+import type { HabitDid } from './habits-did';
 import type { Assessment, ReviewInput, ReviewResult } from '../review';
 import type { ChangeLogEntry, SimState } from '../sim';
 import type { EngineState, Presentation, TimeOfDay } from '../situations';
@@ -38,6 +39,8 @@ export interface CareerLevel<L = unknown> {
   takeOver?(previous: unknown, sim: SimState, choice: string): Result<{ sim: SimState; level: L }>;
   /** What the level knows about people that situations may read: the player's oversight of each person, by id. */
   situationFacts?(level: L, sim: SimState): { oversight?: Record<string, string> };
+  /** The action ids the level's habits' effects carry, each with the habit's name as its habits panel shows it (LOOP-WEEK-013). */
+  habitNames?: Readonly<Record<string, string>>;
 }
 
 /** One of the choices a level reached by promotion offers as it takes the run over. */
@@ -108,7 +111,7 @@ export interface Run {
   week: WeekMoment[];
   /** The situations presented this week. */
   presented: Presentation[];
-  lastWeek: { recap: unknown; moments: WeekMoment[] } | null;
+  lastWeek: { recap: unknown; moments: WeekMoment[]; habitsDid?: HabitDid[] } | null;
   /** A conducted review waiting to be acknowledged: everything the review returned but the simulation state. */
   review: Omit<ReviewResult, 'sim'> | null;
   /** What the active level's last acknowledged review said the next reviews can do toward promotion; null before its first. */

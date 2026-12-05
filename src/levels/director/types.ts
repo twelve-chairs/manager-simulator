@@ -241,6 +241,8 @@ export interface DirectorState {
   goals: DirectorGoal[];
   /** The period's goals as the last advance left them, for the recap. */
   goalsTold?: { text: string; progress: string }[];
+  /** When the review comes at the end of the coming turn: the period's goals not yet met, and the weeks left, for the recap. */
+  goalsAhead?: { weeks: number; goals: { text: string; progress: string }[] };
   periodStart: number;
   /** The organization's headcount when the review period began, which sets how many regretted losses it can absorb. */
   periodHeads: number;

@@ -5,6 +5,7 @@ import { setHabit } from './habits';
 import { chooseMoment } from './moments';
 import { afterAdvance, assess, scorecard } from './review';
 import { LEVEL, startRun } from './start';
+import { HABIT_CAUSE } from './tuning';
 import type { HabitId, LevelMoment, LineState } from './types';
 import { describeMoment, view } from './view';
 import { beginWeek, endWeek } from './week';
@@ -24,6 +25,14 @@ function answerable(level: LineState, sim: SimState, m: LevelMoment): boolean {
 // @spec LINE-CONTRACT-005
 export const lineManagerLevel: CareerLevel<LineState> = {
   params: LEVEL,
+  habitNames: {
+    [HABIT_CAUSE.nightPages]: 'Night pages',
+    [HABIT_CAUSE.oneOnOnes]: '1:1s',
+    [HABIT_CAUSE.approvals]: 'Routine approvals',
+    [HABIT_CAUSE.ceremonies]: 'Ceremonies',
+    [HABIT_CAUSE.growth]: 'Growth focus',
+    [HABIT_CAUSE.breather]: 'Breather',
+  },
   start: startRun,
   beginWeek,
   moments: (level, sim) =>

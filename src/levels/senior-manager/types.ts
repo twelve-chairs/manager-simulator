@@ -214,6 +214,8 @@ export interface SeniorState {
   goals: SeniorGoal[];
   /** The period's goals as the last advance left them, for the recap. */
   goalsTold?: { text: string; progress: string }[];
+  /** When the review comes at the end of the coming turn: the period's goals not yet met, and the weeks left, for the recap. */
+  goalsAhead?: { weeks: number; goals: { text: string; progress: string }[] };
   /** What the player could see when the month began. */
   monthStart: MonthStart | null;
   /** Managers who joined the group after the handover, and those the player let go, for the career summary. */

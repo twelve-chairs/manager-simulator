@@ -1,4 +1,4 @@
-import { apply, newRun, weeksToReview, type AnyLevel, type Command, type Dependencies, type Run, type WeekMoment } from '../loop';
+import { apply, newRun, weeksToReview, type AnyLevel, type Command, type Dependencies, type HabitDid, type Run, type WeekMoment } from '../loop';
 import { promisesAt } from '../levels/promises';
 import { MAX_SAVE_BYTES, contentFingerprint, parseSave, restore, toSave } from '../save';
 import type { ContentError, Situation } from '../situations';
@@ -284,6 +284,57 @@ function asIconMenu(panel: HTMLDetailsElement, name: IconName, label: string): H
   summary?.replaceChildren(icon(name), h('span', { class: 'visually-hidden' }, label));
   summary?.setAttribute('title', label);
   return panel;
+}
+
+/** What a habit did to who it moved, as the rest of a sentence, for one or several of them. */
+const HABIT_PREDICATES: Record<HabitDid['moved'][number]['field'], (many: boolean, up: boolean) => string> = {
+  trust: (many, up) => `${many ? 'trust' : 'trusts'} you ${up ? 'more' : 'less'}`,
+  motivation: (many, up) => `${many ? 'are' : 'is'} ${up ? 'more' : 'less'} motivated`,
+  skill: (_many, up) => (up ? 'grew' : 'lost ground'),
+  stress: (many, up) => `${many ? 'are' : 'is'} ${up ? 'more' : 'less'} stressed`,
+  risk: (many, up) => `${many ? 'are' : 'is'} ${up ? 'riskier' : 'steadier'}`,
+  reputation: (many, up) => `${many ? 'are' : 'is'} ${up ? 'better' : 'less well'} regarded`,
+};
+
+/** One habit's line: what it moved, a clause for each set of names, the player's energy and standing last, in their own words. */
+export function habitDidLine(d: HabitDid): string {
+  const bySubject = new Map<string, { names: string[]; predicates: string[] }>();
+  const yours: string[] = [];
+  for (const m of d.moved) {
+    if (m.names.length === 1 && m.names[0] === 'you') {
+      if (m.field === 'stress') yours.push(m.up ? 'it cost you energy' : 'it gave you energy back');
+      if (m.field === 'reputation') yours.push(m.up ? 'your standing rose' : 'your standing fell');
+      continue;
+    }
+    const names = m.names.filter((n) => n !== 'you');
+    if (!names.length) continue;
+    const key = names.join('\u0000');
+    const s = bySubject.get(key) ?? { names, predicates: [] };
+    s.predicates.push(HABIT_PREDICATES[m.field](names.length > 1, m.up));
+    bySubject.set(key, s);
+  }
+  const clauses = [...bySubject.values()].map(({ names, predicates }) => {
+    const shown = names.length > 3 ? [...names.slice(0, 3), `${names.length - 3} ${names.length - 3 === 1 ? 'other' : 'others'}`] : names;
+    return `${listed(shown)} ${listed(predicates)}`;
+  });
+  const all = [...clauses, ...yours];
+  return all.length ? `${d.habit}: ${all.join('; ')}.` : '';
+}
+
+/** The period's goals not yet met, in the turns left before the review, at any level. */
+// @spec UI-LINE-021
+function goalsAheadPart(run: Run, renderer: LevelRenderer): HTMLElement | null {
+  const ahead = (run.level as { goalsAhead?: { weeks: number; goals: { text: string; progress: string }[] } }).goalsAhead;
+  if (!ahead?.goals.length) return null;
+  const turns = Math.max(1, Math.round(ahead.weeks / STEP[renderer.turn]));
+  return h('div', { 'data-part': 'recap-goals-ahead' }, h('h3', {}, `Before your review in ${turns} ${renderer.turn}${turns === 1 ? '' : 's'}`), h('ul', {}, ahead.goals.map((g) => h('li', {}, `${g.text}: ${g.progress}.`))));
+}
+
+/** What the level's habits did in the turn just ended, as something that changed. */
+// @spec UI-WEEK-039
+function habitsDidPart(did: HabitDid[]): HTMLElement | null {
+  const lines = did.map(habitDidLine).filter(Boolean);
+  return lines.length ? h('div', { 'data-part': 'recap-habits-did' }, h('h3', {}, 'What your habits did'), h('ul', {}, lines.map((l) => h('li', {}, l)))) : null;
 }
 
 /** The reviews at the active level, in order: each rating in words and as a mark in its tone. */
@@ -1040,10 +1091,15 @@ export function createApp(root: HTMLElement, options: AppOptions) {
     const usualPart = usual.length ? h('div', { 'data-part': 'recap-usual' }, h('h3', {}, 'Done as usual'), h('ul', {}, usual.map((line) => h('li', {}, line)))) : null;
     // A promise kept or broken is something that changed, so the turn is not quiet.
     const changes = promises.answered || usual.length ? [part.changes].flat(3).filter((c) => !(c instanceof HTMLElement && c.dataset.part === 'recap-quiet')) : part.changes;
+    // The watch line, the one look ahead, stays last of what changed, after everything this view adds to it.
+    const isWatch = (c: unknown) => c instanceof HTMLElement && c.dataset.part === 'recap-watch';
+    const flat = [changes].flat(3);
+    const watchPart = flat.find(isWatch) ?? null;
+    const changesBeforeWatch = flat.filter((c) => !isWatch(c));
     return h(
       'div',
       { 'data-part': 'recap', class: 'recap' },
-      h('div', { 'data-part': 'recap-changes' }, changes, usualPart, promises.part),
+      h('div', { 'data-part': 'recap-changes' }, goalsAheadPart(run, renderer), changesBeforeWatch, usualPart, habitsDidPart(run.lastWeek.habitsDid ?? []), promises.part, watchPart),
       h(
         'details',
         {

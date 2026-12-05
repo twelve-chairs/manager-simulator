@@ -902,6 +902,25 @@ describe('line manager panels', () => {
     expect($(makeApp({ run: answerAndEnd(playing()) }).root, '[data-part=recap-changes]').querySelector('[data-part=recap-halfway] li')).toBeNull();
   });
 
+  // @spec UI-WEEK-039
+  it('says what each habit did among what changed, in words, the same names said once', () => {
+    const r = structuredClone(answerAndEnd(playing()));
+    r.lastWeek!.habitsDid = [
+      { habit: '1:1s', moved: [{ field: 'trust', up: true, names: ['Ada', 'Wen'] }, { field: 'motivation', up: true, names: ['Ada', 'Wen'] }, { field: 'stress', up: true, names: ['you'] }] },
+      { habit: 'Ceremonies', moved: [{ field: 'motivation', up: true, names: ['A', 'B', 'C', 'D', 'E'] }, { field: 'risk', up: false, names: ['Atlas'] }] },
+      { habit: 'Night pages', moved: [{ field: 'stress', up: true, names: ['Rosa'] }, { field: 'reputation', up: false, names: ['you'] }] },
+    ];
+    const part = $(makeApp({ run: r }).root, '[data-part=recap-changes] [data-part=recap-habits-did]');
+    expect(text(part, 'h3')).toBe('What your habits did');
+    expect($$(part, 'li').map((li) => li.textContent)).toEqual([
+      '1:1s: Ada and Wen trust you more and are more motivated; it cost you energy.',
+      'Ceremonies: A, B, C and 2 others are more motivated; Atlas is steadier.',
+      'Night pages: Rosa is more stressed; your standing fell.',
+    ]);
+    r.lastWeek!.habitsDid = [];
+    expect($(makeApp({ run: r }).root, '[data-part=recap-changes]').querySelector('[data-part=recap-habits-did]')).toBeNull();
+  });
+
   // @spec UI-LINE-021
   it('lists the goals not yet met before the review as something that changed', () => {
     const r = structuredClone(answerAndEnd(playing()));

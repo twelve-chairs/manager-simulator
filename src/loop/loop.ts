@@ -1,3 +1,4 @@
+import { habitsDid } from './habits-did';
 import { advance, applyEffects, compareCodeUnits } from '../sim';
 import { createEngine, debriefsSince, expireStale, resolveChoice, selectSituations, type DebriefRecord, type Situation, type Timing } from '../situations';
 import { HANDOVER_NOTE } from './handover-note';
@@ -111,7 +112,8 @@ function endWeek(run: Run, level: AnyLevel, content: Situation[], deps: Dependen
   for (const m of run.week) if (m.status === 'open') m.status = 'waited';
   const committed = level.endWeek(run.level, run.sim);
   if (!committed.ok) return committed;
-  run.lastWeek = { recap: committed.recap, moments: structuredClone(run.week) };
+  // @spec LOOP-WEEK-013
+  run.lastWeek = { recap: committed.recap, moments: structuredClone(run.week), habitsDid: habitsDid(committed.log, level.habitNames, committed.sim) };
   const fromWeek = committed.sim.week;
   const advanced = advance(committed.sim, level.params.weeksPerStep);
   run.sim = advanced.state;

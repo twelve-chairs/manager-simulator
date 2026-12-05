@@ -1,3 +1,4 @@
+import { goalsAhead } from '../org/goals-ahead';
 import { LINE_TUNING, quitsIn, type Quit } from '../line-manager';
 import type { AttritionDriver, SimState } from '../../sim';
 import type { Assessment, Measure } from '../../review';
@@ -47,6 +48,8 @@ export function afterAdvanceDirector(level: DirectorState, sim: SimState): { lev
   settlePromises(s, sim);
   // @spec DIR-RECAP-016
   s.goalsTold = s.goals.map((g) => goalStatus(g, s, sim)).map(({ text, progress }) => ({ text, progress }));
+  // @spec DIR-RECAP-018
+  s.goalsAhead = goalsAhead(s.goals.map((g) => goalStatus(g, s, sim)), s.startWeek, sim, DIRECTOR_LEVEL);
   return { level: s, burnedOut: s.burnoutQuarters >= T.burnoutQuarters };
 }
 

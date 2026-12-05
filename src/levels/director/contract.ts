@@ -40,6 +40,7 @@ function answerable(level: DirectorState, sim: SimState, m: DirectorMoment): boo
 // @spec DIR-CONTRACT-001, DIR-STATE-001
 const directorQuarters: CareerLevel<DirectorState> = {
   params: DIRECTOR_LEVEL,
+  habitNames: { 'director.time': 'Where your time goes', 'director.staffMeeting': 'Staff meeting', 'director.listeningTour': 'Listening tour' },
   start() {
     throw new Error('the director level is reached by promotion, not started');
   },

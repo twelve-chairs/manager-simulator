@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { lineManagerLevel, type LineState } from '../../src/levels/line-manager';
-import { apply, newRun, replay, type AnyLevel, type Command, type Run } from '../../src/loop';
+import { apply, habitsDid, newRun, replay, type AnyLevel, type Command, type Run } from '../../src/loop';
 import { debriefsSince, selectSituations, type Situation } from '../../src/situations';
 import { advance, type ChangeLogEntry, type SimState } from '../../src/sim';
 import { conductReview } from '../../src/review';
@@ -434,7 +434,8 @@ describe('a week', () => {
     const ended = L.endWeek(level(run), run.sim);
     if (!ended.ok) throw new Error(ended.error);
     run = step(run, { kind: 'endWeek' });
-    expect(run.lastWeek).toEqual({ recap: ended.recap, moments: week });
+    // and what the habits did, from the same end of the week (LOOP-WEEK-013)
+    expect(run.lastWeek).toEqual({ recap: ended.recap, moments: week, habitsDid: habitsDid(ended.log, L.habitNames, ended.sim) });
     expect(run.lastWeek!.moments[0]!.status).toBe('answered');
     expect(run.lastWeek!.moments[1]!.status).toBe('waited');
   });
