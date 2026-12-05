@@ -16,6 +16,7 @@ A game about the career of a software engineering manager, where the people reme
 [![Security rating](https://sonarcloud.io/api/project_badges/measure?project=twelve-chairs_manager-simulator&metric=security_rating)](https://sonarcloud.io/summary/new_code?id=twelve-chairs_manager-simulator)
 [![Reliability rating](https://sonarcloud.io/api/project_badges/measure?project=twelve-chairs_manager-simulator&metric=reliability_rating)](https://sonarcloud.io/summary/new_code?id=twelve-chairs_manager-simulator)
 [![Coverage](https://sonarcloud.io/api/project_badges/measure?project=twelve-chairs_manager-simulator&metric=coverage)](https://sonarcloud.io/component_measures?id=twelve-chairs_manager-simulator&metric=coverage)
+[![LID](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/twelve-chairs/manager-simulator/main/docs/lid-badge.json)](docs/intent/)
 
 </div>
 
@@ -188,6 +189,7 @@ Every push to `main` is typechecked, linted, unit- and end-to-end tested, built 
 | `.github/dependabot.yml` | Weekly dependency and action updates |
 | `vite.config.ts` | Build configuration, including the plugin that compiles situations into the page |
 | `docs/images/` | Screenshots of the game, for this README |
+| `docs/lid-badge.json` | The LID badge's numbers, written by `npm run lid:badge` and checked by the tests |
 | `docs/high-level-design.md` | Project-level design |
 | `docs/intent/` | Component designs and their requirements (EARS specs) |
 | `docs/decisions/` | Project-level decision records |

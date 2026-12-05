@@ -1,0 +1,5 @@
+# The Arrow's Health: EARS Specs
+
+- [x] **ARROW-001**: When `npm run lid:badge` runs, the script shall count the EARS specs in the `*-specs.md` files under `docs/intent/` by marker, find every ID named on an `@spec` line in `src/`, `tests/`, `e2e/` and `playtest/`, and write `docs/lid-badge.json` as a shields.io endpoint badge: schema version 1, label "LID", message "{specs} specs · {percent}% tested", where percent is the share of implemented specs cited by a test in `tests/`, `e2e/` or `playtest/`, rounded down, and colour "brightgreen" at 100, "yellow" below 100, and "red" while any cited ID has no spec.
+- [x] **ARROW-002**: The unit tests shall fail when an ID cited on an `@spec` line has no spec, when a spec marked implemented is cited by no test, or when `docs/lid-badge.json` differs from what ARROW-001 would write, each failure naming what to fix.
+- [x] **ARROW-003**: The README shall show the badge from `docs/lid-badge.json` through shields.io's endpoint badge, linking to `docs/intent/`.

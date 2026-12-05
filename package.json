@@ -17,7 +17,8 @@
     "test:e2e": "playwright test",
     "playtest": "playwright test --config playwright.playtest.config.ts",
     "playtest:ai": "playwright test --config playwright.ai.config.ts",
-    "playwright:install": "playwright install --with-deps chromium"
+    "playwright:install": "playwright install --with-deps chromium",
+    "lid:badge": "node scripts/lid-badge.ts"
   },
   "devDependencies": {
     "@anthropic-ai/sdk": "^1.12.0",

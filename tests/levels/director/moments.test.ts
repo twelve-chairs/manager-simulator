@@ -339,7 +339,7 @@ describe('a quarter’s moments', () => {
     for (const p of Object.values(sim.projects).filter((x) => x.teamId === small && x.status === 'active')) expect(r.sim.projects[p.id]!.teamId).toBe(into);
   });
 
-  // @spec DIR-MOMENT-004
+  // @spec DIR-MOMENT-004, DIR-RECAP-002
   it('offers to split a group too large for one senior manager, promoting or hiring for the new group, half its heads and projects moving', () => {
     const d = director(4);
     const big = d.level.groupIds[1]!;
