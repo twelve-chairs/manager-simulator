@@ -8,6 +8,7 @@ A game about the career of a software engineering manager, where the people reme
 
 [![Play now](https://img.shields.io/badge/%E2%96%B6%20play%20now-in%20your%20browser-d98e04?style=for-the-badge)](https://www.manager-simulator.io/)
 
+[![LID](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/twelve-chairs/manager-simulator/main/docs/lid-badge.json)](docs/intent/)
 [![Deploy to AWS](https://github.com/twelve-chairs/manager-simulator/actions/workflows/deploy.yml/badge.svg)](https://github.com/twelve-chairs/manager-simulator/actions/workflows/deploy.yml)
 [![CodeQL](https://github.com/twelve-chairs/manager-simulator/actions/workflows/codeql.yml/badge.svg)](https://github.com/twelve-chairs/manager-simulator/actions/workflows/codeql.yml)
 [![Dependabot](https://github.com/twelve-chairs/manager-simulator/actions/workflows/dependabot/dependabot-updates/badge.svg)](https://github.com/twelve-chairs/manager-simulator/actions/workflows/dependabot/dependabot-updates)
@@ -16,7 +17,6 @@ A game about the career of a software engineering manager, where the people reme
 [![Security rating](https://sonarcloud.io/api/project_badges/measure?project=twelve-chairs_manager-simulator&metric=security_rating)](https://sonarcloud.io/summary/new_code?id=twelve-chairs_manager-simulator)
 [![Reliability rating](https://sonarcloud.io/api/project_badges/measure?project=twelve-chairs_manager-simulator&metric=reliability_rating)](https://sonarcloud.io/summary/new_code?id=twelve-chairs_manager-simulator)
 [![Coverage](https://sonarcloud.io/api/project_badges/measure?project=twelve-chairs_manager-simulator&metric=coverage)](https://sonarcloud.io/component_measures?id=twelve-chairs_manager-simulator&metric=coverage)
-[![LID](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/twelve-chairs/manager-simulator/main/docs/lid-badge.json)](docs/intent/)
 
 </div>
 
