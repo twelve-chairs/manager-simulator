@@ -294,7 +294,9 @@ describe('the senior manager’s week screen', () => {
     click(root, '[data-action=settle]');
     const state = app.state();
     if (state.screen !== 'run') throw new Error('expected a run');
-    expect(state.run.sim.teams[teams[0]!]!.aggregate!.ratings[lower as 'meets']).toBe(entry.proposed[lower as 'meets'] + 1);
+    // the settle command carries the move; the room may then trim a proposal above what its team delivered (SENIOR-CAL-007)
+    const sent = JSON.stringify(state.run.commands.at(-1));
+    expect(sent).toContain(`\\"${teams[0]}\\":[{\\"from\\":\\"${top}\\",\\"to\\":\\"${lower}\\",\\"count\\":1}]`);
     expect({ ...state.run.sim.teams[teams[1]!]!.aggregate!.ratings, unrated: 0 }).toEqual({ ...second.delivered, unrated: 0 });
     // one control sets every team to what it delivered
     const again = makeApp({ run, deps: both('continue') }).root;
@@ -426,7 +428,7 @@ describe('calibration over the curve', () => {
     expect(text(root, '[data-part=over-curve]')).toContain('6');
     // @spec UI-SENIOR-021: nine held against six allowed, the three over in the warning colour
     expect([...$(root, '[data-part=over-curve] > svg.pips').querySelectorAll('circle')].map((c) => c.getAttribute('data-pip'))).toEqual([...Array(6).fill('in'), ...Array(3).fill('over')]);
-    expect(text(root, '[data-choice=argue]')).toMatch(/spends your reputation/i);
+    expect(text(root, '[data-choice=argue]')).toMatch(/if every top rating is one its team delivered, the room listens, for a little of your reputation; if any is more than its team delivered, the room sees it/i);
     // the reputation the room holds for was met at the line manager's calibration (SENIOR-CAL-009)
     expect(text(root, '[data-choice=argue]')).not.toMatch(/good or excellent reputation/i);
     expect(root.querySelector('[data-choice=trim]')).not.toBeNull();

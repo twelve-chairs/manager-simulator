@@ -102,7 +102,7 @@ const TRIM_LABEL = 'Let the room trim to the curve: it picks whose go without as
 /** The choices once calibration is settled over the curve. */
 export const CURVE_CHOICES = [
   // The player met when the room holds an exception at the line manager's calibration; here the label leaves it to them.
-  { id: 'argue', label: 'Argue for an exception: it spends your reputation' },
+  { id: 'argue', label: 'Argue for an exception: if every top rating is one its team delivered, the room listens, for a little of your reputation; if any is more than its team delivered, the room sees it' },
   { id: 'trim', label: TRIM_LABEL },
 ];
 
@@ -230,14 +230,20 @@ export function settleCurve(level: SeniorState, sim: SimState, momentId: string,
   const moment = s.moments.find((m) => m.id === momentId)!;
   const argued = choice === 'argue';
   const again = arguedRecently(level, sim.week);
-  const effects: Effect[] = argued ? [{ type: 'value', target: { kind: 'player' }, field: 'reputation', amount: -T.curveExceptionCost, cause: CALIBRATION_CAUSE }] : [];
-  const holds = argued && !again && sim.player.reputation >= T.curveExceptionReputation;
+  // The room judges the case on what the teams delivered, not on the player's standing alone.
+  const inflated = moment.calibration!.filter((e) => e.final && topOf(e.final) > topOf(e.delivered));
+  const earned = inflated.length === 0;
+  const cost = earned ? Math.ceil(T.curveExceptionCost / 2) : T.curveExceptionCost;
+  const effects: Effect[] = argued ? [{ type: 'value', target: { kind: 'player' }, field: 'reputation', amount: -cost, cause: CALIBRATION_CAUSE }] : [];
+  const holds = argued && !again && earned && sim.player.reputation >= T.curveExceptionReputation;
   if (argued) s.lastArgued = sim.week;
   let reaction = 'It costs you in the room, but the exception holds: every top rating you settled on stands.';
   if (!holds) {
     const trimmed = roomTrim(sim, moment);
     effects.push(...trimmed.effects);
-    const heard = argued ? 'The room hears you out and holds the curve. ' : '';
+    const teamName = (e: (typeof inflated)[number]) => sim.teams[e.teamId]?.name ?? e.teamId;
+    const seen = inflated.map(teamName);
+    const heard = !argued ? '' : earned ? 'The room hears you out and holds the curve. ' : `The room sees that ${seen.length === 1 ? `${seen[0]}'s ratings are` : `${seen.slice(0, -1).join(', ')} and ${seen.at(-1)}'s ratings are`} more than ${seen.length === 1 ? 'it' : 'they'} delivered, and holds the curve. `;
     reaction = `${heard}The room trims to the curve: ${trimmed.lost.join(', ')}.`;
   }
   // Those held back last time who keep theirs are known only now.

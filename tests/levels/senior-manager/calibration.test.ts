@@ -244,18 +244,31 @@ describe('calibration', () => {
   });
 
   // @spec SENIOR-CAL-007
-  it('lets an exception stand on a high reputation, and has the room trim on a low one, at a cost to reputation either way', () => {
-    // the threshold is where the good band begins, so the scene can say it in words
-    expect(T.curveExceptionReputation).toBe(60);
+  it('judges an exception on the case: earned, it holds at a fair reputation for a little; above what was delivered, the room sees it', () => {
+    // the threshold is where the fair band begins, so the scene can say it in words
+    expect(T.curveExceptionReputation).toBe(40);
+    const half = Math.ceil(T.curveExceptionCost / 2);
+    // every proposal is what its team delivered: an earned case
     for (const [reputation, stands] of [[T.curveExceptionReputation, true], [T.curveExceptionReputation - 1, false]] as const) {
-      const { level, sim, moment } = calibrationAt('strong', 7);
+      const { level, sim, moment } = calibrationAt('strong', 7, 0);
       const settled = ok(chooseSenior(level, edit(sim, (s) => (s.player.reputation = reputation)), moment.id, 'acceptAll'));
       const held = groupTop(settled.sim, level.teamIds);
       const argued = ok(chooseSenior(settled.level, settled.sim, moment.id, 'argue'));
-      expect(argued.sim.player.reputation).toBe(reputation - T.curveExceptionCost);
+      expect(argued.sim.player.reputation).toBe(reputation - half);
       expect(argued.level.moments.find((m) => m.id === moment.id)!.status).toBe('answered');
       expect(groupTop(argued.sim, level.teamIds), `reputation ${reputation}`).toBe(stands ? held : moment.curve);
     }
+    // proposals above what the teams delivered: the room sees it, whatever the reputation, at the full cost, and says whose
+    const lenient = calibrationAt('strong', 7, 2);
+    const above = lenient.moment.calibration!.filter((c) => TOP.reduce((n, r) => n + c.proposed[r], 0) > TOP.reduce((n, r) => n + c.delivered[r], 0));
+    expect(above.length).toBeGreaterThan(0);
+    const settled = ok(chooseSenior(lenient.level, edit(lenient.sim, (s) => (s.player.reputation = 95)), lenient.moment.id, 'acceptAll'));
+    const argued = ok(chooseSenior(settled.level, settled.sim, lenient.moment.id, 'argue'));
+    expect(argued.sim.player.reputation).toBe(95 - T.curveExceptionCost);
+    expect(groupTop(argued.sim, lenient.level.teamIds)).toBe(lenient.moment.curve);
+    expect(argued.reaction).toContain(`The room sees that `);
+    for (const c of above) expect(argued.reaction).toContain(lenient.sim.teams[c.teamId]!.name);
+    expect(argued.reaction).toMatch(/more than (it|they) delivered, and holds the curve\./);
   });
 
   // @spec SENIOR-CAL-007, SENIOR-CAL-009
@@ -274,7 +287,7 @@ describe('calibration', () => {
     // an argument sent anyway, as an older save may, is heard and not held, at what it costs
     const sent = ok(settleCurve(recent.level, recent.sim, moment.id, 'argue'));
     expect(groupTop(sent.sim, level.teamIds)).toBe(moment.curve);
-    expect(sent.sim.player.reputation).toBe(95 - T.curveExceptionCost);
+    expect(sent.sim.player.reputation).toBe(95 - Math.ceil(T.curveExceptionCost / 2));
     // long enough ago: offered, held, and remembered for the next one
     const long = settle(sim.week - T.curveMemoryWeeks - 1);
     expect(choices(long)).toEqual(['argue', 'trim']);

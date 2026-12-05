@@ -162,8 +162,8 @@ export const SENIOR_TUNING = {
   /** How far short of a strong group's delivered top ratings the room cuts at a calibration, drawn each time: the most and the fewest. */
   // A fixed cut left a well-run group exactly as far over the curve every calibration, which read as a formula.
   curveShortfall: [1, 4] as const,
-  /** Where the good reputation band begins, so the scene can name it. */
-  curveExceptionReputation: 60,
+  /** Where the fair reputation band begins: the standing at which the room hears an earned case, so the scene can name it. */
+  curveExceptionReputation: 40,
   curveExceptionCost: 4,
   /** Weeks the room remembers an argument, and won't hold another: the next calibration. */
   curveMemoryWeeks: 26,
