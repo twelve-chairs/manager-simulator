@@ -45,6 +45,8 @@ export const AI_TUNING = {
   /** An outage the retries did not outlast: how long to wait before asking again, and how many times for one request. */
   outageWaitSeconds: 60,
   outageWaits: 30,
+  /** How long a click or selection in the page may take before it counts as a failed step. */
+  actionTimeoutSeconds: 30,
   /** The notebook's longest length, in words; a longer reply is cut to it. */
   notebookWords: 300,
   /** Decisions before a run stops, by how far it goes. */

@@ -143,9 +143,20 @@ async function calibrate(page: Page, moves: Record<string, number>, then?: strin
   else await page.locator('[data-action=settle][data-then=trim]').click();
 }
 
+/** Sets habits in the header's habits menu, opening it if it is closed and closing it again, as a player does. */
+// @spec PLAY-AI-018
+async function setHabits(page: Page, habits: { habit: string; value: string }[]) {
+  if (habits.length === 0) return;
+  const menu = page.locator('details[data-panel=habits]');
+  const opened = (await menu.count()) > 0 && !(await menu.evaluate((d) => (d as HTMLDetailsElement).open));
+  if (opened) await menu.locator(':scope > summary').click();
+  for (const h of habits) await page.locator(`select[data-habit="${h.habit}"]`).first().selectOption(h.value);
+  if (opened) await menu.locator(':scope > summary').click();
+}
+
 /** Sets habits, then takes an action on the page, as the playtester asked. */
 export async function act(page: Page, screen: Screen, action: Action, habits: { habit: string; value: string }[]): Promise<void> {
-  for (const h of habits) await page.locator(`select[data-habit="${h.habit}"]`).first().selectOption(h.value);
+  await setHabits(page, habits);
   switch (action.kind) {
     case 'choose':
       return choose(page, screen, action.choiceId);

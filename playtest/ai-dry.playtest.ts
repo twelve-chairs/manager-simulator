@@ -11,6 +11,8 @@ import { play, startSeeded, watch } from './harness';
  */
 function fakeClient(): AiClient & { asked: string[] } {
   const asked: string[] = [];
+  // Changes the first habit offered, once, as a player trying the habits does.
+  let habitChanged = false;
   return {
     asked,
     async ask<T>(_system: string, user: string, schema: z.ZodType<T>): Promise<T | null> {
@@ -25,12 +27,14 @@ function fakeClient(): AiClient & { asked: string[] } {
       let action: Record<string, unknown> = { ...none, kind: 'choose', choice };
       if (bet) action = { ...none, kind: 'fund', choice: '', fund: [{ bet: bet[1], group: bet[2] }] };
       else if (move) action = { ...none, kind: 'calibrate', choice: settle, calibrate: [{ move: move[1], count: 1 }] };
-      return schema.parse({ thinkAloud: 'A fake thought.', feeling: 'clear', action, habits: [], notebook: 'Fake notes.' });
+      const habit = habitChanged ? null : /Habits:\n- `(H\d+)`[^\n]*settings: `[^`]+` \([^)]*\), `([^`]+)`/.exec(user);
+      if (habit) habitChanged = true;
+      return schema.parse({ thinkAloud: 'A fake thought.', feeling: 'clear', action, habits: habit ? [{ habit: habit[1], value: habit[2] }] : [], notebook: 'Fake notes.' });
     },
   };
 }
 
-// @spec PLAY-AI-002, PLAY-AI-003, PLAY-AI-004, PLAY-AI-005
+// @spec PLAY-AI-002, PLAY-AI-003, PLAY-AI-004, PLAY-AI-005, PLAY-AI-018
 test('the AI playtester’s driver reads and acts on every kind of decision screen, with a fake client', async ({ page }) => {
   test.setTimeout(10 * 60_000);
   const problems = watch(page);
@@ -47,6 +51,8 @@ test('the AI playtester’s driver reads and acts on every kind of decision scre
   expect(carried, 'a scripted run reached the director').toBe(true);
   const client = fakeClient();
   const run = await playAi(page, client, { persona: 'new-manager', until: 'end', maxDecisions: 60 });
+  // nothing stopped the run: a habit set in the header's closed menu once held it for hours
+  expect(run.error).toBeUndefined();
   const kinds = new Set(run.steps.map((s) => s.action.kind));
   expect([...kinds].sort((a, b) => a.localeCompare(b))).toEqual(['choose', 'fund']);
   expect(run.steps.filter((s) => s.note), 'every fake reply was valid').toEqual([]);

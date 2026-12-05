@@ -1,5 +1,5 @@
 import { defineConfig, devices } from '@playwright/test';
-import { aiWorkers } from './playtest/ai/core';
+import { AI_TUNING, aiWorkers } from './playtest/ai/core';
 
 /**
  * The AI playtester: Claude plays the game as a newcomer (docs/intent/playtest, The AI Playtester). It calls the
@@ -20,7 +20,8 @@ export default defineConfig({
   workers: aiWorkers(process.env),
   globalTeardown: './playtest/ai/summary.ts',
   reporter: [['list']],
-  use: { baseURL: remote ?? `http://localhost:${PORT}/` },
+  // A click the page never lets happen fails the step in seconds, so the run still writes what it played (PLAY-AI-018).
+  use: { baseURL: remote ?? `http://localhost:${PORT}/`, actionTimeout: AI_TUNING.actionTimeoutSeconds * 1000 },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   ...(remote
     ? {}
