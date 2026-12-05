@@ -1,5 +1,6 @@
 import type { ProgressPoint } from '../loop';
 import { h } from './dom';
+import { icon } from './icons';
 import type { ScreenContext } from './app';
 
 /**
@@ -80,7 +81,9 @@ export function burndownFold(ctx: ScreenContext, id: string, t: { name: string; 
   return h(
     'details',
     { 'data-burndown': id, class: 'burndown-fold', open: ctx.drafts.get(key)?.open === 'true', onToggle: (e: Event) => ctx.drafts.set(key, { open: String((e.target as HTMLDetailsElement).open) }) },
-    h('summary', { title: `Burndown of ${t.name}` }, t.timeline, h('span', { class: 'visually-hidden' }, `Burndown of ${t.name}`)),
+    h('summary', { title: `Burndown of ${t.name}` }, t.timeline, h('span', { class: 'visually-hidden' }, `Burndown of ${t.name}`),
+      // What the timeline opens, in sight: a bar that looks like a picture does not look like a button.
+      h('span', { class: 'burndown-cue', 'data-part': 'burndown-cue', 'aria-hidden': 'true' }, icon('burndown'), 'Burndown')),
     h('div', { class: 'burndown-body' }, t.burndown.chart, h('p', { class: 'burndown-caption', 'data-field': 'burndown-caption' }, t.burndown.caption)),
   ) as HTMLDetailsElement;
 }

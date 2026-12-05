@@ -69,6 +69,7 @@ const PATHS = {
   info: ['M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18z', 'M12 11v6', 'M12 7.5h.01'],
   /** Projects: a bar chart. */
   bars: ['M4 20h16', 'M7 16v-5', 'M12 16V7', 'M17 16v-8'],
+  burndown: ['M4 4v16h16', 'M7 7l4 5 3-2 5 6'],
   /** From one thing to the next: an arrow right. */
   arrow: ['M4 12h16', 'M14 6l6 6-6 6'],
   /** Starting a game: a play triangle. */

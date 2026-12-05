@@ -799,6 +799,11 @@ describe('a project’s burndown', () => {
     const summary = $(fold, ':scope > summary');
     expect($(summary, 'svg[data-part=timeline]')).toBeTruthy();
     expect(text(summary, '.visually-hidden')).toBe(`Burndown of ${r.sim.projects[id]!.name}`);
+    // a cue in sight that it opens, hidden from assistive technology, which hears the button's name
+    const cue = $(summary, '[data-part=burndown-cue]');
+    expect(cue.getAttribute('aria-hidden')).toBe('true');
+    expect(cue.querySelector('svg[data-icon=burndown]')).not.toBeNull();
+    expect(cue.textContent).toBe('Burndown');
     fold.open = true;
     fold.dispatchEvent(new Event('toggle'));
     // any redraw: closing the recap, or letting the moment wait
