@@ -81,14 +81,14 @@ export const vpHero: VpStrategy = {
   choose: (_seen, m) => {
     if (m.source === 'situation') return first(m);
     if (m.kind === 'planning' && m.heads !== undefined) return vpLoudest(m);
-    return m.kind === 'priority' ? firstDivision(m) : prefer(m, ['more', 'function', 'decide', 'across', 'celebrate', 'hire', 'oneMore', 'keep']);
+    return m.kind === 'priority' ? firstDivision(m) : prefer(m, ['more', 'function', 'decide', 'ease', 'across', 'celebrate', 'hire', 'oneMore', 'keep']);
   },
 };
 
 export const vpDelegator: VpStrategy = {
   name: 'delegator',
   naive: true,
-  choose: (_seen, m) => (m.source === 'situation' ? first(m) : m.kind === 'planning' && m.heads !== undefined ? vpSafest(m) : prefer(m, ['plan', 'spread', 'company', 'give', 'together', 'across', 'short', 'promote', 'oneMore', 'release'])),
+  choose: (_seen, m) => (m.source === 'situation' ? first(m) : m.kind === 'planning' && m.heads !== undefined ? vpSafest(m) : prefer(m, ['plan', 'spread', 'company', 'give', 'together', 'leave', 'across', 'short', 'promote', 'oneMore', 'release'])),
 };
 
 export const vpContrarian: VpStrategy = {
@@ -127,6 +127,8 @@ function soundChoice(seen: VpSeen, m: VpMomentSeen): string {
   if (m.kind === 'cuts') return cutFrom(m);
   if (m.kind === 'dispute') return vpDispute(seen, m);
   if (m.kind === 'peerAsk') return vpPeerAsk(seen, m);
+  // A division losing people: lift its heart when low motivation drives it, ease its load when the strain does.
+  if (m.kind === 'leaving') return m.text.includes('Mostly it’s the strain.') ? 'ease' : 'listen';
   // With no hard news to tell, name the division that most needs it: the least motivated as last surveyed.
   if (m.kind === 'allHands' && m.choices.some((c) => c.id.startsWith('spotlight:'))) {
     const offered = new Set(m.choices.filter((c) => c.id.startsWith('spotlight:')).map((c) => c.id.slice('spotlight:'.length)));

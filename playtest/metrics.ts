@@ -64,6 +64,7 @@ export const VP_TITLES: readonly (readonly [string, RegExp])[] = [
   ['Cuts', /^The company asks for cuts$/],
   ['Leadership dispute', / disagrees$/],
   ['Peer’s ask', / asks for help$/],
+  ['Division losing people', /^People in .+ are looking around$/],
   ['Directors at odds', /^Two directors at odds$/],
   ['All-hands', /^The all-hands$/],
   ['Stay conversation', /^A stay conversation: /],

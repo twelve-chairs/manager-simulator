@@ -1,4 +1,5 @@
 import type { UsualState } from '../org/usual';
+import type { Moved } from '../org/causes';
 import type { AttritionDriver } from '../../sim';
 /** How closely the player manages one of their managers. */
 export type Oversight = 'handsOff' | 'coaching' | 'close';
@@ -120,6 +121,8 @@ export interface SeniorMoment {
 }
 
 export interface SeniorState {
+  /** What moved each team's motivation and stress since the last recap, by cause. */
+  moved?: Moved;
   /** The player's usual answers to the level's recurring cards. */
   usual?: UsualState;
   /** The level's own generator, apart from the simulation's and the situation engine's. */

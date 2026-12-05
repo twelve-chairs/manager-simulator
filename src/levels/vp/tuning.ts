@@ -62,6 +62,8 @@ export const VP_TUNING = {
   peerAsk: { chance: 0.8, square: 0.5, squareAt: 20, sharpAt: 80, share: 0.08, stress: 12, slow: 0.1, leadTrust: 3, lentWeeks: 52, giveTrust: 6, dealTrust: 3, refuseTrust: 6, heads: 3, helpBelow: 0.75, helpShare: 0.25, cutShare: 0.34 },
   /** Cuts: the quarter of the level from which the company may ask, the chance it does each quarter, the share of heads, and what each way of cutting costs. */
   cuts: { fromQuarter: 5, chance: 0.3, share: [0.08, 0.12] as const, onceMotivation: 6, acrossMotivation: 14, acrossSlow: 0.08, waveMotivation: 5, waveRisk: 6, givenTrust: 6 },
+  /** A division losing people: what sitting down with its director and people gives the division's motivation and the director's trust and costs the player's energy, and what taking work off it eases its stress by and slows its projects by. */
+  leaving: { motivation: 8, trust: 3, energy: 4, stress: 10, slow: 0.04 },
   /** Directors at odds: how often, the growth settling it together brings, the trust deciding costs, and how much leaving it slows. */
   odds: { chance: 0.4, growth: 3, trust: 6, slow: 0.04 },
   /** The all-hands: motivation telling the truth steadies in a hard quarter, a celebration lifts, a celebration found out costs, what putting one division's work in front of everyone gives it and its director and costs the directors of the others that shipped, what naming the one division that shipped at a routine all-hands gives it, and what hard news lands more softly by on a function told what was hard. */

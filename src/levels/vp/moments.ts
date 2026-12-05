@@ -4,7 +4,7 @@ import { answerPeerAsk, callIn, drawPeerAsk } from './peers';
 import { backYear, drawLead, givenUp, priorityFit, priorityPeople, yearAsks, yearStanding } from './leads';
 import { ALL_HANDS_CHOICES, allHandsChoices, allHandsText, cutChoices, planningChoices, priorityChoices, shippedLastQuarter, untoldNews } from './view';
 import type { Ask } from '../director';
-import type { Cause, ChangeLogEntry, Effect, SimState } from '../../sim';
+import { attritionDriver, type Cause, type ChangeLogEntry, type Effect, type SimState } from '../../sim';
 import { generateDirector, quarterOf, yearOf } from './core';
 import { setGoals } from './goals';
 import { snapshotQuarter } from './recap';
@@ -15,7 +15,7 @@ type Result<X> = ({ ok: true } & X) | { ok: false; error: string };
 export type Choose = Result<{ level: VpState; sim: SimState; log: ChangeLogEntry[]; reaction: string }>;
 type Draft = Omit<VpMoment, 'id' | 'week' | 'day' | 'time' | 'status'>;
 
-const CHOICES: Record<Exclude<VpMoment['kind'], 'stay' | 'peerAsk'>, { id: string; label: string }[]> = {
+const CHOICES: Record<Exclude<VpMoment['kind'], 'stay' | 'peerAsk' | 'leaving'>, { id: string; label: string }[]> = {
   finalEvaluation: [{ id: 'letGo', label: 'Let them go' }, { id: 'oneMore', label: 'Give them one more period' }],
   newDirector: [{ id: 'promote', label: 'Promote one of the division’s senior managers' }, { id: 'hire', label: 'Hire from outside' }],
   planning: [{ id: 'plan', label: 'Ask for what the plan needs' }, { id: 'more', label: 'Ask for more than it needs' }, { id: 'give', label: 'Give part of your share to a peer’s priority' }],
@@ -134,6 +134,8 @@ function laterDrafts(s: VpState, sim: SimState, asks: readonly Ask[]): Draft[] {
   // @spec VP-PEER-001
   const lend = drafts.some((d) => d.kind === 'dispute') ? null : drawPeerAsk(s, sim);
   if (lend) drafts.push(lend);
+  const leaving = leavingDraft(s, sim);
+  if (leaving) drafts.push(leaving);
   // @spec VP-ODDS-001
   const busy = led(s, sim).filter((g) => Object.values(sim.projects).some((p) => p.teamId === g && p.status === 'active'));
   if (busy.length >= 2 && (!s.lastOdds || sim.week - s.lastOdds.week > T.weeksPerQuarter) && random(s) < T.odds.chance) {
@@ -147,6 +149,54 @@ function laterDrafts(s: VpState, sim: SimState, asks: readonly Ask[]): Draft[] {
     }
   }
   return drafts;
+}
+
+/**
+ * The division most at risk of losing people, when its risk has held at moderate or worse for the last two quarters
+ * and was not raised the quarter before, brought by its director.
+ */
+// @spec VP-LEAVE-001
+function leavingDraft(s: VpState, sim: SimState): Draft | null {
+  const held = led(s, sim).filter((g) => {
+    const seen = s.riskSeen?.[g] ?? [];
+    const raised = s.leavingRaised?.[g];
+    return seen.length >= 2 && seen.every((r) => band(r) >= 2) && band(sim.teams[g]!.aggregate!.attritionRisk) >= 2 && (raised === undefined || sim.week - raised > T.weeksPerQuarter);
+  });
+  const g = held.sort((a, b) => sim.teams[b]!.aggregate!.attritionRisk - sim.teams[a]!.aggregate!.attritionRisk || (a < b ? -1 : 1))[0];
+  if (!g) return null;
+  (s.leavingRaised ??= {})[g] = sim.week;
+  const a = sim.teams[g]!.aggregate!;
+  const lead = leaderOf(sim, g)!;
+  const division = divisionName(sim, g);
+  const why = attritionDriver(a.motivation, a.stress) === 'stress' ? 'Mostly it’s the strain.' : 'Mostly it’s motivation, not workload.';
+  return {
+    kind: 'leaving',
+    divisionId: g,
+    personId: lead,
+    title: `People in ${division} are looking around`,
+    text: `${name(sim, lead)} comes to you: people in ${division} have been looking around for two quarters now, and some will go if nothing changes. ${why}`,
+    choices: [
+      { id: 'listen', label: `Sit down with ${name(sim, lead)} and ${division}’s people about what would keep them` },
+      { id: 'ease', label: `Take work off ${division}: its people get room, and its projects slow` },
+      { id: 'leave', label: `Leave it with ${name(sim, lead)}` },
+    ],
+  };
+}
+
+/** What each answer to a division losing people does: lift its heart, ease its load, or nothing. */
+// @spec VP-LEAVE-002
+function chooseLeaving({ sim0, m, choiceId, log }: Ctx): Handled {
+  const t = T.leaving;
+  const g = m.divisionId!;
+  const lead = m.personId!;
+  if (choiceId === 'listen') {
+    return { ok: true, sim: apply(sim0, [value('team', g, 'motivation', t.motivation, 'vp.leaving'), value('person', lead, 'trust', t.trust, 'vp.leaving'), player('stress', t.energy, 'vp.leaving')], log), reaction: `You sit down with ${name(sim0, lead)} and their people, and hear what would keep them. It takes your evenings.` };
+  }
+  if (choiceId === 'ease') {
+    const slowed = Object.values(sim0.projects).filter((p) => p.status === 'active' && p.teamId === g).map((p) => value('project', p.id, 'progress', -Math.min(p.progress, Math.round(p.scope * t.slow)), 'vp.leaving'));
+    return { ok: true, sim: apply(sim0, [value('team', g, 'stress', -t.stress, 'vp.leaving'), ...slowed], log), reaction: `You take work off ${divisionName(sim0, g)}. Its people get room to breathe, and its dates move.` };
+  }
+  return { ok: true, sim: sim0, reaction: `${name(sim0, lead)} says they'll handle it.` };
 }
 
 /** The all-hands, which closes the quarter, with what the quarter held. */
@@ -468,6 +518,7 @@ const HANDLERS: Record<VpMoment['kind'], (ctx: Ctx) => Handled> = {
   cuts: chooseCuts,
   dispute: chooseDispute,
   odds: chooseOdds,
+  leaving: chooseLeaving,
   peerAsk: choosePeerAsk,
   allHands: chooseAllHands,
   stay: chooseStay,

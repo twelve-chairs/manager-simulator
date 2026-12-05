@@ -20,7 +20,7 @@ export interface VpSurvey {
   divisions: Record<string, SurveyEntry>;
 }
 
-export type VpMomentKind = 'finalEvaluation' | 'newDirector' | 'planning' | 'priority' | 'cuts' | 'dispute' | 'peerAsk' | 'odds' | 'allHands' | 'stay';
+export type VpMomentKind = 'finalEvaluation' | 'newDirector' | 'planning' | 'priority' | 'cuts' | 'dispute' | 'peerAsk' | 'odds' | 'allHands' | 'stay' | 'leaving';
 
 /** What a peer may owe the player for people lent: backing at planning, people for a late priority, or part of a cut. */
 export type DealKind = 'heads' | 'help' | 'cut';
@@ -174,6 +174,8 @@ export interface VpState {
   lastDispute: number | null;
   /** When two directors were last at odds, and whose divisions, so it is neither every quarter nor always the same two. */
   lastOdds?: { week: number; pair: string };
+  /** The week each division's people leaving was last raised, so it is not raised in the quarter after. */
+  leavingRaised?: Record<string, number>;
   /** The peer the last dispute named, and how many disputes there have been. */
   lastDisputePeer?: string;
   disputes?: number;

@@ -445,6 +445,68 @@ describe('the leadership team and the directors', () => {
   });
 });
 
+describe('a division losing people', () => {
+  /** A level that saw every division at the given risk at the end of the last two quarters, the sim's divisions set to it. */
+  const atRisk = (seed: number, risk: (g: string, i: number) => number, motivation = 30, stress = 40) => {
+    const { level, sim } = vp(seed);
+    const sims = set(sim, level.divisionIds.flatMap((g, i) => {
+      const a = sim.teams[g]!.aggregate!;
+      return [
+        { type: 'value' as const, target: { kind: 'team' as const, id: g }, field: 'attritionRisk', amount: risk(g, i) - a.attritionRisk, cause: RULE },
+        { type: 'value' as const, target: { kind: 'team' as const, id: g }, field: 'motivation', amount: motivation - a.motivation, cause: RULE },
+        { type: 'value' as const, target: { kind: 'team' as const, id: g }, field: 'stress', amount: stress - a.stress, cause: RULE },
+      ];
+    }));
+    const riskSeen = Object.fromEntries(level.divisionIds.map((g, i) => [g, [risk(g, i), risk(g, i)]]));
+    return { level: { ...level, riskSeen }, sim: sims };
+  };
+  const card = (l: VpState) => l.moments.find((m) => m.kind === 'leaving');
+
+  // @spec VP-LEAVE-001
+  it('brings the division most at risk for two quarters, from its director, saying what drives it', () => {
+    const { level, sim } = atRisk(6, (_g, i) => 45 + i * 5);
+    const first = beginQuarter(level, sim);
+    const m = card(first)!;
+    const most = level.divisionIds.at(-1)!;
+    expect(m.divisionId).toBe(most);
+    expect(m.personId).toBe(leaderOf(sim, most));
+    expect(m.title).toBe(`People in ${sim.teams[most]!.name} are looking around`);
+    expect(m.text).toContain('two quarters');
+    expect(m.text).toContain('Mostly it’s motivation, not workload.');
+    expect(m.choices.map((c) => c.id)).toEqual(['listen', 'ease', 'leave']);
+    expect(first.moments.filter((x) => x.kind === 'leaving')).toHaveLength(1);
+    // strain says so
+    expect(card(beginQuarter(atRisk(6, () => 60, 80, 95).level, atRisk(6, () => 60, 80, 95).sim))!.text).toContain('Mostly it’s the strain.');
+    // not the same division in the quarter after it was raised: the next most at risk instead, then that one again
+    const next = beginQuarter({ ...first, riskSeen: level.riskSeen }, at(sim, sim.week + 13));
+    expect(card(next)?.divisionId).toBe(level.divisionIds.at(-2));
+    expect(card(beginQuarter({ ...next, riskSeen: level.riskSeen }, at(sim, sim.week + 26)))?.divisionId).toBe(most);
+    // and not when the risk held for only one quarter, or stayed low
+    expect(card(beginQuarter({ ...level, riskSeen: Object.fromEntries(level.divisionIds.map((g) => [g, [10, 60]])) }, sim))).toBeUndefined();
+    expect(card(beginQuarter(atRisk(6, () => 10).level, atRisk(6, () => 10).sim))).toBeUndefined();
+  });
+
+  // @spec VP-LEAVE-002
+  it('lifts motivation and trust for energy, eases strain by slowing the work, or changes nothing', () => {
+    const { level, sim } = atRisk(6, () => 50);
+    const g = level.divisionIds[0]!;
+    const lead = leaderOf(sim, g)!;
+    const l = withMoment(level, { kind: 'leaving', divisionId: g, personId: lead }, ['listen', 'ease', 'leave']);
+    const advanced = set(sim, Object.values(sim.projects).filter((p) => p.status === 'active').map((p) => ({ type: 'value' as const, target: { kind: 'project' as const, id: p.id }, field: 'progress', amount: 200, cause: RULE })));
+    const listen = ok(chooseVp(l, advanced, 'm1', 'listen')).sim;
+    expect(listen.teams[g]!.aggregate!.motivation).toBe(advanced.teams[g]!.aggregate!.motivation + T.leaving.motivation);
+    expect(listen.people[lead]!.trust).toBeGreaterThan(advanced.people[lead]!.trust);
+    expect(listen.player.stress).toBe(advanced.player.stress + T.leaving.energy);
+    const ease = ok(chooseVp(l, advanced, 'm1', 'ease')).sim;
+    expect(ease.teams[g]!.aggregate!.stress).toBe(advanced.teams[g]!.aggregate!.stress - T.leaving.stress);
+    const theirs = Object.values(advanced.projects).filter((p) => p.status === 'active' && p.teamId === g);
+    for (const p of theirs) expect(ease.projects[p.id]!.progress).toBeLessThan(p.progress);
+    const leave = ok(chooseVp(l, advanced, 'm1', 'leave')).sim;
+    expect(leave.teams[g]!.aggregate).toEqual(advanced.teams[g]!.aggregate);
+    expect(leave.player).toEqual(advanced.player);
+  });
+});
+
 describe('cuts', () => {
   const total = (level: VpState, sim: SimState) => divisions(level, sim).reduce((n, a) => n + a.headcount, 0);
 

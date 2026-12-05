@@ -4,6 +4,9 @@ import type { Cause, ChangeLogEntry } from '../../sim';
 /** For each unit, how much each cause moved its motivation and stress since the last recap. */
 export type Moved = Record<string, Record<string, { motivation: number; stress: number }>>;
 
+/** For each unit, the causes that lowered its motivation most and those that raised its stress most, in words. */
+export type PushedBy = Record<string, { motivation: string[]; stress: string[] }>;
+
 /** A unit the recap expects to lose people, as the levels report it. */
 type Ahead = { id: string; cause: 'motivation' | 'stress'; because?: string[] };
 
@@ -38,11 +41,23 @@ export function causesOf(moved: Moved, ahead: Ahead, words: Record<string, strin
     .map((x) => words[x.key] ?? (x.key === 'situation' ? 'something you answered' : 'the quarter’s work'));
 }
 
+/** Every unit's causes for each driver of losing people, leaving out the units with none. */
+// @spec DIR-RECAP-017, VP-RECAP-011, SENIOR-RECAP-011
+export function pushedBy(moved: Moved, units: readonly string[], words: Record<string, string>): PushedBy {
+  const out: PushedBy = {};
+  for (const id of units) {
+    const motivation = causesOf(moved, { id, cause: 'motivation' }, words);
+    const stress = causesOf(moved, { id, cause: 'stress' }, words);
+    if (motivation.length || stress.length) out[id] = { motivation, stress };
+  }
+  return out;
+}
+
 /**
- * Remembers what moved each unit's motivation and stress between recaps, so a recap that expects a unit to lose
- * people can say what pushed it there.
+ * Remembers what moved each unit's motivation and stress between recaps, so a recap can say what pushed a unit toward
+ * losing people, and what drove the losses of one that lost them.
  */
-// @spec DIR-RECAP-009, VP-RECAP-007
+// @spec DIR-RECAP-009, VP-RECAP-007, DIR-RECAP-017, VP-RECAP-011, SENIOR-RECAP-011
 export function withCauses<L extends { moved?: Moved }>(inner: CareerLevel<L>, config: CauseWords<L>): CareerLevel<L> {
   const add = (level: L, log: readonly ChangeLogEntry[]): L => ({ ...level, moved: record(level.moved ?? {}, config.units(level), log) });
   return {
@@ -60,11 +75,13 @@ export function withCauses<L extends { moved?: Moved }>(inner: CareerLevel<L>, c
       if (!e.ok) return e;
       const moved = record(level.moved ?? {}, config.units(level), e.log);
       const recap = e.recap as { changes?: { lossesAhead?: Ahead[] } };
-      const ahead = recap.changes?.lossesAhead?.map((x) => {
+      if (!recap.changes) return { ...e, level: { ...e.level, moved: {} } };
+      const ahead = recap.changes.lossesAhead?.map((x) => {
         const because = causesOf(moved, x, config.words);
         return because.length ? { ...x, because } : x;
       });
-      return { ...e, level: { ...e.level, moved: {} }, recap: ahead ? { ...recap, changes: { ...recap.changes, lossesAhead: ahead } } : e.recap };
+      const changes = { ...recap.changes, ...(ahead && { lossesAhead: ahead }), pushedBy: pushedBy(moved, config.units(level), config.words) };
+      return { ...e, level: { ...e.level, moved: {} }, recap: { ...recap, changes } };
     },
   };
 }

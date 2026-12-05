@@ -584,15 +584,17 @@ function playInPage(options: InPage): PlaySummary {
       if (situation) return (better ? by((x) => x === better) : null) ?? choices[0] ?? null;
       if (title === 'The company priority') return calmest();
       if (title.endsWith(' disagrees')) return dispute();
+      // A division losing people: lift its heart when low motivation drives it, ease its load when the strain does.
+      if (/^People in .+ are looking around$/.test(title)) return by((x) => x === (text('[data-scene]').includes('Mostly it’s the strain.') ? 'ease' : 'listen'));
       // A division that shipped is named first; thanking the whole function is for a quarter when none did.
       return prefer(VP_SOUND.filter((x) => x !== 'plain')) ?? by((x) => x.startsWith('spotlight:')) ?? prefer(['plain']) ?? choices[0] ?? null;
     };
     switch (options.strategy) {
       case 'hero':
       case 'heavyThenEase':
-        return by((x) => x.startsWith('one:')) ?? prefer(['more', 'function', 'decide', 'across', 'celebrate', 'hire', 'oneMore']) ?? choices[0] ?? null;
+        return by((x) => x.startsWith('one:')) ?? prefer(['more', 'function', 'decide', 'ease', 'across', 'celebrate', 'hire', 'oneMore']) ?? choices[0] ?? null;
       case 'delegate':
-        return prefer(['plan', 'spread', 'company', 'together', 'across', 'short', 'promote', 'oneMore']) ?? choices.at(-1) ?? null;
+        return prefer(['plan', 'spread', 'company', 'together', 'leave', 'across', 'short', 'promote', 'oneMore']) ?? choices.at(-1) ?? null;
       case 'decline':
         return prefer(['push', 'short']) ?? sound();
       case 'waiter':

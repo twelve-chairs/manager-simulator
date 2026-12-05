@@ -21,6 +21,9 @@ describe('who left', () => {
     expect(headsLostLine({ name: 'Checkout', count: 1, regretted: 1, cause: 'stress', named: ['Ada Brennan'] })).toBe("Checkout lost 1 engineer: Ada Brennan, one you'd have kept. Mostly it was the strain.");
     expect(headsLostLine({ name: 'Search', count: 1, regretted: 0, cause: 'stress' })).toBe('Search lost 1 engineer. Mostly it was the strain.');
     expect(headsLostLine({ name: 'Platform', count: 1, regretted: 1, cause: 'stress' })).toBe("Platform lost 1 engineer, one you'd have kept. Mostly it was the strain.");
+    // and what moved that driver, when the level names it
+    expect(headsLostLine({ name: 'Checkout', count: 2, regretted: 1, cause: 'motivation', because: ['what you agreed with peers', 'the all-hands'] })).toBe("Checkout lost 2 engineers, 1 of them one you'd have kept. Mostly it was motivation, not workload. Most of it came from what you agreed with peers and the all-hands.");
+    expect(headsLostLine({ name: 'Search', count: 1, regretted: 0, cause: 'stress', because: [] })).toBe('Search lost 1 engineer. Mostly it was the strain.');
   });
 });
 

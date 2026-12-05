@@ -11,6 +11,7 @@ import { SENIOR_LEVEL, afterAdvanceSenior, assessSenior, seniorScorecard } from 
 import type { SeniorState } from './types';
 import { seniorView } from './view';
 import { withUsualAnswers } from '../org/usual';
+import { withCauses } from '../org/causes';
 
 type Choose = ReturnType<CareerLevel<SeniorState>['choose']>;
 
@@ -114,8 +115,34 @@ const seniorMonths: CareerLevel<SeniorState> = {
   takeOver: (previous, sim, choice) => takeOver(previous as LineState, sim, choice),
 };
 
+/** What the recap names as moving a team toward losing people, by the action or rule that moved it. */
+const SENIOR_CAUSES: Record<string, string> = {
+  'senior.drift': 'how its manager runs it',
+  'senior.dispute': 'how you settled a dispute',
+  'senior.coach': 'how you coached its manager',
+  'senior.newWork': 'the new work it took on',
+  'senior.assigned': 'the new work it was given',
+  'senior.approval': 'how its approvals went',
+  'senior.stepIn': 'your stepping in',
+  'senior.letThem': 'leaving its manager to it',
+  'senior.escalate': 'what you escalated',
+  'senior.staffing': 'its staffing',
+  'senior.backfill': 'a backfill',
+  'senior.oversight': 'how closely you oversee its manager',
+  'senior.oneOnOnes': 'your 1:1s with its manager',
+  'senior.skipLevel': 'your skip-levels',
+  'senior.replaceManager': 'a new manager',
+  'senior.restructuring': 'the restructuring',
+  'senior.calibration': 'how calibration went',
+  'senior.calibrationPrep': 'how its ratings were drafted',
+  'senior.managerRating': 'its manager’s rating',
+  'senior.handover': 'the handover',
+  'senior.stay': 'a stay conversation',
+  'senior.finalEvaluation': 'a final evaluation',
+};
+
 /** The senior manager level with usual answers for its recurring cards. */
 // @spec SENIOR-USUAL-001, SENIOR-USUAL-002
-export const seniorManagerLevel: CareerLevel<SeniorState> = withUsualAnswers(seniorMonths, {
+export const seniorManagerLevel: CareerLevel<SeniorState> = withUsualAnswers(withCauses(seniorMonths, { units: (l) => l.teamIds, words: SENIOR_CAUSES }), {
   cards: { approval: { name: 'Approval requests' }, calibrationPrep: { name: 'Ratings being drafted' } },
 });

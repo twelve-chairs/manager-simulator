@@ -247,7 +247,7 @@ function recap(run: Run, value: unknown): { changes: Child; routine: Child } {
   return {
     changes: [
       quiet ? h('p', { 'data-part': 'recap-quiet', class: 'quiet' }, 'A quiet quarter.') : null,
-      part('recap-left', 'Who left', [...quits.map((q) => h('li', { 'data-senior-manager': q.personId }, quitLine(q))), ...lost.map((x) => h('li', { 'data-group': x.groupId }, headsLostLine(x)))]),
+      part('recap-left', 'Who left', [...quits.map((q) => h('li', { 'data-senior-manager': q.personId }, quitLine(q))), ...lost.map((x) => h('li', { 'data-group': x.groupId }, headsLostLine({ ...x, because: c.pushedBy?.[x.groupId]?.[x.cause] })))]),
       part('recap-trend', 'Over the last year', trend.map((x) => h('li', { 'data-group': x.id }, lossTrendLine(x)))),
       part('recap-ahead', 'Who may leave', ahead.map((x) => h('li', { 'data-group': x.id }, lossesAheadLine(x)))),
       // @spec UI-FIRST-001

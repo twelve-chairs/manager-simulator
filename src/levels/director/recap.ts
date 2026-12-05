@@ -1,5 +1,6 @@
 import type { SimState } from '../../sim';
 import { firstTeamLine, lossesAhead, moved, type Recalled } from '../org';
+import type { PushedBy } from '../org/causes';
 import type { DirectorState, QuarterStart } from './types';
 import { directorView } from './view';
 import { DIRECTOR_TUNING as T } from './tuning';
@@ -28,6 +29,8 @@ export interface DirectorRecap {
     upward: { id: string; name: string; change: string }[];
     /** Groups expected to lose people next quarter if their risk stays where it is. */
     lossesAhead: { id: string; name: string; count: number; cause: 'motivation' | 'stress'; because?: string[] }[];
+    /** What lowered each group's motivation and raised its stress most during the quarter (DIR-RECAP-017). */
+    pushedBy?: PushedBy;
     /** What came of promises made for heads. */
     promises?: string[];
     /** Frictions the quarter's listening tour raised that never became moments, and whether the senior manager had them in hand. */

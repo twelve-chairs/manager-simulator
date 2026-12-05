@@ -1,5 +1,6 @@
 import { TUNING as SIM_TUNING, behindScheduleProjects, overdueProjects, scheduleOf, type SimState } from '../../sim';
 import { firstTeamLine } from '../org';
+import type { PushedBy } from '../org/causes';
 import { leadOf } from './core';
 import { EVERYDAY_ISSUES } from './moments';
 import { SENIOR_TUNING as T } from './tuning';
@@ -47,6 +48,8 @@ export interface SeniorRecap {
     energy?: string;
     /** Frictions a skip-level raised lately that the player's answer left unsettled. */
     stillOpen?: { teamId: string; team: string; text: string; month: number; above: string | null }[];
+    /** What lowered each team's motivation and raised its stress most during the month (SENIOR-RECAP-011). */
+    pushedBy?: PushedBy;
   };
   routine: { habits: string[] };
 }

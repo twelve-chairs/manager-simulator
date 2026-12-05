@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { causesOf, withCauses, type Moved } from '../../src/levels/org/causes';
 import { directorLevel } from '../../src/levels/director';
 import { vpLevel } from '../../src/levels/vp';
+import { seniorManagerLevel } from '../../src/levels/senior-manager';
+import { senior } from './senior-manager/fixtures';
 import type { CareerLevel } from '../../src/loop/types';
 import type { ChangeLogEntry, SimState } from '../../src/sim';
 import { director } from './director/fixtures';
@@ -58,7 +60,20 @@ describe('what pushed a unit toward losing people', () => {
     expect(causesOf({}, { id: 'g1', cause: 'stress' }, {})).toEqual([]);
   });
 
-  // @spec DIR-RECAP-009, VP-RECAP-007
+  // @spec DIR-RECAP-017, VP-RECAP-011, SENIOR-RECAP-011
+  it('gives the recap every unit’s causes, for falling motivation and for rising strain, so a loss can be traced', () => {
+    const words = { a: 'the cuts', b: 'the all-hands', c: 'calibration' };
+    const inner = fakeLevel([], [entry('g1', 'motivation', 60, 52, 'a'), entry('g1', 'stress', 30, 36, 'c'), entry('g2', 'motivation', 50, 49.5, 'b'), entry('g3', 'stress', 30, 34, 'b')], 'motivation');
+    const e = withCauses(inner, { units: (l) => l.units, words }).endWeek({ units: ['g1', 'g2', 'g3'] }, sim);
+    if (!e.ok) throw new Error(e.error);
+    // g2 moved less than a point, so it has nothing to name
+    expect((e.recap as { changes: { pushedBy?: unknown } }).changes.pushedBy).toEqual({
+      g1: { motivation: ['the cuts'], stress: ['calibration'] },
+      g3: { motivation: [], stress: ['the all-hands'] },
+    });
+  });
+
+  // @spec DIR-RECAP-009, VP-RECAP-007, SENIOR-RECAP-011
   it('is part of the director and VP levels, starting empty and remembering their units', () => {
     const check = <L extends { moved?: Moved }>(lvl: CareerLevel<L>, start: { level: L; sim: SimState }, unit: string) => {
       const e = lvl.endWeek(lvl.beginWeek(start.level, start.sim), start.sim);
@@ -70,5 +85,7 @@ describe('what pushed a unit toward losing people', () => {
     check(directorLevel, d, d.level.groupIds[0]!);
     const v = vp(3);
     check(vpLevel, v, v.level.divisionIds[0]!);
+    const s = senior(3);
+    check(seniorManagerLevel, s, s.level.teamIds[0]!);
   });
 });

@@ -1,4 +1,5 @@
 import { firstTeamLine, lossesAhead, moved, type Recalled } from '../org';
+import type { PushedBy } from '../org/causes';
 import { VP_TUNING as T } from './tuning';
 import type { SimState } from '../../sim';
 import { goalViews } from './goals';
@@ -34,6 +35,8 @@ export interface VpRecap {
     hands?: { named?: { divisionId: string; name: string; motivation: number }; cameBack?: NonNullable<VpState['cameBack']> };
     /** Divisions expected to lose people next quarter if their risk stays where it is. */
     lossesAhead: { id: string; name: string; count: number; cause: 'motivation' | 'stress'; because?: string[] }[];
+    /** What lowered each division's motivation and raised its stress most during the quarter (VP-RECAP-011). */
+    pushedBy?: PushedBy;
     /** A memory someone brought up. */
     recalled?: Recalled;
     /** What has become of someone from the player's first team. */
