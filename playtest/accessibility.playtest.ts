@@ -1,0 +1,40 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Page } from '@playwright/test';
+import { firstSeedThatReaches, type Until } from './harness';
+
+/**
+ * The screens a run reaches only after weeks of play, checked as the end-to-end suite checks the first ones: WCAG 2.2 AA
+ * and axe's best practices, in light and dark mode. The scripted players bring the run to each screen.
+ */
+
+async function expectAccessible(page: Page, screen: string) {
+  const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice']).analyze();
+  const found = result.violations.map((v) => `${v.id} (${v.impact}): ${v.nodes.map((n) => `${n.target.join(' ')}: ${n.failureSummary ?? ''}`).join(', ')}`);
+  expect(found, screen).toEqual([]);
+  await expect(page.locator('main#app'), screen).toHaveCount(1);
+  await expect(page.locator('h1'), screen).toHaveCount(1);
+}
+
+const SCREENS: { name: string; until: Until; strategy: 'sound' | 'decline'; selector: string }[] = [
+  { name: 'the review', until: 'review', strategy: 'sound', selector: '[data-screen=review]' },
+  { name: 'the handover', until: 'seniorHandover', strategy: 'sound', selector: '[data-screen=handover]' },
+  { name: 'calibration', until: 'calibration', strategy: 'sound', selector: '[data-scene] [data-calibration]' },
+  { name: 'the ended screen', until: 'end', strategy: 'decline', selector: '[data-screen=ended]' },
+];
+
+for (const colorScheme of ['light', 'dark'] as const) {
+  for (const s of SCREENS) {
+    // @spec UI-A11Y-001, UI-A11Y-002
+    test(`${s.name} passes an accessibility check in ${colorScheme} mode`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme });
+      await firstSeedThatReaches(page, [11, 12, 13, 14, 15, 16], { strategy: s.strategy, until: s.until, maxWeeks: 200 }, () => true);
+      await expect(page.locator(s.selector).first(), s.name).toBeVisible();
+      await expectAccessible(page, `${s.name}, ${colorScheme}`);
+      // and with its folds open, where the detail is
+      for (const fold of await page.locator('[data-screen] details:not([open]):not(.menu):not(.chip-card)').all()) {
+        if (await fold.isVisible()) await fold.locator(':scope > summary').click();
+      }
+      await expectAccessible(page, `${s.name} with its folds open, ${colorScheme}`);
+    });
+  }
+}

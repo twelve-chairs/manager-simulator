@@ -804,7 +804,7 @@ describe('calibration in pictures', () => {
   });
 
   // @spec UI-SENIOR-026
-  it('puts each team’s moves beside it, folds what a cut costs, and pins settling in view', () => {
+  it('puts each team’s moves beside it, folds what a cut costs, and settling ahead of the teams', () => {
     const { root, moment } = atCalibration();
     for (const entry of moment.calibration!) {
       const actions = $(root, `[data-calibration="${entry.teamId}"] > .calib-actions`);
@@ -816,6 +816,9 @@ describe('calibration in pictures', () => {
     expect($(fold, '[data-part=cut-cost]').textContent).toMatch(/more on a small team/);
     const bar = $(root, '[data-scene] [data-part=settle-bar]');
     expect($$(bar, '[data-action=settle]').length).toBeGreaterThan(0);
+    // ahead of the teams, after the curve and the group's tools
+    expect(bar.compareDocumentPosition($(root, '[data-calibration]')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect($(root, '[data-scene] .calib-tools').compareDocumentPosition(bar) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   // @spec UI-SENIOR-022

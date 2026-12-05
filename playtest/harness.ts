@@ -41,7 +41,7 @@ export async function startSeeded(page: Page, seed: number) {
 }
 
 export type Strategy = 'sound' | 'delegate' | 'hero' | 'decline' | 'waiter' | 'mixed' | 'heavyThenEase';
-export type Until = 'end' | 'finalEvaluation' | 'letGoWarning' | 'review' | 'edgeWarning' | 'seniorHandover' | 'directorHandover' | 'vpHandover';
+export type Until = 'end' | 'finalEvaluation' | 'letGoWarning' | 'review' | 'edgeWarning' | 'seniorHandover' | 'directorHandover' | 'vpHandover' | 'calibration';
 
 export interface PlayOptions {
   strategy: Strategy;
@@ -862,6 +862,8 @@ function playInPage(options: InPage): PlaySummary {
     const stopped = milestones(title);
     if (stopped) return stopped;
     const offered = qa('[data-scene] [data-choice]').map((c) => c.dataset.choice ?? '');
+    // left on the senior manager's calibration, for a check of the screen as it stands
+    if (options.until === 'calibration' && senior() && q('[data-scene] [data-calibration]')) return stopAt('calibration');
     if (settlesOnEvidence()) {
       summary.seen.seniorChoices.push({ title, offered, chosen: 'settle' });
       const week = runWeek();

@@ -254,6 +254,8 @@ function calibration(ctx: ScreenContext, moment: SeniorView['moments'][number]):
     // @spec UI-SENIOR-026: what a cut costs, a line away rather than a paragraph in the way
     h('details', { class: 'fold cut-cost-fold' }, h('summary', {}, 'What holding a rating back costs'), h('p', { 'data-part': 'cut-cost', class: 'help' }, 'A head rated below what it delivered costs its team motivation, more on a small team, and its manager trust. Whose it is matters: someone who can wait costs little, and someone who went without last time, or may leave, costs more. Whoever goes without is asked about again next time.')),
     ),
+    // @spec UI-SENIOR-026: the ways to settle ahead of the teams, in view without scrolling and covering nothing
+    h('div', { 'data-part': 'settle-bar', class: 'settle-bar' }, settleButtons(ctx, moment, moves, moment.curve !== undefined && held > moment.curve)),
     moment.calibration!.map((entry) => {
       const shown = shownOf(entry);
       const move = (from: Rating, to: Rating) => () => {
@@ -311,8 +313,6 @@ function calibration(ctx: ScreenContext, moment: SeniorView['moments'][number]):
         )),
       );
     }),
-    // @spec UI-SENIOR-026: settling stays in view while the player works through the teams
-    h('div', { 'data-part': 'settle-bar', class: 'settle-bar' }, settleButtons(ctx, moment, moves, moment.curve !== undefined && held > moment.curve)),
   ];
 }
 

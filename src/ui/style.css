@@ -574,7 +574,7 @@ button.with-icon > .icon { width: 16px; height: 16px; flex: none; }
 .calibration > details.fold { grid-column: 1 / -1; }
 .calibration > p { margin: 0 0 2px; font-size: 0.9rem; }
 .calibration > [data-field=bears], .calibration > [data-field=case] { color: var(--muted); font-size: 0.84rem; }
-.settle-bar { position: sticky; bottom: 0; z-index: 1; margin-top: 0.8rem; padding: 8px 0 4px; background: var(--surface); border-top: 1px solid var(--line); display: grid; grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr)); gap: 6px; }
+.settle-bar { margin-top: 0.6rem; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr)); gap: 6px; }
 .settle-bar .settle-choice { padding: 7px 10px; font-size: 0.86rem; align-items: flex-start; }
 .settle-bar .settle-choice small { display: block; font-size: 0.78rem; color: var(--muted); line-height: 1.3; }
 .settle-bar .settle-choice, .settle-bar .primary { margin: 0; }
@@ -587,9 +587,15 @@ button.with-icon > .icon { width: 16px; height: 16px; flex: none; }
 .calib-tools > .calib-button { margin: 0; }
 .calib-tools > details.fold { margin: 0; }
 .calib-tools > details.fold > summary { font-size: 0.84rem; color: var(--muted); cursor: pointer; }
-.calib-tools > details.fold[open] > :not(summary) { position: absolute; z-index: 3; top: calc(100% + 4px); left: 0; right: 0; margin: 0; padding: 8px 12px;
-  background: var(--surface); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 8px 24px rgb(0 0 0 / 0.14); font-size: 0.86rem; }
-.settle-bar { padding: 6px 0 2px; gap: 6px; }
+.calib-tools > details.fold[open] { flex-basis: 100%; order: 1; }
+.calib-tools > details.fold[open] > :not(summary) { margin: 4px 0 0; padding: 8px 12px; background: var(--chip); border-radius: 8px; font-size: 0.86rem; }
+.settle-bar { gap: 6px; }
+/* Every fold's button a full tap target. */
+details.fold > summary { min-height: 24px; display: flex; align-items: center; gap: 4px; }
+details.fold > summary::before { content: '▸'; font-size: 0.8em; }
+details.fold[open] > summary::before { content: '▾'; }
+details.fold > summary { list-style: none; }
+details.fold > summary::-webkit-details-marker { display: none; }
 .settle-bar .settle-choice { padding: 5px 9px; font-size: 0.82rem; }
 .settle-bar .settle-choice small { font-size: 0.72rem; line-height: 1.25; }
 .calibration table { border-collapse: collapse; margin-top: 4px; }
