@@ -1,5 +1,5 @@
 import type { CareerLevel } from '../../loop/types';
-import { behindScheduleProjects, overdueProjects, type Cause, type ChangeLogEntry, type SimState } from '../../sim';
+import { behindScheduleProjects, compareCodeUnits, overdueProjects, type Cause, type ChangeLogEntry, type SimState } from '../../sim';
 
 /** For each unit, how much each cause moved its motivation and stress since the last recap. */
 export type Moved = Record<string, Record<string, { motivation: number; stress: number }>>;
@@ -78,7 +78,7 @@ const headsWord = (key: string, n: number, words: Record<string, string>) => (ke
 // @spec DIR-RECAP-019, VP-RECAP-013
 export function slips(slowed: Slowed | undefined, lateBefore: readonly string[] | undefined, units: readonly string[], sim: SimState, words: Record<string, string>): { slipped: Slip[]; late: string[] } {
   const overdue = new Set(overdueProjects(sim).map((p) => p.id));
-  const late = [...overdueProjects(sim), ...behindScheduleProjects(sim)].filter((p) => units.includes(p.teamId)).map((p) => p.id).sort();
+  const late = [...overdueProjects(sim), ...behindScheduleProjects(sim)].filter((p) => units.includes(p.teamId)).map((p) => p.id).sort(compareCodeUnits);
   const slipped = late.flatMap((id) => {
     const p = sim.projects[id]!;
     const lost = Object.entries(slowed?.progress[id] ?? {}).filter(([, n]) => n <= -1).sort((a, b) => a[1] - b[1] || a[0].localeCompare(b[0])).map(([k]) => slowWord(k, words));
