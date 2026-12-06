@@ -525,6 +525,19 @@ describe('the scene', () => {
     expect(scene(root)).not.toBe('reaction');
   });
 
+  // @spec UI-WEEK-043
+  it('says in the recap after a review that the goals changed, and what they are now', () => {
+    let r = endWeeks(run(5), 20);
+    expect(r.phase).toBe('review');
+    r = step(r, { kind: 'acknowledge' });
+    const goals = (lineManagerLevel.view(level(r), r.sim) as View).goals;
+    const root = makeApp({ run: r }).root;
+    expect(text(root, '[data-part=recap-new-goals] h3')).toBe('Your goals have changed');
+    expect($$(root, '[data-part=recap-new-goals] li').map((li) => li.textContent)).toEqual(goals.map((g) => `${g.text}: ${g.progress}.`));
+    // a turn with no review before it says nothing of goals
+    expect(makeApp({ run: endWeeks(r, 1) }).root.querySelector('[data-part=recap-new-goals]')).toBeNull();
+  });
+
   // @spec UI-WEEK-042
   it('says what an answered situation goes back to, in the reaction and under What came back in the recap', () => {
     const content = [sit({ id: 'first', title: 'First' }), sit({ id: 'later', title: 'Later', roles: [{ name: 'engineer', kind: 'person', where: { presented: 'first', choice: 'talk', atLeast: 1 } }] })];
@@ -891,6 +904,18 @@ describe('line manager panels', () => {
     expect(text(root, '[data-panel=vacancies] [data-vacancy=v1] [data-field=interviews]')).toBe('2 interviews so far');
     level(r).vacancies = [{ id: 'v1', interviews: 1 }];
     expect(text(makeApp({ run: r }).root, '[data-panel=vacancies] [data-vacancy=v1] [data-field=interviews]')).toBe('1 interview so far');
+  });
+
+  // @spec UI-LINE-022
+  it('offers routine approvals to you, in turn, or to an engineer, and says what each costs', () => {
+    const r = run();
+    const root = makeApp({ run: r }).root;
+    const options = $$(root, '[data-scene] [data-habit=approvals] option').map((o) => [(o as HTMLOptionElement).value, o.textContent]);
+    const people = (lineManagerLevel.view(level(r), r.sim) as View).people;
+    expect(options).toEqual([['me', 'You'], ['rotation', 'Each engineer in turn, a week each'], ...people.map((p) => [p.id, p.name])]);
+    const help = $$(root, '[data-scene] .help').map((p) => p.textContent ?? '').find((t) => t.startsWith('Who signs off releases'))!;
+    expect(help).toMatch(/costs you a little energy; an engineer feels each one more/);
+    expect(help).toMatch(/In turn, the load moves on every week/);
   });
 
   // @spec UI-LINE-012

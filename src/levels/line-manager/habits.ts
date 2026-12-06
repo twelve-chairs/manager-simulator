@@ -17,6 +17,8 @@ const OPTIONS: Record<HabitId, readonly string[] | 'engineer'> = {
 /** The setting of a habit that names an engineer when it names nobody. */
 /** The breather's setting that follows whoever is most stressed, each until rested. */
 export const MOST_STRESSED = 'mostStressed';
+/** Routine approvals' setting that hands them to each engineer in turn, a week each. */
+export const IN_TURN = 'rotation';
 const NOBODY = { approvals: 'me', growth: 'nobody', breather: 'nobody' } as const;
 
 export const DEFAULT_HABITS: Habits = { nightPages: 'rotation', oneOnOnes: 'fortnightly', approvals: 'me', ceremonies: 'full', growth: 'nobody', breather: 'nobody', stretchWork: 'decide' };
@@ -29,7 +31,7 @@ export function setHabit(level: LineState, sim: SimState, habit: HabitId, value:
   if (typeof value !== 'string') return { ok: false, error: `${habit}: a habit setting must be a string` };
   const options = OPTIONS[habit];
   if (options === 'engineer') {
-    const follows = habit === 'breather' && value === MOST_STRESSED;
+    const follows = (habit === 'breather' && value === MOST_STRESSED) || (habit === 'approvals' && value === IN_TURN);
     if (!follows && value !== NOBODY[habit as keyof typeof NOBODY] && !isEngineer(level, sim, value)) return { ok: false, error: `${habit}: ${value} is not an active engineer on the team` };
   } else if (!options.includes(value)) return { ok: false, error: `${habit}: unknown option ${value}` };
   const s = structuredClone(level);
@@ -39,11 +41,25 @@ export function setHabit(level: LineState, sim: SimState, habit: HabitId, value:
   return { ok: true, level: s };
 }
 
+/**
+ * Who signs routine approvals this week: nobody but the player, the engineer the habit names, or in turn each engineer
+ * not on a breather, a week each, one after the night pages rotation's so the two loads fall on different people.
+ */
+// @spec LINE-HABIT-014, LINE-HABIT-026
+export function approverOf(level: LineState, sim: SimState): string | undefined {
+  const setting = level.habits.approvals;
+  if (setting === NOBODY.approvals) return undefined;
+  if (setting !== IN_TURN) return setting;
+  const resting = breatherOf(level, sim);
+  const people = teamEngineers(level, sim).filter((id) => id !== resting);
+  return people.length ? people[(sim.week + 1) % people.length] : undefined;
+}
+
 /** Sets a habit back to nobody when the engineer it names has left. Mutates `s`; returns what changed, for the recap. */
 // @spec LINE-HABIT-004
 export function fallBack(s: LineState, sim: SimState): string[] {
   const changes: string[] = [];
-  if (s.habits.approvals !== NOBODY.approvals && !isEngineer(s, sim, s.habits.approvals)) {
+  if (s.habits.approvals !== NOBODY.approvals && s.habits.approvals !== IN_TURN && !isEngineer(s, sim, s.habits.approvals)) {
     changes.push(`${nameOf(sim, s.habits.approvals)} has left, so routine approvals come back to you.`);
     s.habits.approvals = NOBODY.approvals;
   }

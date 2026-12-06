@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { LINE_TUNING, setHabit } from '../../../src/levels/line-manager';
 import { beginWeek } from '../../../src/levels/line-manager';
-import { breatherOf } from '../../../src/levels/line-manager/habits';
+import { approverOf, breatherOf } from '../../../src/levels/line-manager/habits';
 import { onCallEngineer } from '../../../src/levels/line-manager/moments';
 import { begin, end, engineers, expectRefused, habit, nextWeek, patch, projects, quietRun, run, withItem } from './fixtures';
 
@@ -204,6 +204,21 @@ describe('night pages', () => {
     expect(ended.recap.habits).toContain(`${now(onCall!).name} and ${now(backup!).name} handled 1 night page together.`);
   });
 
+  // @spec LINE-HABIT-025
+  it('gives the player the pages an engineer was on call for when night pages is set to you during the week', () => {
+    const q = quietRun(1);
+    const people = engineers(q.sim);
+    const sim = patch(q.sim, (s) => people.forEach((id) => (s.people[id]!.skill = 80)));
+    const paged = withItem(q.level, { kind: 'onCall', subject: { kind: 'project', id: projects(sim)[0]! }, size: 8, difficulty: 30, lastWeek: sim.week }).level;
+    const begun = begin(paged, sim);
+    const changed = habit(begun, sim, 'nightPages', 'me');
+    const ended = end(changed, sim);
+    const quiet = end(habit(begin(q.level, sim), sim, 'nightPages', 'me'), sim);
+    expect(people.flatMap((id) => ended.sim.people[id]!.history.filter((h) => h.week === sim.week).map((h) => h.note))).not.toContain('Handled a night page alone');
+    expect(ended.sim.player.stress).toBeGreaterThan(quiet.sim.player.stress);
+    expect(ended.recap.habits).toContain('You took 1 night page yourself.');
+  });
+
   // @spec LINE-HABIT-017
   it('under a backup, remembers a page the engineer on call handled themselves as handled with a backup, not alone', () => {
     const q = quietRun(1);
@@ -284,6 +299,26 @@ describe('routine approvals', () => {
     const name = s.people[a]!.name;
     expect(ended.recap.habits).toContain(`${name} signed 1 routine approval. 4 were beyond them, so you signed them.`);
     expect(alone.recap.habits).toContain(`${name} signed 1 routine approval.`);
+  });
+
+  // @spec LINE-HABIT-026
+  it('passes routine approvals to each engineer in turn, a week each, never the one on a breather or on call', () => {
+    const { level: start, sim } = quietRun(1);
+    const people = engineers(sim);
+    const skilled = patch(sim, (st) => people.forEach((id) => (st.people[id]!.skill = 80)));
+    const level = habit(start, skilled, 'approvals', 'rotation');
+    const signers = [0, 1, 2, 3].map((w) => approverOf(level, patch(skilled, (st) => (st.week = w))));
+    expect(signers).toEqual([0, 1, 2, 3].map((w) => people[(w + 1) % people.length]));
+    expect(signers.every((id, w) => id !== onCallEngineer(level, patch(skilled, (st) => (st.week = w))))).toBe(true);
+    const resting = habit(level, skilled, 'breather', signers[0]!);
+    expect(approverOf(resting, skilled)).not.toBe(signers[0]);
+    // signed as a named engineer signs them
+    const signer = signers[0]!;
+    const ended = end(begin(withItem(level, { kind: 'approval', subject: { kind: 'project', id: projects(sim)[0]! }, difficulty: 30, lastWeek: 0, id: 'a' }).level, skilled), skilled);
+    expect(ended.recap.habits).toContain(`${skilled.people[signer]!.name} signed 1 routine approval.`);
+    expect(ended.sim.people[signer]!.stress).toBeGreaterThan(skilled.people[signer]!.stress);
+    // and it stays set when someone leaves
+    expect(habit(level, skilled, 'approvals', 'rotation').habits.approvals).toBe('rotation');
   });
 
   // @spec LINE-HABIT-014

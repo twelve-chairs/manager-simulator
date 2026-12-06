@@ -341,6 +341,21 @@ function goalsAheadPart(run: Run, renderer: LevelRenderer): HTMLElement | null {
   return h('div', { 'data-part': 'recap-goals-ahead' }, h('h3', {}, `Before your review in ${turns} ${renderer.turn}${turns === 1 ? '' : 's'}`), h('ul', {}, ahead.goals.map((g) => h('li', {}, `${g.text}: ${g.progress}.`))));
 }
 
+/**
+ * The goals a review just set, first of what changed: they replace the last period's without notice otherwise, and a
+ * player who learned last period's goals keeps playing to them.
+ */
+// @spec UI-WEEK-043
+function newGoalsPart(run: Run, view: unknown): HTMLElement | null {
+  const last = run.sim.player.ratingHistory.at(-1);
+  const reviewed = last !== undefined && last.cause.kind === 'rule' && last.cause.ruleId === 'review.quarterly' && last.week === run.sim.week;
+  const goals = (view as { goals?: { text: string; progress?: string }[] } | null)?.goals ?? [];
+  if (!reviewed || !goals.length) return null;
+  return h('div', { 'data-part': 'recap-new-goals' }, h('h3', {}, 'Your goals have changed'),
+    h('p', {}, 'The review set new goals for the period ahead. Until your next review:'),
+    h('ul', {}, goals.map((g) => h('li', {}, g.progress ? `${g.text}: ${g.progress}.` : `${g.text}.`))));
+}
+
 /** What the level's habits did in the turn just ended, as something that changed. */
 // @spec UI-WEEK-039
 function habitsDidPart(did: HabitDid[]): HTMLElement | null {
@@ -1148,7 +1163,7 @@ export function createApp(root: HTMLElement, options: AppOptions) {
     return h(
       'div',
       { 'data-part': 'recap', class: 'recap' },
-      h('div', { 'data-part': 'recap-changes' }, goalsAheadPart(run, renderer), countsPart, cameBackPart, changesBeforeWatch, usualPart, habitsDidPart(run.lastWeek.habitsDid ?? []), promises.part, watchPart),
+      h('div', { 'data-part': 'recap-changes' }, found ? newGoalsPart(run, found.level.view(run.level, run.sim)) : null, goalsAheadPart(run, renderer), countsPart, cameBackPart, changesBeforeWatch, usualPart, habitsDidPart(run.lastWeek.habitsDid ?? []), promises.part, watchPart),
       h(
         'details',
         {

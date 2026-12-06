@@ -3,7 +3,7 @@ import { RATING_WORDS, action, band, calmRisk, generateProject, isEngineer, name
 import { recallInRecap } from './callbacks';
 import { setGoals } from './goals';
 import { STRESS_CAUSE_WORDS } from './stress';
-import { MOST_STRESSED, breatherOf, fallBack, habitEffects } from './habits';
+import { MOST_STRESSED, approverOf, breatherOf, fallBack, habitEffects } from './habits';
 import { LOW, addMoments, backupEngineer, giveAsChosen, oneMoreQuarter } from './moments';
 import { DELEGATE, HABIT_CAUSE, LINE_TUNING, ROUTINE_KINDS } from './tuning';
 import { EXPIRED, WORK_LABELS, arriveWork, consequence, intakeWaiting, tallyProgress, teamStretched } from './work';
@@ -99,7 +99,7 @@ function signApprovals({ s, sim, effects, recap, signed }: WeekEnd) {
   const t = LINE_TUNING.habits;
   const routine = s.items.filter((i) => ROUTINE_KINDS.includes(i.kind));
   const approvals = action(HABIT_CAUSE.approvals);
-  const signer = s.habits.approvals === 'me' ? undefined : s.habits.approvals;
+  const signer = approverOf(s, sim);
   // A signer never approves their own expenses; those come to the player with everything else when no one is named.
   const own = (i: (typeof routine)[number]) => i.subject.kind === 'person' && i.subject.id === signer;
   const theirs = signer ? routine.filter((i) => !own(i)) : [];
@@ -128,6 +128,13 @@ function signApprovals({ s, sim, effects, recap, signed }: WeekEnd) {
 // @spec LINE-HABIT-018
 // Under a backup, a page beyond the engineer on call is the two of theirs, and costs the backup their sleep too.
 function routineNightPages({ s, sim, effects, recap, signed }: WeekEnd) {
+  // @spec LINE-HABIT-025
+  // Set to the player since the week began, the pages the habit had given an engineer are the player's (LINE-HABIT-002).
+  if (s.habits.nightPages === 'me') {
+    s.routinePages = {};
+    s.backedPages = {};
+    return;
+  }
   const handled = new Map<string, number>();
   const together = new Map<string, number>();
   const cause = action(HABIT_CAUSE.nightPages);

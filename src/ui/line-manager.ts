@@ -29,7 +29,12 @@ const HABITS: Record<HabitId, { label: string; what: string; options: Record<str
     what: 'How often you sit down with each engineer. They build trust and tell you what people want.',
     options: { fortnightly: 'Every other week', weekly: 'Every week', whenNeeded: 'Only when needed' },
   },
-  approvals: { label: 'Routine approvals', what: 'Who signs off releases, access and expenses. Those beyond them come to you.', options: { me: 'You' } },
+  // @spec UI-LINE-022
+  approvals: {
+    label: 'Routine approvals',
+    what: 'Who signs off releases, access and expenses. Those beyond them come to you. Each one costs you a little energy; an engineer feels each one more, though it gives them room to work their own way. In turn, the load moves on every week, so nobody carries it for long.',
+    options: { me: 'You', rotation: 'Each engineer in turn, a week each' },
+  },
   ceremonies: {
     label: 'Ceremonies',
     what: 'Stand-ups, planning and retros: in full they give a steady week to those who want one; light gives you time back, and raises every project’s risk each week, which brings setbacks that stress the team.',
@@ -245,7 +250,7 @@ const SOURCE_LEVERS: Record<StressSource, string> = {
   nightPages: 'For night pages: taking them yourself takes most of them off the team, at the cost of your energy, and a breather takes one engineer off them; a backup doesn’t lower them. Fewer come when projects’ risk and tech debt are low.',
   setbacks: 'For setbacks: they come with a project’s risk and tech debt. Light ceremonies raise the risk every week and full ones don’t, re-planning at a check-in lowers it, and fixing the debt first in a design review lowers the rest.',
   trouble: 'For projects in trouble: they wear on the team every week until they are back on schedule, so cut scope or move the deadline at a check-in.',
-  approvals: 'For signing approvals: sign them yourself, or give them to someone calm.',
+  approvals: 'For signing approvals: sign them yourself, give them to someone calm, or pass them round each engineer in turn.',
   newWork: 'For new work: decline it while anyone is strained.',
   rollBack: 'For rollbacks: they fall on whoever was on call.',
   coaching: 'For coaching: rest the growth focus for a while.',
