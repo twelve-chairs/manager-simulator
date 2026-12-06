@@ -43,6 +43,7 @@ choices:
         effects:
           - { type: value, target: executive, field: trust, amount: -5, historyNote: Had a facilities decision escalated to them }
           - { type: value, target: group, field: motivation, amount: 2 }
+          - { type: value, target: lead, field: trust, amount: 1, historyNote: Saw you take their group's move upstairs }
         aftermath: "The move is delayed a quarter. {executive} asks why this reached them."
         debrief: Escalating a space decision spends trust above you on something the group could have shaped itself.
 ---

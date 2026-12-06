@@ -25,6 +25,7 @@ export const BETTER_CHOICES: Record<string, string> = {
   'calm-nomination': 'grower',
   'calm-customer-visit': 'go',
   'calm-training': 'ask',
+  'calm-training-later': 'show',
   'calm-tool': 'share',
   'calm-office-hours': 'office-hour',
   'feedback-gap': 'direct',
@@ -50,6 +51,7 @@ export const BETTER_CHOICES: Record<string, string> = {
   'team-event': 'team-choice',
   'expense-outside-policy': 'exception',
   'expense-precedent': 'own-it',
+  'expense-outside-policy-later': 'pre-approve',
   'pages-together': 'hand-over',
   'pages-alone': 'take-off',
   'curve-follow-up': 'concrete',
@@ -82,6 +84,7 @@ export const BETTER_CHOICES: Record<string, string> = {
   'senior-ready-to-step-up': 'whats-missing',
   // the director
   'director-open-plan-move': 'ask-lead',
+  'director-open-plan-move-later': 'ask-group',
   'director-flat-all-hands': 'groups-show',
   'director-peer-takes-credit': 'private',
   'director-specialty-group': 'sponsor',
@@ -91,12 +94,14 @@ export const BETTER_CHOICES: Record<string, string> = {
   'director-org-chart-tug': 'make-case',
   'director-peer-in-trouble': 'lend-one',
   'director-staff-meeting-leak': 'agreement',
+  'director-staff-meeting-leak-later': 'share',
   'vp-board-demo': 'honest',
   'vp-ceo-side-channel': 'back-lead',
   'vp-peer-poaching': 'fair-move',
   'vp-reorg-rumor': 'tell-known',
   'vp-director-ready': 'stretch',
   'vp-keynote': 'send-lead',
+  'vp-keynote-later': 'send-lead',
 };
 
 /** A band, as the view gives it: 2 is "okay" energy and "busy" stress. */

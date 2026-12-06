@@ -77,6 +77,13 @@ select { font: inherit; color: var(--ink); background: var(--surface); border: 1
 .goals { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .goals li { background: var(--chip); border-radius: 8px; padding: 6px 10px; }
 .goals [data-field=progress] { font-weight: 600; }
+/* What the review counts, under the goals: each measure where it stands, then the rubric. @spec UI-WEEK-040 */
+.review-counts h3 { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); margin: 0.8rem 0 0.3rem; }
+.review-counts ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; font-size: 0.88rem; }
+.review-counts [data-verdict] { font-weight: 600; }
+.review-counts [data-verdict=above] { color: var(--good); }
+.review-counts [data-verdict=below] { color: var(--bad); }
+.review-counts [data-field=rubric] { font-size: 0.84rem; color: var(--muted); margin: 0.5rem 0 0; max-width: 26rem; }
 /* The goals and the promotion open from the header like the habits; the promotion keeps its short status beside its icon. */
 .status details.menu[data-panel=goals] > summary { font-weight: 600; }
 .status details.menu[data-panel=promotion] > summary { font-weight: 400; }

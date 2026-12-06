@@ -4,7 +4,7 @@ import { addTeam, applyEffects, behindScheduleProjects, percentDone, type Change
 import { generateManager, leadOf, monthNumber, nextId, randomInt, rule, unusedName } from './core';
 import { restlessLeaders, stayAnswer, stayDraft } from '../org';
 import { withCases } from './cases';
-import { acceptRemaining, arguedLine, calibrationEntries, curveOf, overCurveLine, settleCurve } from './calibration';
+import { acceptRemaining, arguedLine, calibrationEntries, curveOf, overCurveLine, settleCurve, settledLine } from './calibration';
 import { snapshotMonth } from './recap';
 import { calibrationNextMonth, monthOf, periodEndsThisMonth, remember } from './review';
 import { SENIOR_TUNING } from './tuning';
@@ -795,7 +795,7 @@ function chooseCalibration(level: SeniorState, sim: SimState, momentId: string, 
   const r = acceptRemaining(level, sim, momentId);
   if (!r.ok) return r;
   const done = structuredClone(r.level);
-  return { ok: true, level: done, sim: r.sim, log: r.log, reaction: `You accept every proposal. Your managers are pleased; the ratings say what they say.${overCurveLine(done, momentId)}` };
+  return { ok: true, level: done, sim: r.sim, log: r.log, reaction: `You accept every proposal. Your managers are pleased; the ratings say what they say.${overCurveLine(done, momentId)}${settledLine(done, r.sim, momentId)}` };
 }
 
 /** Applies the player's choice for one of the month's open moments, and closes it. */

@@ -24,7 +24,7 @@ choices:
     outcomes:
       - id: ignored
         effects:
-          - { type: value, target: lead, field: stress, amount: 3 }
+          - { type: value, target: lead, field: stress, amount: 3, historyNote: Saw a leak from your staff meeting go unaddressed }
         aftermath: The next leak comes a month later, about something worse.
         debrief: Ignoring a leak leaves nobody sure what is safe to say, in the room or outside it.
   - id: agreement

@@ -27,7 +27,8 @@ for (const colorScheme of ['light', 'dark'] as const) {
     // @spec UI-A11Y-001, UI-A11Y-002
     test(`${s.name} passes an accessibility check in ${colorScheme} mode`, async ({ page }) => {
       await page.emulateMedia({ colorScheme });
-      await firstSeedThatReaches(page, [11, 12, 13, 14, 15, 16], { strategy: s.strategy, until: s.until, maxWeeks: 200 }, () => true);
+      // A run that is to end must have ended: a declining player is now and then promoted, and plays on past the weeks given.
+      await firstSeedThatReaches(page, [11, 12, 13, 14, 15, 16], { strategy: s.strategy, until: s.until, maxWeeks: 200 }, (r) => s.until !== 'end' || r.ending !== null);
       await expect(page.locator(s.selector).first(), s.name).toBeVisible();
       await expectAccessible(page, `${s.name}, ${colorScheme}`);
       // and with its folds open, where the detail is

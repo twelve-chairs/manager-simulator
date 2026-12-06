@@ -69,6 +69,36 @@ describe('what a team delivered', () => {
 });
 
 describe('calibration', () => {
+  // @spec SENIOR-CAL-019
+  it('says where calibration settled, team by team against what each delivered and the group against the curve, and again in the month’s recap', () => {
+    const topOf = (c: Record<string, number>) => TOP.reduce((n, r) => n + (c[r] ?? 0), 0);
+    const check = (reaction: string, l: SeniorState, sim: SimState, momentId: string) => {
+      const m = l.moments.find((x) => x.id === momentId)!;
+      expect(m.status).toBe('answered');
+      expect(reaction).toContain('Where it settled: ');
+      for (const e of m.calibration!) {
+        const top = topOf(e.final!);
+        const gap = top - topOf(e.delivered);
+        const said = gap === 0 ? 'what it delivered' : `${Math.abs(gap)} ${gap > 0 ? 'more' : 'fewer'} than it delivered`;
+        expect(reaction).toContain(`${sim.teams[e.teamId]!.name}: ${top} top rating${top === 1 ? '' : 's'}, ${said}`);
+      }
+      const held = m.calibration!.reduce((n, e) => n + topOf(e.final!), 0);
+      expect(reaction).toContain(`The group holds ${held} top rating${held === 1 ? '' : 's'}, and the curve allows ${m.curve}.`);
+      const told = (l.followUps ?? []).filter((f) => f.week === sim.week && f.text.startsWith('Calibration settled. '));
+      expect(told).toHaveLength(1);
+      expect(told[0]!.text).toContain(`The group holds ${held}`);
+    };
+    // Settled within the curve: the last team's settlement answers it.
+    const within = calibrationAt('middling', 1, 0);
+    const done = ok(chooseSenior(within.level, within.sim, within.moment.id, 'acceptAll'));
+    check(done.reaction, done.level, done.sim, within.moment.id);
+    // Settled over it, and the room trims.
+    const over = calibrationAt('strong', 7, 2);
+    const settled = ok(chooseSenior(over.level, over.sim, over.moment.id, 'acceptAll'));
+    const trimmed = ok(chooseSenior(settled.level, settled.sim, over.moment.id, 'trim'));
+    check(trimmed.reaction, trimmed.level, trimmed.sim, over.moment.id);
+  });
+
   // @spec SENIOR-CAL-001
   it('comes in the last month before a review, showing each team’s proposal, its delivery raised by the manager’s leniency', () => {
     const { level, sim } = senior(1);

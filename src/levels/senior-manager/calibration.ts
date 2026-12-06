@@ -164,9 +164,37 @@ function record(level: SeniorState, moment: SeniorMoment, week: number) {
   level.calibrations.push({ week, gap: heads ? (over + Math.max(0, under - forced)) / heads : 0 });
 }
 
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
+
+/** Where a settled calibration landed: each team's top ratings against what it delivered, then the group's against the curve. */
+// @spec SENIOR-CAL-019
+function whereSettled(sim: SimState, moment: SeniorMoment): string {
+  const entries = moment.calibration!;
+  const teams = entries.map((e) => {
+    const top = topOf(e.final!);
+    const gap = top - topOf(e.delivered);
+    const said = gap === 0 ? 'what it delivered' : `${Math.abs(gap)} ${gap > 0 ? 'more' : 'fewer'} than it delivered`;
+    return `${sim.teams[e.teamId]?.name ?? e.teamId}: ${plural(top, 'top rating')}, ${said}`;
+  });
+  const held = entries.reduce((n, e) => n + topOf(e.final!), 0);
+  const curve = moment.curve === undefined ? '' : `, and the curve allows ${moment.curve}`;
+  return `${teams.join('; ')}. The group holds ${plural(held, 'top rating')}${curve}.`;
+}
+
+/** Records where calibration settled for the month's recap, under what came of it. */
+function tellSettled(level: SeniorState, sim: SimState, moment: SeniorMoment) {
+  level.followUps = [...(level.followUps ?? []), { week: sim.week, text: `Calibration settled. ${whereSettled(sim, moment)}` }];
+}
+
+/** What a reaction adds once calibration is answered: where it settled. */
+export function settledLine(level: SeniorState, sim: SimState, momentId: string): string {
+  const moment = level.moments.find((m) => m.id === momentId);
+  return moment?.kind === 'calibration' && moment.status === 'answered' ? ` Where it settled: ${whereSettled(sim, moment)}` : '';
+}
+
 /** Once every team is calibrated: answered within the curve, or held open over it for the room. */
 // @spec SENIOR-CAL-006
-function finish(level: SeniorState, moment: SeniorMoment, week: number) {
+function finish(level: SeniorState, sim: SimState, moment: SeniorMoment, week: number) {
   const entries = moment.calibration!;
   if (entries.some((e) => !e.final)) return;
   const held = entries.reduce((n, e) => n + topOf(e.final!), 0);
@@ -178,6 +206,7 @@ function finish(level: SeniorState, moment: SeniorMoment, week: number) {
   moment.status = 'answered';
   rememberCases(level, entries, week);
   record(level, moment, week);
+  tellSettled(level, sim, moment);
 }
 
 /** What the reaction adds when calibration is settled over the curve: how far over, and the question that remains. */
@@ -254,8 +283,9 @@ export function settleCurve(level: SeniorState, sim: SimState, momentId: string,
   delete moment.overCurve;
   rememberCases(s, moment.calibration!, sim.week);
   record(s, moment, sim.week);
+  tellSettled(s, r.state, moment);
   remember(s, r.state);
-  return { ok: true, level: s, sim: r.state, log: r.log, reaction: `${reaction}${casesLine(moment.calibration!)}` };
+  return { ok: true, level: s, sim: r.state, log: r.log, reaction: `${reaction}${casesLine(moment.calibration!)}${settledLine(s, r.state, momentId)}` };
 }
 
 export type CalibrationMove = { from: Rating; to: Rating; count: number };
@@ -285,13 +315,13 @@ export function calibrateTeam(level: SeniorState, sim: SimState, momentId: strin
   const effects = [...reRates(sim, teamId, final), ...settlementEffects(sim, settled, final, moves.length, down, learns), ...(gaveWay(settled, final) ? caseEffects(sim, settled, true, false) : [])];
   const r = applyEffects(sim, effects);
   if (!r.ok) return { ok: false, error: r.error.message };
-  finish(s, moment, sim.week);
+  finish(s, sim, moment, sim.week);
   const kept = moment.status === 'answered' ? moment.calibration!.filter((e) => !gaveWay(e, e.final!)).flatMap((e) => caseEffects(r.state, e, false, false)) : [];
   const done = applyEffects(r.state, kept);
   if (!done.ok) return { ok: false, error: done.error.message };
   remember(s, done.state);
   const who = settled.managerId ? r.state.people[settled.managerId]!.name : 'The team';
-  return { ok: true, level: s, sim: done.state, log: [...r.log, ...done.log], reaction: `${settledReaction(who, moves.length, down, corrected ? learns : undefined)}${moment.status === 'answered' ? casesLine(moment.calibration!) : ''}` };
+  return { ok: true, level: s, sim: done.state, log: [...r.log, ...done.log], reaction: `${settledReaction(who, moves.length, down, corrected ? learns : undefined)}${moment.status === 'answered' ? casesLine(moment.calibration!) : ''}${settledLine(s, done.state, momentId)}` };
 }
 
 /** A team's proposal with the player's moves applied, one rating at a time, and how many heads went down; or why a move is refused. */

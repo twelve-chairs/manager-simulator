@@ -21,8 +21,11 @@ export const DIRECTOR_BALANCE_TUNING = {
   betMargin: 0.04,
   /** How far sound practice's score exceeds leading a troubled quarter's review with the wins, or promising more, every time. */
   reviewMargin: 0.04,
-  /** Fewest seeds the headcount check plays. */
-  askSeeds: 160,
+  /**
+   * Fewest seeds the headcount check plays. A run settles two or three chosen promises, so even 200 seeds give a few
+   * hundred, and the shares' noise is near `askMargin`; fewer seeds let a content change move the check by chance alone.
+   */
+  askSeeds: 200,
   /** Share of sound runs that hold at least one headcount planning with a choice. */
   askCardRuns: 0.75,
 } as const;

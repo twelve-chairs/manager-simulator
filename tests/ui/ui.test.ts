@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { WANT_LEVERS, band, lineManagerLevel, type LineState, type View } from '../../src/levels/line-manager';
 import { newRun, type AnyLevel, type Dependencies, type Run } from '../../src/loop';
+import { REVIEW_TUNING, verdictOf } from '../../src/review';
 import { BAND_WORDS } from '../../src/ui/bands';
 import { emphasis } from '../../src/ui/text';
 import { aimGauge, battery as batteryOf } from '../../src/ui/icons';
@@ -408,6 +409,22 @@ describe('the header while the recap shows', () => {
     const here = shown(r)!;
     expect(text(here, '[data-field=ratings-here]')).toBe('exceeds, meets');
     expect($$(here, '.rating-marks span').map((s) => s.dataset.rating)).toEqual(['exceeds', 'meets']);
+  });
+
+  // @spec UI-WEEK-040
+  it('says in the goals panel, from the first week, what the review counts, where each measure stands and what exceeds takes', () => {
+    const r = playing();
+    const { root } = makeApp({ run: r });
+    const counts = $(root, 'header.status details[data-panel=goals] [data-part=review-counts]');
+    expect(text(counts, 'h3')).toBe('What your review counts');
+    const measures = [...L.assess(r.level as LineState, r.sim).measures, { id: 'reputation', value: r.sim.player.reputation, target: REVIEW_TUNING.reputation.target, tolerance: REVIEW_TUNING.reputation.tolerance, better: 'higher' as const }];
+    const others = measures.filter((m) => !m.id.startsWith('goal:'));
+    const words = { above: 'better than its target', at: 'on target', below: 'worse than its target' } as const;
+    expect($$(counts, 'li').map((li) => li.textContent)).toEqual(others.map((m) => `${lineManagerRenderer.measureName(undefined, m.id)}: ${words[verdictOf(m)]}.`));
+    const n = measures.length;
+    expect(text(counts, '[data-field=rubric]')).toBe(
+      `Your review scores these and your goals, ${n} in all: each counts +1 when it is better than its target or the goal is met, 0 on target, and −1 when it is worse or the goal is not met yet. Exceeds takes ${Math.ceil(REVIEW_TUNING.thresholds.exceeds * n - 1e-9)} more better than worse; outstanding, ${Math.ceil(REVIEW_TUNING.thresholds.outstanding * n - 1e-9)}.`,
+    );
   });
 
   // @spec UI-WEEK-001, UI-WEEK-011

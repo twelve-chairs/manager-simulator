@@ -2,7 +2,7 @@ import { apply, newRun, weeksToReview, type AnyLevel, type Command, type Depende
 import { promisesAt } from '../levels/promises';
 import { MAX_SAVE_BYTES, contentFingerprint, parseSave, restore, toSave } from '../save';
 import type { ContentError, Situation } from '../situations';
-import { REVIEW_TUNING, type Standing, type TowardPromotion } from '../review';
+import { REVIEW_TUNING, verdictOf, type Measure, type Standing, type TowardPromotion, type Verdict } from '../review';
 import { RATING_TONES, bandWord } from './bands';
 import { h, type Child } from './dom';
 import { RATINGS } from '../sim';
@@ -335,6 +335,29 @@ function goalsAheadPart(run: Run, renderer: LevelRenderer): HTMLElement | null {
 function habitsDidPart(did: HabitDid[]): HTMLElement | null {
   const lines = did.map(habitDidLine).filter(Boolean);
   return lines.length ? h('div', { 'data-part': 'recap-habits-did' }, h('h3', {}, 'What your habits did'), h('ul', {}, lines.map((l) => h('li', {}, l)))) : null;
+}
+
+const VERDICT_WORDS: Record<Verdict, string> = { above: 'better than its target', at: 'on target', below: 'worse than its target' };
+
+/**
+ * What the next review counts, from the level's measures as it would assess them now: each measure but the goals, where
+ * it stands, and how many more measures better than worse each top rating takes, so the score has a rubric before it comes.
+ */
+// @spec UI-WEEK-040
+function reviewCounts(level: AnyLevel | undefined, run: Run, renderer: LevelRenderer, view: unknown): HTMLElement | null {
+  if (!level) return null;
+  const { reputation, thresholds } = REVIEW_TUNING;
+  const own: Measure = { id: 'reputation', value: run.sim.player.reputation, target: reputation.target, tolerance: reputation.tolerance, better: 'higher' };
+  const measures = [...level.assess(run.level, run.sim).measures, own];
+  const n = measures.length;
+  const takes = (share: number) => Math.ceil(share * n - 1e-9);
+  return h('div', { 'data-part': 'review-counts', class: 'review-counts' },
+    h('h3', {}, 'What your review counts'),
+    h('ul', {}, measures.filter((m) => !m.id.startsWith('goal:')).map((m) => {
+      const verdict = verdictOf(m);
+      return h('li', { 'data-measure': m.id }, `${renderer.measureName(view, m.id) ?? m.id}: `, h('span', { 'data-verdict': verdict }, VERDICT_WORDS[verdict]), '.');
+    })),
+    h('p', { 'data-field': 'rubric' }, `Your review scores these and your goals, ${n} in all: each counts +1 when it is better than its target or the goal is met, 0 on target, and −1 when it is worse or the goal is not met yet. Exceeds takes ${takes(thresholds.exceeds)} more better than worse; outstanding, ${takes(thresholds.outstanding)}.`));
 }
 
 /** The reviews at the active level, in order: each rating in words and as a mark in its tone. */
@@ -919,7 +942,8 @@ export function createApp(root: HTMLElement, options: AppOptions) {
           headerMenu(ctx, h('details', { 'data-panel': 'goals' },
             h('summary', { title: 'Your goals' }, icon('goals'), h('span', { class: 'visually-hidden' }, 'Your goals')),
             h('h2', {}, 'Your goals'),
-            h('ul', { class: 'goals' }, status.goals.map((g) => h('li', { 'data-goal': g.id }, h('span', { 'data-field': 'text' }, g.text), ': ', h('span', { 'data-field': 'progress' }, g.progress))))) as HTMLDetailsElement),
+            h('ul', { class: 'goals' }, status.goals.map((g) => h('li', { 'data-goal': g.id }, h('span', { 'data-field': 'text' }, g.text), ': ', h('span', { 'data-field': 'progress' }, g.progress)))),
+            reviewCounts(levelOf(run)?.level, run, renderer, ctx.view)) as HTMLDetailsElement),
           habits ? headerMenu(ctx, asIconMenu(habits, 'habits', 'Your habits')) : null,
         ),
         h('div', { class: 'status-group', 'data-group': 'tools', role: 'group', 'aria-label': 'Help and saving' },

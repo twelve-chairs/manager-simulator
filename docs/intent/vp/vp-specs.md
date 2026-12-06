@@ -60,6 +60,7 @@ The bands a value is shown in are the line manager level's five bands of a 0–1
 - [x] **VP-MOMENT-007**: When the player gives a restless director what they want in a stay conversation, the VP level shall raise their motivation by the stay motivation, tagged as serving their want, and their trust by the stay trust, adding to their history the note that they were promised what they want, and raise the player's stress by the stay energy; wishing them well, or letting the conversation wait, shall change nothing; and once the director has left, neither answer shall change anything.
 - [x] **VP-MOMENT-005**: The situation content tagged for the VP level shall contain no effect that lowers an aggregate team's headcount.
 - [x] **VP-MOMENT-008**: Each situation tagged for the VP level shall be marked `once` or have a `cooldownWeeks` of at least 156, so that none comes twice in the level's three years.
+- [x] **VP-MOMENT-009**: The VP situation `vp-keynote` shall have a follow-up, `vp-keynote-later`, marked `once`, presented only once the keynote was answered and from 13 weeks after it was presented, each of whose choices has an outcome that differs by which choice was made in the first.
 
 ## Annual planning
 
