@@ -3,6 +3,8 @@ import { z } from 'zod';
 
 const constructed: unknown[] = [];
 const parse = vi.fn();
+/** The message as streamed so far, which a reply that fails to parse leaves behind. */
+let partial: unknown;
 vi.mock('@anthropic-ai/sdk', () => {
   class APIError extends Error {
     status?: number;
@@ -17,7 +19,7 @@ vi.mock('@anthropic-ai/sdk', () => {
       static APIError = APIError;
       static APIConnectionError = APIConnectionError;
       // the client streams each request and reads the final message, which the tests answer through `parse`
-      beta = { messages: { stream: (body: unknown) => ({ finalMessage: () => parse(body) }) } };
+      beta = { messages: { stream: (body: unknown) => ({ finalMessage: () => parse(body), get currentMessage() { return partial; } }) } };
       constructor(options: unknown) {
         constructed.push(options);
       }
@@ -42,6 +44,18 @@ describe('the AI playtester’s client', () => {
     await expect(client.ask('sys', 'user', z.object({}), 'medium', 'm')).resolves.toBeNull();
     parse.mockRejectedValueOnce(new Anthropic.APIError('400 credit balance is too low'));
     await expect(client.ask('sys', 'user', z.object({}), 'medium', 'm')).rejects.toThrow('credit balance');
+  });
+
+  // @spec PLAY-AI-020
+  it('reads a reply refused partway through as refused, with why, though its unfinished JSON failed to parse', async () => {
+    const { anthropicClient } = await import('../../playtest/ai/client');
+    const client = anthropicClient();
+    partial = { stop_reason: 'refusal', stop_details: { category: 'reasoning_extraction', explanation: 'A policy reason.' } };
+    parse.mockRejectedValueOnce(new Error('Failed to parse structured output: SyntaxError: Unterminated string in JSON'));
+    await expect(client.ask('sys', 'user', z.object({}), 'high', 'm')).resolves.toBeNull();
+    expect(client.lastFailure).toBe('refused');
+    expect(client.lastError).toBe('reasoning_extraction: A policy reason.');
+    partial = undefined;
   });
 
   // @spec PLAY-AI-009, PLAY-AI-011

@@ -446,8 +446,8 @@ export interface InterviewPart {
 }
 
 /**
- * The interview: asked once, and once more with a larger reply allowance when the first reply cannot be read; when both
- * were refused, each heading on its own, so a refusal costs one heading's answer rather than the whole interview.
+ * The interview: asked once, and once more with a larger reply allowance when the first reply cannot be read; when neither
+ * can be, each heading on its own, so a refusal or a broken reply costs one heading's answer rather than the whole interview.
  */
 // @spec PLAY-AI-011, PLAY-AI-019
 export async function askInterview(client: AiClient, system: string, message: string, parts: InterviewPart[] = []): Promise<Interview> {
@@ -461,7 +461,7 @@ export async function askInterview(client: AiClient, system: string, message: st
   if (again) return again;
   why.push(reason());
   // @spec PLAY-AI-019
-  if (parts.length > 1 && why.some((w) => w?.startsWith('refused'))) {
+  if (parts.length > 1) {
     const answers: Interview['answers'] = [];
     for (const part of parts) {
       const reply = await client.ask(system, part.message, InterviewSchema, 'high', AI_TUNING.model);

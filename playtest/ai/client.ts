@@ -45,10 +45,11 @@ export function anthropicClient(wait: (ms: number) => Promise<void> = sleep): Ai
       usage.requests += 1;
       delete self.lastError;
       let response;
+      let stream: { readonly currentMessage?: { stop_reason?: string | null; stop_details?: { category?: string | null; explanation?: string | null } | null } } | undefined;
       try {
         // Streamed, then read whole: the API refuses an unstreamed request whose allowance could take over ten minutes,
         // as an interview asked again with its larger allowance does.
-        const request = () => client.beta.messages.stream({
+        const request = () => (stream = client.beta.messages.stream({
           model,
           max_tokens: maxTokens,
           betas: ['server-side-fallback-2026-07-01'],
@@ -57,12 +58,21 @@ export function anthropicClient(wait: (ms: number) => Promise<void> = sleep): Ai
           output_config: { effort, format: betaZodOutputFormat(schema) },
           system: [{ type: 'text', text: system, cache_control: { type: 'ephemeral' } }],
           messages: [{ role: 'user', content: user }],
-        }).finalMessage();
+        })).finalMessage();
         response = await throughOutages(request, wait);
       } catch (error) {
         // A reply the SDK cannot parse as the schema is an invalid reply, sent back once like any other; an error from
         // the API itself (credits, an outage that outlasts its waits) still ends the run.
         if (error instanceof Anthropic.APIError) throw error;
+        // @spec PLAY-AI-020
+        // A reply refused partway through leaves unfinished JSON that fails to parse before its stop reason is read.
+        const partial = stream?.currentMessage;
+        if (partial?.stop_reason === 'refusal') {
+          self.lastFailure = 'refused';
+          const why = refusalReason(partial.stop_details);
+          if (why) self.lastError = why;
+          return null;
+        }
         self.lastFailure = 'not in the reply format';
         // What the parser said, so an unreadable interview can be told apart from one cut off mid-reply.
         self.lastError = String(error instanceof Error ? error.message : error).split('\n')[0]!.slice(0, 200);

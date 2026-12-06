@@ -205,7 +205,7 @@ describe('the AI playtester', () => {
   });
 
   // @spec PLAY-AI-019
-  it('asks each heading on its own when the whole interview was refused twice, keeping what each answers', async () => {
+  it('asks each heading on its own when the whole interview could not be read twice, keeping what each answers', async () => {
     const asked: string[] = [];
     const refusing = (answerFor: (user: string) => unknown): AiClient => {
       const c: AiClient = {
@@ -227,11 +227,11 @@ describe('the AI playtester', () => {
       { heading: 'Bad outcomes can be traced', answer: 'Ledger, from lending.' },
       { heading: 'Skill can be learned', answer: 'This part of the interview could not be read (refused: frontier_llm: a policy reason).' },
     ]);
-    // a reply that failed for another reason is not split: splitting helps only with a refusal
+    // a whole interview that failed another way is split too: a shorter reply is less likely to break the same way
     asked.length = 0;
     const cut: AiClient = { async ask(_s: string, user: string) { asked.push(user); cut.lastFailure = 'cut off'; return null; } };
     await askInterview(cut, 'system', 'whole', parts);
-    expect(asked).toEqual(['whole', 'whole']);
+    expect(asked).toEqual(['whole', 'whole', 'part one', 'part two']);
   });
 
   // @spec PLAY-AI-020
