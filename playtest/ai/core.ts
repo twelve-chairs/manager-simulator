@@ -432,9 +432,25 @@ export interface AiClient {
   lastError?: string;
 }
 
-/** The interview: asked once, and once more with a larger reply allowance when the first reply cannot be read. */
-// @spec PLAY-AI-011
-export async function askInterview(client: AiClient, system: string, message: string): Promise<Interview> {
+/** Why the API refused a reply, from the refusal's details when it gave them: its category and its explanation. */
+// @spec PLAY-AI-020
+export function refusalReason(details: { category?: string | null; explanation?: string | null } | null | undefined): string | undefined {
+  const said = [details?.category, details?.explanation].filter((x): x is string => !!x);
+  return said.length ? said.join(': ') : undefined;
+}
+
+/** One heading of the interview, asked on its own. */
+export interface InterviewPart {
+  heading: string;
+  message: string;
+}
+
+/**
+ * The interview: asked once, and once more with a larger reply allowance when the first reply cannot be read; when both
+ * were refused, each heading on its own, so a refusal costs one heading's answer rather than the whole interview.
+ */
+// @spec PLAY-AI-011, PLAY-AI-019
+export async function askInterview(client: AiClient, system: string, message: string, parts: InterviewPart[] = []): Promise<Interview> {
   const first = await client.ask(system, message, InterviewSchema, 'high', AI_TUNING.model);
   if (first) return first;
   // @spec PLAY-AI-011
@@ -444,6 +460,16 @@ export async function askInterview(client: AiClient, system: string, message: st
   const again = await client.ask(system, message, InterviewSchema, 'high', AI_TUNING.model, AI_TUNING.interviewRetryTokens);
   if (again) return again;
   why.push(reason());
+  // @spec PLAY-AI-019
+  if (parts.length > 1 && why.some((w) => w?.startsWith('refused'))) {
+    const answers: Interview['answers'] = [];
+    for (const part of parts) {
+      const reply = await client.ask(system, part.message, InterviewSchema, 'high', AI_TUNING.model);
+      if (reply?.answers.length) answers.push(...reply.answers);
+      else answers.push({ heading: part.heading, answer: `This part of the interview could not be read${reason() ? ` (${reason()})` : ''}.` });
+    }
+    return { answers };
+  }
   const reasons = why.every(Boolean) ? ` (${why.join(', then ')})` : '';
   return { answers: [{ heading: '(no answer)', answer: `The interview reply could not be read${reasons}.` }] };
 }

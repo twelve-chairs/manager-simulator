@@ -6,6 +6,7 @@ import {
   NO_CREDENTIALS,
   addReading,
   askInterview,
+  refusalReason,
   checkReply,
   decide,
   decisionMessage,
@@ -201,6 +202,44 @@ describe('the AI playtester', () => {
     // and what the parser said, when it threw
     const unparsed: AiClient = { async ask() { unparsed.lastFailure = 'not in the reply format'; unparsed.lastError = 'Unexpected end of JSON input'; return null; } };
     expect((await askInterview(unparsed, 'system', 'questions')).answers[0]!.answer).toBe('The interview reply could not be read (not in the reply format: Unexpected end of JSON input, then not in the reply format: Unexpected end of JSON input).');
+  });
+
+  // @spec PLAY-AI-019
+  it('asks each heading on its own when the whole interview was refused twice, keeping what each answers', async () => {
+    const asked: string[] = [];
+    const refusing = (answerFor: (user: string) => unknown): AiClient => {
+      const c: AiClient = {
+        async ask<T>(_s: string, user: string) {
+          asked.push(user);
+          const reply = user === 'whole' ? null : answerFor(user);
+          c.lastFailure = reply ? undefined : 'refused';
+          c.lastError = reply ? undefined : 'frontier_llm: a policy reason';
+          return reply as T | null;
+        },
+      };
+      return c;
+    };
+    const parts = [{ heading: 'Bad outcomes can be traced', message: 'part one' }, { heading: 'Skill can be learned', message: 'part two' }];
+    const one = { answers: [{ heading: 'Bad outcomes can be traced', answer: 'Ledger, from lending.' }] };
+    const got = await askInterview(refusing((u) => (u === 'part one' ? one : null)), 'system', 'whole', parts);
+    expect(asked).toEqual(['whole', 'whole', 'part one', 'part two']);
+    expect(got.answers).toEqual([
+      { heading: 'Bad outcomes can be traced', answer: 'Ledger, from lending.' },
+      { heading: 'Skill can be learned', answer: 'This part of the interview could not be read (refused: frontier_llm: a policy reason).' },
+    ]);
+    // a reply that failed for another reason is not split: splitting helps only with a refusal
+    asked.length = 0;
+    const cut: AiClient = { async ask(_s: string, user: string) { asked.push(user); cut.lastFailure = 'cut off'; return null; } };
+    await askInterview(cut, 'system', 'whole', parts);
+    expect(asked).toEqual(['whole', 'whole']);
+  });
+
+  // @spec PLAY-AI-020
+  it('says why a refused reply was refused, from the refusal’s category and explanation', () => {
+    expect(refusalReason({ category: 'frontier_llm', explanation: 'A policy reason.' })).toBe('frontier_llm: A policy reason.');
+    expect(refusalReason({ category: null, explanation: 'A policy reason.' })).toBe('A policy reason.');
+    expect(refusalReason({ category: 'cyber' })).toBe('cyber');
+    expect(refusalReason(undefined)).toBeUndefined();
   });
 
   // @spec PLAY-AI-012

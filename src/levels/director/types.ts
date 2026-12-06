@@ -1,4 +1,4 @@
-import type { Moved, RatingCounts, SurveyEntry, UsualState } from '../org';
+import type { Moved, RatingCounts, Slowed, SurveyEntry, UsualState } from '../org';
 import type { AttritionDriver } from '../../sim';
 
 export type { RatingCounts, SurveyEntry };
@@ -173,6 +173,12 @@ export interface QuarterStart {
 export interface DirectorState {
   /** What moved each unit's motivation and stress since the last recap, by cause. */
   moved?: Moved;
+  /** Since the last recap, what slowed each project and cost each unit heads, by cause (DIR-RECAP-019, VP-RECAP-013). */
+  slowed?: Slowed;
+  /** The projects late at the last recap. */
+  lateBefore?: string[];
+  /** When the last quarterly review was held, and what was in trouble then (DIR-QBR-015). */
+  reviewed?: { week: number; troubled: string[] };
   /** The player's usual answers to the level's recurring cards. */
   usual?: UsualState;
   /** The level's own generator, apart from the simulation's and the situation engine's. */

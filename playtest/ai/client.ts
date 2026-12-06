@@ -1,7 +1,7 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod';
 import type { z } from 'zod';
-import { AI_TUNING, type AiClient } from './core';
+import { AI_TUNING, refusalReason, type AiClient } from './core';
 
 /** What a run's requests used, for the report. */
 export interface Usage {
@@ -77,6 +77,9 @@ export function anthropicClient(wait: (ms: number) => Promise<void> = sleep): Ai
       // @spec PLAY-AI-011
       if (response.stop_reason === 'refusal' || response.stop_reason === 'max_tokens') {
         self.lastFailure = response.stop_reason === 'refusal' ? 'refused' : 'cut off';
+        // @spec PLAY-AI-020
+        const why = response.stop_reason === 'refusal' ? refusalReason((response as { stop_details?: { category?: string | null; explanation?: string | null } | null }).stop_details) : undefined;
+        if (why) self.lastError = why;
         return null;
       }
       if (response.parsed_output == null) self.lastFailure = 'not in the reply format';

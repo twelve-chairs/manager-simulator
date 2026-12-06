@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { causesOf, withCauses, type Moved } from '../../src/levels/org/causes';
+import { causesOf, withCauses, type Moved, type Slowed } from '../../src/levels/org/causes';
 import { directorLevel } from '../../src/levels/director';
 import { vpLevel } from '../../src/levels/vp';
 import { seniorManagerLevel } from '../../src/levels/senior-manager';
@@ -9,7 +9,7 @@ import type { ChangeLogEntry, SimState } from '../../src/sim';
 import { director } from './director/fixtures';
 import { vp } from './vp/fixtures';
 
-type Fake = { moved?: Moved; units: string[] };
+type Fake = { moved?: Moved; slowed?: Slowed; lateBefore?: string[]; units: string[] };
 const entry = (id: string, field: string, before: number, after: number, actionId: string): ChangeLogEntry => ({ cause: { kind: 'action', actionId }, target: { kind: 'team', id }, field, before, after });
 
 /** A level whose choices and turn's end log what the test hands them, and whose recap expects g1 to lose people. */
@@ -87,5 +87,74 @@ describe('what pushed a unit toward losing people', () => {
     check(vpLevel, v, v.level.divisionIds[0]!);
     const s = senior(3);
     check(seniorManagerLevel, s, s.level.teamIds[0]!);
+  });
+});
+
+/** A simulation at week 40 holding the given projects, each on a team the test names. */
+function withProjects(projects: { id: string; teamId: string; progress: number; deadlineWeek?: number }[]): SimState {
+  return {
+    week: 40,
+    teams: { g1: { id: 'g1', name: 'Platform' }, g2: { id: 'g2', name: 'Growth' } },
+    projects: Object.fromEntries(projects.map((p) => [p.id, { id: p.id, name: `Project ${p.id}`, teamId: p.teamId, status: 'active', scope: 100, progress: p.progress, startWeek: 0, deadlineWeek: p.deadlineWeek ?? 80, risk: 0, techDebt: 0 }])),
+  } as unknown as SimState;
+}
+const work = (id: string, before: number, after: number, cause: ChangeLogEntry['cause']): ChangeLogEntry => ({ cause, target: { kind: 'project', id }, field: 'progress', before, after });
+const slipped = (recap: unknown) => (recap as { changes: { slipped?: unknown } }).changes.slipped;
+
+describe('why a project slipped', () => {
+  // @spec DIR-RECAP-019, VP-RECAP-013
+  it('names, for each project late now that became late or lost ground or people since the last recap, what slowed it most', () => {
+    const words = { lend: 'people lent to a peer', plan: 'annual planning' };
+    // p1 is behind and lost ground to a loan and a setback; p2 is behind and was last time, with nothing new; p3 is on schedule
+    const sim = withProjects([
+      { id: 'p1', teamId: 'g1', progress: 20 },
+      { id: 'p2', teamId: 'g2', progress: 30 },
+      { id: 'p3', teamId: 'g2', progress: 90 },
+      { id: 'p4', teamId: 'g2', progress: 45, deadlineWeek: 30 },
+    ]);
+    const inner = fakeLevel([work('p1', 30, 24, { kind: 'action', actionId: 'lend' })], [], 'motivation');
+    const level = withCauses(inner, { units: (l) => l.units, words, slips: true });
+    let l: Fake = { units: ['g1', 'g2'], lateBefore: ['p2', 'p4'] };
+    l = (level.choose(l, sim, 'm', 'x') as { level: Fake }).level;
+    l = level.afterAdvance(l, sim, [
+      work('p1', 24, 34, { kind: 'rule', ruleId: 'rule.projectWork' }),
+      work('p1', 34, 20, { kind: 'rule', ruleId: 'rule.setbacks' }),
+      { cause: { kind: 'rule', ruleId: 'rule.departure' }, target: { kind: 'team', id: 'g2' }, field: 'headcount', before: 12, after: 10 },
+    ]).level;
+    const e = level.endWeek(l, sim);
+    if (!e.ok) throw new Error(e.error);
+    expect(slipped(e.recap)).toEqual([
+      // the setback cost 14, the loan 6; the week's own work is not a cause
+      { projectId: 'p1', name: 'Project p1', unitId: 'g1', unit: 'Platform', overdue: false, because: ['setbacks', 'people lent to a peer'] },
+      // late before, and its group lost people since: it is named again, with that
+      { projectId: 'p2', name: 'Project p2', unitId: 'g2', unit: 'Growth', overdue: false, because: ['2 people leaving'] },
+      { projectId: 'p4', name: 'Project p4', unitId: 'g2', unit: 'Growth', overdue: true, because: ['2 people leaving'] },
+    ]);
+    // what is remembered starts again, and what is late now is what was late at this recap
+    expect(e.level.slowed).toEqual({ progress: {}, heads: {} });
+    expect(e.level.lateBefore).toEqual(['p1', 'p2', 'p4']);
+    // a project late before with nothing new is not named again
+    const quiet = level.endWeek(e.level, sim);
+    if (!quiet.ok) throw new Error(quiet.error);
+    expect(slipped(quiet.recap)).toEqual([]);
+    // a project newly late with nothing recorded is named with no cause
+    const fresh = level.endWeek({ units: ['g1', 'g2'], lateBefore: [] }, withProjects([{ id: 'p5', teamId: 'g1', progress: 10 }]));
+    if (!fresh.ok) throw new Error(fresh.error);
+    expect(slipped(fresh.recap)).toEqual([{ projectId: 'p5', name: 'Project p5', unitId: 'g1', unit: 'Platform', overdue: false, because: [] }]);
+  });
+
+  // @spec DIR-RECAP-019, VP-RECAP-013
+  it('is reported by the director and VP levels, and not by the senior manager, whose recap has its own slipped list', () => {
+    const late = (lvl: CareerLevel<{ moved?: Moved }>, start: { level: { moved?: Moved }; sim: SimState }) => {
+      const e = lvl.endWeek(lvl.beginWeek(start.level, start.sim), start.sim);
+      if (!e.ok) throw new Error(e.error);
+      return slipped(e.recap);
+    };
+    expect(Array.isArray(late(directorLevel as never, director(3) as never))).toBe(true);
+    expect(Array.isArray(late(vpLevel as never, vp(3) as never))).toBe(true);
+    const s = senior(3);
+    const e = seniorManagerLevel.endWeek(seniorManagerLevel.beginWeek(s.level, s.sim), s.sim);
+    if (!e.ok) throw new Error(e.error);
+    expect((e.level as { lateBefore?: string[] }).lateBefore).toBeUndefined();
   });
 });

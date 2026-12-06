@@ -12,6 +12,7 @@ import {
   headcountGiven,
   leaderOf,
   quarterRecap,
+  troubledProjects,
   type DirectorMoment,
   type DirectorState,
 } from '../../../src/levels/director';
@@ -738,6 +739,30 @@ describe('the quarterly review', () => {
     expect(held({ ...d.level, completions: { [ids[0]!]: all[ids[0]!]! } }, d.sim)).toBe(false);
     expect(held({ ...d.level, completions: { [ids[0]!]: all[ids[0]!]!, [ids[1]!]: all[ids[1]!]! } }, d.sim)).toBe(true);
     expect(find(troubled().level, 'review')).toBeDefined();
+  });
+
+  // @spec DIR-QBR-015
+  it('does not ask about the same trouble two quarters running: it holds the review again when something new is in trouble, or two quarters on', () => {
+    const { level, sim, project } = troubled();
+    expect(level.moments.some((m) => m.kind === 'review')).toBe(true);
+    expect(level.reviewed).toEqual({ week: sim.week, troubled: troubledProjects(level, sim) });
+    const held = (l: DirectorState, x: SimState) => beginQuarter({ ...l, moments: [] }, x).moments.some((m) => m.kind === 'review');
+    // a quarter on, every project's plan moved with the clock, so nothing else falls behind on its own
+    const on = (weeks: number) => {
+      const x = { ...structuredClone(sim), week: sim.week + weeks };
+      for (const q of Object.values(x.projects)) Object.assign(q, { startWeek: q.startWeek + weeks, deadlineWeek: q.deadlineWeek + weeks });
+      return x;
+    };
+    const next = on(T.weeksPerQuarter);
+    // the same project still in trouble a quarter on: no review
+    expect(troubledProjects(level, next)).toContain(project);
+    expect(held(level, next), 'the same trouble, a quarter on').toBe(false);
+    // something newly in trouble: a review
+    const other = Object.values(next.projects).find((x) => x.status === 'active' && level.groupIds.includes(x.teamId) && !troubledProjects(level, next).includes(x.id))!;
+    const worse = fx(next, [{ type: 'value', target: { kind: 'project', id: other.id }, field: 'deadlineWeek', amount: next.week - other.deadlineWeek - 1 }]);
+    expect(held(level, worse), 'something new in trouble').toBe(true);
+    // the same trouble two quarters on: a review
+    expect(held(level, on(T.review.repeatQuarters * T.weeksPerQuarter)), 'two quarters on').toBe(true);
   });
 
   // @spec DIR-QBR-012

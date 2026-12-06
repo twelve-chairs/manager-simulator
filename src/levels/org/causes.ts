@@ -1,11 +1,27 @@
 import type { CareerLevel } from '../../loop/types';
-import type { Cause, ChangeLogEntry } from '../../sim';
+import { behindScheduleProjects, overdueProjects, type Cause, type ChangeLogEntry, type SimState } from '../../sim';
 
 /** For each unit, how much each cause moved its motivation and stress since the last recap. */
 export type Moved = Record<string, Record<string, { motivation: number; stress: number }>>;
 
 /** For each unit, the causes that lowered its motivation most and those that raised its stress most, in words. */
 export type PushedBy = Record<string, { motivation: string[]; stress: string[] }>;
+
+/** Since the last recap, by cause: progress each unit's projects lost, and heads each unit lost. */
+export type Slowed = { progress: Record<string, Record<string, number>>; heads: Record<string, Record<string, number>> };
+
+/** A project late at the recap, with what slowed it most since the last one, in words. */
+export interface Slip {
+  projectId: string;
+  name: string;
+  unitId: string;
+  unit: string;
+  overdue: boolean;
+  because: string[];
+}
+
+/** The words for causes no level names: the simulation's own setbacks. */
+const SLOW_WORDS: Record<string, string> = { 'rule.setbacks': 'setbacks' };
 
 /** A unit the recap expects to lose people, as the levels report it. */
 type Ahead = { id: string; cause: 'motivation' | 'stress'; because?: string[] };
@@ -14,6 +30,8 @@ type Ahead = { id: string; cause: 'motivation' | 'stress'; because?: string[] };
 export interface CauseWords<L> {
   units(level: L): string[];
   words: Record<string, string>;
+  /** Whether the recap says why each late project slipped (DIR-RECAP-019, VP-RECAP-013). */
+  slips?: boolean;
 }
 
 const keyOf = (c: Cause) => (c.kind === 'action' ? c.actionId : c.kind === 'rule' ? c.ruleId : 'situation');
@@ -29,6 +47,47 @@ function record(moved: Moved, units: readonly string[], log: readonly ChangeLogE
     sums[e.field] += e.after - e.before;
   }
   return out;
+}
+
+/** Adds a change log's progress lost by the units' projects, and heads lost by the units, to what is remembered by cause. */
+function recordSlowing(slowed: Slowed | undefined, units: readonly string[], log: readonly ChangeLogEntry[], sim: SimState): Slowed {
+  const out: Slowed = structuredClone(slowed ?? { progress: {}, heads: {} });
+  for (const e of log) {
+    if (typeof e.before !== 'number' || typeof e.after !== 'number' || e.after >= e.before) continue;
+    const key = keyOf(e.cause);
+    // A week's own work only adds; a project's progress falls only for a cause worth naming.
+    if (e.target.kind === 'project' && e.field === 'progress' && units.includes(sim.projects?.[e.target.id]?.teamId ?? '')) {
+      const p = (out.progress[e.target.id] ??= {});
+      p[key] = (p[key] ?? 0) + e.after - e.before;
+    } else if (e.target.kind === 'team' && e.field === 'headcount' && units.includes(e.target.id)) {
+      const h = (out.heads[e.target.id] ??= {});
+      h[key] = (h[key] ?? 0) + e.after - e.before;
+    }
+  }
+  return out;
+}
+
+/** What a cause is called where it slowed a project, or cost a unit heads. */
+const slowWord = (key: string, words: Record<string, string>) => words[key] ?? SLOW_WORDS[key] ?? (key === 'situation' ? 'something you answered' : 'the quarter’s work');
+const headsWord = (key: string, n: number, words: Record<string, string>) => (key === 'rule.departure' ? `${n} ${n === 1 ? 'person' : 'people'} leaving` : `${slowWord(key, words)} (${n} fewer ${n === 1 ? 'person' : 'people'})`);
+
+/**
+ * Each of the units' projects late now that became late since the last recap, or lost ground or people since it, with
+ * what slowed it most: the causes that cost it progress, the most first, then those that cost its unit heads, at most three.
+ */
+// @spec DIR-RECAP-019, VP-RECAP-013
+export function slips(slowed: Slowed | undefined, lateBefore: readonly string[] | undefined, units: readonly string[], sim: SimState, words: Record<string, string>): { slipped: Slip[]; late: string[] } {
+  const overdue = new Set(overdueProjects(sim).map((p) => p.id));
+  const late = [...overdueProjects(sim), ...behindScheduleProjects(sim)].filter((p) => units.includes(p.teamId)).map((p) => p.id).sort();
+  const slipped = late.flatMap((id) => {
+    const p = sim.projects[id]!;
+    const lost = Object.entries(slowed?.progress[id] ?? {}).filter(([, n]) => n <= -1).sort((a, b) => a[1] - b[1] || a[0].localeCompare(b[0])).map(([k]) => slowWord(k, words));
+    const heads = Object.entries(slowed?.heads[p.teamId] ?? {}).filter(([, n]) => n <= -1).sort((a, b) => a[1] - b[1] || a[0].localeCompare(b[0])).map(([k, n]) => headsWord(k, -n, words));
+    const because = [...new Set([...lost, ...heads])].slice(0, 3);
+    if (lateBefore?.includes(id) && !because.length) return [];
+    return [{ projectId: id, name: p.name, unitId: p.teamId, unit: sim.teams[p.teamId]?.name ?? p.teamId, overdue: overdue.has(id), because }];
+  });
+  return { slipped, late };
 }
 
 /** The one or two causes that pushed a unit's risk the most by what drives it, each by at least a point, in words. */
@@ -58,17 +117,21 @@ export function pushedBy(moved: Moved, units: readonly string[], words: Record<s
  * losing people, and what drove the losses of one that lost them.
  */
 // @spec DIR-RECAP-009, VP-RECAP-007, DIR-RECAP-017, VP-RECAP-011, SENIOR-RECAP-011
-export function withCauses<L extends { moved?: Moved }>(inner: CareerLevel<L>, config: CauseWords<L>): CareerLevel<L> {
-  const add = (level: L, log: readonly ChangeLogEntry[]): L => ({ ...level, moved: record(level.moved ?? {}, config.units(level), log) });
+export function withCauses<L extends { moved?: Moved; slowed?: Slowed; lateBefore?: string[] }>(inner: CareerLevel<L>, config: CauseWords<L>): CareerLevel<L> {
+  const add = (level: L, log: readonly ChangeLogEntry[], sim: SimState): L => ({
+    ...level,
+    moved: record(level.moved ?? {}, config.units(level), log),
+    ...(config.slips && { slowed: recordSlowing(level.slowed, config.units(level), log, sim) }),
+  });
   return {
     ...inner,
     choose(level, sim, momentId, choiceId) {
       const r = inner.choose(level, sim, momentId, choiceId);
-      return r.ok ? { ...r, level: add(r.level, r.log) } : r;
+      return r.ok ? { ...r, level: add(r.level, r.log, r.sim) } : r;
     },
     afterAdvance(level, sim, log) {
       const r = inner.afterAdvance(level, sim, log);
-      return { ...r, level: add(r.level, log) };
+      return { ...r, level: add(r.level, log, r.sim ?? sim) };
     },
     endWeek(level, sim) {
       const e = inner.endWeek(level, sim);
@@ -80,8 +143,10 @@ export function withCauses<L extends { moved?: Moved }>(inner: CareerLevel<L>, c
         const because = causesOf(moved, x, config.words);
         return because.length ? { ...x, because } : x;
       });
-      const changes = { ...recap.changes, ...(ahead && { lossesAhead: ahead }), pushedBy: pushedBy(moved, config.units(level), config.words) };
-      return { ...e, level: { ...e.level, moved: {} }, recap: { ...recap, changes } };
+      const units = config.units(level);
+      const slow = config.slips ? slips(recordSlowing(level.slowed, units, e.log, e.sim), level.lateBefore, units, e.sim, config.words) : null;
+      const changes = { ...recap.changes, ...(ahead && { lossesAhead: ahead }), pushedBy: pushedBy(moved, units, config.words), ...(slow && { slipped: slow.slipped }) };
+      return { ...e, level: { ...e.level, moved: {}, ...(slow && { slowed: { progress: {}, heads: {} }, lateBefore: slow.late }) }, recap: { ...recap, changes } };
     },
   };
 }

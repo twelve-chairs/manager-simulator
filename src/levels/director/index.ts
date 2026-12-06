@@ -13,4 +13,4 @@ export { quarterRecap, type DirectorRecap } from './recap';
 export { directorLevel } from './contract';
 export { askBias, drawAsks, hearPromises, nextLine, promiseWords, promisesSettled, settlePromises, standing } from './asks';
 export { championVoice, claimed } from './champions';
-export { askViewsOf, backChoices, fitOf, roomOf } from './view';
+export { askViewsOf, backChoices, fitOf, roomOf, troubledProjects } from './view';

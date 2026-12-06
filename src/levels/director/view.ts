@@ -374,8 +374,15 @@ export function creditsEarned(level: DirectorState, sim: SimState): { leadId: st
 }
 
 /** Whether the quarter holds a review the player answers: something in trouble, or a choice of whose quarter it was. */
-// @spec DIR-QBR-011
-export const holdsReview = (level: DirectorState, sim: SimState): boolean => troubledProjects(level, sim).length > 0 || creditsEarned(level, sim).length >= 2;
+// @spec DIR-QBR-011, DIR-QBR-015
+export function holdsReview(level: DirectorState, sim: SimState): boolean {
+  if (creditsEarned(level, sim).length >= 2) return true;
+  const troubled = troubledProjects(level, sim);
+  if (!troubled.length) return false;
+  // The same trouble is not asked about two quarters running: only something new, or the same again two quarters on.
+  const last = level.reviewed;
+  return !last || last.week >= sim.week || troubled.some((id) => !last.troubled.includes(id)) || sim.week - last.week >= T.review.repeatQuarters * T.weeksPerQuarter;
+}
 
 /** The quarterly review's choices as the quarter stands now: with nothing in trouble, there is nothing to tell straight or leave out. */
 // @spec DIR-QBR-006

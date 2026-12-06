@@ -17,7 +17,7 @@ import { quartersPlayed, remember } from './review';
 import { setGoals } from './goals';
 import { snapshotQuarter } from './recap';
 import { askBias, contested, coverable, drawAsks, promiseWords, shortOfPeople, standing } from './asks';
-import { betFit, roomFor, REVIEW_CHOICES, creditsEarned, headcountChoices, holdsReview, reviewChoices, reviewText } from './view';
+import { betFit, roomFor, REVIEW_CHOICES, creditsEarned, headcountChoices, holdsReview, reviewChoices, reviewText, troubledProjects } from './view';
 import { DIRECTOR_TUNING as T } from './tuning';
 import { betPeople, carryable, drawChampions } from './champions';
 import type { Ask, Bet, BetOffer, DirectorMoment, DirectorState, TroubleKind } from './types';
@@ -304,6 +304,8 @@ export function beginQuarter(level: DirectorState, sim: SimState): DirectorState
   const asks = [...first.flatMap((m) => m.asks ?? []), ...(s.routineAsks ?? [])];
   const optional = [...betsListeningAndTrouble(s, sim, asks), ...peerAskDrafts(s, sim), ...orgDesignDrafts(s, sim)];
   const review = holdsReview(s, sim) ? reviewDraft(s, sim) : null;
+  // @spec DIR-QBR-015
+  if (review) s.reviewed = { week: sim.week, troubled: troubledProjects(s, sim) };
   // @spec DIR-QBR-012
   if (!review) {
     const [credit] = creditsEarned(s, sim);

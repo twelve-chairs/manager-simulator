@@ -427,6 +427,24 @@ describe('the header while the recap shows', () => {
     );
   });
 
+  // @spec UI-WEEK-041
+  it('puts what the review counts in the recap after the level’s first turn and before a review with goals still open, and not otherwise', () => {
+    const first = answerAndEnd(playing());
+    const counts = (run: Run) => makeApp({ run }).root.querySelector('[data-part=recap-changes] [data-part=recap-review-counts]');
+    expect(scene(makeApp({ run: first }).root)).toBe('recap');
+    const shown = counts(first)!;
+    expect(shown, 'after the first turn').not.toBeNull();
+    expect(text(shown, 'h3')).toBe('What your review counts');
+    expect(text(shown, '[data-field=rubric]')).toMatch(/^Your review scores these and your goals, \d+ in all/);
+    // the same recap later in the level, with nothing open before the review
+    const later = structuredClone(first);
+    later.levelStartWeek = first.levelStartWeek - 5;
+    (later.level as LineState).goalsAhead = undefined;
+    expect(counts(later), 'a turn mid-period').toBeNull();
+    (later.level as LineState).goalsAhead = { weeks: 3, goals: [{ text: 'Keep everyone on the team', progress: 'Nobody has quit' }] };
+    expect(counts(later), 'before the review, with a goal open').not.toBeNull();
+  });
+
   // @spec UI-WEEK-001, UI-WEEK-011
   it('shows the week the recap is about, then the new week once it is closed', () => {
     const r = answerAndEnd(playing());

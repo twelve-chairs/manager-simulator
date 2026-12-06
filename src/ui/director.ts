@@ -5,7 +5,7 @@ import type { Run } from '../loop';
 import { band } from '../levels/line-manager';
 import { bandWord } from './bands';
 import { h, type Child } from './dom';
-import { askFacts, askHistory, headsChangeLine, headsLostLine, lossesAheadLine, lossTrendLine, quitLine, shareWord } from './text';
+import { askFacts, askHistory, headsChangeLine, headsLostLine, lossesAheadLine, lossTrendLine, quitLine, shareWord, slipLine } from './text';
 import { SCHEDULE_WORDS, careerLines, dueWords, forecastAfter, habitControls as habitControlsOf, habitsPanel, headcountChips, leaderCard, leaderChips, leaderLine, outsiderChip, peopleStrip, personChip, playerChips, plural, recapPart, sharedMeasureValue, stayChoices, timelinesFor, trustChips, turnWords, unitCard, orgLastTurn, panelHead } from './org';
 import type { Chip, LevelRenderer, MomentDetails, ScreenContext } from './app';
 
@@ -255,7 +255,8 @@ function recap(run: Run, value: unknown): { changes: Child; routine: Child } {
   const trend = lossTrendLastQuarter(run.level as DirectorState, run.sim);
   const heard = c.heard ?? [];
   const promises = [...promisesSettled(run.level as DirectorState, run.sim).map((p) => p.text), ...(c.promises ?? [])];
-  const quiet = !(c.firstTeam || c.recalled || trend.length || c.seniorManagers.length || c.survey || c.heads.length || moved.length || quits.length || lost.length || c.bets.length || c.upward.length || ahead.length || heard.length || promises.length);
+  const slipped = c.slipped ?? [];
+  const quiet = !(c.firstTeam || c.recalled || trend.length || c.seniorManagers.length || c.survey || c.heads.length || moved.length || quits.length || lost.length || c.bets.length || c.upward.length || ahead.length || heard.length || promises.length || slipped.length);
   return {
     changes: [
       quiet ? h('p', { 'data-part': 'recap-quiet', class: 'quiet' }, 'A quiet quarter.') : null,
@@ -277,6 +278,8 @@ function recap(run: Run, value: unknown): { changes: Child; routine: Child } {
       part('recap-promises', 'Promises made for heads', promises.map((line) => h('li', {}, line))),
       part('recap-moved', 'Reorganized', moved.map((m) => h('li', {}, m.kind === 'split' ? `${m.from} split: ${m.count} moved to ${m.to}.` : `${m.from} merged into ${m.to}: ${m.count} moved.`))),
       part('recap-bets', 'Bets', c.bets.map((line) => h('li', {}, `${line}.`))),
+      // @spec UI-DIR-026
+      part('recap-slipped', 'What slipped', slipped.map((x) => h('li', { 'data-group': x.unitId, 'data-project': x.projectId }, slipLine(x)))),
       part('recap-upward', 'Above and beside you', c.upward.map((u) => h('li', { 'data-outsider': u.id }, `${u.name} ${u.change}.`))),
     ],
     routine: [part('recap-habits', 'Your habits', r.routine.habits.map((line) => h('li', {}, line))), part('recap-goals', 'Goals', ((run.level as DirectorState).goalsTold ?? []).map((g) => h('li', {}, `${g.text}: ${g.progress}`)))],

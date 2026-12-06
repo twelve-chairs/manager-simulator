@@ -19,7 +19,7 @@ const PART_ICONS: Record<string, IconName> = {
   'recap-lost-ground': 'trend-down', 'recap-trend': 'trend-down',
   'recap-projects': 'bars',
   'recap-shipped': 'check', 'recap-recovered': 'check', 'recap-usual': 'check',
-  'recap-evaluations': 'review', 'recap-halfway': 'review',
+  'recap-evaluations': 'review', 'recap-halfway': 'review', 'recap-review-counts': 'review',
   'recap-held': 'inbox',
   'recap-assigned': 'plus',
   'recap-promises': 'bookmark',

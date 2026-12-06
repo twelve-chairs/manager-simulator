@@ -82,6 +82,6 @@ const VP_CAUSES: Record<string, string> = {
   'vp.finalEvaluation': 'a final evaluation',
 };
 
-export const vpLevel: CareerLevel<VpState> = withUsualAnswers(withCauses(vpQuarters, { units: (l) => l.divisionIds, words: VP_CAUSES }), {
+export const vpLevel: CareerLevel<VpState> = withUsualAnswers(withCauses(vpQuarters, { units: (l) => l.divisionIds, words: VP_CAUSES, slips: true }), {
   cards: { dispute: { name: 'Leadership disputes', answers: { company: 'Settle it on what the company needs', function: 'Side with your function', trade: 'Broker a trade' } } },
 });

@@ -1,4 +1,4 @@
-import type { Moved, RatingCounts, SurveyEntry, UsualState } from '../org';
+import type { Moved, RatingCounts, Slowed, SurveyEntry, UsualState } from '../org';
 import type { AttritionDriver } from '../../sim';
 import type { Ask, HeadPromise } from '../director';
 
@@ -113,6 +113,10 @@ export interface VpQuarterStart {
 export interface VpState {
   /** What moved each unit's motivation and stress since the last recap, by cause. */
   moved?: Moved;
+  /** Since the last recap, what slowed each project and cost each unit heads, by cause (DIR-RECAP-019, VP-RECAP-013). */
+  slowed?: Slowed;
+  /** The projects late at the last recap. */
+  lateBefore?: string[];
   /** The player's usual answers to the level's recurring cards. */
   usual?: UsualState;
   /** The engineers the player led as a line manager, carried over from the director level. */

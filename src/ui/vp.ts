@@ -5,7 +5,7 @@ import { bandWord } from './bands';
 import { h, type Child } from './dom';
 import { SCHEDULE_WORDS, careerLines, dueWords, forecastAfter, habitControls as habitControlsOf, habitsPanel, headcountChips, leaderCard, leaderChips, leaderLine, outsiderChip, peopleStrip, personChip, playerChips, plural, recapPart, sharedMeasureValue, stayChoices, timelinesFor, trustChips, turnWords, unitCard, orgLastTurn, type Timelined, panelHead } from './org';
 import { championCard, fitLines, headcount } from './director';
-import { headsChangeLine, headsLostLine, lossesAheadLine, lossTrendLine, quitLine, shareWord } from './text';
+import { headsChangeLine, headsLostLine, lossesAheadLine, lossTrendLine, quitLine, shareWord, slipLine } from './text';
 import type { Chip, LevelRenderer, MomentDetails, ScreenContext } from './app';
 
 /** The VP's How to play topics. */
@@ -170,7 +170,8 @@ function recap(run: Run, value: unknown): { changes: Child; routine: Child } {
   // Settled, it is no longer merely behind.
   const priority = results.length ? results : c.priority;
   const promises = [...vpPromisesSettled(run.level as VpState, run.sim).map((p) => p.text), ...(c.promises ?? [])];
-  const quiet = !(c.firstTeam || c.recalled || said.length || trend.length || c.directors.length || c.survey || c.heads.length || c.cut || quits.length || lost.length || priority.length || c.leadership.length || ahead.length || promises.length || c.peers?.length);
+  const slipped = c.slipped ?? [];
+  const quiet = !(c.firstTeam || c.recalled || said.length || trend.length || c.directors.length || c.survey || c.heads.length || c.cut || quits.length || lost.length || priority.length || c.leadership.length || ahead.length || promises.length || c.peers?.length || slipped.length);
   return {
     changes: [
       quiet ? h('p', { 'data-part': 'recap-quiet', class: 'quiet' }, 'A quiet quarter.') : null,
@@ -187,6 +188,8 @@ function recap(run: Run, value: unknown): { changes: Child; routine: Child } {
       recapPart('recap-cut', 'Cuts', c.cut ? [h('li', {}, `${c.cut} ${c.cut === 1 ? 'head' : 'heads'} cut.`)] : []),
       recapPart('recap-promises', 'Promises made for heads', promises.map((line) => h('li', {}, line))),
       recapPart('recap-priority', 'The company priority', priority.map((line) => h('li', {}, `${line}.`))),
+      // @spec UI-VP-021
+      recapPart('recap-slipped', 'What slipped', slipped.map((x) => h('li', { 'data-division': x.unitId, 'data-project': x.projectId }, slipLine(x)))),
       recapPart('recap-hands', 'The all-hands', said.map((line) => h('li', {}, line))),
       // @spec UI-VP-018
       recapPart('recap-peers', 'Between you and your peers', (c.peers ?? []).map((line) => h('li', {}, line))),

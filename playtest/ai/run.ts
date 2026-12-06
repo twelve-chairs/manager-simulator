@@ -30,7 +30,9 @@ export async function playAi(page: Page, client: AiClient, options: { persona: P
   const interviews: AiRun['interviews'] = [];
   const interview = async (when: string) => {
     const thoughts = steps.flatMap((s) => (s.reply ? [`${s.turn}, ${s.title}: ${s.reply.thinkAloud}`] : []));
-    interviews.push({ when, interview: await askInterview(client, system, interviewMessage(questions, promotions, notebook, thoughts)) });
+    // Each heading on its own as well, for an interview refused whole (PLAY-AI-019).
+    const parts = questions.map((q) => ({ heading: q.heading, message: interviewMessage([q], promotions, notebook, thoughts) }));
+    interviews.push({ when, interview: await askInterview(client, system, interviewMessage(questions, promotions, notebook, thoughts), parts) });
   };
   const ORDINAL = ['first', 'second', 'third'];
   /** A promotion's handover: remembered for the interviews, and how far the run got. */

@@ -344,14 +344,14 @@ const VERDICT_WORDS: Record<Verdict, string> = { above: 'better than its target'
  * it stands, and how many more measures better than worse each top rating takes, so the score has a rubric before it comes.
  */
 // @spec UI-WEEK-040
-function reviewCounts(level: AnyLevel | undefined, run: Run, renderer: LevelRenderer, view: unknown): HTMLElement | null {
+function reviewCounts(level: AnyLevel | undefined, run: Run, renderer: LevelRenderer, view: unknown, part = 'review-counts'): HTMLElement | null {
   if (!level) return null;
   const { reputation, thresholds } = REVIEW_TUNING;
   const own: Measure = { id: 'reputation', value: run.sim.player.reputation, target: reputation.target, tolerance: reputation.tolerance, better: 'higher' };
   const measures = [...level.assess(run.level, run.sim).measures, own];
   const n = measures.length;
   const takes = (share: number) => Math.ceil(share * n - 1e-9);
-  return h('div', { 'data-part': 'review-counts', class: 'review-counts' },
+  return h('div', { 'data-part': part, class: 'review-counts' },
     h('h3', {}, 'What your review counts'),
     h('ul', {}, measures.filter((m) => !m.id.startsWith('goal:')).map((m) => {
       const verdict = verdictOf(m);
@@ -1106,6 +1106,11 @@ export function createApp(root: HTMLElement, options: AppOptions) {
   // @spec UI-WEEK-004, UI-WEEK-015
   function recapView(run: Run, renderer: LevelRenderer, open: boolean): Child {
     if (!run.lastWeek) return null;
+    // @spec UI-WEEK-041
+    // What the review counts, where it is read: after the level's first turn, and in the turn before a review with goals still open.
+    const found = levelOf(run);
+    const firstTurn = run.sim.week === run.levelStartWeek + STEP[renderer.turn];
+    const countsPart = found && (firstTurn || goalsAheadPart(run, renderer)) ? reviewCounts(found.level, run, renderer, found.level.view(run.level, run.sim), 'recap-review-counts') : null;
     const outcome = (m: WeekMoment) => (m.status === 'answered' ? (m.text ?? '') : (MOMENT_OUTCOMES[m.status] ?? ''));
     const part = renderer.recap(run, run.lastWeek.recap);
     const promises = promisesPart(run, renderer);
@@ -1123,7 +1128,7 @@ export function createApp(root: HTMLElement, options: AppOptions) {
     return h(
       'div',
       { 'data-part': 'recap', class: 'recap' },
-      h('div', { 'data-part': 'recap-changes' }, goalsAheadPart(run, renderer), changesBeforeWatch, usualPart, habitsDidPart(run.lastWeek.habitsDid ?? []), promises.part, watchPart),
+      h('div', { 'data-part': 'recap-changes' }, goalsAheadPart(run, renderer), countsPart, changesBeforeWatch, usualPart, habitsDidPart(run.lastWeek.habitsDid ?? []), promises.part, watchPart),
       h(
         'details',
         {

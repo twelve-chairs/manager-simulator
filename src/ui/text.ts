@@ -90,6 +90,15 @@ export function lossesAheadLine(x: { name: string; count: number; cause?: 'motiv
   return `${x.name}: people are talking about leaving. At this rate, about ${x.count} go next quarter.${why}${from}`;
 }
 
+/** A project late at the recap, and what slowed it most since the last one, or that nothing one thing did. */
+// @spec UI-DIR-026, UI-VP-021
+export function slipLine(x: { name: string; unit: string; overdue: boolean; because: string[] }): string {
+  const late = `${x.name} (${x.unit}) is ${x.overdue ? 'overdue' : 'behind'}`;
+  if (!x.because.length) return `${late}: no one thing slowed it; its people's pace is short of what its deadline asks.`;
+  const list = x.because.length < 2 ? x.because[0]! : `${x.because.slice(0, -1).join(', ')} and ${x.because.at(-1)}`;
+  return `${late}. Slowed most by ${list}.`;
+}
+
 /** A unit that lost heads: how many, how many of them the player would have kept, and what drove its losses. */
 // @spec UI-QUIT-006
 export function headsLostLine(x: { name: string; count: number; regretted: number; cause: AttritionDriver; named?: string[]; because?: string[] }): string {
