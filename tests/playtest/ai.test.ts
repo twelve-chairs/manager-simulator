@@ -1,4 +1,6 @@
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { z } from 'zod';
 import {
@@ -6,6 +8,7 @@ import {
   NO_CREDENTIALS,
   addReading,
   askInterview,
+  RefusedThroughout,
   refusalReason,
   checkReply,
   decide,
@@ -29,6 +32,7 @@ import {
   type Promotion,
   type Step,
 } from '../../playtest/ai/core';
+import { batchRefusal, markBatchRefused } from '../../playtest/ai/batch';
 
 const moment = (over: Partial<Screen> = {}): Screen => ({
   kind: 'moment',
@@ -157,6 +161,53 @@ describe('the AI playtester', () => {
     expect(bad).toMatchObject({ reply: null, action: { kind: 'wait' }, notebook: 'old', note: expect.any(String) });
     const cannotWait = await decide(fake([null, null]), 'sys', moment({ canWait: false }), 'old', '');
     expect(cannotWait.action).toEqual({ kind: 'choose', choiceId: 'move-on' });
+  });
+
+  // @spec PLAY-AI-021
+  it('stops the run once enough requests in a row are refused, saying how many and why', async () => {
+    const refusing = (already: number): AiClient & { sent: string[] } => {
+      const sent: string[] = [];
+      const c: AiClient & { sent: string[] } = {
+        sent,
+        refusedInARow: already,
+        async ask(_s: string, user: string) {
+          sent.push(user);
+          c.lastFailure = 'refused';
+          c.lastError = 'reasoning_extraction: blocked';
+          return null;
+        },
+      };
+      return c;
+    };
+    // two refusals fall back as any invalid reply does
+    const few = refusing(0);
+    expect(await decide(few, 'sys', moment(), 'old', '')).toMatchObject({ reply: null, action: { kind: 'wait' } });
+    expect(few.refusedInARow).toBe(2);
+    // the fifth in a row stops the run, at once
+    const many = refusing(AI_TUNING.refusalsToStop - 1);
+    const stop = decide(many, 'sys', moment(), 'old', '');
+    await expect(stop).rejects.toBeInstanceOf(RefusedThroughout);
+    await expect(stop).rejects.toThrow(`Claude refused ${AI_TUNING.refusalsToStop} requests in a row (reasoning_extraction: blocked)`);
+    expect(many.sent).toHaveLength(1);
+    // a reply that was not refused starts the count again
+    const mixed = refusing(3);
+    let n = 0;
+    mixed.ask = async <T,>() => {
+      n += 1;
+      mixed.lastFailure = n === 1 ? 'not in the reply format' : 'refused';
+      return null as T | null;
+    };
+    await decide(mixed, 'sys', moment(), 'old', '');
+    expect(mixed.refusedInARow).toBe(1);
+  });
+
+  // @spec PLAY-AI-022
+  it('marks a batch refused, beside its reports, and reads the mark back', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'ai-batch-'));
+    expect(batchRefusal(dir, 'b1')).toBeUndefined();
+    markBatchRefused(dir, 'b1', 'Claude refused 5 requests in a row (reasoning_extraction: blocked)');
+    expect(batchRefusal(dir, 'b1')).toBe('Claude refused 5 requests in a row (reasoning_extraction: blocked)');
+    expect(batchRefusal(dir, 'b2')).toBeUndefined();
   });
 
   // @spec PLAY-AI-004
@@ -317,5 +368,13 @@ describe('the AI playtester', () => {
     expect(summary.indexOf('| 137 | line manager | 1 | 10 | 155 / 20 | 1 | r-137.md |')).toBeLessThan(summary.indexOf('| 138 | promoted to VP | 0 | 10 | 155 / 20 | 0 | r-138.md |'));
     expect(summary).toContain('**Total:** 20 requests, 310 input and 40 output tokens.');
     expect(summary).toMatch(/### What was the most tedious\?\n\n- \*\*Seed 137\*\*: Design reviews\. Every week\.\n- \*\*Seed 138\*\*: Night pages \| again\./);
+  });
+
+  // @spec PLAY-AI-022
+  it('says in the batch summary that the batch stopped on refusals, and why', () => {
+    const info = { version: 'v1', persona: 'new-manager' as const, seed: 1, model: 'm', reached: 'line manager', requests: 5, tokens: { input: 1, output: 0, cacheRead: 0, cacheWrite: 0 }, batch: 'b1' };
+    const runs = [{ report: 'r-1.md', info, steps: [], interviews: [] }];
+    expect(renderBatchSummary('b1', runs)).not.toMatch(/Stopped on refusals/);
+    expect(renderBatchSummary('b1', runs, 'Claude refused 5 requests in a row (x)')).toContain('**Stopped on refusals:** Claude refused 5 requests in a row (x). The batch\'s other runs stopped before their next decision, and runs not yet begun were not started.');
   });
 });

@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
 import { betterByTitle } from '../harness';
-import { AI_TUNING, addReading, askInterview, decide, interviewDue, interviewMessage, reachedBy, scriptQuestions, systemPrompt, type AiClient, type Interview, type Persona, type InterviewWhen, type Promotion, type Step } from './core';
+import { AI_TUNING, RefusedThroughout, addReading, askInterview, decide, interviewDue, interviewMessage, reachedBy, scriptQuestions, systemPrompt, type AiClient, type Interview, type Persona, type InterviewWhen, type Promotion, type Step } from './core';
 import { act, moveOn, readPage } from './page';
 
 export interface AiRun {
@@ -10,6 +10,8 @@ export interface AiRun {
   interviews: { when: string; interview: Interview }[];
   /** The first line of the error that stopped the run, when one did. */
   error?: string;
+  /** Why the run stopped on refusals, when it did (PLAY-AI-021). */
+  refused?: string;
 }
 
 /**
@@ -17,8 +19,12 @@ export interface AiRun {
  * request, and the interview after each promotion's first turns at the new level and at the end. Stops at the run's
  * end, after the interview following the promotion `until` asks for, or at the decision limit.
  */
-// @spec PLAY-AI-002, PLAY-AI-004, PLAY-AI-005, PLAY-AI-006, PLAY-AI-008, PLAY-AI-010, PLAY-AI-014
-export async function playAi(page: Page, client: AiClient, options: { persona: Persona; until: 'promotion' | 'director' | 'end'; maxDecisions: number; decisionModel?: string; interview?: InterviewWhen }): Promise<AiRun> {
+// @spec PLAY-AI-002, PLAY-AI-004, PLAY-AI-005, PLAY-AI-006, PLAY-AI-008, PLAY-AI-010, PLAY-AI-014, PLAY-AI-021, PLAY-AI-022
+export async function playAi(
+  page: Page,
+  client: AiClient,
+  options: { persona: Persona; until: 'promotion' | 'director' | 'end'; maxDecisions: number; decisionModel?: string; interview?: InterviewWhen; batchRefused?: () => string | undefined },
+): Promise<AiRun> {
   const system = systemPrompt(options.persona);
   const questions = scriptQuestions(readFileSync(new URL('../HUMAN.md', import.meta.url), 'utf8'));
   const better = betterByTitle();
@@ -53,6 +59,9 @@ export async function playAi(page: Page, client: AiClient, options: { persona: P
   /** One decision: asks the model, records the step, and acts on the page. */
   const decideAndAct = async (screen: NonNullable<Awaited<ReturnType<typeof readPage>>['decision']>) => {
     const read = lastRead;
+    // Another run of the batch was refused throughout: this one would be too, so it asks nothing more.
+    const refusedElsewhere = options.batchRefused?.();
+    if (refusedElsewhere) throw new Error(`Another run of this batch was refused throughout: ${refusedElsewhere}`);
     const d = await decide(client, system, screen, notebook, read, options.decisionModel ?? AI_TUNING.model);
     lastRead = '';
     notebook = d.notebook;
@@ -89,7 +98,7 @@ export async function playAi(page: Page, client: AiClient, options: { persona: P
   } catch (e) {
     // What was played was paid for: return it for the report, with no interview, since that would be one more request.
     const error = (e instanceof Error ? e.message : String(e)).split('\n')[0]!;
-    return { reached: `${reached} (stopped by an error: ${error})`, steps, interviews, error };
+    return { reached: `${reached} (stopped by an error: ${error})`, steps, interviews, error, ...(e instanceof RefusedThroughout && { refused: e.message }) };
   }
   if (stopped !== 'reached' || options.interview === 'end') await interview('at the end of the run');
   return { reached, steps, interviews };

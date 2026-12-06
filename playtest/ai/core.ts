@@ -56,6 +56,8 @@ export const AI_TUNING = {
   /** The reply allowance, in tokens, of a request, and of an interview asked again after a reply that could not be read. */
   replyTokens: 16000,
   interviewRetryTokens: 32000,
+  /** Decision requests refused in a row that stop a run, and its batch with it. */
+  refusalsToStop: 5,
   /** Runs played at once when a batch names several seeds (AI_WORKERS). */
   workers: 3,
 } as const;
@@ -430,6 +432,17 @@ export interface AiClient {
   lastFailure?: 'refused' | 'cut off' | 'not in the reply format';
   /** The first line of the error the last reply could not be parsed with, when there was one. */
   lastError?: string;
+  /** Decision requests refused in a row, kept by `decide`. */
+  refusedInARow?: number;
+}
+
+/** The error that stops a run whose decision requests the API refused `refusalsToStop` times in a row. */
+// @spec PLAY-AI-021
+export class RefusedThroughout extends Error {
+  constructor(count: number, reason: string | undefined) {
+    super(`Claude refused ${count} requests in a row${reason ? ` (${reason})` : ''}`);
+    this.name = 'RefusedThroughout';
+  }
 }
 
 /** Why the API refused a reply, from the refusal's details when it gave them: its category and its explanation. */
@@ -485,11 +498,14 @@ export function reachedBy(title: string): string {
  * One decision: asks, checks the reply against the screen, sends an invalid reply back once with the reason, and
  * lets the moment wait (or takes its first choice, where it cannot wait) if the second reply is invalid too.
  */
-// @spec PLAY-AI-003, PLAY-AI-004, PLAY-AI-009
+// @spec PLAY-AI-003, PLAY-AI-004, PLAY-AI-009, PLAY-AI-021
 export async function decide(client: AiClient, system: string, screen: Screen, notebook: string, lastRead: string, model: string = AI_TUNING.model): Promise<{ reply: Reply | null; action: Action; habits: { habit: string; value: string }[]; notebook: string; note?: string }> {
   let message = decisionMessage(screen, notebook, lastRead);
   for (let attempt = 0; attempt < 2; attempt++) {
     const reply = await client.ask(system, message, ReplySchema, 'medium', model);
+    // @spec PLAY-AI-021
+    client.refusedInARow = !reply && client.lastFailure === 'refused' ? (client.refusedInARow ?? 0) + 1 : 0;
+    if (client.refusedInARow >= AI_TUNING.refusalsToStop) throw new RefusedThroughout(client.refusedInARow, client.lastError);
     if (!reply) {
       message = `${decisionMessage(screen, notebook, lastRead)}\n\nYour last reply could not be read. Reply again in the required form.`;
       continue;
@@ -512,8 +528,8 @@ export interface BatchRun {
 }
 
 /** The batch summary: a row per seed, the batch's totals, then each interview question with every seed's answer. */
-// @spec PLAY-AI-015
-export function renderBatchSummary(batch: string, runs: BatchRun[]): string {
+// @spec PLAY-AI-015, PLAY-AI-022
+export function renderBatchSummary(batch: string, runs: BatchRun[], refused?: string): string {
   const sorted = [...runs].sort((a, b) => a.info.seed - b.info.seed);
   const tokens = (r: BatchRun) => r.info.tokens.input + r.info.tokens.cacheRead + r.info.tokens.cacheWrite;
   const lines = [
@@ -526,6 +542,7 @@ export function renderBatchSummary(batch: string, runs: BatchRun[]): string {
     ...sorted.map((r) => `| ${r.info.seed} | ${r.info.reached.replace(/\|/g, '/')} | ${r.steps.length} | ${r.info.requests} | ${tokens(r)} / ${r.info.tokens.output} | ${notableSteps(r.steps).length} | ${r.report} |`),
     '',
     `**Total:** ${sorted.reduce((n, r) => n + r.info.requests, 0)} requests, ${sorted.reduce((n, r) => n + tokens(r), 0)} input and ${sorted.reduce((n, r) => n + r.info.tokens.output, 0)} output tokens.`,
+    ...(refused ? ['', `**Stopped on refusals:** ${refused}. The batch's other runs stopped before their next decision, and runs not yet begun were not started.`] : []),
     '',
     '> The players were language models, not people: set their answers beside human sessions, not in place of them.',
   ];

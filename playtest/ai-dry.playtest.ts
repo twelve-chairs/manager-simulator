@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import type { z } from 'zod';
-import type { AiClient } from './ai/core';
+import { AI_TUNING, type AiClient } from './ai/core';
 import { playAi } from './ai/run';
 import { play, startSeeded, watch } from './harness';
 
@@ -95,6 +95,32 @@ test('the AI playtester keeps what it played when a request fails, and holds no 
   expect(run.error).toBe('400 Your credit balance is too low');
   expect(run.reached).toMatch(/stopped by an error: 400 Your credit balance is too low\)$/);
   expect(calls).toBe(4);
+});
+
+// @spec PLAY-AI-021, PLAY-AI-022
+test('the AI playtester stops a run refused throughout, or one whose batch was, and holds no interview', async ({ page }) => {
+  await startSeeded(page, 101);
+  let calls = 0;
+  const refusing: AiClient = {
+    async ask() {
+      calls += 1;
+      refusing.lastFailure = 'refused';
+      refusing.lastError = 'reasoning_extraction: blocked';
+      return null;
+    },
+  };
+  const run = await playAi(page, refusing, { persona: 'new-manager', until: 'end', maxDecisions: 60 });
+  expect(calls).toBe(AI_TUNING.refusalsToStop);
+  expect(run.interviews).toEqual([]);
+  expect(run.refused).toBe(`Claude refused ${AI_TUNING.refusalsToStop} requests in a row (reasoning_extraction: blocked)`);
+  expect(run.reached).toMatch(/stopped by an error: Claude refused 5 requests in a row \(reasoning_extraction: blocked\)\)$/);
+  // another run of the batch was refused: this one stops before its next decision, asking nothing
+  await startSeeded(page, 102);
+  const working = fakeClient();
+  const stopped = await playAi(page, working, { persona: 'new-manager', until: 'end', maxDecisions: 60, batchRefused: () => 'Claude refused 5 requests in a row (x)' });
+  expect(working.asked).toEqual([]);
+  expect(stopped.error).toBe('Another run of this batch was refused throughout: Claude refused 5 requests in a row (x)');
+  expect(stopped.refused).toBeUndefined();
 });
 
 // @spec PLAY-AI-002, PLAY-AI-003
