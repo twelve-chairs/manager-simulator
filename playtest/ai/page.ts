@@ -12,94 +12,108 @@ export interface PageState {
   turn: string;
 }
 
-/** Reads the page as text, the way a player sees it; the game's state is never read. */
+/**
+ * Reads the page as text, the way a player sees it; the game's state is never read. Pictures hidden from assistive
+ * technology are hidden for the read too: their captions, read alone as text, say nothing the screen's words do not.
+ */
 // @spec PLAY-AI-002
 export function readPage(page: Page): Promise<PageState> {
   return page.evaluate(() => {
-    const q = (s: string, r: ParentNode = document) => r.querySelector<HTMLElement>(s);
-    const qa = (s: string, r: ParentNode = document) => [...r.querySelectorAll<HTMLElement>(s)];
-    const words = (el: HTMLElement | null) => (el?.innerText ?? '').replace(/\n{3,}/g, '\n\n').trim();
-    const screen = q('[data-screen]')?.dataset.screen ?? '';
-    const sceneEl = q('[data-scene]');
-    const scene = sceneEl?.dataset.scene ?? '';
-    const turn = words(q('.week-number')).split(' · ')[0] ?? '';
-    const headline = words(q('[data-part=heading]'));
-    // What the player reads between decisions: a recap or a review whole, and a reaction's scene, where people answer
-    // and bring up what happened before, without the panels around it or its Continue button.
-    const reactionText = () => [...(sceneEl?.children ?? [])].filter((c) => c.tagName !== 'BUTTON').map((c) => words(c as HTMLElement)).filter(Boolean).join('\n');
-    let reading = '';
-    if (scene === 'recap' || screen === 'review') reading = words(q('[data-screen]'));
-    else if (scene === 'reaction') reading = `After your choice:\n${reactionText()}`;
-    // The habits a player can set: each control once, with its options.
-    const seen = new Set<string>();
-    const habits = qa('select[data-habit]').flatMap((s) => {
-      const id = s.dataset.habit!;
-      if (seen.has(id)) return [];
-      seen.add(id);
-      const select = s as unknown as HTMLSelectElement;
-      return [{ id, label: (s.closest('label')?.querySelector('.habit-name')?.textContent ?? id).trim(), value: select.value, options: [...select.options].map((o) => ({ value: o.value, label: o.textContent ?? o.value })) }];
-    });
-    const panels = qa('[data-panel]')
-      // The header already holds the goals; the habits are read as controls; How to play is read while it is open, as
-      // a newcomer sees it in their first turns, and is otherwise only a closed heading.
-      .filter((p) => !['days', 'save', 'habits', 'goals'].includes(p.dataset.panel ?? ''))
-      .filter((p) => p.dataset.panel !== 'help' || (p as HTMLDetailsElement).open)
-      .map((p) => words(p))
-      .filter(Boolean);
-    const text = [words(q('header.status')), ...panels, words(sceneEl ?? q('[data-screen]'))].filter(Boolean).join('\n\n');
-    if (screen === 'handover') {
-      const choices = qa('[data-handover]').map((b) => ({ id: b.dataset.handover!, label: words(b) }));
-      return { screen, scene, reading, turn, decision: { kind: 'handover' as const, turn: 'Promotion', title: headline, text: words(q('[data-screen]')), choices, habits: [], canWait: false } };
-    }
-    if (screen !== 'week' || (scene !== 'moment' && scene !== 'before-monday')) return { screen, scene, reading, turn, decision: null };
-    if (scene === 'before-monday') {
-      return { screen, scene, reading, turn, decision: { kind: 'before-monday' as const, turn, title: headline, text, choices: [{ id: 'start', label: words(q('[data-action=start-week]')) || 'Start' }], habits, canWait: false } };
-    }
-    const choices = qa('[data-scene] [data-choice]').map((b) => ({ id: b.dataset.choice!, label: words(b) }));
-    const bets = q('[data-scene] [data-detail=bets]');
-    const calibration = qa('[data-scene] [data-calibration]');
-    const settles = qa('[data-scene] [data-action=settle][data-then]').map((b) => ({ id: b.dataset.then!, label: words(b) }));
-    const firstPicker = bets ? (q('[data-offer] select', bets) as unknown as HTMLSelectElement | null) : null;
-    return {
-      screen,
-      scene,
-      reading,
-      turn,
-      decision: {
-        kind: 'moment' as const,
+    // Everything runs in the page, so the read is defined here rather than beside this function.
+    const readNow = (): PageState => {
+      const q = (s: string, r: ParentNode = document) => r.querySelector<HTMLElement>(s);
+      const qa = (s: string, r: ParentNode = document) => [...r.querySelectorAll<HTMLElement>(s)];
+      const words = (el: HTMLElement | null) => (el?.innerText ?? '').replace(/\n{3,}/g, '\n\n').trim();
+      const screen = q('[data-screen]')?.dataset.screen ?? '';
+      const sceneEl = q('[data-scene]');
+      const scene = sceneEl?.dataset.scene ?? '';
+      const turn = words(q('.week-number')).split(' · ')[0] ?? '';
+      const headline = words(q('[data-part=heading]'));
+      // What the player reads between decisions: a recap or a review whole, and a reaction's scene, where people answer
+      // and bring up what happened before, without the panels around it or its Continue button.
+      const reactionText = () => [...(sceneEl?.children ?? [])].filter((c) => c.tagName !== 'BUTTON').map((c) => words(c as HTMLElement)).filter(Boolean).join('\n');
+      let reading = '';
+      if (scene === 'recap' || screen === 'review') reading = words(q('[data-screen]'));
+      else if (scene === 'reaction') reading = `After your choice:\n${reactionText()}`;
+      // The habits a player can set: each control once, with its options.
+      const seen = new Set<string>();
+      const habits = qa('select[data-habit]').flatMap((s) => {
+        const id = s.dataset.habit!;
+        if (seen.has(id)) return [];
+        seen.add(id);
+        const select = s as unknown as HTMLSelectElement;
+        return [{ id, label: (s.closest('label')?.querySelector('.habit-name')?.textContent ?? id).trim(), value: select.value, options: [...select.options].map((o) => ({ value: o.value, label: o.textContent ?? o.value })) }];
+      });
+      const panels = qa('[data-panel]')
+        // The header already holds the goals; the habits are read as controls; How to play is read while it is open, as
+        // a newcomer sees it in their first turns, and is otherwise only a closed heading.
+        .filter((p) => !['days', 'save', 'habits', 'goals'].includes(p.dataset.panel ?? ''))
+        .filter((p) => p.dataset.panel !== 'help' || (p as HTMLDetailsElement).open)
+        .map((p) => words(p))
+        .filter(Boolean);
+      const text = [words(q('header.status')), ...panels, words(sceneEl ?? q('[data-screen]'))].filter(Boolean).join('\n\n');
+      if (screen === 'handover') {
+        const choices = qa('[data-handover]').map((b) => ({ id: b.dataset.handover!, label: words(b) }));
+        return { screen, scene, reading, turn, decision: { kind: 'handover' as const, turn: 'Promotion', title: headline, text: words(q('[data-screen]')), choices, habits: [], canWait: false } };
+      }
+      if (screen !== 'week' || (scene !== 'moment' && scene !== 'before-monday')) return { screen, scene, reading, turn, decision: null };
+      if (scene === 'before-monday') {
+        return { screen, scene, reading, turn, decision: { kind: 'before-monday' as const, turn, title: headline, text, choices: [{ id: 'start', label: words(q('[data-action=start-week]')) || 'Start' }], habits, canWait: false } };
+      }
+      const choices = qa('[data-scene] [data-choice]').map((b) => ({ id: b.dataset.choice!, label: words(b) }));
+      const bets = q('[data-scene] [data-detail=bets]');
+      const calibration = qa('[data-scene] [data-calibration]');
+      const settles = qa('[data-scene] [data-action=settle][data-then]').map((b) => ({ id: b.dataset.then!, label: words(b) }));
+      const firstPicker = bets ? (q('[data-offer] select', bets) as unknown as HTMLSelectElement | null) : null;
+      return {
+        screen,
+        scene,
+        reading,
         turn,
-        title: headline,
-        text,
-        choices,
-        habits,
-        canWait: q('[data-action=wait]') !== null,
-        // Every move between neighbouring ratings, not only the buttons showing now: moving a head into a row gives
-        // that row its own buttons, as a player sees after their first click.
-        ...(calibration.length > 0 && {
-          calibration: {
-            // One move sets every team to what it delivered, as the scene's own button does.
-            moves: [{ id: 'all:delivered', label: 'Every team: set to what it delivered' }, ...calibration.flatMap((table) => {
-              const id = table.dataset.calibration!;
-              const team = (q('h3', table)?.textContent ?? id).trim();
-              const ratings = ['below', 'partial', 'meets', 'exceeds', 'outstanding'];
-              const hold = q('[data-hold-back]', table);
-              // The scene's own control for the cut, which names whose the rating is.
-              return [{ id: `${id}:delivered`, label: `${team}: set to what it delivered` }, ...(hold ? [{ id: `${id}:hold`, label: `${team}: ${words(hold)}` }] : []), ...ratings.flatMap((r, i) => [
-                ...(i > 0 ? [{ id: `${id}:${r}:${ratings[i - 1]}`, label: `${team}: ${r} down to ${ratings[i - 1]}` }] : []),
-                ...(i < ratings.length - 1 ? [{ id: `${id}:${r}:${ratings[i + 1]}`, label: `${team}: ${r} up to ${ratings[i + 1]}` }] : []),
-              ])];
-            })],
-            ...(settles.length > 0 && { settles }),
-          },
-        }),
-        ...(bets && {
-          funding: {
-            offers: qa('[data-offer]', bets).map((o) => ({ id: o.dataset.offer!, label: words(o).split('\n').filter((l) => !l.startsWith('Led by')).join(' · ') })),
-            groups: firstPicker ? [...firstPicker.options].filter((o) => o.value).map((o) => ({ id: o.value, label: o.textContent ?? o.value })) : [],
-          },
-        }),
-      },
+        decision: {
+          kind: 'moment' as const,
+          turn,
+          title: headline,
+          text,
+          choices,
+          habits,
+          canWait: q('[data-action=wait]') !== null,
+          // Every move between neighbouring ratings, not only the buttons showing now: moving a head into a row gives
+          // that row its own buttons, as a player sees after their first click.
+          ...(calibration.length > 0 && {
+            calibration: {
+              // One move sets every team to what it delivered, as the scene's own button does.
+              moves: [{ id: 'all:delivered', label: 'Every team: set to what it delivered' }, ...calibration.flatMap((table) => {
+                const id = table.dataset.calibration!;
+                const team = (q('h3', table)?.textContent ?? id).trim();
+                const ratings = ['below', 'partial', 'meets', 'exceeds', 'outstanding'];
+                const hold = q('[data-hold-back]', table);
+                // The scene's own control for the cut, which names whose the rating is.
+                return [{ id: `${id}:delivered`, label: `${team}: set to what it delivered` }, ...(hold ? [{ id: `${id}:hold`, label: `${team}: ${words(hold)}` }] : []), ...ratings.flatMap((r, i) => [
+                  ...(i > 0 ? [{ id: `${id}:${r}:${ratings[i - 1]}`, label: `${team}: ${r} down to ${ratings[i - 1]}` }] : []),
+                  ...(i < ratings.length - 1 ? [{ id: `${id}:${r}:${ratings[i + 1]}`, label: `${team}: ${r} up to ${ratings[i + 1]}` }] : []),
+                ])];
+              })],
+              ...(settles.length > 0 && { settles }),
+            },
+          }),
+          ...(bets && {
+            funding: {
+              offers: qa('[data-offer]', bets).map((o) => ({ id: o.dataset.offer!, label: words(o).split('\n').filter((l) => !l.startsWith('Led by')).join(' · ') })),
+              groups: firstPicker ? [...firstPicker.options].filter((o) => o.value).map((o) => ({ id: o.value, label: o.textContent ?? o.value })) : [],
+            },
+          }),
+        },
+      };
     };
+    // Through the element's style, which the game's content security policy allows where a style sheet would not.
+    const hidden = [...document.querySelectorAll<HTMLElement>('[aria-hidden="true"]')].map((el) => [el, el.style.display] as const);
+    for (const [el] of hidden) el.style.display = 'none';
+    try {
+      return readNow();
+    } finally {
+      for (const [el, display] of hidden) el.style.display = display;
+    }
   });
 }
 

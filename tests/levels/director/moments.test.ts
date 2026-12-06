@@ -301,6 +301,39 @@ describe('a quarter’s moments', () => {
     expect(next(2)!.text).toContain("Last time, in quarter 1, you coached them through it, and it wasn't enough.");
   });
 
+  // @spec DIR-MOMENT-020
+  it('offers to pair a senior manager with a capable peer, in place of coaching, when coaching did not take', () => {
+    const d = director(4);
+    const [g0, g, g2] = [d.level.groupIds[0]!, d.level.groupIds[1]!, d.level.groupIds[2]!];
+    const [peer, lead, other] = [leaderOf(d.sim, g0)!, leaderOf(d.sim, g)!, leaderOf(d.sim, g2)!];
+    const skilled = (sim: typeof d.sim, skills: [string, number][]) => fx(sim, skills.map(([id, to]) => ({ type: 'value' as const, target: { kind: 'person' as const, id }, field: 'skill' as const, amount: to - sim.people[id]!.skill })));
+    const sim = skilled(fx(d.sim, [{ type: 'value', target: { kind: 'team', id: g }, field: 'stress', amount: 100 }]), [[lead, 10], [peer, 75], [other, 50]]);
+    for (const x of Object.values(sim.projects)) if (x.teamId === g) x.progress = x.scope - 1;
+    const first = beginQuarter(d.level, sim);
+    const m = first.moments.find((x) => x.kind === 'trouble' && x.groupId === g)!;
+    const again = (answer: string, base = sim) => {
+      const answered = ok(chooseDirector(first, base, m.id, answer)).level;
+      const later = structuredClone(at(base, base.week + 26));
+      for (const x of Object.values(later.projects)) if (x.teamId === g) Object.assign(x, { deadlineWeek: later.week + 50, startWeek: later.week });
+      const level = beginQuarter({ ...answered, moments: [] }, later);
+      return { level, later, m: level.moments.find((x) => x.kind === 'trouble' && x.groupId === g)! };
+    };
+    const coached = again('coach');
+    expect(coached.m.choices.map((c) => c.id)).toEqual(['pair', 'decide', 'replace']);
+    expect(coached.m.mentorId).toBe(peer);
+    expect(coached.m.choices[0]!.label).toContain(coached.later.people[peer]!.name);
+    const paired = ok(chooseDirector(coached.level, coached.later, coached.m.id, 'pair'));
+    // worked through as a capable senior manager would, though theirs is struggling, and they learn more than from coaching
+    expect(paired.sim.teams[g]!.aggregate!.stress).toBe(coached.later.teams[g]!.aggregate!.stress - T.trouble.coachFix);
+    expect(paired.sim.people[lead]!.skill).toBe(coached.later.people[lead]!.skill + T.trouble.pairGrowth);
+    expect(paired.sim.teams[g0]!.aggregate!.stress).toBe(coached.later.teams[g0]!.aggregate!.stress + T.trouble.pairStress);
+    expect(paired.reaction).toContain(`${coached.later.people[peer]!.name} sits with ${coached.later.people[lead]!.name}`);
+    // after deciding, with no capable peer, or under a capable senior manager whom coaching does fix, coaching is offered as before
+    expect(again('decide').m.choices.map((c) => c.id)).toEqual(['coach', 'decide', 'replace']);
+    expect(again('coach', skilled(sim, [[peer, 10], [other, 10]])).m.choices.map((c) => c.id)).toEqual(['coach', 'decide', 'replace']);
+    expect(again('coach', skilled(sim, [[lead, 50]])).m.choices.map((c) => c.id)).toEqual(['coach', 'decide', 'replace']);
+  });
+
   // @spec DIR-MOMENT-014
   it('lets coaching fix a group in trouble fully under a capable senior manager, half under a developing one, and not at all under a struggling one', () => {
     const d = director(4);

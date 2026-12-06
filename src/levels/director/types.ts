@@ -142,6 +142,8 @@ export interface DirectorMoment {
   issue?: string;
   /** A group in trouble: what is wrong, so its answers act on that. */
   trouble?: TroubleKind;
+  /** A group in trouble again after coaching: the capable senior manager offered to pair with its own. */
+  mentorId?: string;
 }
 
 export type DirectorGoalKind = 'landBet' | 'zeroRegretted' | 'unstrainGroup' | 'peerTrust';
@@ -238,7 +240,7 @@ export interface DirectorState {
   /** Per bet project id: the week it was completed. */
   completions: Record<string, number>;
   /** Per group: the trouble the player last answered, when and how, so it rests a quarter and says so when it returns. */
-  troubles?: Record<string, { week: number; kind: TroubleKind; answer: 'coach' | 'decide' }>;
+  troubles?: Record<string, { week: number; kind: TroubleKind; answer: 'coach' | 'decide' | 'pair' }>;
   /** Per group: quarter ends in a row it has had no senior manager. */
   leaderlessEnds: Record<string, number>;
   /** Per peer: the review period in which they last went to the executive about the player. */

@@ -224,6 +224,8 @@ function answerSituation(run: Run, level: AnyLevel, content: Situation[], m: Cur
   run.sim = result.sim;
   m.status = result.kind === 'resolved' ? 'answered' : 'expired';
   if (result.kind === 'resolved') m.text = result.aftermath;
+  // @spec LOOP-WEEK-014
+  if (result.kind === 'resolved' && result.cameFrom) m.cameFrom = { title: result.cameFrom.title, week: result.cameFrom.week, choice: result.cameFrom.choice };
   return { ok: true };
 }
 

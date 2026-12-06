@@ -251,6 +251,9 @@ describe('the shape of a session', () => {
   // @spec PLAY-SHAPE-002
   it('reads a director moment’s kind from its title’s fixed wording', () => {
     expect(momentKind('Headcount for the half-year', 'director')).toBe('Headcount');
+    // a planning's second step is the same moment going on (UI-DIR-027, UI-VP-014)
+    expect(momentKind('Headcount for the half-year: the case is back', 'director')).toBe('Headcount');
+    expect(momentKind('Annual planning: placing the heads', 'vp')).toBe('Annual planning');
     expect(momentKind('Payments is in trouble', 'director')).toBe('Group in trouble');
     expect(momentKind('The quarterly review', 'director')).toBe('Quarterly review');
     expect(momentKind('Ada needs help', 'director')).toBeNull();

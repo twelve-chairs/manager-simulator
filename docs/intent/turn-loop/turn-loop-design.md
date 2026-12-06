@@ -30,7 +30,7 @@ Four principles shape it:
 | engine state | The situation engine's state |
 | level state | The active career level's state |
 | phase | `week`, `review`, `handover` or `ended` |
-| week | The week's moments in the order they play: for each, whether it is the level's or a situation, its id, its day and time, its title (kept so the recap can name it after the level has moved on), and what happened to it: open, answered (with its reaction or aftermath line), waited, or expired |
+| week | The week's moments in the order they play: for each, whether it is the level's or a situation, its id, its day and time, its title (kept so the recap can name it after the level has moved on), and what happened to it: open, answered (with its reaction or aftermath line and, for a situation that goes back to an earlier choice, that situation's title, its week and the choice's label), waited, or expired |
 | presented | The situations presented this week |
 | last week | The recap of the week just ended: the level's recap, what happened to each of the week's moments, and what each of the level's habits moved that week, read from the week's change log by the action ids the level names for its habits; empty until the first week ends |
 | review | In the `review` phase, the review's result waiting to be acknowledged: rating, outcome, each measure with its verdict, the score, and the quarter's debrief records |

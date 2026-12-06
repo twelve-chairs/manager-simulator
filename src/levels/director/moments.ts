@@ -238,10 +238,22 @@ function betsListeningAndTrouble(s: DirectorState, sim: SimState, asks: readonly
     // Answered last quarter, the same trouble is given a quarter to show what the answer did.
     if (!trouble || (again && sim.week - last.week <= T.weeksPerQuarter)) continue;
     const what = { behind: `${groupName(sim, g)} is falling behind on ${listed(behind.map((p) => p.name))}`, stretched: `${groupName(sim, g)} is stretched thin`, leaving: `people in ${groupName(sim, g)} have started looking around` }[trouble];
-    const before = again ? ` Last time, in quarter ${quarterOf(s, { ...sim, week: last.week })}, you ${last.answer === 'coach' ? 'coached them through it' : 'took the decision'}, and it wasn't enough.` : '';
-    drafts.push({ kind: 'trouble', groupId: g, personId: lead, trouble, title: `${groupName(sim, g)} is in trouble${again ? ' again' : ''}`, text: `${name(sim, lead)} comes to you: ${what}.${before}`, choices: CHOICES.trouble });
+    const tried = { coach: 'coached them through it', decide: 'took the decision', pair: 'paired them with a peer' }[last?.answer ?? 'coach'];
+    const before = again ? ` Last time, in quarter ${quarterOf(s, { ...sim, week: last.week })}, you ${tried}, and it wasn't enough.` : '';
+    // @spec DIR-MOMENT-020
+    // Coaching a senior manager not yet capable doesn't fix it, so it isn't offered again as if it might: a capable peer
+    // can sit with them instead.
+    const mentor = again && last.answer === 'coach' && band(sim.people[lead]!.skill) < 2 ? mentorFor(s, sim, g) : null;
+    const choices = mentor ? [{ id: 'pair', label: `Pair them with ${name(sim, mentor)} for a quarter: it gets worked through as a capable senior manager would, ${name(sim, lead)} learns more than from you, and ${name(sim, mentor)}’s own group carries some strain` }, ...CHOICES.trouble.filter((c) => c.id !== 'coach')] : CHOICES.trouble;
+    drafts.push({ kind: 'trouble', groupId: g, personId: lead, trouble, ...(mentor && { mentorId: mentor }), title: `${groupName(sim, g)} is in trouble${again ? ' again' : ''}`, text: `${name(sim, lead)} comes to you: ${what}.${before}`, choices });
   }
   return drafts;
+}
+
+/** The most skilled other senior manager of the organization who is at least capable, to pair with a group's own; ties by group order. */
+function mentorFor(s: DirectorState, sim: SimState, g: string): string | null {
+  const leads = s.groupIds.filter((x) => x !== g && sim.teams[x]).map((x) => leaderOf(sim, x)).filter((id): id is string => id !== null && band(sim.people[id]!.skill) >= 2);
+  return leads.reduce<string | null>((best, id) => (best === null || sim.people[id]!.skill > sim.people[best]!.skill ? id : best), null);
 }
 
 /** What a peer asks of a group, in turn. */
@@ -566,10 +578,19 @@ function troubleFix(sim: SimState, g: string, kind: TroubleKind, fix: number): {
 function chooseTrouble({ s, sim0, m, choiceId, log }: Ctx): Handled {
   const g = m.groupId!;
   const kind: TroubleKind = m.trouble ?? (m.issue?.startsWith('slipping:') ? 'behind' : m.issue === 'attrition' ? 'leaving' : 'stretched');
-  if (m.trouble && (choiceId === 'coach' || choiceId === 'decide')) s.troubles = { ...s.troubles, [g]: { week: sim0.week, kind, answer: choiceId } };
+  if (m.trouble && (choiceId === 'coach' || choiceId === 'decide' || choiceId === 'pair')) s.troubles = { ...s.troubles, [g]: { week: sim0.week, kind, answer: choiceId } };
   const lead = m.personId!;
   const t = T.trouble;
-  if (choiceId === 'coach') {
+  // @spec DIR-MOMENT-020
+  if (choiceId === 'pair' && m.mentorId && sim0.people[m.mentorId]?.status === 'active') {
+    const mentor = m.mentorId;
+    const theirs = s.groupIds.find((x) => leaderOf(sim0, x) === mentor);
+    const { effects, moved } = troubleFix(sim0, g, kind, t.coachFix);
+    const sim = apply(sim0, [...effects, value('person', lead, 'skill', t.pairGrowth, 'director.trouble'), ...(theirs ? [value('team', theirs, 'stress', t.pairStress, 'director.trouble')] : [])], log);
+    return { ok: true, sim, reaction: `${name(sim0, mentor)} sits with ${name(sim0, lead)} for the quarter, and they work it through together.${moved}${theirs ? ` ${groupName(sim0, theirs)} sees less of ${name(sim0, mentor)} meanwhile.` : ''}` };
+  }
+  // With the peer gone since, pairing falls back to coaching them yourself.
+  if (choiceId === 'coach' || choiceId === 'pair') {
     const skill = band(sim0.people[lead]!.skill);
     const grows = skill >= 1;
     // @spec DIR-MOMENT-014

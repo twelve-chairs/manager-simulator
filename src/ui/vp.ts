@@ -123,9 +123,10 @@ function moment(ctx: ScreenContext, momentId: string): MomentDetails | undefined
   // @spec UI-PROMISE-005
   if (m.kind === 'stay') return { title: m.title, text: m.text, choices: stayChoices(ctx, m.personId, m.choices, (k) => PROMISE_KEEPS[k]) };
   const detail = momentDetail(v, m);
+  const placing = m.kind === 'planning' && m.heads !== undefined;
   return {
-    title: m.title,
-    text: m.kind === 'planning' && m.heads !== undefined ? `The leadership team gave you ${m.heads} new heads for the year. Your directors asked for more than that between them.` : m.text,
+    title: placing ? `${m.title}: placing the heads` : m.title,
+    text: placing ? `The leadership team gave you ${m.heads} new heads for the year. Your directors asked for more than that between them.` : m.text,
     ...(detail && { detail }),
     choices: m.choices.map((c) => ({ ...c, note: m.kind === 'peerAsk' ? undefined : /^(one|once):/.test(c.id) ? skillOf(leaderOfDivision(c.id.slice(c.id.indexOf(':') + 1))) : skillOf(m.personId) })),
   };

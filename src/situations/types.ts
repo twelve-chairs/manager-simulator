@@ -100,6 +100,16 @@ export interface DebriefRecord {
   outcomeId?: string;
   aftermath?: string;
   debrief?: string;
+  /** For a resolved situation that depends on an earlier one: the earlier situation, the week it was presented and what the player chose there. */
+  cameFrom?: { situationId: string; week: number; choiceId: string };
+}
+
+/** What a resolved situation goes back to, as the player saw it: the earlier situation's title, its week, and the choice's label. */
+export interface CameFrom {
+  situationId: string;
+  title: string;
+  week: number;
+  choice: string;
 }
 
 export interface OpenPresentation {
@@ -139,6 +149,7 @@ export type ResolveResult =
       log: ChangeLogEntry[];
       aftermath: string;
       debrief: DebriefRecord;
+      cameFrom?: CameFrom;
     }
   | { kind: 'expired'; engine: EngineState; sim: SimState; debrief: DebriefRecord }
   | { kind: 'error'; message: string };

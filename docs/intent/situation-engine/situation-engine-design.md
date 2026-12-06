@@ -159,8 +159,8 @@ When the player picks a choice for a presented situation, the engine:
 3. Checks the choice is offered, re-evaluating `availableIf` against the current state.
 4. Selects the first outcome whose `when` holds against the current state.
 5. Substitutes bound ids into the outcome's effects, attaches the cause, and submits them to the simulation core as one batch.
-6. Records a **debrief record** with status `resolved`: the game week, situation id, choice id, outcome id, bindings, aftermath line and debrief text.
-7. Returns the new simulation state, the core's change log, the rendered aftermath line and the debrief record.
+6. Records a **debrief record** with status `resolved`: the game week, situation id, choice id, outcome id, bindings, aftermath line and debrief text, and, for a situation that depends on an earlier one, what it goes back to: the earlier situation, its week and what the player chose there. A situation depends on an earlier one when its roles, the choice or the outcome require at least one earlier presentation of it, or an entry it left in a bound person's history; the outcome's condition is preferred, being the one that decided what happened, then the choice's, then the roles'. A condition that asks for none (`is: 0`), or one under `not`, only spaces situations apart and names no cause.
+7. Returns the new simulation state, the core's change log, the rendered aftermath line and the debrief record, and what it goes back to as the player saw it: the earlier situation's title and the choice's label, named as things stand now.
 
 If the core rejects the batch, the content is wrong (validation should have caught it): the engine reports the error naming the situation, choice and outcome, and leaves both states unchanged.
 

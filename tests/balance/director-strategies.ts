@@ -148,7 +148,7 @@ function soundChoice(seen: DirectorSeen, m: DirectorMomentSeen): string {
     if (low) return `credit:${low.id}`;
   }
   if (m.kind === 'review' && m.choices.some((c) => c.id === 'straight')) return soundReview(seen, m);
-  return prefer(m, ['coach', 'straight', 'plain', 'promote', 'letGo', 'splitPromote', 'merge', 'keep']);
+  return prefer(m, ['coach', 'pair', 'straight', 'plain', 'promote', 'letGo', 'splitPromote', 'merge', 'keep']);
 }
 
 /** Whether a goal about a peer's trust is not met yet, as the view shows its progress. */

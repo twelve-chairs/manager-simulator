@@ -169,6 +169,16 @@ describe('the director’s scenes', () => {
     expect(askHistory({})).toBe('');
   });
 
+  // @spec UI-DIR-027
+  it('titles headcount planning shown again after a case came back as that step', () => {
+    const run = askingRun(4);
+    const m = (run.level as DirectorState).moments.find((x) => x.kind === 'headcount')!;
+    const heading = () => { const { root } = makeApp({ run, deps: all() }); if (scene(root) !== 'moment') click(root, '[data-action=start-week]'); return text(root, '[data-scene] [data-part=heading]'); };
+    expect(heading()).toBe('Headcount for the half-year');
+    m.asks![0]!.cased = true;
+    expect(heading()).toBe('Headcount for the half-year: the case is back');
+  });
+
   // @spec UI-DIR-008
   it('says in words what a champion claims, how their bets came out, and that a second slows both', () => {
     const c = { id: 'p', name: 'Rosa Tanaka', peer: false, group: 'Search', voice: '"x"', claims: 'a stretch' as const, led: { landed: 1, of: 2, last: { name: 'Atlas', landed: false }, now: [] as string[] } };

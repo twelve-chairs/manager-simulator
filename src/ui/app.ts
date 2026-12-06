@@ -163,6 +163,17 @@ const when = (m: { day: number; time: string }, turn: Turn = 'week') =>
   turn !== 'week' ? `Week ${Math.floor(m.day / 5) + 1}, ${DAYS[m.day % 5] ?? ''} ${m.time}` : `${DAYS[m.day] ?? ''} ${m.time}`;
 const capital = (word: string) => word[0]!.toUpperCase() + word.slice(1);
 
+/**
+ * What an answered situation goes back to: the earlier moment's title, how long ago in the level's turns, and what the
+ * player chose there, so a choice that comes back is seen to.
+ */
+// @spec UI-WEEK-042
+export function cameFromWords(from: NonNullable<WeekMoment['cameFrom']>, week: number, turn: keyof typeof TURN_LENGTH): string {
+  const n = Math.round((week - from.week) / TURN_LENGTH[turn]);
+  const ago = n < 1 ? `earlier this ${turn}` : n === 1 ? `last ${turn}` : `${timeWords(week - from.week, turn)} ago`;
+  return `${from.title}, ${ago}, where you chose “${from.choice}”`;
+}
+
 /** Weeks in the level's turns, rounded: "13 weeks", "6 months", "2 quarters". */
 const TURN_LENGTH = { week: 1, month: 4, quarter: 13 } as const;
 export function timeWords(weeks: number, turn: keyof typeof TURN_LENGTH): string {
@@ -1051,6 +1062,8 @@ export function createApp(root: HTMLElement, options: AppOptions) {
           h('p', { class: 'where' }, when(m, renderer.turn)),
           heading(m.title),
           h('p', { 'data-part': 'reaction', class: 'reaction' }, m.status === 'expired' ? 'This passed: something changed before you got to it.' : emphasis(m.text ?? '')),
+          // @spec UI-WEEK-042
+          m.status === 'answered' && m.cameFrom ? h('p', { 'data-part': 'came-from', class: 'came-from' }, `This goes back to ${cameFromWords(m.cameFrom, run.sim.week, renderer.turn)}.`) : null,
           reaction!.chips.length ? h('ul', { class: 'chips' }, reaction!.chips.map((c) => h('li', { 'data-chip': c.key, 'data-tone': c.tone, class: `chip ${c.tone}` }, c.text))) : null,
           reaction!.passed.length ? h('ul', { 'data-part': 'passed', class: 'passed' }, reaction!.passed.map((p) => h('li', { 'data-moment': p.id }, `${when(p, renderer.turn)}: ${p.title} has passed.`))) : null,
           h('button', { 'data-action': 'continue', class: 'primary', onClick: () => moveOn(() => (reaction = null)) }, 'Continue'),
@@ -1118,8 +1131,15 @@ export function createApp(root: HTMLElement, options: AppOptions) {
     // Cards answered as usual are what the player's habit did, so they are something that changed too.
     const usual = (run.lastWeek.recap as { usual?: string[] } | null)?.usual ?? [];
     const usualPart = usual.length ? h('div', { 'data-part': 'recap-usual' }, h('h3', {}, 'Done as usual'), h('ul', {}, usual.map((line) => h('li', {}, line)))) : null;
+    // @spec UI-WEEK-042
+    // Choices that came back this turn, first of what changed: the moments players remember, tied to what started them.
+    const turnWeek = run.sim.week - STEP[renderer.turn];
+    const cameBack = run.lastWeek.moments.filter((m) => m.status === 'answered' && m.cameFrom);
+    const cameBackPart = cameBack.length
+      ? h('div', { 'data-part': 'recap-came-back' }, h('h3', {}, 'What came back'), h('ul', {}, cameBack.map((m) => h('li', { 'data-moment': m.id }, `${m.title}: back to ${cameFromWords(m.cameFrom!, turnWeek, renderer.turn)}.`))))
+      : null;
     // A promise kept or broken is something that changed, so the turn is not quiet.
-    const changes = promises.answered || usual.length ? [part.changes].flat(3).filter((c) => !(c instanceof HTMLElement && c.dataset.part === 'recap-quiet')) : part.changes;
+    const changes = promises.answered || usual.length || cameBack.length ? [part.changes].flat(3).filter((c) => !(c instanceof HTMLElement && c.dataset.part === 'recap-quiet')) : part.changes;
     // The watch line, the one look ahead, stays last of what changed, after everything this view adds to it.
     const isWatch = (c: unknown) => c instanceof HTMLElement && c.dataset.part === 'recap-watch';
     const flat = [changes].flat(3);
@@ -1128,7 +1148,7 @@ export function createApp(root: HTMLElement, options: AppOptions) {
     return h(
       'div',
       { 'data-part': 'recap', class: 'recap' },
-      h('div', { 'data-part': 'recap-changes' }, goalsAheadPart(run, renderer), countsPart, changesBeforeWatch, usualPart, habitsDidPart(run.lastWeek.habitsDid ?? []), promises.part, watchPart),
+      h('div', { 'data-part': 'recap-changes' }, goalsAheadPart(run, renderer), countsPart, cameBackPart, changesBeforeWatch, usualPart, habitsDidPart(run.lastWeek.habitsDid ?? []), promises.part, watchPart),
       h(
         'details',
         {

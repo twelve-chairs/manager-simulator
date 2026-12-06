@@ -84,6 +84,8 @@ export interface WeekMoment {
   status: 'open' | 'answered' | 'waited' | 'expired';
   /** The reaction or aftermath line, once answered. */
   text?: string;
+  /** For an answered situation that goes back to an earlier choice: that situation's title, its week and the choice's label. */
+  cameFrom?: { title: string; week: number; choice: string };
 }
 
 /** A project as a turn began: the game week, the progress made and the scope, and whether it had finished or been cancelled. */

@@ -1,12 +1,12 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest';
 import { WANT_LEVERS, band, lineManagerLevel, type LineState, type View } from '../../src/levels/line-manager';
-import { newRun, type AnyLevel, type Dependencies, type Run } from '../../src/loop';
+import { apply, newRun, type AnyLevel, type Command, type Dependencies, type Run } from '../../src/loop';
 import { REVIEW_TUNING, verdictOf } from '../../src/review';
 import { BAND_WORDS } from '../../src/ui/bands';
 import { emphasis } from '../../src/ui/text';
 import { aimGauge, battery as batteryOf } from '../../src/ui/icons';
-import { periodWords } from '../../src/ui/app';
+import { cameFromWords, periodWords } from '../../src/ui/app';
 import { face } from '../../src/ui/faces';
 import { moveBar } from '../../src/ui/recap-art';
 import { lineManagerRenderer } from '../../src/ui/line-manager';
@@ -523,6 +523,36 @@ describe('the scene', () => {
     expect(text(root, '[data-scene] [data-part=reaction]')).toBe(answered!.text);
     click(root, '[data-scene] [data-action=continue]');
     expect(scene(root)).not.toBe('reaction');
+  });
+
+  // @spec UI-WEEK-042
+  it('says what an answered situation goes back to, in the reaction and under What came back in the recap', () => {
+    const content = [sit({ id: 'first', title: 'First' }), sit({ id: 'later', title: 'Later', roles: [{ name: 'engineer', kind: 'person', where: { presented: 'first', choice: 'talk', atLeast: 1 } }] })];
+    const go = (r: Run, command: Command) => { const x = apply(r, command, content, DEPS); if (!x.ok) throw new Error(x.error); return x.run; };
+    let r = newRun(3, content, DEPS);
+    const isLater = (x: Run) => current(x)?.source === 'situation' && x.presented.find((p) => p.id === current(x)!.id)?.situationId === 'later';
+    for (let w = 0; w < 40 && !isLater(r); w++) {
+      while (current(r) && !isLater(r)) r = current(r)!.source === 'situation' ? go(r, { kind: 'answer', momentId: current(r)!.id, choiceId: 'talk' }) : go(r, { kind: 'wait' });
+      if (!isLater(r)) r = go(r, { kind: 'endWeek' });
+    }
+    expect(isLater(r), 'the later situation came up').toBe(true);
+    const { root, app } = makeApp({ run: r, content });
+    if (scene(root) === 'recap') click(root, '[data-action=close-recap]');
+    if (scene(root) === 'before-monday') click(root, '[data-action=start-week]');
+    expect($(root, '[data-scene]').dataset.moment).toBe(current(r)!.id);
+    click(root, '[data-scene] [data-choice]');
+    const state = app.state();
+    const answered = state.screen === 'run' ? state.run.week.find((x) => x.cameFrom)! : undefined;
+    expect(answered?.cameFrom?.title).toBe('First');
+    expect(text(root, '[data-scene] [data-part=came-from]')).toBe(`This goes back to ${cameFromWords(answered!.cameFrom!, state.screen === 'run' ? state.run.sim.week : 0, 'week')}.`);
+    const ended = go(state.screen === 'run' ? state.run : r, { kind: 'endWeek' });
+    const recap = makeApp({ run: ended, content }).root;
+    expect(text(recap, '[data-part=recap-came-back] h3')).toBe('What came back');
+    expect(text(recap, '[data-part=recap-came-back] li')).toMatch(/^Later: back to First, (earlier this week|last week|\d+ weeks ago), where you chose “Talk to .+”\.$/);
+    expect(recap.querySelector('[data-part=recap-quiet]')).toBeNull();
+    expect(cameFromWords({ title: 'Training budget', week: 4, choice: 'Let them choose' }, 30, 'month')).toBe('Training budget, 7 months ago, where you chose “Let them choose”');
+    expect(cameFromWords({ title: 'A', week: 4, choice: 'B' }, 5, 'week')).toBe('A, last week, where you chose “B”');
+    expect(cameFromWords({ title: 'A', week: 12, choice: 'B' }, 13, 'quarter')).toBe('A, earlier this quarter, where you chose “B”');
   });
 
   // @spec UI-WEEK-006

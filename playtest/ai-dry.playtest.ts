@@ -58,6 +58,9 @@ test('the AI playtester’s driver reads and acts on every kind of decision scre
   expect(run.steps.filter((s) => s.note), 'every fake reply was valid').toEqual([]);
   // the screen text reaches the playtester, and nothing of the game's state does
   expect(client.asked.some((m) => m.includes('Your senior managers'))).toBe(true);
+  // a picture hidden from assistive technology is not read: its captions alone, without it, read as garbled text
+  expect(client.asked.some((m) => m.includes('Who leads them?'))).toBe(false);
+  expect(client.asked.some((m) => /promoted/i.test(m))).toBe(true);
   // How to play is open in a level's first turns, as a newcomer sees it
   expect(client.asked.some((m) => m.includes('How to play'))).toBe(true);
   // A reaction is read before the next decision: the scene's text, not the panels around it.

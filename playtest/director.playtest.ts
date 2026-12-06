@@ -3,7 +3,7 @@ import { attachSummary, betterByTitle, firstSeedThatReaches, watch } from './har
 import { momentKind } from './metrics';
 
 const TRUST = ['wary', 'guarded', 'neutral', 'trusting', 'loyal'];
-const SOUND = ['coach', 'promote', 'letGo', 'splitPromote', 'merge', 'straight'];
+const SOUND = ['coach', 'pair', 'promote', 'letGo', 'splitPromote', 'merge', 'straight'];
 
 // @spec PLAY-RUN-001, PLAY-RUN-009, UI-DIR-016
 test('a sound player promoted to director hands over by the rule and plays sound practice through the quarters', async ({ page }, testInfo) => {

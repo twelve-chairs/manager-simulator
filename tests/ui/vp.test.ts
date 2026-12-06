@@ -137,6 +137,8 @@ describe('the VP’s week screen', () => {
     if (scene(asked.root) === 'reaction') click(asked.root, '[data-action=continue]');
     expect(sums()).toEqual(['The plan needs', 'Asked for in all', 'Yours to place']);
     expect(text(asked.root, '[data-scene]')).toMatch(/The leadership team gave you \d+ new heads for the year/);
+    // the second step names itself, so it reads as the same decision going on
+    expect(text(asked.root, '[data-scene] [data-part=heading]')).toBe('Annual planning: placing the heads');
     expect(asked.root.querySelector('[data-choice=strain]')).not.toBeNull();
     const priority = begun.moments.find((m) => m.kind === 'priority')!;
     const led = enter(show(begun, priority.id).root);

@@ -223,6 +223,26 @@ describe('applying an outcome', () => {
     expect(debriefsSince(result.engine, 0)).toEqual([record]);
   });
 
+  // @spec SIT-RES-012
+  it('records what a situation that needs an earlier one goes back to, and what the player chose there', () => {
+    const first = presented(talk(), 4);
+    const done = expectResolved(resolve(first.eng, first.sim, first.situations, first.presentation, 'talk'));
+    const later = (where: Condition) => sit({ id: 'talk-later', roles: [{ name: 'engineer', kind: 'person', where: c({ all: [ONLY_E1, where] }) }], choices: [{ id: 'ok', label: 'OK', outcomes: [{ id: 'fine', effects: [], aftermath: 'Fine.', debrief: 'Fine.' }] }] });
+    const answer = (where: Condition) => {
+      const at = patch(done.sim, (x) => (x.week = 10));
+      const situations = [talk(), later(where)];
+      const { engine: eng, presentation } = presentOne(done.engine, at, situations[1]!);
+      return expectResolved(resolve(eng, at, situations, presentation, 'ok'));
+    };
+    const back = answer(c({ presented: 'talk-it-out', atLeast: 1 }));
+    expect(back.debrief.cameFrom).toEqual({ situationId: 'talk-it-out', week: 4, choiceId: 'talk' });
+    expect(back.cameFrom).toEqual({ situationId: 'talk-it-out', title: talk().title, week: 4, choice: 'Talk to e1' });
+    // a condition that asks for none is spacing, not a cause
+    const spaced = answer(c({ presented: 'talk-it-out', withinWeeks: 2, is: 0 }));
+    expect(spaced.cameFrom).toBeUndefined();
+    expect(spaced.debrief.cameFrom).toBeUndefined();
+  });
+
   // @spec SIT-RES-007
   it('reports a batch the core rejects and changes nothing', () => {
     // t2 already has a leader, so the core refuses a new one; validation cannot know who leads a team

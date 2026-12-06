@@ -4,7 +4,7 @@ import { apply, habitsDid, newRun, replay, type AnyLevel, type Command, type Run
 import { debriefsSince, selectSituations, type Situation } from '../../src/situations';
 import { advance, type ChangeLogEntry, type SimState } from '../../src/sim';
 import { conductReview } from '../../src/review';
-import { plain } from '../situations/fixtures';
+import { plain, sit } from '../situations/fixtures';
 import { CONTENT, answerCurrent, choicesOf, current, deps, endWeeks, step, stubReview, waitUntil } from './fixtures';
 
 const L = lineManagerLevel;
@@ -232,6 +232,27 @@ describe('commands', () => {
       return;
     }
     throw new Error('no seed presented a later scene about someone');
+  });
+
+  // @spec LOOP-WEEK-014
+  it('keeps on an answered situation what earlier choice it goes back to, into the last week', () => {
+    const content = [sit({ id: 'first', title: 'First' }), sit({ id: 'later', title: 'Later', roles: [{ name: 'engineer', kind: 'person', where: { presented: 'first', atLeast: 1 } }] })];
+    const d = deps();
+    let run = newRun(3, content, d);
+    for (let w = 0; w < 40; w++) {
+      while (current(run)) run = current(run)!.source === 'situation' ? step(run, { kind: 'answer', momentId: current(run)!.id, choiceId: 'talk' }, d, content) : step(run, { kind: 'wait' }, d, content);
+      const back = run.week.find((m) => m.cameFrom);
+      if (back) {
+        expect(back.cameFrom).toEqual({ title: 'First', week: expect.any(Number), choice: expect.stringMatching(/^Talk to /) });
+        expect(run.engine.debriefs.some((x) => x.situationId === 'first' && x.status === 'resolved' && x.week === back.cameFrom!.week)).toBe(true);
+        run = step(run, { kind: 'endWeek' }, d, content);
+        expect(run.lastWeek!.moments.find((m) => m.id === back.id)!.cameFrom).toEqual(back.cameFrom);
+        return;
+      }
+      run = step(run, { kind: 'endWeek' }, d, content);
+      if (run.phase !== 'week') run = step(run, { kind: 'acknowledge' }, d, content);
+    }
+    throw new Error('the later situation never came back to the first');
   });
 
   // @spec LOOP-CMD-005

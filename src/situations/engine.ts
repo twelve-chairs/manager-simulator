@@ -3,6 +3,8 @@ import { candidatesOf, evaluateCondition, type EvalContext } from './conditions.
 import { render } from './text.ts';
 import { DAYS } from './types.ts';
 import type {
+  CameFrom,
+  Condition,
   DebriefRecord,
   EngineState,
   OpenPresentation,
@@ -222,6 +224,59 @@ function toCoreEffect(e: SituationEffect, bindings: Record<string, string>, kind
 
 const error = (message: string): ResolveResult => ({ kind: 'error', message });
 
+/** A situation a condition requires to have come before: by its presentation, or by an entry in a bound person's history. */
+interface EarlierRef {
+  situationId: string;
+  /** For a history condition, the role whose person carries the entry. */
+  role?: string;
+}
+
+/** Whether a count condition asks for at least one. */
+function atLeastOne(c: Record<string, unknown>): boolean {
+  const n = (op: string) => {
+    const v = c[op];
+    return typeof v === 'number' ? v : undefined;
+  };
+  return (n('atLeast') ?? 0) >= 1 || (n('is') ?? 0) >= 1 || (n('above') ?? -1) >= 0;
+}
+
+/** The earlier situations a condition requires, in the order it names them; nothing under a `not`, or counted as none. */
+function earlierIn(condition: Condition | undefined): EarlierRef[] {
+  if (!condition) return [];
+  const c = condition as Record<string, unknown>;
+  if (Array.isArray(c.all)) return (c.all as Condition[]).flatMap(earlierIn);
+  if (Array.isArray(c.any)) return (c.any as Condition[]).flatMap(earlierIn);
+  if (typeof c.history === 'string' && typeof c.situation === 'string' && atLeastOne(c)) return [{ situationId: c.situation, role: c.history }];
+  if (typeof c.presented === 'string' && atLeastOne(c)) return [{ situationId: c.presented }];
+  return [];
+}
+
+/**
+ * What a resolution goes back to: the latest resolved earlier presentation of a situation its outcome's, choice's or
+ * roles' conditions require, in that order of preference, answered before this one; for a person's history, one they were in.
+ */
+// @spec SIT-RES-012
+function cameFromOf(engine: EngineState, situation: Situation, choice: Situation['choices'][number], outcome: Situation['choices'][number]['outcomes'][number], open: OpenPresentation): DebriefRecord['cameFrom'] {
+  const refs = [...earlierIn(outcome.when), ...earlierIn(choice.availableIf), ...situation.roles.flatMap((r) => earlierIn(r.where))];
+  for (const ref of refs) {
+    const person = ref.role !== undefined ? open.bindings[ref.role] : undefined;
+    const found = engine.debriefs.filter(
+      (d) => d.situationId === ref.situationId && d.status === 'resolved' && d.choiceId !== undefined && d.week <= open.week && (person === undefined || Object.values(d.bindings).includes(person)),
+    ).at(-1);
+    if (found) return { situationId: found.situationId, week: found.week, choiceId: found.choiceId! };
+  }
+  return undefined;
+}
+
+/** The earlier situation and choice as the player saw them, named as things stand now. */
+function cameFromWords(sim: SimState, situations: Situation[], engine: EngineState, from: NonNullable<DebriefRecord['cameFrom']>): CameFrom | undefined {
+  const earlier = situations.find((x) => x.id === from.situationId);
+  const choice = earlier?.choices.find((c) => c.id === from.choiceId);
+  const bindings = engine.debriefs.findLast((d) => d.situationId === from.situationId && d.week === from.week)?.bindings ?? {};
+  if (!earlier || !choice) return undefined;
+  return { situationId: earlier.id, title: earlier.title, week: from.week, choice: render(choice.label, sim, bindings, kindsOf(earlier)) };
+}
+
 /** Applies the player's choice for an open presentation. */
 // @spec SIT-RES-001, SIT-RES-002, SIT-RES-003, SIT-RES-004, SIT-RES-005, SIT-RES-006, SIT-RES-007, SIT-RES-008, SIT-RES-009, SIT-RES-011
 // @spec SIT-STATE-002
@@ -266,6 +321,7 @@ export function resolveChoice(
 
   // Rendered after the effects, so placeholders name where things stand now (a moved person's new team).
   const aftermath = render(outcome.aftermath, applied.state, open.bindings, kinds);
+  const cameFrom = cameFromOf(engine, situation, choice, outcome, open);
   const debrief: DebriefRecord = {
     ...record,
     status: 'resolved',
@@ -273,9 +329,11 @@ export function resolveChoice(
     outcomeId: outcome.id,
     aftermath,
     debrief: render(outcome.debrief, applied.state, open.bindings, kinds),
+    ...(cameFrom && { cameFrom }),
   };
   s.debriefs.push(debrief);
-  return { kind: 'resolved', engine: s, sim: applied.state, log: applied.log, aftermath, debrief };
+  const words = cameFrom && cameFromWords(applied.state, situations, engine, cameFrom);
+  return { kind: 'resolved', engine: s, sim: applied.state, log: applied.log, aftermath, debrief, ...(words && { cameFrom: words }) };
 }
 
 /**

@@ -212,7 +212,8 @@ function moment(ctx: ScreenContext, momentId: string): MomentDetails | undefined
   const v = viewOf(ctx);
   const m = v.moments.find((x) => x.id === momentId);
   if (!m) return undefined;
-  if (m.kind === 'headcount') return { title: m.title, text: m.text, detail: headcount(m), choices: m.choices };
+  // @spec UI-DIR-027
+  if (m.kind === 'headcount') return { title: m.asks?.some((a) => a.cased) ? `${m.title}: the case is back` : m.title, text: m.text, detail: headcount(m), choices: m.choices };
   if (m.kind === 'bets') return { title: m.title, text: m.text, detail: bets(ctx, m), choices: m.choices };
   const lead = m.personId ? v.seniorManagers.find((x) => x.id === m.personId) : undefined;
   // @spec UI-PROMISE-005
