@@ -147,8 +147,8 @@ export const SENIOR_TUNING = {
   calUnfairMotivation: 6,
   /** What holding back a team's last top rating costs its motivation and its manager's trust, and adds to its risk of losing people, by whose it is; and the motivation a team gains when someone held back last time keeps theirs. */
   calCase: {
-    again: { motivation: 5, trust: 4, risk: 4 },
-    leaving: { motivation: 2, trust: 1, risk: 10 },
+    again: { motivation: 7, trust: 5, risk: 4 },
+    leaving: { motivation: 3, trust: 2, risk: 12 },
     unseen: { motivation: 3, trust: 2, risk: 0 },
     waits: { motivation: 0, trust: 0, risk: 0 },
   },
@@ -156,8 +156,8 @@ export const SENIOR_TUNING = {
   /** How long a team remembers who gave one up: the next calibration. */
   calCaseWeeks: 32,
   /** What the room's trimming costs a team's motivation and its manager's trust beyond the player's own choice. */
-  calRoomMotivation: 2,
-  calRoomTrust: 2,
+  calRoomMotivation: 4,
+  calRoomTrust: 4,
   /** The group's curve: the share of its heads that may hold a top rating, the reputation an exception needs to hold, and what arguing for one costs. */
   curveShare: 0.4,
   /** The most heads the room ever cuts from what an exceptionally strong group delivered: it stretches the curve to this far short of it. */

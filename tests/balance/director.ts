@@ -15,8 +15,13 @@ export const DIRECTOR_BALANCE_TUNING = {
   maxNaivePromotionShare: 0.2,
   maxSoundBurnoutShare: 0.1,
   maxSoundManagedOutShare: 0.1,
-  /** How much larger a share of its promises for heads sound practice keeps than any rule blind to who asks. */
-  askMargin: 0.04,
+  /**
+   * How much larger a share of its promises for heads sound practice keeps than any rule blind to who asks. Above the
+   * chance swing between draws of `askSeeds` runs (about 0.016, measured as 0.028 and 0.048 against the calmest group's
+   * rule at 400 seeds when unrelated content changed the draws), and below the gap sound practice shows, so the check
+   * holds the direction without a content change elsewhere deciding it by chance.
+   */
+  askMargin: 0.02,
   /** How much larger a share of its bets sound practice lands than a rule that does not read who leads them. */
   betMargin: 0.04,
   /** How far sound practice's score exceeds leading a troubled quarter's review with the wins, or promising more, every time. */
