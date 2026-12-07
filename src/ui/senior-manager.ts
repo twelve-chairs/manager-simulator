@@ -1,5 +1,5 @@
 import { draftObject } from './drafts';
-import { dueWords, peopleStrip, personChip, projectLine, restingPromises, restlessSign, stayChoices, timelinesFor, turnWords, usualAnswers, panelHead } from './org';
+import { dueWords, peopleStrip, personChip, projectLine, promisesOnHabit, restingPromises, restlessSign, stayChoices, timelinesFor, turnWords, usualAnswers, panelHead } from './org';
 import { face } from './faces';
 import { icon, pips } from './icons';
 import { headcountWords, moverInto } from './chips';
@@ -52,7 +52,7 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
 // @spec UI-SENIOR-004
 function habitControls(ctx: ScreenContext, withHelp: boolean): Child {
   const v = viewOf(ctx);
-  const control = (key: string, label: string, value: string, options: Record<string, string>, command: Record<string, string>, what?: string) =>
+  const control = (key: string, label: string, value: string, options: Record<string, string>, command: Record<string, string>, what?: string, resting: Child = null) =>
     h(
       'div',
       { class: 'habit' },
@@ -64,11 +64,13 @@ function habitControls(ctx: ScreenContext, withHelp: boolean): Child {
         ),
         ctx.errorFor(`habit:${key}`)),
       withHelp && what ? h('p', { class: 'help' }, what) : null,
+      resting,
     );
+  // @spec UI-PROMISE-008
   return [
     ...v.managers.map((m) => control(`oversight:${m.id}`, `Oversight of ${m.name}`, v.habits.oversight[m.id] ?? 'coaching', OVERSIGHT, { habit: 'oversight', managerId: m.id },
-      'Hands-off is cheap and lets a strong manager grow; close shows you the truth and catches problems, at a cost to your energy and their trust.')),
-    ...(['oneOnOnes', 'backfill', 'skipLevel', 'newWork'] as const).map((id) => control(id, HABITS[id].label, v.habits[id], HABITS[id].options, { habit: id }, HABITS[id].what)),
+      'Hands-off is cheap and lets a strong manager grow; close shows you the truth and catches problems, at a cost to your energy and their trust.', promisesOnHabit(ctx, PROMISE_KEEPS, `oversight:${m.id}`, ['growth', 'autonomy'], m.id))),
+    ...(['oneOnOnes', 'backfill', 'skipLevel', 'newWork'] as const).map((id) => control(id, HABITS[id].label, v.habits[id], HABITS[id].options, { habit: id }, HABITS[id].what, id === 'oneOnOnes' ? promisesOnHabit(ctx, PROMISE_KEEPS, id, ['recognition']) : null)),
   ];
 }
 

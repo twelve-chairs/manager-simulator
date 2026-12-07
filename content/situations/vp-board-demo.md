@@ -18,15 +18,15 @@ roles:
     where: { value: division.leader, is: { value: lead.id } }
 choices:
   - id: polish
-    label: Have {division} build a polished demo of what isn't working yet
+    label: "Show the board the whole vision, with the unfinished half as labelled mock-ups"
     outcomes:
       - id: polished
         effects:
           - { type: value, target: ceo, field: trust, amount: 4 }
-          - { type: value, target: division, field: stress, amount: 8 }
-          - { type: value, target: lead, field: trust, amount: -4, historyNote: Built a board demo of work that wasn't real yet }
-        aftermath: The board is impressed. {division} spends two weeks on a demo it then has to make true.
-        debrief: A demo of what isn't built yet buys a good meeting and a promise the division now carries.
+          - { type: value, target: division, field: stress, amount: 6 }
+          - { type: value, target: lead, field: trust, amount: -3, historyNote: Built a board demo of work that wasn't real yet }
+        aftermath: "The board funds the vision. By the next meeting, two board members remember the mock-ups as features that ship next quarter."
+        debrief: "A vision with mock-ups can be what a board needs to back it; however carefully labelled, mock-ups get remembered as promises the division then carries."
   - id: honest
     label: Put {lead} on stage with what works, and say plainly what doesn't yet
     outcomes:

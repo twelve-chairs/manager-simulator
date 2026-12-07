@@ -22,8 +22,18 @@ export const plural = (n: number, one: string, many: string) => `${n} ${n === 1 
 
 export type HabitDefs = Record<string, { label: string; options: Record<string, string>; what: string }>;
 
-/** The habit controls, sending a habit change at once, each with a line on what it does when asked. */
-export function habitControls(ctx: ScreenContext, defs: HabitDefs, values: Record<string, string>, withHelp: boolean): Child {
+/**
+ * Under a habit control, each open stay promise that rests on it: those whose want is one the habit serves, and, for a
+ * habit set per person, made to that person.
+ */
+// @spec UI-PROMISE-008
+export function promisesOnHabit(ctx: ScreenContext, keeps: Record<string, string>, key: string, wants: readonly string[], personId?: string): Child {
+  const open = promisesAt(ctx.run.sim, ctx.run.sim.week).open.filter((x) => wants.some((w) => x.kindId === `stay:${w}`) && keeps[x.kindId] && (personId === undefined || x.personId === personId));
+  return open.map((x) => h('p', { class: 'help resting', 'data-habit-for': key, 'data-person': x.personId }, `Your promise to ${x.name} rests on this: ${x.promise}, while ${keeps[x.kindId]}.`));
+}
+
+/** The habit controls, sending a habit change at once, each with a line on what it does when asked, and the promises resting on it. */
+export function habitControls(ctx: ScreenContext, defs: HabitDefs, values: Record<string, string>, withHelp: boolean, resting: (id: string) => Child = () => null): Child {
   return Object.keys(defs).map((id) =>
     h(
       'div',
@@ -36,6 +46,7 @@ export function habitControls(ctx: ScreenContext, defs: HabitDefs, values: Recor
         ),
         ctx.errorFor(`habit:${id}`)),
       withHelp ? h('p', { class: 'help' }, defs[id]!.what) : null,
+      resting(id),
     ),
   );
 }

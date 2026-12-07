@@ -20,13 +20,15 @@ choices:
         aftermath: "You find out. Your staff meeting gets very quiet afterwards, {lead} quietest of all."
         debrief: Hunting a leaker teaches everyone in the room to say less, which is the opposite of what a staff meeting is for.
   - id: ignore
-    label: Ignore it
+    label: "Say nothing, and keep anything sensitive out of the staff meeting until it's final"
     outcomes:
       - id: ignored
         effects:
           - { type: value, target: lead, field: stress, amount: 3, historyNote: Saw a leak from your staff meeting go unaddressed }
-        aftermath: The next leak comes a month later, about something worse.
-        debrief: Ignoring a leak leaves nobody sure what is safe to say, in the room or outside it.
+          - { type: value, target: lead, field: motivation, amount: -2 }
+          - { type: value, target: player, field: stress, amount: -1 }
+        aftermath: "Nothing leaks again, because nothing sensitive is said in the room. Your senior managers start hearing about budgets from finance first."
+        debrief: "Keeping sensitive news out of the room stops the leaks quickly, and turns the staff meeting into a status update your senior managers learn little from."
   - id: agreement
     label: Tell your senior managers what you'll share with whom from now on, and do it
     outcomes:

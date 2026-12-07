@@ -23,13 +23,14 @@ choices:
         aftermath: "The room goes quiet. {peer} smiles thinly and moves on."
         debrief: Correcting a peer in front of your executive gets the credit right and makes the peer an opponent.
   - id: let-go
-    label: Let it go
+    label: "Let it stand: you need {peer}'s support this quarter more than the credit"
     outcomes:
       - id: let-go
         effects:
           - { type: value, target: lead, field: motivation, amount: -5, historyNote: Watched their group's work presented as someone else's }
-        aftermath: "{lead} doesn't say anything, which says enough."
-        debrief: Letting a peer take credit spares a conversation and costs the people who did the work.
+          - { type: value, target: peer, field: trust, amount: 3 }
+        aftermath: "{peer} backs your next ask without hesitating. {lead} doesn't say anything, which says enough."
+        debrief: "Letting a peer take credit buys their goodwill when you need it, and the people who did the work pay for it."
   - id: private
     label: Talk to {peer} privately, then make sure {lead}'s group is named next time
     outcomes:

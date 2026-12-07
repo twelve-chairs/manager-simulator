@@ -3,7 +3,7 @@ import { headsLostLastQuarter, lossTrendLastQuarter, priorityLastQuarter, quitLa
 import type { Run } from '../loop';
 import { bandWord } from './bands';
 import { h, type Child } from './dom';
-import { SCHEDULE_WORDS, careerLines, dueWords, forecastAfter, habitControls as habitControlsOf, habitsPanel, headcountChips, leaderCard, leaderChips, leaderLine, outsiderChip, peopleStrip, personChip, playerChips, plural, recapPart, sharedMeasureValue, stayChoices, timelinesFor, trustChips, turnWords, unitCard, orgLastTurn, type Timelined, panelHead } from './org';
+import { SCHEDULE_WORDS, careerLines, dueWords, forecastAfter, habitControls as habitControlsOf, habitsPanel, promisesOnHabit, headcountChips, leaderCard, leaderChips, leaderLine, outsiderChip, peopleStrip, personChip, playerChips, plural, recapPart, sharedMeasureValue, stayChoices, timelinesFor, trustChips, turnWords, unitCard, orgLastTurn, type Timelined, panelHead } from './org';
 import { championCard, fitLines, headcount } from './director';
 import { headsChangeLine, headsLostLine, lossesAheadLine, lossTrendLine, quitLine, shareWord, slipLine } from './text';
 import type { Chip, LevelRenderer, MomentDetails, ScreenContext } from './app';
@@ -38,7 +38,11 @@ const viewOf = (ctx: ScreenContext) => ctx.view as VpView;
 const stakeWords = (stake: number) => `stake: ${stake >= 11 ? 'a big win or a hard knock' : 'a win or a knock'}`;
 
 // @spec UI-VP-005
-const habitControls = (ctx: ScreenContext, withHelp: boolean): Child => habitControlsOf(ctx, HABITS, viewOf(ctx).habits as unknown as Record<string, string>, withHelp);
+/** The wants each habit serves, so the promises resting on it are shown beneath it. */
+const HABIT_WANTS: Record<string, readonly string[]> = { directors: ['growth', 'autonomy'], firstTeam: ['recognition'] };
+// @spec UI-PROMISE-008
+const habitControls = (ctx: ScreenContext, withHelp: boolean): Child =>
+  habitControlsOf(ctx, HABITS, viewOf(ctx).habits as unknown as Record<string, string>, withHelp, (id) => promisesOnHabit(ctx, PROMISE_KEEPS, id, HABIT_WANTS[id] ?? []));
 
 /** The year's heads and the company priority. */
 // @spec UI-VP-004

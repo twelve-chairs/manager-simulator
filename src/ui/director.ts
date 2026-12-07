@@ -6,7 +6,7 @@ import { band } from '../levels/line-manager';
 import { bandWord } from './bands';
 import { h, type Child } from './dom';
 import { askFacts, askHistory, headsChangeLine, headsLostLine, lossesAheadLine, lossTrendLine, quitLine, shareWord, slipLine } from './text';
-import { SCHEDULE_WORDS, careerLines, dueWords, forecastAfter, habitControls as habitControlsOf, habitsPanel, headcountChips, leaderCard, leaderChips, leaderLine, outsiderChip, peopleStrip, personChip, playerChips, plural, recapPart, sharedMeasureValue, stayChoices, timelinesFor, trustChips, turnWords, unitCard, orgLastTurn, panelHead } from './org';
+import { SCHEDULE_WORDS, careerLines, dueWords, forecastAfter, habitControls as habitControlsOf, habitsPanel, promisesOnHabit, headcountChips, leaderCard, leaderChips, leaderLine, outsiderChip, peopleStrip, personChip, playerChips, plural, recapPart, sharedMeasureValue, stayChoices, timelinesFor, trustChips, turnWords, unitCard, orgLastTurn, panelHead } from './org';
 import type { Chip, LevelRenderer, MomentDetails, ScreenContext } from './app';
 
 
@@ -47,7 +47,11 @@ const PEER_HELPS_BAND = band(DIRECTOR_TUNING.bets.peerTrust);
 
 /** The habit controls, sending a habit change at once. */
 // @spec UI-DIR-006
-const habitControls = (ctx: ScreenContext, withHelp: boolean): Child => habitControlsOf(ctx, HABITS, viewOf(ctx).habits as unknown as Record<string, string>, withHelp);
+/** The wants each habit serves, so the promises resting on it are shown beneath it. */
+const HABIT_WANTS: Record<string, readonly string[]> = { time: ['growth', 'autonomy'], staffMeeting: ['recognition'] };
+// @spec UI-PROMISE-008
+const habitControls = (ctx: ScreenContext, withHelp: boolean): Child =>
+  habitControlsOf(ctx, HABITS, viewOf(ctx).habits as unknown as Record<string, string>, withHelp, (id) => promisesOnHabit(ctx, PROMISE_KEEPS, id, HABIT_WANTS[id] ?? []));
 
 /** The bets and the groups, which lead the screen; the senior managers and the room above as strips; the habits. */
 // @spec UI-DIR-002, UI-DIR-003, UI-DIR-004, UI-DIR-005, UI-DIR-006

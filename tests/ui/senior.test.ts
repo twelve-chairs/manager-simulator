@@ -8,6 +8,7 @@ import { SENIOR_HELP_TOPICS, seniorManagerRenderer } from '../../src/ui/senior-m
 import { endWeeks, step, stubReview } from '../loop/fixtures';
 import { OVER_CURVE_NEXT, curveGap, holdBack, proposesLine } from '../../src/ui/senior-manager';
 import { dueWords, leaderCard, stayChoices } from '../../src/ui/org';
+import { PROMISES } from '../../src/levels/promises';
 import { $, $$, CONTENT, click, makeApp, select, text } from './fixtures';
 import { sentences } from '../../src/ui/app';
 
@@ -309,6 +310,21 @@ describe('the senior manager’s week screen', () => {
 });
 
 describe('a stay conversation', () => {
+  // @spec UI-PROMISE-008
+  it('shows under the habit a promise rests on, at the moment of changing it, the promise it carries', () => {
+    const run = structuredClone(senior(6));
+    const m = seniorView(level(run), run.sim).managers[0]!.id;
+    const kind = PROMISES.find((p) => p.id === 'stay:autonomy')!;
+    run.sim.people[m]!.history.push({ week: run.sim.week, note: kind.made, cause: { kind: 'action', actionId: 'x' } } as never);
+    const { root } = makeApp({ run, deps: both() });
+    const under = (habit: string) => $$(root, `[data-panel=habits] [data-habit-for="${habit}"]`).map((x) => x.textContent);
+    expect(under(`oversight:${m}`)).toEqual([`Your promise to ${run.sim.people[m]!.name} rests on this: ${kind.promise}, while you leave them hands-off in oversight.`]);
+    // nothing under the other habits, or under another manager's oversight
+    expect(under('oneOnOnes')).toEqual([]);
+    const other = seniorView(level(run), run.sim).managers[1]!.id;
+    expect(under(`oversight:${other}`)).toEqual([]);
+  });
+
   // @spec UI-PROMISE-005
   it('says under the offer to keep them what keeps that promise at this level', () => {
     const ctx = { run: { sim: { people: { m1: { want: 'autonomy' } } } } };
