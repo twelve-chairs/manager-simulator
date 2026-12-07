@@ -1,4 +1,5 @@
 import { LINE_TUNING, band } from '../line-manager';
+import { promiseHolds } from './wants';
 import { behindScheduleProjects, byId, overdueProjects, scheduleOf, type HistoryEntry, type Person, type Rating, type SimState } from '../../sim';
 import { curveChoicesFor } from './calibration';
 import { leadOf } from './core';
@@ -55,6 +56,8 @@ export interface MomentView {
 
 export interface SeniorView {
   managers: ManagerView[];
+  /** For each leader the player oversees, whether the habits as they stand serve each want: what keeps a stay promise, now. */
+  promiseHolds: Record<string, Record<string, boolean>>;
   teams: TeamView[];
   goals: { id: string; text: string; progress: string }[];
   habits: SeniorState['habits'];
@@ -158,6 +161,7 @@ export function seniorView(level: SeniorState, sim: SimState): SeniorView {
   }));
   const named = (ids: string[]) => ids.map((id) => sim.people[id]?.name ?? id);
   return {
+    promiseHolds: promiseHolds(level, sim),
     managers,
     teams,
     goals,

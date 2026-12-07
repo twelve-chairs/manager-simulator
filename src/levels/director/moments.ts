@@ -7,6 +7,7 @@ import {
   moveHeads,
   overdueProjects,
   PERFORMANCE_LEVELS,
+  percentDone,
   type ChangeLogEntry,
   type Effect,
   type SimState,
@@ -239,7 +240,9 @@ function betsListeningAndTrouble(s: DirectorState, sim: SimState, asks: readonly
     if (!trouble || (again && sim.week - last.week <= T.weeksPerQuarter)) continue;
     const what = { behind: `${groupName(sim, g)} is falling behind on ${listed(behind.map((p) => p.name))}`, stretched: `${groupName(sim, g)} is stretched thin`, leaving: `people in ${groupName(sim, g)} have started looking around` }[trouble];
     const tried = { coach: 'coached them through it', decide: 'took the decision', pair: 'paired them with a peer' }[last?.answer ?? 'coach'];
-    const before = again ? ` Last time, in quarter ${quarterOf(s, { ...sim, week: last.week })}, you ${tried}, and it wasn't enough.` : '';
+    // @spec DIR-MOMENT-021
+    const moved = again && last.done ? behind.filter((p) => last.done![p.id] !== undefined).map((p) => ` ${p.name} has gone from ${last.done![p.id]}% to ${percentDone(p)}% done since.`).join('') : '';
+    const before = again ? ` Last time, in quarter ${quarterOf(s, { ...sim, week: last.week })}, you ${tried}, and it wasn't enough.${moved}` : '';
     // @spec DIR-MOMENT-020
     // Coaching a senior manager not yet capable doesn't fix it, so it isn't offered again as if it might: a capable peer
     // can sit with them instead.
@@ -578,7 +581,10 @@ function troubleFix(sim: SimState, g: string, kind: TroubleKind, fix: number): {
 function chooseTrouble({ s, sim0, m, choiceId, log }: Ctx): Handled {
   const g = m.groupId!;
   const kind: TroubleKind = m.trouble ?? (m.issue?.startsWith('slipping:') ? 'behind' : m.issue === 'attrition' ? 'leaving' : 'stretched');
-  if (m.trouble && (choiceId === 'coach' || choiceId === 'decide' || choiceId === 'pair')) s.troubles = { ...s.troubles, [g]: { week: sim0.week, kind, answer: choiceId } };
+  // @spec DIR-MOMENT-021
+  // How far done each late project was, so its return can say how much the answer moved it.
+  const done = kind === 'behind' ? Object.fromEntries(slippingProjects(sim0, g, inTrouble(sim0)).map((p) => [p.id, percentDone(p)])) : undefined;
+  if (m.trouble && (choiceId === 'coach' || choiceId === 'decide' || choiceId === 'pair')) s.troubles = { ...s.troubles, [g]: { week: sim0.week, kind, answer: choiceId, ...(done && { done }) } };
   const lead = m.personId!;
   const t = T.trouble;
   // @spec DIR-MOMENT-020

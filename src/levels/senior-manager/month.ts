@@ -7,6 +7,7 @@ import { setGoals } from './goals';
 import { monthRecap, snapshotMonth } from './recap';
 import { RATINGS, planOf } from '../../sim';
 import { SENIOR_TUNING } from './tuning';
+import { served } from './wants';
 import type { Oversight, SeniorHabits, SeniorState } from './types';
 
 const T = SENIOR_TUNING;
@@ -55,19 +56,6 @@ function apply(sim: SimState, effects: Effect[], log: ChangeLogEntry[]): SimStat
   return r.state;
 }
 
-/** Whether a month with these habits gives a manager what they want from the job. */
-function served(want: string, oversight: Oversight, habits: SeniorHabits, teamStress: number): boolean {
-  switch (want) {
-    case 'growth':
-      return oversight === 'coaching';
-    case 'autonomy':
-      return oversight === 'handsOff';
-    case 'recognition':
-      return habits.oneOnOnes !== 'monthly';
-    default:
-      return band(teamStress) < 3;
-  }
-}
 
 type Lead = { teamId: string; id: string | null };
 

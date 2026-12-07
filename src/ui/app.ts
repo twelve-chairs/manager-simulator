@@ -1,5 +1,6 @@
 import { apply, newRun, weeksToReview, type AnyLevel, type Command, type Dependencies, type HabitDid, type Run, type WeekMoment } from '../loop';
 import { promisesAt } from '../levels/promises';
+import { holdsNow } from './org';
 import { MAX_SAVE_BYTES, contentFingerprint, parseSave, restore, toSave } from '../save';
 import type { ContentError, Situation } from '../situations';
 import { REVIEW_TUNING, ratingFor, verdictOf, type Measure, type Standing, type TowardPromotion, type Verdict } from '../review';
@@ -509,7 +510,7 @@ const holdsWhile = (keeps: string | undefined) => (keeps ? ` It holds while ${ke
 
 /** What the player has promised people and not yet kept, and what was kept or broken in the turn just played. */
 // @spec UI-PROMISE-001, UI-PROMISE-002
-function promisesPart(run: Run, renderer: LevelRenderer): { part: Child; answered: boolean } {
+function promisesPart(run: Run, renderer: LevelRenderer, view?: unknown): { part: Child; answered: boolean } {
   const p = promisesAt(run.sim, run.sim.week - STEP[renderer.turn]);
   const weeks = (n: number) => `${n} ${n === 1 ? 'week' : 'weeks'}`;
   const items = [
@@ -522,7 +523,9 @@ function promisesPart(run: Run, renderer: LevelRenderer): { part: Child; answere
     // @spec UI-PROMISE-004
     ...p.open.map((x) => {
       const keeps = renderer.promiseKeeps?.(x.kindId);
-      return h('li', { 'data-promise': 'open', 'data-person': x.personId }, `${x.name}: ${x.promise}, promised ${weeks(x.weeksAgo)} ago.${holdsWhile(keeps)}`);
+      // @spec UI-PROMISE-007
+      const not = keeps && holdsNow(view, x.personId, x.kindId) === false ? " Right now it doesn't." : '';
+      return h('li', { 'data-promise': 'open', 'data-person': x.personId }, `${x.name}: ${x.promise}, promised ${weeks(x.weeksAgo)} ago.${holdsWhile(keeps)}${not}`);
     }),
   ];
   return { part: items.length ? h('div', { 'data-part': 'recap-promises' }, h('h3', {}, 'Your promises'), h('ul', {}, items)) : null, answered: p.kept.length + p.broken.length > 0 };
@@ -1163,7 +1166,7 @@ export function createApp(root: HTMLElement, options: AppOptions) {
     const countsPart = found && (firstTurn || goalsAheadPart(run, renderer)) ? reviewCounts(found.level, run, renderer, found.level.view(run.level, run.sim), 'recap-review-counts') : null;
     const outcome = (m: WeekMoment) => (m.status === 'answered' ? (m.text ?? '') : (MOMENT_OUTCOMES[m.status] ?? ''));
     const part = renderer.recap(run, run.lastWeek.recap);
-    const promises = promisesPart(run, renderer);
+    const promises = promisesPart(run, renderer, found ? found.level.view(run.level, run.sim) : undefined);
     // @spec UI-USUAL-002
     // Cards answered as usual are what the player's habit did, so they are something that changed too.
     const usual = (run.lastWeek.recap as { usual?: string[] } | null)?.usual ?? [];

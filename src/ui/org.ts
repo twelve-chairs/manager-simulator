@@ -59,7 +59,16 @@ export function usualAnswers(ctx: ScreenContext): Child {
 export function restingPromises(ctx: ScreenContext, keeps: Record<string, string>): Child {
   const open = promisesAt(ctx.run.sim, ctx.run.sim.week).open.filter((x) => keeps[x.kindId]);
   if (!open.length) return null;
-  return h('div', { 'data-part': 'resting' }, h('h3', {}, 'Promises resting on this'), h('ul', { class: 'account' }, open.map((x) => h('li', { 'data-person': x.personId }, `${x.name}: ${x.promise}, while ${keeps[x.kindId]}.`))));
+  // @spec UI-PROMISE-007
+  const now = (x: { personId: string; kindId: string }) => (holdsNow(ctx.view, x.personId, x.kindId) === false ? "; right now it doesn't" : '');
+  return h('div', { 'data-part': 'resting' }, h('h3', {}, 'Promises resting on this'), h('ul', { class: 'account' }, open.map((x) => h('li', { 'data-person': x.personId }, `${x.name}: ${x.promise}, while ${keeps[x.kindId]}${now(x)}.`))));
+}
+
+/** Whether what keeps a stay conversation's promise to someone holds now, as the level's view says; unknown for other promises or levels. */
+// @spec UI-PROMISE-007
+export function holdsNow(view: unknown, personId: string, kindId: string): boolean | undefined {
+  const want = kindId.startsWith('stay:') ? kindId.slice('stay:'.length) : undefined;
+  return want ? (view as { promiseHolds?: Record<string, Record<string, boolean>> } | null)?.promiseHolds?.[personId]?.[want] : undefined;
 }
 
 export function habitsPanel(ctx: ScreenContext, help: string, controls: Child, keeps: Record<string, string>): Child {
@@ -342,10 +351,12 @@ export function sharedMeasureValue(id: string, value: number, confidence: string
  * promise is made, not only in the recap after, since a habit that works against it breaks it.
  */
 // @spec UI-PROMISE-005
-export function stayChoices(ctx: { run: { sim: { people: Record<string, { want: string } | undefined> } } }, personId: string | undefined, choices: { id: string; label: string }[], keeps: (kindId: string) => string | undefined): { id: string; label: string; note?: string }[] {
+export function stayChoices(ctx: { run: { sim: { people: Record<string, { want: string } | undefined> } }; view?: unknown }, personId: string | undefined, choices: { id: string; label: string }[], keeps: (kindId: string) => string | undefined): { id: string; label: string; note?: string }[] {
   const want = personId ? ctx.run.sim.people[personId]?.want : undefined;
   const holds = want ? keeps(`stay:${want}`) : undefined;
-  return choices.map((c) => (c.id === 'keep' && holds ? { ...c, note: `it holds while ${holds}` } : c));
+  // @spec UI-PROMISE-007
+  const not = personId && want && holdsNow(ctx.view, personId, `stay:${want}`) === false ? ", which it doesn't right now" : '';
+  return choices.map((c) => (c.id === 'keep' && holds ? { ...c, note: `it holds while ${holds}${not}` } : c));
 }
 
 /**

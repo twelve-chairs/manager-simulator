@@ -1,4 +1,5 @@
 import { LINE_TUNING, band } from '../line-manager';
+import { promiseHolds } from './wants';
 import { leaderOf, memoryOf } from '../org';
 import { behindScheduleProjects, byId, overdueProjects, percentDone, scheduleOf, type Rating, type Schedule, type SimState } from '../../sim';
 import { askViewsOf, backChoices, promisesSettled, type AskView, type BetFit, type BetLeadView, type ChampionView } from '../director';
@@ -176,6 +177,8 @@ export interface VpMomentView {
 
 export interface VpView {
   directors: DirectorCard[];
+  /** For each leader the player oversees, whether the habits as they stand serve each want: what keeps a stay promise, now. */
+  promiseHolds: Record<string, Record<string, boolean>>;
   divisions: DivisionView[];
   leadership: LeaderView[];
   plan: PlanView;
@@ -263,6 +266,7 @@ export function vpView(level: VpState, sim: SimState, goals: VpView['goals'] = [
   }));
   const named = (ids: string[]) => ids.map((id) => sim.people[id]?.name ?? id);
   return {
+    promiseHolds: promiseHolds(level, sim),
     directors,
     divisions,
     leadership,

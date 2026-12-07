@@ -9,6 +9,7 @@ import { hearPromises, standing } from './asks';
 import { betOutcome, betPeople, leadership } from './champions';
 import { backAsks, refuseAsks, routineReview, standByDates } from './moments';
 import { DIRECTOR_TUNING as T } from './tuning';
+import { served } from './wants';
 import type { DirectorHabits, DirectorState } from './types';
 
 type Result<X> = ({ ok: true } & X) | { ok: false; error: string };
@@ -35,19 +36,6 @@ function apply(sim: SimState, effects: Effect[], log: ChangeLogEntry[]): SimStat
   return r.state;
 }
 
-/** Whether a quarter with these habits gives a senior manager what they want from the job. */
-function served(want: string, habits: DirectorHabits, groupStress: number): boolean {
-  switch (want) {
-    case 'growth':
-      return habits.time !== 'upward';
-    case 'autonomy':
-      return habits.time !== 'organization';
-    case 'recognition':
-      return habits.staffMeeting === 'weekly';
-    default:
-      return band(groupStress) < 3;
-  }
-}
 
 /** Moments left waiting: heads held back, no bet funded, the review told straight, one more period for a plan. */
 function waitedMoments(s: DirectorState, sim: SimState): Effect[] {

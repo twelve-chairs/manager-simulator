@@ -6,6 +6,7 @@ import { hearPromises } from '../director';
 import { arrivals as arriveAt, askState, priorityPace } from './leads';
 import { cutEffects, waitMoments } from './moments';
 import { priorityHelp } from './peers';
+import { served } from './wants';
 import { hardNews, newsWords, shippedLastQuarter, strainedDivisions, untoldNews } from './view';
 import { quarterRecap, snapshotQuarter, type VpRecap } from './recap';
 import { periodEndsThisQuarter } from './review';
@@ -125,19 +126,6 @@ function habitEffects(s: VpState, sim: SimState, leads: Lead[]): Effect[] {
   return effects;
 }
 
-/** Whether a quarter with these habits gives a director what they want from the job. */
-function served(want: string, s: VpState, unitStress: number, quarter: number): boolean {
-  switch (want) {
-    case 'growth':
-    case 'autonomy':
-      return s.habits.directors === 'stepBack';
-    case 'recognition':
-      // An all-hands that speaks about the function's work recognizes it, whichever team the player puts first.
-      return s.habits.firstTeam === 'function' || (s.told !== null && s.told.what !== 'short' && s.told.quarter === quarter);
-    default:
-      return band(unitStress) < 3;
-  }
-}
 
 /**
  * What the quarter's end settles before the habits act: moments left waiting, directors arriving, the year's heads, a

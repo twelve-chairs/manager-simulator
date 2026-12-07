@@ -301,6 +301,31 @@ describe('a quarter’s moments', () => {
     expect(next(2)!.text).toContain("Last time, in quarter 1, you coached them through it, and it wasn't enough.");
   });
 
+  // @spec DIR-MOMENT-021
+  it('says, when a group falls behind again, how far each late project has moved since the last answer', () => {
+    const d = director(4);
+    const g = d.level.groupIds[1]!;
+    const p = Object.values(d.sim.projects).find((x) => x.teamId === g && x.status === 'active')!;
+    const behind = (sim: SimState, share: number) => {
+      const s = structuredClone(sim);
+      for (const x of Object.values(s.projects)) if (x.teamId === g && x.id !== p.id) x.status = 'completed';
+      Object.assign(s.projects[p.id]!, { startWeek: s.week - 40, deadlineWeek: s.week + 10, progress: Math.round(p.scope * share) });
+      return s;
+    };
+    const sim = behind(d.sim, 0.1);
+    const first = beginQuarter(d.level, sim);
+    const m = first.moments.find((x) => x.kind === 'trouble' && x.groupId === g)!;
+    expect(m.trouble).toBe('behind');
+    const answered = ok(chooseDirector(first, sim, m.id, 'coach')).level;
+    const later = behind(at(sim, sim.week + 26), 0.2);
+    const again = beginQuarter({ ...answered, moments: [] }, later).moments.find((x) => x.kind === 'trouble' && x.groupId === g)!;
+    const was = percentDone(sim.projects[p.id]!);
+    const now = percentDone(later.projects[p.id]!);
+    expect(again.text.endsWith(`${p.name} has gone from ${was}% to ${now}% done since.`)).toBe(true);
+    // the first time, there is nothing to compare
+    expect(m.text).not.toContain('done since');
+  });
+
   // @spec DIR-MOMENT-020
   it('offers to pair a senior manager with a capable peer, in place of coaching, when coaching did not take', () => {
     const d = director(4);

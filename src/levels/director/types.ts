@@ -240,7 +240,8 @@ export interface DirectorState {
   /** Per bet project id: the week it was completed. */
   completions: Record<string, number>;
   /** Per group: the trouble the player last answered, when and how, so it rests a quarter and says so when it returns. */
-  troubles?: Record<string, { week: number; kind: TroubleKind; answer: 'coach' | 'decide' | 'pair' }>;
+  /** Per group: the trouble last answered, when and how, and how far done each of its late projects was then. */
+  troubles?: Record<string, { week: number; kind: TroubleKind; answer: 'coach' | 'decide' | 'pair'; done?: Record<string, number> }>;
   /** Per group: quarter ends in a row it has had no senior manager. */
   leaderlessEnds: Record<string, number>;
   /** Per peer: the review period in which they last went to the executive about the player. */

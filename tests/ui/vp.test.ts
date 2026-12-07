@@ -8,6 +8,7 @@ import { PROMISES } from '../../src/levels/promises';
 import { newRun, type Dependencies, type Run } from '../../src/loop';
 import { BAND_WORDS } from '../../src/ui/bands';
 import { VP_HELP_TOPICS, vpRenderer } from '../../src/ui/vp';
+import { stayChoices } from '../../src/ui/org';
 import { endWeeks, step, stubReview } from '../loop/fixtures';
 import { $, $$, CONTENT, click, makeApp, select, text } from './fixtures';
 
@@ -213,6 +214,35 @@ describe('the VP’s week screen', () => {
     run.sim.people[id]!.history.push({ week: run.sim.week, note: kind.made, cause: { kind: 'action', actionId: 'x' } } as never);
     const { root } = makeApp({ run, deps: all() });
     expect($$(root, '[data-panel=habits] [data-part=resting] li').map((x) => x.textContent)).toEqual([`${run.sim.people[id]!.name}: ${kind.promise}, while your function comes first, or your all-hands speaks to its work.`]);
+  });
+
+  // @spec UI-PROMISE-007
+  it('says when what keeps a promise does not hold right now, in the habits panel and the recap', () => {
+    const at = (firstTeam: VpState['habits']['firstTeam']) => {
+      const run = structuredClone(vp(4));
+      lvl(run).habits.firstTeam = firstTeam;
+      lvl(run).told = null;
+      const id = lvl(run).divisionIds.map((g) => run.sim.teams[g]!.leader as { id: string })[0]!.id;
+      const kind = PROMISES.find((p) => p.id === 'stay:recognition')!;
+      run.sim.people[id]!.history.push({ week: run.sim.week - 13, note: kind.made, cause: { kind: 'action', actionId: 'x' } } as never);
+      // a quarter ended, so the recap is there to read
+      const ended = step(run, { kind: 'endWeek' }, all());
+      lvl(ended).habits.firstTeam = firstTeam;
+      lvl(ended).told = null;
+      return { root: makeApp({ run: ended, deps: all() }).root, who: run.sim.people[id]!.name, promise: kind.promise };
+    };
+    const off = at('leadership');
+    expect(text(off.root, '[data-panel=habits] [data-part=resting] li')).toBe(`${off.who}: ${off.promise}, while your function comes first, or your all-hands speaks to its work; right now it doesn't.`);
+    expect(text(off.root, '[data-part=recap-promises] [data-promise=open]')).toMatch(/It holds while your function comes first, or your all-hands speaks to its work\. Right now it doesn't\.$/);
+    const on = at('function');
+    expect(text(on.root, '[data-panel=habits] [data-part=resting] li')).toBe(`${on.who}: ${on.promise}, while your function comes first, or your all-hands speaks to its work.`);
+    expect(text(on.root, '[data-part=recap-promises] [data-promise=open]')).not.toContain('Right now');
+    // and under a stay conversation's choice to keep them, before the promise is made
+    const ctx = (holds: boolean) => ({ run: { sim: { people: { d1: { want: 'autonomy' } } } }, view: { promiseHolds: { d1: { autonomy: holds } } } });
+    const keeps = () => 'your time is not all with your organization';
+    const choices = [{ id: 'keep', label: 'Keep them' }];
+    expect(stayChoices(ctx(false), 'd1', choices, keeps)[0]!.note).toBe("it holds while your time is not all with your organization, which it doesn't right now");
+    expect(stayChoices(ctx(true), 'd1', choices, keeps)[0]!.note).toBe('it holds while your time is not all with your organization');
   });
 
   // @spec UI-VP-011
