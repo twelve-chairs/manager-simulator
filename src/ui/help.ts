@@ -11,7 +11,7 @@ export const HELP_TOPICS = [
 /** One line of help under each line manager panel's heading. */
 export const PANEL_HELP = {
   team: 'Words are your read on each person. Wants appear after a 1:1.',
-  projects: 'Projects move on their own. Risk and tech debt make setbacks more likely.',
+  projects: 'Projects move on their own. Setback risk and tech debt make a setback more likely; the forecast says whether a project lands on time.',
   habits: "Changes apply from this week's end, and to moments from next week.",
 } as const;
 

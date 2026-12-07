@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { WANT_LEVERS, band, lineManagerLevel, type LineState, type View } from '../../src/levels/line-manager';
 import { apply, newRun, type AnyLevel, type Command, type Dependencies, type Run } from '../../src/loop';
 import { REVIEW_TUNING, verdictOf } from '../../src/review';
-import { BAND_WORDS } from '../../src/ui/bands';
+import { BAND_WORDS, bandWord } from '../../src/ui/bands';
 import { emphasis } from '../../src/ui/text';
 import { aimGauge, battery as batteryOf } from '../../src/ui/icons';
 import { cameFromWords, periodWords } from '../../src/ui/app';
@@ -425,6 +425,14 @@ describe('the header while the recap shows', () => {
     expect(text(counts, '[data-field=rubric]')).toBe(
       `Your review scores these and your goals, ${n} in all: each counts +1 when it is better than its target or the goal is met, 0 on target, and −1 when it is worse or the goal is not met yet. Exceeds takes ${Math.ceil(REVIEW_TUNING.thresholds.exceeds * n - 1e-9)} more better than worse; outstanding, ${Math.ceil(REVIEW_TUNING.thresholds.outstanding * n - 1e-9)}.`,
     );
+    // and the count as things stand, goals included, so the player need not do the sum
+    const better = measures.filter((m) => verdictOf(m) === 'above').length;
+    const worse = measures.filter((m) => verdictOf(m) === 'below').length;
+    const score = better - worse;
+    const t = REVIEW_TUNING.thresholds;
+    const share = score / n;
+    const rating = share >= t.outstanding ? 'outstanding' : share >= t.exceeds ? 'exceeds' : share >= t.meets ? 'meets' : share >= t.partial ? 'partial' : 'below';
+    expect(text(counts, '[data-field=tally]')).toBe(`As things stand: ${better} better, ${worse} worse, a score of ${score > 0 ? '+' : score < 0 ? '−' : ''}${Math.abs(score)}, which on the count alone is ${rating}.`);
   });
 
   // @spec UI-WEEK-041
@@ -677,6 +685,38 @@ describe('the scene', () => {
     expect(second.querySelector(`[data-chip="person:${who}:heavier"]`)).toBeNull();
   });
 
+  // @spec UI-WEEK-044
+  it('shows standing spent or gained, with the band it is still in, when a choice moves no reputation band', () => {
+    const costly = sit({
+      id: 'costly',
+      priority: 'urgent',
+      choices: [
+        { id: 'argue', label: 'Argue for {engineer}', outcomes: [{ id: 'argued', effects: [{ type: 'value', target: 'player', field: 'reputation', amount: -4 }], aftermath: 'You argue.', debrief: 'Arguing costs.' }] },
+        { id: 'credit', label: 'Credit {engineer}', outcomes: [{ id: 'credited', effects: [{ type: 'value', target: 'player', field: 'reputation', amount: 3 }], aftermath: 'You credit them.', debrief: 'Credit helps.' }] },
+      ],
+    });
+    const content = [costly];
+    const at = (reputation: number) => {
+      const r = structuredClone(waitUntil(newRun(1, content, DEPS), 'situation', DEPS, content));
+      r.sim.player.reputation = reputation;
+      return makeApp({ run: r, content }).root;
+    };
+    const down = at(70);
+    click(down, '[data-scene] [data-choice="argue"]');
+    const chip = $(down, '[data-scene] [data-chip="player:reputation-moved"]');
+    expect(chip.textContent).toBe(`Your reputation: a little down, still ${bandWord('reputation', 66)}`);
+    expect(chip.dataset.tone).toBe('bad');
+    const up = at(70);
+    click(up, '[data-scene] [data-choice="credit"]');
+    expect(text(up, '[data-scene] [data-chip="player:reputation-moved"]')).toBe(`Your reputation: a little up, still ${bandWord('reputation', 73)}`);
+    expect($(up, '[data-scene] [data-chip="player:reputation-moved"]').dataset.tone).toBe('good');
+    // a band that moves says so in its own chip, and only there
+    const edge = at(61);
+    click(edge, '[data-scene] [data-choice="argue"]');
+    expect(edge.querySelector('[data-scene] [data-chip="player:reputation"]')).not.toBeNull();
+    expect(edge.querySelector('[data-scene] [data-chip="player:reputation-moved"]')).toBeNull();
+  });
+
   // @spec UI-WEEK-018
   it('shows the player’s energy spent for a situation’s choice too', () => {
     const tiring = sit({
@@ -883,6 +923,8 @@ describe('line manager panels', () => {
       expect(text(row, '[data-field=deadline]')).toBe(String(p.deadlineWeek + 1));
       expect(text(row, '[data-field=schedule]')).toBe('on schedule');
       expect(text(row, '[data-field=risk]')).toBe(word('risk', p.risk));
+      // named for what it is: the chance of a setback, not of missing the deadline
+      expect(row.querySelector('[data-field=risk]')!.parentElement!.textContent).toMatch(/^Setback risk /);
       expect(text(row, '[data-field=tech-debt]')).toBe(word('risk', p.techDebt));
     }
     // behind and overdue in words
@@ -1403,7 +1445,7 @@ describe('help', () => {
     const { root } = makeApp({ run: playing() });
     const line = (panel: string) => text(root, `[data-panel=${panel}] [data-part=help]`);
     expect(line('team')).toBe('Words are your read on each person. Wants appear after a 1:1.');
-    expect(line('projects')).toBe('Projects move on their own. Risk and tech debt make setbacks more likely.');
+    expect(line('projects')).toBe('Projects move on their own. Setback risk and tech debt make a setback more likely; the forecast says whether a project lands on time.');
     expect(line('habits')).toBe("Changes apply from this week's end, and to moments from next week.");
   });
 });

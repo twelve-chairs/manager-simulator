@@ -127,7 +127,7 @@ function panels(ctx: ScreenContext): Child {
             h('span', { 'data-field': 'progress' }, `${percentDone(p)}% done`), ', due week ', h('span', { 'data-field': 'deadline' }, p.deadlineWeek + 1),
             ' · ', h('span', { 'data-field': 'schedule' }, SCHEDULE_WORDS[p.schedule]),
             ...forecastAfter(forecast)),
-          h('p', {}, 'Risk ', h('span', { 'data-field': 'risk' }, bandWord('risk', p.risk)), ' · tech debt ', h('span', { 'data-field': 'tech-debt' }, bandWord('risk', p.techDebt))),
+          h('p', {}, 'Setback risk ', h('span', { 'data-field': 'risk' }, bandWord('risk', p.risk)), ' · tech debt ', h('span', { 'data-field': 'tech-debt' }, bandWord('risk', p.techDebt))),
         );
       }),
     ),

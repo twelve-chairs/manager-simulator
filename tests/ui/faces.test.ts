@@ -381,7 +381,10 @@ describe('the week screen’s columns', () => {
     // 30 in 3 weeks: 10 a week, 10 weeks for the scope, landing in game week 10, one past the deadline
     expect(forecastWeek(p, 3)).toBe(10);
     expect(forecastWords(p, 3)).toBe('on pace for week 11, 1 week late');
-    expect(forecastWords({ ...p, progress: 60 }, 3)).toBe('on pace for week 6');
+    expect(forecastWords({ ...p, progress: 60 }, 3)).toBe('on pace for week 6, 4 weeks to spare');
+    // landing in the deadline week, neither late nor with any to spare
+    expect(forecastWords({ ...p, progress: 100 / 3 }, 3)).toBe('on pace for week 10');
+    expect(forecastWords({ ...p, progress: 100 * 3 / 8 }, 3)).toBe('on pace for week 9, 1 week to spare');
     expect(forecastWords({ ...p, progress: 15 }, 3)).toBe('on pace for week 21, 11 weeks late');
     expect(forecastWeek({ ...p, progress: 0 }, 3)).toBeNull();
     expect(forecastWeek(p, 0)).toBeNull();
@@ -431,7 +434,7 @@ describe('the week screen’s columns', () => {
       if (land === null) expect(words).toBeNull();
       else if (!Number.isNaN(shownPct)) {
         const n = Math.floor((Number(land) - r.levelStartWeek) / (turn === 'month' ? 4 : 13)) + 1;
-        expect(words).toMatch(new RegExp(`^on pace for ${turn} ${n}(, \\d+ weeks? late)?$`));
+        expect(words).toMatch(new RegExp(`^on pace for ${turn} ${n}(, \\d+ weeks? (late|to spare))?$`));
         expect(words!.endsWith('late')).toBe(t.getAttribute('data-late') === 'true');
         expect(t.getAttribute('data-late') === 'true').toBe(text(item, '[data-field=schedule]') !== 'on schedule');
       }
@@ -477,7 +480,7 @@ describe('the week screen’s columns', () => {
   it('words a forecast in the level’s turns, the lateness in weeks', () => {
     const p = { progress: 30, scope: 100, startWeek: 20, deadlineWeek: 29 };
     expect(forecastTurnWords(p, 23, { name: 'month', weeks: 4, levelStartWeek: 16 })).toBe('on pace for month 4, 1 week late');
-    expect(forecastTurnWords({ ...p, progress: 60 }, 23, { name: 'quarter', weeks: 13, levelStartWeek: 16 })).toBe('on pace for quarter 1');
+    expect(forecastTurnWords({ ...p, progress: 60 }, 23, { name: 'quarter', weeks: 13, levelStartWeek: 16 })).toBe('on pace for quarter 1, 4 weeks to spare');
     expect(forecastTurnWords({ ...p, progress: 0 }, 23, { name: 'month', weeks: 4, levelStartWeek: 16 })).toBeNull();
   });
 

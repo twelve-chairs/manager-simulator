@@ -452,6 +452,13 @@ describe('ceremonies and growth focus', () => {
     // with one of the level's own causes behind it, named
     const paged = nextWeek({ ...l, recentWeeks: [{ ...l.recentWeeks.at(-1)!, week: s.week - 1, stress: { [a]: { nightPages: 6, coaching: 2 } } }] }, s);
     expect(line(paged)).toMatch(/takes off, mostly night pages\.$/);
+    // a project in trouble adds to the whole team's stress every week, more than a little coaching: named
+    const late = patch(s, (st) => {
+      const p = Object.values(st.projects).find((x) => x.teamId === l.teamId && x.status === 'active')!;
+      p.deadlineWeek = st.week - 1;
+    });
+    const behind = nextWeek({ ...l, recentWeeks: [{ ...l.recentWeeks.at(-1)!, week: s.week - 1, stress: { [a]: { coaching: 2 } } }] }, late);
+    expect(line(behind)).toMatch(/takes off, mostly projects running behind or overdue\.$/);
     // a week later, eased into busy
     l = w.level;
     s = patch(w.sim, (st) => (st.people[a]!.stress = 50));

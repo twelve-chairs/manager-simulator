@@ -2,7 +2,7 @@ import { apply, newRun, weeksToReview, type AnyLevel, type Command, type Depende
 import { promisesAt } from '../levels/promises';
 import { MAX_SAVE_BYTES, contentFingerprint, parseSave, restore, toSave } from '../save';
 import type { ContentError, Situation } from '../situations';
-import { REVIEW_TUNING, verdictOf, type Measure, type Standing, type TowardPromotion, type Verdict } from '../review';
+import { REVIEW_TUNING, ratingFor, verdictOf, type Measure, type Standing, type TowardPromotion, type Verdict } from '../review';
 import { RATING_TONES, bandWord } from './bands';
 import { h, type Child } from './dom';
 import { RATINGS } from '../sim';
@@ -383,7 +383,18 @@ function reviewCounts(level: AnyLevel | undefined, run: Run, renderer: LevelRend
       const verdict = verdictOf(m);
       return h('li', { 'data-measure': m.id }, `${renderer.measureName(view, m.id) ?? m.id}: `, h('span', { 'data-verdict': verdict }, VERDICT_WORDS[verdict]), '.');
     })),
-    h('p', { 'data-field': 'rubric' }, `Your review scores these and your goals, ${n} in all: each counts +1 when it is better than its target or the goal is met, 0 on target, and −1 when it is worse or the goal is not met yet. Exceeds takes ${takes(thresholds.exceeds)} more better than worse; outstanding, ${takes(thresholds.outstanding)}.`));
+    h('p', { 'data-field': 'rubric' }, `Your review scores these and your goals, ${n} in all: each counts +1 when it is better than its target or the goal is met, 0 on target, and −1 when it is worse or the goal is not met yet. Exceeds takes ${takes(thresholds.exceeds)} more better than worse; outstanding, ${takes(thresholds.outstanding)}.`),
+    h('p', { 'data-field': 'tally' }, tallyWords(measures)));
+}
+
+/** The count as things stand: how many better and worse, the score and the rating it reaches on the count alone. */
+// @spec UI-WEEK-040
+function tallyWords(measures: Measure[]): string {
+  const better = measures.filter((m) => verdictOf(m) === 'above').length;
+  const worse = measures.filter((m) => verdictOf(m) === 'below').length;
+  const score = better - worse;
+  const signed = `${score > 0 ? '+' : score < 0 ? '−' : ''}${Math.abs(score)}`;
+  return `As things stand: ${better} better, ${worse} worse, a score of ${signed}, which on the count alone is ${ratingFor(score / measures.length)}.`;
 }
 
 /** The reviews at the active level, in order: each rating in words and as a mark in its tone. */
@@ -807,6 +818,12 @@ export function createApp(root: HTMLElement, options: AppOptions) {
         // @spec UI-WEEK-018
         // One choice rarely moves a band of energy; without this, doing it yourself would look free, at every level and in situations.
         if (after.sim.player.stress > before.sim.player.stress && !chips.some((c) => c.key === 'player:energy')) chips.push({ key: 'player:energy-spent', text: 'You: energy spent', tone: 'bad' });
+        // @spec UI-WEEK-044
+        // A cost in standing the choice names would otherwise never be seen to land, as with energy.
+        const [was, now] = [before.sim.player.reputation, after.sim.player.reputation];
+        if (now !== was && bandWord('reputation', now) === bandWord('reputation', was) && !chips.some((c) => c.key === 'player:reputation')) {
+          chips.push({ key: 'player:reputation-moved', text: `Your reputation: a little ${now < was ? 'down' : 'up'}, still ${bandWord('reputation', now)}`, tone: now < was ? 'bad' : 'good' });
+        }
         reaction = { momentId: command.momentId, chips, passed };
       } else if (command.kind !== 'plan') reaction = null;
       focusScene = !sendOptions.keepFocus;

@@ -72,7 +72,7 @@ choices:
           - { type: value, target: other, field: trust, amount: 4, historyNote: You argued for them in calibration }
           - { type: value, target: player, field: reputation, amount: -4 }
           - { type: value, target: player, field: stress, amount: 4 }
-        aftermath: "It takes the whole afternoon and most of your standing in the room, but both ratings hold. Another manager's engineer takes the drop instead."
+        aftermath: "It takes the whole afternoon and some of your standing in the room, but both ratings hold. Another manager's engineer takes the drop instead."
         debrief: "Winning both spends goodwill you will want back next quarter. The curve doesn't grow; someone else's person paid for it."
       - id: both-lost
         effects:
@@ -104,7 +104,7 @@ choices:
           - { type: value, target: other, field: trust, amount: 4, historyNote: You argued for them in calibration }
           - { type: value, target: player, field: reputation, amount: -8 }
           - { type: value, target: player, field: stress, amount: 4 }
-        aftermath: "It takes the whole afternoon and most of your standing in the room, but both ratings hold. Another manager's engineer takes the drop instead."
+        aftermath: "It takes the whole afternoon and some of your standing in the room, but both ratings hold. Another manager's engineer takes the drop instead."
         debrief: "Winning both spends goodwill you will want back next quarter. The curve doesn't grow; someone else's person paid for it."
       - id: both-lost
         effects:

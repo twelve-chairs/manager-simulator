@@ -1,4 +1,4 @@
-import { compareCodeUnits, type Effect, type SimState } from '../../sim';
+import { TUNING, compareCodeUnits, troubles, type Effect, type SimState } from '../../sim';
 import { action, band, isEngineer, listOf, nameOf, personEffect, playerEffect, projectEffect, teamEngineers, teamProjects } from './core';
 import { STRESS_WORDS } from './goals';
 import { HABIT_CAUSE, LINE_TUNING } from './tuning';
@@ -104,10 +104,17 @@ function breatherPace(s: LineState, sim: SimState, id: string, from: { week: num
     const left = Math.max(1, Math.ceil((stress - LINE_TUNING.bandEdges[1]! + 1) / perWeek));
     return ` At this pace, about ${left} more ${left === 1 ? 'week' : 'weeks'} until they’re rested.`;
   }
-  const totals: Partial<Record<StressCause, number>> = {};
+  const totals: Partial<Record<StressCause | 'trouble', number>> = {};
   for (const w of s.recentWeeks) if (w.week >= from.week) for (const [c, n] of Object.entries(w.stress[id] ?? {})) totals[c as StressCause] = (totals[c as StressCause] ?? 0) + n;
+  const words: Record<string, string> = { ...STRESS_CAUSE_WORDS };
+  // A project behind or overdue adds to the whole team's stress every week, which no habit causes and the counts above miss.
+  const team = sim.teams[s.teamId];
+  if (team && troubles(sim, team) > 0) {
+    totals.trouble = TUNING.troubleStressPerWeek * (sim.week - from.week);
+    words.trouble = 'projects running behind or overdue';
+  }
   const [top] = Object.entries(totals).filter(([, n]) => n > 0).sort(([a, x], [b, y]) => y - x || compareCodeUnits(a, b));
-  return ` Other things are adding as much as the breather takes off${top ? `, mostly ${STRESS_CAUSE_WORDS[top[0] as StressCause]}` : ''}.`;
+  return ` Other things are adding as much as the breather takes off${top ? `, mostly ${words[top[0]]}` : ''}.`;
 }
 
 /** The stress band from which the breather's *most stressed* setting rests someone: busy, the first that is not rested. */

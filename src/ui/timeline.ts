@@ -67,13 +67,20 @@ export function projectTimeline(p: TimelineProject, week: number, range: { from:
   return svg;
 }
 
-/** The forecast in words, in the weeks players count from 1: "on pace for week 12", or "on pace for week 15, 2 weeks late". */
+/** How far a forecast lands from its deadline: ", 2 weeks late", ", 3 weeks to spare", or nothing in the deadline week itself. */
+function slackWords(land: number, deadlineWeek: number): string {
+  const off = land - deadlineWeek;
+  if (off === 0) return '';
+  const n = Math.abs(off);
+  return `, ${n} week${n === 1 ? '' : 's'} ${off > 0 ? 'late' : 'to spare'}`;
+}
+
+/** The forecast in words, in the weeks players count from 1: "on pace for week 12, 3 weeks to spare", or "on pace for week 15, 2 weeks late". */
 // @spec UI-LINE-020
 export function forecastWords(p: TimelineProject, week: number): string | null {
   const land = forecastWeek(p, week);
   if (land === null) return null;
-  const late = land - p.deadlineWeek;
-  return `on pace for week ${land + 1}${late > 0 ? `, ${late} week${late === 1 ? '' : 's'} late` : ''}`;
+  return `on pace for week ${land + 1}${slackWords(land, p.deadlineWeek)}`;
 }
 
 /** The level's turn, for words: its name, its length in weeks, and the week the level began, from which turns count. */
@@ -87,13 +94,12 @@ export interface TurnWords {
  * The forecast in the level's turns, counted from 1 at the level's start as deadlines are: "on pace for month 7", or
  * "on pace for month 7, 5 weeks late", the lateness in weeks since a turn is too coarse to say it.
  */
-// @spec UI-SENIOR-023, UI-DIR-023
+// @spec UI-SENIOR-023, UI-DIR-023, UI-VP-020
 export function forecastTurnWords(p: TimelineProject, week: number, turn: TurnWords): string | null {
   const land = forecastWeek(p, week);
   if (land === null) return null;
-  const late = land - p.deadlineWeek;
   const n = Math.floor((land - turn.levelStartWeek) / turn.weeks) + 1;
-  return `on pace for ${turn.name} ${n}${late > 0 ? `, ${late} week${late === 1 ? '' : 's'} late` : ''}`;
+  return `on pace for ${turn.name} ${n}${slackWords(land, p.deadlineWeek)}`;
 }
 
 /** A week as the level counts it, from 1: "week 12" at the line manager, else the turn it falls in ("month 3"). */

@@ -14,7 +14,7 @@ export function verdictOf(m: Measure): Verdict {
 
 /** The highest rating whose threshold the score reaches. */
 // @spec REVIEW-RATE-002
-function ratingFor(score: number): Rating {
+export function ratingFor(score: number): Rating {
   const t = REVIEW_TUNING.thresholds;
   if (score >= t.outstanding) return 'outstanding';
   if (score >= t.exceeds) return 'exceeds';
