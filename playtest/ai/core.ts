@@ -53,6 +53,8 @@ export const AI_TUNING = {
   maxDecisions: { promotion: 240, director: 720, end: 900 },
   /** Turns played at a new level before the interview that follows a promotion. */
   turnsAfterPromotion: 3,
+  /** The share of a level's decisions with no valid reply above which the batch summary calls that level not judged. */
+  unjudgedShare: 0.5,
   /** The reply allowance, in tokens, of a request, and of an interview asked again after a reply that could not be read. */
   replyTokens: 16000,
   interviewRetryTokens: 32000,
@@ -527,8 +529,23 @@ export interface BatchRun {
   interviews: { when: string; interview: Interview }[];
 }
 
+/** For each level a run reached, in order, its decisions and how many of them had no valid reply; a promotion's decision counts at the level it promotes to. */
+// @spec PLAY-AI-023
+export function unansweredByLevel(steps: Step[]): { level: string; decisions: number; unanswered: number }[] {
+  const out: { level: string; decisions: number; unanswered: number }[] = [];
+  let level = 'line manager';
+  for (const s of steps) {
+    if (s.turn === 'Promotion') level = /promoted to (.+?)\.?$/i.exec(s.title)?.[1] ?? level;
+    let at = out.at(-1);
+    if (at?.level !== level) out.push((at = { level, decisions: 0, unanswered: 0 }));
+    at.decisions++;
+    if (s.reply === null) at.unanswered++;
+  }
+  return out;
+}
+
 /** The batch summary: a row per seed, the batch's totals, then each interview question with every seed's answer. */
-// @spec PLAY-AI-015, PLAY-AI-022
+// @spec PLAY-AI-015, PLAY-AI-022, PLAY-AI-023
 export function renderBatchSummary(batch: string, runs: BatchRun[], refused?: string): string {
   const sorted = [...runs].sort((a, b) => a.info.seed - b.info.seed);
   const tokens = (r: BatchRun) => r.info.tokens.input + r.info.tokens.cacheRead + r.info.tokens.cacheWrite;
@@ -537,11 +554,17 @@ export function renderBatchSummary(batch: string, runs: BatchRun[], refused?: st
     '',
     `${sorted.length} seeds, ${sorted[0]?.info.model ?? ''}.`,
     '',
-    '| Seed | How far it got | Decisions | Requests | Tokens in / out | Notable | Report |',
-    '|---|---|---|---|---|---|---|',
-    ...sorted.map((r) => `| ${r.info.seed} | ${r.info.reached.replace(/\|/g, '/')} | ${r.steps.length} | ${r.info.requests} | ${tokens(r)} / ${r.info.tokens.output} | ${notableSteps(r.steps).length} | ${r.report} |`),
+    '| Seed | How far it got | Decisions | No valid reply | Requests | Tokens in / out | Notable | Report |',
+    '|---|---|---|---|---|---|---|---|',
+    ...sorted.map((r) => `| ${r.info.seed} | ${r.info.reached.replace(/\|/g, '/')} | ${r.steps.length} | ${unansweredByLevel(r.steps).map((l) => `${l.level} ${l.unanswered}/${l.decisions}`).join(', ')} | ${r.info.requests} | ${tokens(r)} / ${r.info.tokens.output} | ${notableSteps(r.steps).length} | ${r.report} |`),
     '',
     `**Total:** ${sorted.reduce((n, r) => n + r.info.requests, 0)} requests, ${sorted.reduce((n, r) => n + tokens(r), 0)} input and ${sorted.reduce((n, r) => n + r.info.tokens.output, 0)} output tokens.`,
+    // A level played mostly on fallbacks tells about a player who never answered, not the game.
+    ...sorted.flatMap((r) =>
+      unansweredByLevel(r.steps)
+        .filter((l) => l.unanswered > l.decisions * AI_TUNING.unjudgedShare)
+        .map((l) => `\n**Not judged:** seed ${r.info.seed} at ${l.level}: Claude gave no valid reply to ${l.unanswered} of ${l.decisions} decisions there, so it was played on fallbacks. Read that seed's answers about ${l.level} as a player who never answered.`),
+    ),
     ...(refused ? ['', `**Stopped on refusals:** ${refused}. The batch's other runs stopped before their next decision, and runs not yet begun were not started.`] : []),
     '',
     '> The players were language models, not people: set their answers beside human sessions, not in place of them.',

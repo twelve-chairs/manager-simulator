@@ -451,7 +451,9 @@ export function beginMonth(level: SeniorState, sim: SimState): SeniorState {
   ];
   // The fourth team, once the group has run a year.
   if (!s.restructured && s.teamIds.length === 3 && monthOf(s, sim) >= T.restructureMonth) {
-    drafts.push({ kind: 'restructuring', title: 'A fourth team', text: 'Your manager wants your group to take on a fourth team. It needs a manager.', choices: CHOICES.restructuring });
+    // @spec SENIOR-MOMENT-041
+    const last = (s.restructureWaited ?? 0) === T.restructureWaits - 1 ? " This is the last time they'll ask: if it waits again, the team goes to another group." : '';
+    drafts.push({ kind: 'restructuring', title: 'A fourth team', text: `Your manager wants your group to take on a fourth team. It needs a manager.${last}`, choices: CHOICES.restructuring });
   }
   // @spec SENIOR-MOMENT-022
   // A month holds only a few everyday moments; the rest wait, their state untouched, to come again when it holds room.

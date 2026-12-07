@@ -134,6 +134,9 @@ export const SENIOR_TUNING = {
   /** Restructuring: the month it is offered from, and the skill a team loses when its strongest is promoted out. */
   restructureMonth: 12,
   restructureSkill: 5,
+  /** Months the restructuring can be let wait before the fourth team goes to another group, and the standing that costs. */
+  restructureWaits: 3,
+  restructureLapseReputation: 3,
   /** Promoting a replacement from the team: the new manager's management skill, their trust (they know the team and the player), and the skill the team loses. */
   promotedSkill: [30, 39] as const,
   promotedTrust: 65,

@@ -241,6 +241,16 @@ export function endMonth(level: SeniorState, sim0: SimState): Result<{ level: Se
   for (const x of s.moments) if (x.kind === 'finalEvaluation' && x.status === 'open') s.heldEvaluations = s.heldEvaluations.filter((id) => id !== x.managerId);
   // Moments left unanswered are let wait.
   s.moments = s.moments.map((x) => (x.status === 'open' ? { ...x, status: 'waited' as const } : x));
+  // @spec SENIOR-MOMENT-041
+  // An offer of a fourth team does not wait for ever: let wait long enough, it goes to another group.
+  if (s.moments.some((x) => x.kind === 'restructuring' && x.status === 'waited')) {
+    s.restructureWaited = (s.restructureWaited ?? 0) + 1;
+    if (s.restructureWaited >= T.restructureWaits) {
+      s.restructured = true;
+      sim = apply(sim, [{ type: 'value', target: { kind: 'player' }, field: 'reputation', amount: -T.restructureLapseReputation, cause: rule('senior.restructuring') }], log);
+      s.followUps = [...(s.followUps ?? []), { week: start.week, text: 'Your manager gave the fourth team to another group after it waited three months. Letting it wait read as not wanting it, and it cost you some standing.' }];
+    }
+  }
   // @spec SENIOR-MOMENT-029
   // The cases the room asked about at this month's calibration cost the player standing.
   const asked = s.casesAsked ?? [];

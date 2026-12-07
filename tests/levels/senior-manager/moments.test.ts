@@ -753,6 +753,33 @@ describe('a month’s moments', () => {
     expect(kinds(beginMonth(beginMonth(level, rated), next))).not.toContain('approval');
   });
 
+  // @spec SENIOR-MOMENT-041
+  it('lets the fourth team go to another group after three months let wait, saying so the month before, at a cost in standing', () => {
+    const { level, sim } = calm(8);
+    const LAST = " This is the last time they'll ask: if it waits again, the team goes to another group.";
+    const LAPSED = 'Your manager gave the fourth team to another group after it waited three months. Letting it wait read as not wanting it, and it cost you some standing.';
+    let l = level;
+    let at = edit(sim, (s) => (s.week = level.startWeek + 48));
+    for (let waited = 0; waited < T.restructureWaits; waited++) {
+      l = beginMonth(l, at);
+      const r = find(l, 'restructuring');
+      expect(r.text.endsWith(LAST)).toBe(waited === T.restructureWaits - 1);
+      const ended = endMonth(l, at);
+      if (!ended.ok) throw new Error(ended.error);
+      const recap = ended.recap as { changes: { followUps: string[] } };
+      expect(recap.changes.followUps.includes(LAPSED)).toBe(waited === T.restructureWaits - 1);
+      if (waited === T.restructureWaits - 1) {
+        // the same month's end, with the offer not there to lapse, keeps the standing
+        const without = endMonth({ ...l, moments: l.moments.filter((m) => m.kind !== 'restructuring') }, at);
+        if (!without.ok) throw new Error(without.error);
+        expect(ended.sim.player.reputation).toBe(Math.max(0, without.sim.player.reputation - T.restructureLapseReputation));
+      }
+      l = ended.level;
+      at = edit(ended.sim, (s) => (s.week += 4));
+    }
+    expect(kinds(beginMonth(l, at))).not.toContain('restructuring');
+  });
+
   // @spec SENIOR-MOMENT-009
   it('offers a fourth team after a year: promote its manager from a team, or hire one who starts next month', () => {
     const { level, sim } = calm(8);

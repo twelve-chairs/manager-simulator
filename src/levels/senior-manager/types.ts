@@ -204,6 +204,8 @@ export interface SeniorState {
   settledDisputes: { teams: [string, string]; week: number }[];
   /** Whether the group has been offered its fourth team. */
   restructured: boolean;
+  /** Months the restructuring has been let wait. */
+  restructureWaited?: number;
   /** Per team id: the week a manager hired from outside starts leading it; until then the team is leaderless. */
   arriving: Record<string, number>;
   /** Managers on a plan whose third low rating is held for a final evaluation. */

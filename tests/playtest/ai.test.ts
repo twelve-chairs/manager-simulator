@@ -365,7 +365,7 @@ describe('the AI playtester', () => {
       { report: 'r-137.md', info: info(137, 'line manager'), steps: [confused], interviews: interview('Design reviews.\n\nEvery week.') },
     ]);
     expect(summary).toMatch(/^# AI playtest batch b1/);
-    expect(summary.indexOf('| 137 | line manager | 1 | 10 | 155 / 20 | 1 | r-137.md |')).toBeLessThan(summary.indexOf('| 138 | promoted to VP | 0 | 10 | 155 / 20 | 0 | r-138.md |'));
+    expect(summary.indexOf('| 137 | line manager | 1 | line manager 0/1 | 10 | 155 / 20 | 1 | r-137.md |')).toBeLessThan(summary.indexOf('| 138 | promoted to VP | 0 |  | 10 | 155 / 20 | 0 | r-138.md |'));
     expect(summary).toContain('**Total:** 20 requests, 310 input and 40 output tokens.');
     expect(summary).toMatch(/### What was the most tedious\?\n\n- \*\*Seed 137\*\*: Design reviews\. Every week\.\n- \*\*Seed 138\*\*: Night pages \| again\./);
   });
@@ -376,5 +376,23 @@ describe('the AI playtester', () => {
     const runs = [{ report: 'r-1.md', info, steps: [], interviews: [] }];
     expect(renderBatchSummary('b1', runs)).not.toMatch(/Stopped on refusals/);
     expect(renderBatchSummary('b1', runs, 'Claude refused 5 requests in a row (x)')).toContain('**Stopped on refusals:** Claude refused 5 requests in a row (x). The batch\'s other runs stopped before their next decision, and runs not yet begun were not started.');
+  });
+
+  // @spec PLAY-AI-023
+  it('counts the decisions with no valid reply at each level, and names a level played mostly on fallbacks as not judged', () => {
+    const info = (seed: number) => ({ version: 'v1', persona: 'new-manager' as const, seed, model: 'm', reached: 'promoted to senior manager', requests: 5, tokens: { input: 1, output: 0, cacheRead: 0, cacheWrite: 0 }, batch: 'b1' });
+    const step = (n: number, turn: string, title: string, unanswered: boolean): Step => ({ n, turn, title, screen: '', reply: unanswered ? null : reply(), action: { kind: 'wait' }, ...(unanswered && { note: 'no valid reply after two tries' }) });
+    const played = [step(1, 'Week 1', 'A', false), step(2, 'Week 2', 'B', true), step(3, 'Week 3', 'C', false), step(4, 'Promotion', "You've been promoted to senior manager", true), step(5, 'Month 1', 'D', true), step(6, 'Month 2', 'E', false)];
+    const answered = [step(1, 'Week 1', 'A', false), step(2, 'Promotion', "You've been promoted to senior manager", false)];
+    const summary = renderBatchSummary('b1', [
+      { report: 'r-1.md', info: info(1), steps: played, interviews: [] },
+      { report: 'r-2.md', info: info(2), steps: answered, interviews: [] },
+    ]);
+    expect(summary).toContain('| Seed | How far it got | Decisions | No valid reply | Requests |');
+    expect(summary).toContain('| 1 | promoted to senior manager | 6 | line manager 1/3, senior manager 2/3 | 5 |');
+    expect(summary).toContain('| 2 | promoted to senior manager | 2 | line manager 0/1, senior manager 0/1 | 5 |');
+    expect(summary).toContain('**Not judged:** seed 1 at senior manager: Claude gave no valid reply to 2 of 3 decisions there, so it was played on fallbacks. Read that seed\'s answers about senior manager as a player who never answered.');
+    // a half is not more than half
+    expect(summary).not.toMatch(/Not judged:\*\* seed 1 at line manager|Not judged:\*\* seed 2/);
   });
 });
