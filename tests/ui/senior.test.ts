@@ -837,4 +837,11 @@ describe('calibration in pictures', () => {
       expect($(b, ':scope > svg').getAttribute('aria-hidden')).toBe('true');
     }
   });
+
+  // @spec UI-REVIEW-016
+  it('tells, under a team motivation or stress the review missed, that the review reads each team as it is, not as its manager tells it', () => {
+    const told = '; the review reads each team as it is, which a manager who struggles or doesn\'t trust you tells you is better: close oversight and skip-levels show you how it really is';
+    for (const id of ['motivation', 'stress']) expect(seniorManagerRenderer.measureLever(id)?.endsWith(told)).toBe(true);
+    expect(seniorManagerRenderer.measureLever('managerGrowth')).not.toContain('as it is');
+  });
 });

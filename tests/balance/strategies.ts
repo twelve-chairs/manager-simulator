@@ -103,6 +103,18 @@ export const BETTER_CHOICES: Record<string, string> = {
   'vp-director-ready': 'stretch',
   'vp-keynote': 'send-lead',
   'vp-keynote-later': 'send-lead',
+  'senior-never-on-leave': 'acting',
+  'senior-transfer-request': 'talk-first',
+  'senior-dashboard-too-good': 'ask',
+  'senior-two-want-one-hire': 'need',
+  'director-cloud-bill': 'owner',
+  'director-deputy': 'name',
+  'director-promo-committee': 'coach',
+  'director-vendor-outage': 'own',
+  'vp-security-incident': 'disclose',
+  'vp-offsite': 'directors-design',
+  'vp-acquired-team': 'pair',
+  'vp-freeze-exception': 'hold',
 };
 
 /** A band, as the view gives it: 2 is "okay" energy and "busy" stress. */

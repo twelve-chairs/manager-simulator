@@ -470,12 +470,16 @@ export const OVER_CURVE_NEXT = ' Settle over it, and choose here whether to argu
 /** The same when the room would not hold an exception. */
 export const OVER_CURVE_TRIM = ' Settle over it, and the room trims to the curve.';
 
+/** The panel shows teams as their managers tell it; the review reads them as they are, and a player held back by it should know why. */
+const AS_IT_IS = "; the review reads each team as it is, which a manager who struggles or doesn't trust you tells you is better: close oversight and skip-levels show you how it really is";
+
 const MEASURE_LEVERS: Record<string, string> = {
   completedOnTime: "teams deliver what they can carry: give new work to a team with room, and answer a manager who escalates a slipping project",
   onScheduleShare: "teams deliver what they can carry: give new work to a team with room, and answer a manager who escalates a slipping project",
   regrettedAttrition: "teams lose people as their stress and motivation slide; a stay conversation keeps a restless manager",
-  motivation: "each team drifts toward what its manager sustains, so a stronger manager keeps a more motivated team",
-  stress: "each team drifts toward what its manager sustains, and stepping in on an escalation eases it at once",
+  // @spec UI-REVIEW-016
+  motivation: `each team drifts toward what its manager sustains, so a stronger manager keeps a more motivated team${AS_IT_IS}`,
+  stress: `each team drifts toward what its manager sustains, and stepping in on an escalation eases it at once${AS_IT_IS}`,
   managerGrowth: "coaching them, in oversight, through escalations and by getting two of them to agree a plan, raises their skill; stepping in doesn't",
   healthHeld: "a team holds up when its manager can sustain it: grow the weaker managers, and keep extra work off a strained team",
   calibrationQuality: "settle each team's ratings on what it delivered; a lenient manager's proposal sits above it",

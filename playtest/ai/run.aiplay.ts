@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { test } from '@playwright/test';
 import { startSeeded } from '../harness';
 import { anthropicClient } from './client';
-import { AI_TUNING, NO_CREDENTIALS, hasCredentials, renderReport, runOptions } from './core';
+import { NO_CREDENTIALS, hasCredentials, renderReport, runOptions } from './core';
 import { batchRefusal, markBatchRefused } from './batch';
 import { playAi } from './run';
 
@@ -12,7 +12,7 @@ import { playAi } from './run';
  * The AI playtester (docs/intent/playtest, The AI Playtester): Claude plays the real page as a newcomer, decision by
  * decision, and answers the human script's questions. Run with `npm run playtest:ai`; options come from AI_PERSONA,
  * AI_SEED or AI_SEEDS (several seeds, such as 137-140,150), AI_WORKERS (runs at once), AI_UNTIL (promotion, director
- * or end), AI_INTERVIEW (each or end), AI_MAX_DECISIONS and AI_MODEL (opus or sonnet, for the decisions).
+ * or end), AI_INTERVIEW (each or end), AI_MAX_DECISIONS, AI_MODEL (opus or sonnet, for the decisions) and AI_INTERVIEW_MODEL (for the interview; the decisions' model if unset).
  */
 const options = runOptions(process.env);
 
@@ -35,7 +35,7 @@ for (const seed of options.seeds) {
     const run = await playAi(page, client, { ...options, batchRefused: refusedBatch });
     if (run.refused && batch) markBatchRefused(dir, batch, run.refused);
 
-    const info = { version, persona: options.persona, seed, model: options.decisionModel === AI_TUNING.model ? AI_TUNING.model : `${options.decisionModel} for decisions, ${AI_TUNING.model} for the interview`, reached: run.reached, requests: client.usage.requests, tokens: client.usage.tokens, ...(process.env.AI_BATCH && { batch: process.env.AI_BATCH }) };
+    const info = { version, persona: options.persona, seed, model: options.decisionModel === options.interviewModel ? options.decisionModel : `${options.decisionModel} for decisions, ${options.interviewModel} for the interview`, reached: run.reached, requests: client.usage.requests, tokens: client.usage.tokens, ...(process.env.AI_BATCH && { batch: process.env.AI_BATCH }) };
     mkdirSync(dir, { recursive: true });
     const name = `${new Date().toISOString().replace(/[:.]/g, '-')}-${options.persona}-${seed}`;
     writeFileSync(join(dir, `${name}.md`), renderReport(info, run.interviews, run.steps));

@@ -23,7 +23,7 @@ export interface AiRun {
 export async function playAi(
   page: Page,
   client: AiClient,
-  options: { persona: Persona; until: 'promotion' | 'director' | 'end'; maxDecisions: number; decisionModel?: string; interview?: InterviewWhen; batchRefused?: () => string | undefined },
+  options: { persona: Persona; until: 'promotion' | 'director' | 'end'; maxDecisions: number; decisionModel?: string; interviewModel?: string; interview?: InterviewWhen; batchRefused?: () => string | undefined },
 ): Promise<AiRun> {
   const system = systemPrompt(options.persona);
   const questions = scriptQuestions(readFileSync(new URL('../HUMAN.md', import.meta.url), 'utf8'));
@@ -38,7 +38,7 @@ export async function playAi(
     const thoughts = steps.flatMap((s) => (s.reply ? [`${s.turn}, ${s.title}: ${s.reply.thinkAloud}`] : []));
     // Each heading on its own as well, for an interview refused whole (PLAY-AI-019).
     const parts = questions.map((q) => ({ heading: q.heading, message: interviewMessage([q], promotions, notebook, thoughts) }));
-    interviews.push({ when, interview: await askInterview(client, system, interviewMessage(questions, promotions, notebook, thoughts), parts) });
+    interviews.push({ when, interview: await askInterview(client, system, interviewMessage(questions, promotions, notebook, thoughts), parts, options.interviewModel ?? AI_TUNING.model) });
   };
   const ORDINAL = ['first', 'second', 'third'];
   /** A promotion's handover: remembered for the interviews, and how far the run got. */

@@ -89,7 +89,7 @@ Friday, the recap tells you who's more stressed, who learned something, and what
 
 - managers as people you coach, oversee, put on a plan or replace, and teams you see as their managers tell it, unless you look for yourself;
 - escalations, staffing, disputes between teams, approvals and a fourth team to take on;
-- written situations about managers: one who wants to go back to engineering, two up for one promotion, a public clash, a rumoured reorg, a hire below the bar, a manager who asks what it takes to step up, feedback that you hover;
+- written situations about managers: one who wants to go back to engineering, two up for one promotion, a public clash, a rumoured reorg, a hire below the bar, a manager who asks what it takes to step up, feedback that you hover, a manager who never takes leave, a transfer request, a dashboard that looks too good, two teams wanting one candidate;
 - calibration before each six-monthly review, and three years to earn the next promotion.
 
 **Director**, promoted again: you choose who leads your old group, then run three groups through their senior managers, a quarter at a time:
@@ -97,7 +97,7 @@ Friday, the recap tells you who's more stressed, who learned something, and what
 - senior managers as people, and groups whose mood you see through a twice-yearly survey, or a listening tour;
 - your executive and two peer directors, whose trust shapes your headcount and your bets;
 - senior managers who each ask for heads, and promise something for them, twice a year beside the strategy bets you give someone to lead, groups to split or merge, and a quarterly review where you choose how honestly to tell a hard quarter, or who gets the credit for a good one;
-- written situations about running an organization: a peer taking credit, the executive's pet project, a specialty group asking for time, a leak from your staff meeting.
+- written situations about running an organization: a peer taking credit, the executive's pet project, a specialty group asking for time, a leak from your staff meeting, the cloud bill, naming a deputy, the promotion committee, a vendor outage.
 
 **VP**, at the top: you choose who leads your old organization, then run three divisions through their directors, a quarter at a time, from a seat on the leadership team:
 
@@ -105,7 +105,7 @@ Friday, the recap tells you who's more stressed, who learned something, and what
 - your CEO and two peer VPs, and a habit that asks which team you put first, your function or the leadership team;
 - annual planning against your peers for one company budget, whose heads your directors each ask for, a company priority each half for one of them to lead, peers who borrow your people and owe you for it, disputes at the leadership table, and one round of cuts to make well or badly;
 - an all-hands when there is news, where you tell the whole function how things stand, or put one division's work in front of everyone;
-- written situations about running a function: a demo for the board, the CEO going around you, a peer recruiting from your division, a reorg rumour, a director ready for more, a conference keynote.
+- written situations about running a function: a demo for the board, the CEO going around you, a peer recruiting from your division, a reorg rumour, a director ready for more, a conference keynote, a security breach, the leadership offsite, an acquired team, an exception to a hiring freeze.
 
 A promotion at the VP completes the run.
 

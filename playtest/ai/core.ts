@@ -385,6 +385,8 @@ export interface RunOptions {
   until: 'promotion' | 'director' | 'end';
   maxDecisions: number;
   decisionModel: string;
+  /** The interview's model: the one AI_INTERVIEW_MODEL names, or else the decisions'. */
+  interviewModel: string;
   interview: InterviewWhen;
 }
 
@@ -416,9 +418,13 @@ export function runOptions(env: Record<string, string | undefined>): RunOptions 
   if (!Number.isInteger(maxDecisions) || maxDecisions < 1) throw new Error('AI_MAX_DECISIONS must be a whole number of at least 1');
   const model = env.AI_MODEL ?? 'opus';
   if (!Object.hasOwn(AI_TUNING.models, model)) throw new Error(`AI_MODEL must be one of ${Object.keys(AI_TUNING.models).join(', ')}`);
+  // @spec PLAY-AI-009
+  // The interview follows the decisions' model unless named: a model that refuses the interview would otherwise lose it.
+  const interviewModel = env.AI_INTERVIEW_MODEL ?? model;
+  if (!Object.hasOwn(AI_TUNING.models, interviewModel)) throw new Error(`AI_INTERVIEW_MODEL must be one of ${Object.keys(AI_TUNING.models).join(', ')}`);
   const interview = (env.AI_INTERVIEW ?? (seeds.length > 1 ? 'end' : 'each')) as InterviewWhen;
   if (interview !== 'each' && interview !== 'end') throw new Error('AI_INTERVIEW must be each or end');
-  return { persona, seeds, until, maxDecisions, decisionModel: AI_TUNING.models[model as keyof typeof AI_TUNING.models], interview };
+  return { persona, seeds, until, maxDecisions, decisionModel: AI_TUNING.models[model as keyof typeof AI_TUNING.models], interviewModel: AI_TUNING.models[interviewModel as keyof typeof AI_TUNING.models], interview };
 }
 
 /** How many runs a batch plays at once (AI_WORKERS), checked. */
@@ -467,21 +473,21 @@ export interface InterviewPart {
  * can be, each heading on its own, so a refusal or a broken reply costs one heading's answer rather than the whole interview.
  */
 // @spec PLAY-AI-011, PLAY-AI-019
-export async function askInterview(client: AiClient, system: string, message: string, parts: InterviewPart[] = []): Promise<Interview> {
-  const first = await client.ask(system, message, InterviewSchema, 'high', AI_TUNING.model);
+export async function askInterview(client: AiClient, system: string, message: string, parts: InterviewPart[] = [], model: string = AI_TUNING.model): Promise<Interview> {
+  const first = await client.ask(system, message, InterviewSchema, 'high', model);
   if (first) return first;
   // @spec PLAY-AI-011
   const reason = () => client.lastFailure && (client.lastError ? `${client.lastFailure}: ${client.lastError}` : client.lastFailure);
   const why = [reason()];
   // A larger allowance, in case the reply was cut off at the end of a long run with many thoughts to draw on.
-  const again = await client.ask(system, message, InterviewSchema, 'high', AI_TUNING.model, AI_TUNING.interviewRetryTokens);
+  const again = await client.ask(system, message, InterviewSchema, 'high', model, AI_TUNING.interviewRetryTokens);
   if (again) return again;
   why.push(reason());
   // @spec PLAY-AI-019
   if (parts.length > 1) {
     const answers: Interview['answers'] = [];
     for (const part of parts) {
-      const reply = await client.ask(system, part.message, InterviewSchema, 'high', AI_TUNING.model);
+      const reply = await client.ask(system, part.message, InterviewSchema, 'high', model);
       if (reply?.answers.length) answers.push(...reply.answers);
       else answers.push({ heading: part.heading, answer: `This part of the interview could not be read${reason() ? ` (${reason()})` : ''}.` });
     }

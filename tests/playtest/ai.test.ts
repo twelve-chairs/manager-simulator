@@ -247,6 +247,10 @@ describe('the AI playtester', () => {
     expect(allowances).toEqual([undefined, AI_TUNING.interviewRetryTokens]);
     allowances.length = 0;
     expect(await askInterview(client([answers]), 'system', 'questions')).toEqual(answers);
+    // asked of the model the run names for its interview
+    const seen = fake([answers as never]);
+    await askInterview(seen, 'system', 'questions', [], AI_TUNING.models.sonnet);
+    expect(seen.models).toEqual([AI_TUNING.models.sonnet]);
     expect(allowances).toHaveLength(1);
     expect((await askInterview(client([null, null]), 'system', 'questions')).answers[0]!.answer).toBe('The interview reply could not be read.');
     // with the reason the client gave for each reply
@@ -339,9 +343,12 @@ describe('the AI playtester', () => {
 
   // @spec PLAY-AI-008
   it('plays one persona to the first promotion by default, and takes options for the rest', () => {
-    expect(runOptions({})).toEqual({ persona: 'new-manager', seeds: [101], until: 'promotion', maxDecisions: AI_TUNING.maxDecisions.promotion, decisionModel: AI_TUNING.models.opus, interview: 'each' });
-    expect(runOptions({ AI_PERSONA: 'sceptic', AI_SEED: '7', AI_UNTIL: 'director', AI_MAX_DECISIONS: '50', AI_MODEL: 'sonnet' })).toEqual({ persona: 'sceptic', seeds: [7], until: 'director', maxDecisions: 50, decisionModel: AI_TUNING.models.sonnet, interview: 'each' });
-    for (const bad of [{ AI_PERSONA: 'robot' }, { AI_UNTIL: 'forever' }, { AI_SEED: '-1' }, { AI_MAX_DECISIONS: '0' }, { AI_MODEL: 'gpt' }, { AI_INTERVIEW: 'never' }]) expect(() => runOptions(bad)).toThrow();
+    expect(runOptions({})).toEqual({ persona: 'new-manager', seeds: [101], until: 'promotion', maxDecisions: AI_TUNING.maxDecisions.promotion, decisionModel: AI_TUNING.models.opus, interviewModel: AI_TUNING.models.opus, interview: 'each' });
+    expect(runOptions({ AI_PERSONA: 'sceptic', AI_SEED: '7', AI_UNTIL: 'director', AI_MAX_DECISIONS: '50', AI_MODEL: 'sonnet' })).toEqual({ persona: 'sceptic', seeds: [7], until: 'director', maxDecisions: 50, decisionModel: AI_TUNING.models.sonnet, interviewModel: AI_TUNING.models.sonnet, interview: 'each' });
+    // the interview follows the decisions' model unless the run names its own
+    expect(runOptions({ AI_MODEL: 'sonnet', AI_INTERVIEW_MODEL: 'opus' }).interviewModel).toBe(AI_TUNING.models.opus);
+    expect(runOptions({ AI_INTERVIEW_MODEL: 'sonnet' })).toMatchObject({ decisionModel: AI_TUNING.models.opus, interviewModel: AI_TUNING.models.sonnet });
+    for (const bad of [{ AI_PERSONA: 'robot' }, { AI_UNTIL: 'forever' }, { AI_SEED: '-1' }, { AI_MAX_DECISIONS: '0' }, { AI_MODEL: 'gpt' }, { AI_INTERVIEW_MODEL: 'gpt' }, { AI_INTERVIEW: 'never' }]) expect(() => runOptions(bad)).toThrow();
   });
 
   // @spec PLAY-AI-013, PLAY-AI-014
