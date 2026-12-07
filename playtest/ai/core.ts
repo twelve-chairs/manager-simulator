@@ -100,12 +100,14 @@ export type Action =
  */
 // @spec PLAY-AI-002, PLAY-AI-003
 export function handlesOf(screen: Screen) {
-  const numbered = <T>(items: T[], prefix = '') => items.map((item, i) => ({ handle: `${prefix}${i + 1}`, item }));
+  const numbered = <T>(items: T[], prefix = '', from = 0) => items.map((item, i) => ({ handle: `${prefix}${from + i + 1}`, item }));
   return {
     choices: numbered(screen.choices),
     habits: numbered(screen.habits, 'H').map(({ handle, item }) => ({ handle, item, settings: numbered(item.options) })),
     moves: numbered(screen.calibration?.moves ?? [], 'M'),
-    settles: numbered(screen.calibration?.settles ?? [], 'S'),
+    // @spec PLAY-AI-016
+    // Ways to settle are buttons on the screen like its choices, so they are numbered on from them.
+    settles: numbered(screen.calibration?.settles ?? [], '', screen.choices.length),
     bets: numbered(screen.funding?.offers ?? [], 'B'),
     groups: numbered(screen.funding?.groups ?? [], 'G'),
   };
@@ -138,7 +140,7 @@ function checkChoose(_screen: Screen, h: Handles, a: ReplyAction): Checked<Actio
   const settle = h.settles.find((x) => x.handle === a.choice);
   if (settle) return { ok: true, value: { kind: 'calibrate', calibrate: {}, settle: settle.item.id } };
   const choice = h.choices.find((x) => x.handle === a.choice);
-  if (!choice) return refuse(`There is no choice "${a.choice}". The choices are: ${listed(h.choices)}.`);
+  if (!choice) return refuse(`There is no choice "${a.choice}". The choices are: ${listed([...h.choices, ...h.settles])}.`);
   return { ok: true, value: { kind: 'choose', choiceId: choice.item.id } };
 }
 
@@ -237,7 +239,7 @@ export function decisionMessage(screen: Screen, notebook: string, lastRead: stri
     `Your notebook:\n${notebook || '(empty: you have just started)'}`,
     ...(lastRead ? [`What you read since your last decision (reactions, recaps and reviews, in order):\n${lastRead}`] : []),
     `The screen now (${screen.turn}):\n${withHeading(screen)}`,
-    `Choices (pick one by its handle in backticks):\n${listChoices(h.choices) || '(none)'}`,
+    `Choices (pick one by its handle in backticks):\n${listChoices([...h.choices, ...h.settles]) || '(none)'}`,
     screen.canWait ? 'You may also let this wait.' : 'This cannot be let wait.',
   ];
   if (h.habits.length) {
@@ -249,7 +251,7 @@ export function decisionMessage(screen: Screen, notebook: string, lastRead: stri
   const list = (xs: { handle: string; item: { label: string } }[]) => xs.map((x) => `- \`${x.handle}\`: ${x.item.label}`).join('\n');
   // The scene's own controls for bets are actions, not listed choices, so the message says how to use them.
   if (screen.calibration) lines.push(`Calibration moves (each moves one head; give a count to move several; moves apply in the order given, so a head moved into a row can be moved on from it):\n${list(h.moves)}`);
-  if (h.settles.length) lines.push(`As the moves stand, the group is over the curve, so settling also answers the room. Ways to settle (give one in "choice" with the "calibrate" action):\n${list(h.settles)}`);
+  if (h.settles.length) lines.push(`As the moves stand, the group is over the curve, so settling also answers the room: choices ${h.settles.map((x) => '`' + x.handle + '`').join(', ')} settle it. To move heads first, use "calibrate" and name one of them in "choice".`);
   if (screen.funding) lines.push(`Bets on offer:\n${list(h.bets)}\nWho could lead one:\n${list(h.groups)}\nTo fund bets, use the "fund" action with up to two bets, each with the group to carry it; the listed choice declines them all.`);
   return lines.join('\n\n');
 }

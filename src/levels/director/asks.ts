@@ -158,7 +158,9 @@ export function hearPromises(s: AskState, sim: SimState, who: string): { told: H
   const lines = told.map((p) => {
     p.heard = true;
     const whose = sim.people[p.leadId] ? `${sim.people[p.leadId]!.name}’s` : 'a leader’s';
-    return p.outcome === 'kept' ? `${who} heard that ${whose} promise held, and trusts you more for it.` : `${who} heard that ${whose} promise didn’t hold. They trust you less for it, and it cost you some standing.`;
+    // Named, so a cost that lands a quarter after the promise can be traced to which one.
+    const promise = `${whose} promise of ${promiseWords(p)}`;
+    return p.outcome === 'kept' ? `${who} heard that ${promise} held, and trusts you more for it.` : `${who} heard that ${promise} didn’t hold. They trust you less for it, and it cost you some standing.`;
   });
   return { told, lines };
 }

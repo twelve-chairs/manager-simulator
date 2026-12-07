@@ -41,7 +41,7 @@ choices:
         aftermath: "{engineer} takes it quietly. \"At least you told me before the letter did.\""
         debrief: "Sometimes the curve wins. Telling someone yourself, with the reason, keeps the trust a letter would cost."
   - id: argue
-    label: "Bring {engineer}'s work to the room and argue for an exception"
+    label: "Bring {engineer}'s work to the room and argue for an exception: it costs standing, and the room won't grant one at the next calibration"
     availableIf:
       all:
         - { presented: calibration, choice: both, withinWeeks: 20, is: 0 }
@@ -100,4 +100,4 @@ choices:
         debrief: "Trading one person's rating for another's makes the curve someone you manage. People notice who paid."
 ---
 
-Calibration is this week, and the curve is tighter than last quarter: there's no top rating left for your team. {engineer} had a quarter that earns one, and will be rated solid unless something gives. You could argue for an exception, which the room grants only to a manager with an excellent reputation, and not to one who argued at the last calibration, or make room by rating {other} lower.
+Calibration is this week, and the curve is tighter than last quarter: there's no top rating left for your team. {engineer} had a quarter that earns one, and will be rated solid unless something gives. You could argue for an exception, which the room grants only to a manager with an excellent reputation, or make room by rating {other} lower.

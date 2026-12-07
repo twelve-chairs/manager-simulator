@@ -317,7 +317,13 @@ function escalationDrafts(s: SeniorState, sim: SimState, surfaced: ReadonlySet<s
   // Only a team with a manager can ask: a leaderless team's strain comes to the player as the manager it needs.
   for (const t of s.teamIds.filter((x) => !surfaced.has(x) && leadOf(s, sim, x))) {
     const reason = escalationReason(s, sim, t, behind);
-    if (reason) drafts.push({ kind: 'escalation', teamId: t, ...(reason.projectId && { projectId: reason.projectId }), title: `${managerName(s, sim, t)} needs help`, text: `${managerName(s, sim, t)} comes to you: ${reason.why}.`, choices: CHOICES.escalation });
+    if (!reason) continue;
+    // @spec SENIOR-MOMENT-042
+    const coached = reason.projectId ? (s.coachedSlips?.[reason.projectId] ?? 0) : 0;
+    const who = managerName(s, sim, t);
+    const what = reason.projectId ? sim.projects[reason.projectId]!.name : '';
+    const failed = coached === 0 ? '' : coached === 1 ? ` You coached ${who} on ${what} last time, and it kept slipping.` : ` You've coached ${who} on ${what} ${coached} times, and it kept slipping.`;
+    drafts.push({ kind: 'escalation', teamId: t, ...(reason.projectId && { projectId: reason.projectId }), title: `${who} needs help`, text: `${who} comes to you: ${reason.why}.${failed}`, choices: CHOICES.escalation });
   }
   const health = (t: string) => sim.teams[t]!.aggregate!;
   const byStress = [...s.teamIds].sort((x, y) => health(y).stress - health(x).stress);
@@ -688,9 +694,15 @@ function askForEvidence(
  * manager, does too when there is time before the deadline, and not when it is near.
  */
 // @spec SENIOR-MOMENT-024
-function slipRecovery({ sim, moment, choiceId, effects, t, m, who }: Pick, skill: number): Picked {
+function slipRecovery({ s, sim, moment, choiceId, effects, t, m, who }: Pick, skill: number): Picked {
   const p = sim.projects[moment.projectId!]!;
   const urgent = p.deadlineWeek - sim.week <= T.urgentWeeks;
+  // @spec SENIOR-MOMENT-042
+  // Coaching that did not pull the project back is remembered, so the next escalation about it can say so; any other answer, or coaching that worked, forgets it.
+  const slips = { ...s.coachedSlips };
+  delete slips[p.id];
+  if (choiceId === 'coach' && (urgent || skill < 1)) slips[p.id] = (s.coachedSlips?.[p.id] ?? 0) + 1;
+  s.coachedSlips = slips;
   const recover = (share: number, ruleId: string) => effects.push(project(p.id, 'progress', Math.round(p.scope * share), ruleId));
   if (choiceId === 'stepIn') {
     recover(T.stepInRecovery, 'senior.stepIn');

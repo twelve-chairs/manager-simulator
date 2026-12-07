@@ -22,7 +22,7 @@ function fakeClient(): AiClient & { asked: string[] } {
       const bet = /Bets on offer:\n- `([^`]+)`[\s\S]*Who could lead one:\n- `([^`]+)`/.exec(user);
       const move = /Calibration moves[^\n]*\n- `([^`]+)`/.exec(user);
       // Over the curve, the last way to settle: letting the room trim.
-      const settle = /Ways to settle[^\n]*\n(?:- `[^`]+`[^\n]*\n)*- `([^`]+)`/.exec(user)?.[1] ?? '';
+      const settle = /choices ((?:`[^`]+`, )*)`([^`]+)` settle it/.exec(user)?.[2] ?? '';
       const none = { fund: [], calibrate: [] };
       let action: Record<string, unknown> = { ...none, kind: 'choose', choice };
       if (bet) action = { ...none, kind: 'fund', choice: '', fund: [{ bet: bet[1], group: bet[2] }] };

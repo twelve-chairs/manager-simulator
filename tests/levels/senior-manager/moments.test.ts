@@ -388,6 +388,35 @@ describe('a month’s moments', () => {
     expect(crowded.lastApproval[b]).toBe(start.lastApproval[b]);
   });
 
+  // @spec SENIOR-MOMENT-042
+  it('tells the player, at a slipping project\'s next escalation, that coaching on it last time did not pull it back', () => {
+    const { level, sim } = calm(2);
+    const later = edit(sim, (s) => (s.week += 12));
+    const l = beginMonth(level, later);
+    const e = l.moments.filter((m) => m.kind === 'escalation').find((m) => m.projectId)!;
+    const p = later.projects[e.projectId!]!;
+    const who = later.people[leader(later, e.teamId!)]!.name;
+    const near = edit(later, (s) => (s.projects[p.id]!.deadlineWeek = s.week + T.urgentWeeks));
+    // coaching that does not pull it back is remembered, and said at the next escalation about it
+    const again = (r: { level: SeniorState; sim: SimState }) => {
+      const ended = endMonth(r.level, r.sim);
+      if (!ended.ok) throw new Error(ended.error);
+      const next = beginMonth(ended.level, ended.sim);
+      return { level: next, sim: ended.sim, e: next.moments.find((m) => m.kind === 'escalation' && m.projectId === p.id) };
+    };
+    const once = again(answer(l, near, e, 'coach'));
+    expect(once.e?.text.endsWith(`You coached ${who} on ${p.name} last time, and it kept slipping.`)).toBe(true);
+    const twice = again(answer(once.level, once.sim, once.e!, 'coach'));
+    expect(twice.e?.text.endsWith(`You've coached ${who} on ${p.name} 2 times, and it kept slipping.`)).toBe(true);
+    // stepping in clears it
+    const stepped = again(answer(twice.level, twice.sim, twice.e!, 'stepIn'));
+    expect(stepped.e?.text ?? '').not.toMatch(/kept slipping\.$/);
+    // coaching that pulls it back is not remembered
+    const far = edit(later, (s) => (s.projects[p.id]!.deadlineWeek = s.week + T.urgentWeeks + 12));
+    const pulled = again(answer(l, far, e, 'coach'));
+    expect(pulled.e?.text ?? '').not.toMatch(/kept slipping\.$/);
+  });
+
   // @spec SENIOR-MOMENT-024
   it('lets stepping in pull a slipping project back at once, and coaching only while there is time before its deadline', () => {
     const { level, sim } = calm(2);

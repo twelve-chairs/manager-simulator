@@ -321,8 +321,8 @@ describe('promises made for heads', () => {
     expect(promisesSettled({ ...d.level, promises: [p(g1, { kind: 'keep', outcome: 'kept' }), p(g2, { outcome: 'open' })] }, later)).toEqual([{ leadId: leaderOf(d.sim, g1), text: `${who} promised no more than one more person leaving for 2 heads. It held.` }]);
     expect(promisesSettled({ ...d.level, promises: [p(g1, { kind: 'keep', count: 1, outcome: 'broken' })] }, later)[0]!.text).toMatch(/for 1 head\. It didn’t hold\.$/);
     expect(promisesSettled(heard('kept').level, later)).toEqual([]);
-    expect(heard('kept').recap.changes.promises).toEqual([`Your executive heard that ${who}’s promise held, and trusts you more for it.`]);
-    expect(heard('broken').recap.changes.promises).toEqual([`Your executive heard that ${who}’s promise didn’t hold. They trust you less for it, and it cost you some standing.`]);
+    expect(heard('kept').recap.changes.promises).toEqual([`Your executive heard that ${who}’s promise of no more than one more person leaving held, and trusts you more for it.`]);
+    expect(heard('broken').recap.changes.promises).toEqual([`Your executive heard that ${who}’s promise of no more than one more person leaving didn’t hold. They trust you less for it, and it cost you some standing.`]);
     const r = heard('kept');
     expect(ok(endQuarter(beginQuarter(r.level, at(later, 13)), at(later, 13))).recap.changes.promises).toBeUndefined();
   });

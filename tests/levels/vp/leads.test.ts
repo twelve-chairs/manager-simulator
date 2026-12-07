@@ -114,7 +114,7 @@ describe('the year’s heads', () => {
     const card = { ...level, moments: [moment({ kind: 'planning', planned: 8, asks: [ask(d, 1)] })] };
     expect(vpView(card, later).moments[0]!.settled).toHaveLength(1);
     const ended = ok(endQuarter(level, later));
-    expect(ended.recap.changes.promises).toEqual([`Your CEO heard that ${d.sim.people[lead]!.name}’s promise held, and trusts you more for it.`]);
+    expect(ended.recap.changes.promises).toEqual([`Your CEO heard that ${d.sim.people[lead]!.name}’s promise of no more than 6 more people leaving held, and trusts you more for it.`]);
     const broken = settled(52, 7);
     expect(ok(endQuarter(broken.level, broken.later)).log.some((e) => e.target.kind === 'player' && e.field === 'reputation' && Number(e.after) < Number(e.before))).toBe(true);
     expect(vpPromisesSettled(ended.level, later)).toEqual([]);

@@ -204,6 +204,8 @@ export interface SeniorState {
   settledDisputes: { teams: [string, string]; week: number }[];
   /** Whether the group has been offered its fourth team. */
   restructured: boolean;
+  /** Per project id: how many times running the player coached its manager on it without pulling it back. */
+  coachedSlips?: Record<string, number>;
   /** Months the restructuring has been let wait. */
   restructureWaited?: number;
   /** Per team id: the week a manager hired from outside starts leading it; until then the team is leaderless. */

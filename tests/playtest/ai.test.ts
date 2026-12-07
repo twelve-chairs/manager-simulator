@@ -130,16 +130,18 @@ describe('the AI playtester', () => {
   });
 
   // @spec PLAY-AI-016
-  it('asks how to settle a calibration over the curve, by its own handles, and passes it on', () => {
+  it('lists the ways to settle a calibration over the curve among the choices, numbered on, and passes the one named on', () => {
     const settles = [{ id: 'argue', label: 'Settle, and argue for an exception: it spends your reputation' }, { id: 'trim', label: 'Settle, and let the room trim to the curve' }];
     const over = moment({ calibration: { moves: [{ id: 't1:outstanding:exceeds', label: 'Platform: outstanding down to exceeds' }], settles } });
-    expect(decisionMessage(over, '', '')).toContain('- `S2`: Settle, and let the room trim to the curve');
-    expect(checkReply(over, reply({}, { kind: 'calibrate', choice: 'S2', calibrate: [] }))).toMatchObject({ ok: true, action: { kind: 'calibrate', calibrate: {}, settle: 'trim' } });
+    // the moment's two choices are 1 and 2, so the ways to settle are 3 and 4
+    expect(decisionMessage(over, '', '')).toMatch(/- `2`: Ask what would make the job worth staying for\n- `3`: Settle, and argue for an exception: it spends your reputation\n- `4`: Settle, and let the room trim to the curve/);
+    expect(checkReply(over, reply({}, { kind: 'calibrate', choice: '4', calibrate: [{ move: 'M1', count: 1 }] }))).toMatchObject({ ok: true, action: { kind: 'calibrate', calibrate: { 't1:outstanding:exceeds': 1 }, settle: 'trim' } });
+    expect(checkReply(over, reply({}, { kind: 'calibrate', choice: '4', calibrate: [] }))).toMatchObject({ ok: true, action: { kind: 'calibrate', calibrate: {}, settle: 'trim' } });
     const missing = checkReply(over, reply({}, { kind: 'calibrate', choice: '', calibrate: [] }));
     expect(missing.ok).toBe(false);
-    if (!missing.ok) expect(missing.reason).toContain('S1, S2');
+    if (!missing.ok) expect(missing.reason).toContain('3, 4');
     // named as a choice, a way to settle settles that way with no heads moved
-    expect(checkReply(over, reply({}, { kind: 'choose', choice: 'S1', calibrate: [] }))).toMatchObject({ ok: true, action: { kind: 'calibrate', calibrate: {}, settle: 'argue' } });
+    expect(checkReply(over, reply({}, { kind: 'choose', choice: '3', calibrate: [] }))).toMatchObject({ ok: true, action: { kind: 'calibrate', calibrate: {}, settle: 'argue' } });
     const bets = moment({ funding: { offers: [{ id: 'bo1', label: 'A' }, { id: 'bo2', label: 'B' }, { id: 'bo3', label: 'C' }], groups: [{ id: 'g1', label: 'P' }] } });
     expect(checkReply(bets, reply({}, { kind: 'fund', choice: '', fund: [{ bet: 'B1', group: 'G1' }] }))).toMatchObject({ ok: true, action: { kind: 'fund', fund: { bo1: 'g1' } } });
     expect(checkReply(bets, reply({}, { kind: 'fund', choice: '', fund: [{ bet: 'B1', group: 'G1' }, { bet: 'B2', group: 'G1' }, { bet: 'B3', group: 'G1' }] })).ok).toBe(false);
