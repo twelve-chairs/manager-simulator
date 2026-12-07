@@ -112,13 +112,16 @@ export interface MomentDetails {
 }
 
 /** What a career level contributes to the week screen. */
+/** Which way a choice moved a project's risk, tech debt or progress in the simulation: 1 up, -1 down, 0 not at all. */
+export type ProjectShift = (projectId: string, field: 'risk' | 'techDebt' | 'progress') => number;
+
 export interface LevelRenderer {
   panels(ctx: ScreenContext): Child;
   /** The habit controls for Before Monday, each with a line on what it does. */
   habits(ctx: ScreenContext): Child;
   moment(ctx: ScreenContext, momentId: string): MomentDetails | undefined;
   /** Chips for a choice's effects, from the level's view before and after; `rose` says whether a person's stress rose under the bands. */
-  chips(before: unknown, after: unknown, rose?: (personId: string) => boolean): Chip[];
+  chips(before: unknown, after: unknown, rose?: (personId: string) => boolean, shift?: ProjectShift): Chip[];
   /** The level's part of the recap: what changed, shown at once, and the routine, folded into The whole week. */
   recap(run: Run, recap: unknown): { changes: Child; routine: Child };
   /** The turn just ended's most telling change with its cause, in one line, for the next turn's first moment; none when nothing has a cause. */
@@ -814,7 +817,9 @@ export function createApp(root: HTMLElement, options: AppOptions) {
         const passed = after.week.filter((m) => m.status === 'expired' && m.id !== command.momentId && before.week.find((x) => x.id === m.id)?.status === 'open');
         // @spec UI-WEEK-019
         const rose = (id: string) => (after.sim.people[id]?.stress ?? 0) > (before.sim.people[id]?.stress ?? Number.POSITIVE_INFINITY);
-        const chips = found.renderer.chips(found.level.view(before.level, before.sim), found.level.view(after.level, after.sim), rose);
+        // @spec UI-WEEK-045
+        const shift: ProjectShift = (id, field) => Math.sign((after.sim.projects[id]?.[field] ?? 0) - (before.sim.projects[id]?.[field] ?? 0));
+        const chips = found.renderer.chips(found.level.view(before.level, before.sim), found.level.view(after.level, after.sim), rose, shift);
         // @spec UI-WEEK-018
         // One choice rarely moves a band of energy; without this, doing it yourself would look free, at every level and in situations.
         if (after.sim.player.stress > before.sim.player.stress && !chips.some((c) => c.key === 'player:energy')) chips.push({ key: 'player:energy-spent', text: 'You: energy spent', tone: 'bad' });

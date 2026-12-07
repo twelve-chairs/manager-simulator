@@ -717,6 +717,55 @@ describe('the scene', () => {
     expect(edge.querySelector('[data-scene] [data-chip="player:reputation-moved"]')).toBeNull();
   });
 
+  // @spec UI-WEEK-045
+  it('shows a project a choice changed, without moving its bands, as a little riskier, less tech debt or ground lost', () => {
+    const tending = sit({
+      id: 'tending',
+      priority: 'urgent',
+      roles: [{ name: 'engineer', kind: 'person' }, { name: 'project', kind: 'project', where: { value: 'project.status', is: 'active' } }],
+      choices: [
+        {
+          id: 'polish',
+          label: 'Polish {project}',
+          outcomes: [{ id: 'polished', effects: [{ type: 'value', target: 'project', field: 'techDebt', amount: -4 }, { type: 'value', target: 'project', field: 'risk', amount: 3 }, { type: 'value', target: 'project', field: 'progress', amount: -2 }], aftermath: 'You polish.', debrief: 'Polish costs.' }],
+        },
+        {
+          id: 'push',
+          label: 'Push {project}',
+          outcomes: [{ id: 'pushed', effects: [{ type: 'value', target: 'project', field: 'techDebt', amount: 4 }, { type: 'value', target: 'project', field: 'risk', amount: -3 }, { type: 'value', target: 'project', field: 'progress', amount: 2 }], aftermath: 'You push.', debrief: 'Pushing helps.' }],
+        },
+      ],
+    });
+    const content = [tending];
+    const at = (value: number) => {
+      const r = structuredClone(waitUntil(newRun(1, content, DEPS), 'situation', DEPS, content));
+      for (const p of Object.values(r.sim.projects)) Object.assign(p, { techDebt: value, risk: value, progress: 30 });
+      const root = makeApp({ run: r, content }).root;
+      const id = r.engine.open[0]!.bindings.project!;
+      return { root, id, name: r.sim.projects[id]!.name };
+    };
+    const chip = (root: HTMLElement, key: string) => root.querySelector<HTMLElement>(`[data-scene] [data-chip="${key}"]`);
+    const one = at(50);
+    click(one.root, '[data-scene] [data-choice="polish"]');
+    expect(chip(one.root, `project:${one.id}:techDebt-moved`)?.textContent).toBe(`${one.name}: a little less tech debt`);
+    expect(chip(one.root, `project:${one.id}:techDebt-moved`)?.dataset.tone).toBe('good');
+    expect(chip(one.root, `project:${one.id}:risk-moved`)?.textContent).toBe(`${one.name}: a little riskier`);
+    expect(chip(one.root, `project:${one.id}:risk-moved`)?.dataset.tone).toBe('bad');
+    expect(chip(one.root, `project:${one.id}:progress`)?.textContent).toBe(`${one.name}: lost a little ground`);
+    expect(chip(one.root, `project:${one.id}:progress`)?.dataset.tone).toBe('bad');
+    const two = at(50);
+    click(two.root, '[data-scene] [data-choice="push"]');
+    expect(chip(two.root, `project:${two.id}:techDebt-moved`)?.textContent).toBe(`${two.name}: a little more tech debt`);
+    expect(chip(two.root, `project:${two.id}:risk-moved`)?.textContent).toBe(`${two.name}: a little less risky`);
+    expect(chip(two.root, `project:${two.id}:progress`)?.textContent).toBe(`${two.name}: gained a little ground`);
+    expect(chip(two.root, `project:${two.id}:progress`)?.dataset.tone).toBe('good');
+    // a band that moves says so in its own chip, and only there
+    const edge = at(41);
+    click(edge.root, '[data-scene] [data-choice="polish"]');
+    expect(chip(edge.root, `project:${edge.id}:techDebt`)).not.toBeNull();
+    expect(chip(edge.root, `project:${edge.id}:techDebt-moved`)).toBeNull();
+  });
+
   // @spec UI-WEEK-018
   it('shows the player’s energy spent for a situation’s choice too', () => {
     const tiring = sit({

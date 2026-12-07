@@ -47,10 +47,14 @@ choices:
         aftermath: "You write two lines to finance: the cheaper hotels were full. Nobody queries it."
         debrief: "An exception written down is the policy working: it says why this case was different, so the next person knows when it applies and when it doesn't."
   - id: explain
-    label: Approve what the policy covers and explain the rest
+    label: Approve what the policy covers and explain the rest, so the limit holds for everyone
     outcomes:
       - id: explained
         effects:
+          - type: value
+            target: player
+            field: reputation
+            amount: 1
           - type: value
             target: engineer
             field: trust
@@ -61,7 +65,7 @@ choices:
             field: motivation
             amount: -2
         aftermath: "{engineer} is a little out of pocket, but knows exactly why, and what to book next time."
-        debrief: "Explaining the policy keeps it fair and keeps the person on side, though they still pay the difference for a hotel they had no choice about. Most people want to know the rule more than to break it."
+        debrief: "Explaining the policy keeps it fair, keeps the person on side and shows finance the limit holds, though they still pay the difference for a hotel they had no choice about. Most people want to know the rule more than to break it."
   - id: reject
     label: Reject the claim
     outcomes:

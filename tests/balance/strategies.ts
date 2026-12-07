@@ -47,6 +47,7 @@ export const BETTER_CHOICES: Record<string, string> = {
   calibration: 'back-engineer',
   'calibration-no-slot': 'accept',
   'contractor-leaving': 'pair',
+  'contractor-leaving-later': 'fix',
   'remote-out-of-loop': 'write-first',
   'team-event': 'team-choice',
   'expense-outside-policy': 'exception',

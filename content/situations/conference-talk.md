@@ -15,7 +15,7 @@ roles:
         - { value: engineer.skill, atLeast: 40 }
 choices:
   - id: cover
-    label: "Approve it and cover {engineer}'s work while they prepare"
+    label: "Approve it, and take on {engineer}'s work yourself while they prepare"
     outcomes:
       - id: covered
         effects:
@@ -37,7 +37,7 @@ choices:
         aftermath: "{engineer} gives the talk. Three people from other companies ask for the slides."
         debrief: "Growth only counts if you protect the time for it. Covering the work is what makes the yes real."
   - id: own-time
-    label: "Approve it, but {engineer} catches up on their own time"
+    label: "Approve it, and keep the sprint as planned: {engineer} fits the prep around it"
     outcomes:
       - id: stretched
         effects:

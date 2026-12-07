@@ -8,7 +8,7 @@ import { forecastAfter, peopleStrip, personChip, restlessSign, timelinesFor, pan
 import { moveBar } from './recap-art';
 import { face } from './faces';
 import { lateness, moveLine, quitLine, shareWord } from './text';
-import type { Chip, LevelRenderer, MomentDetails, ScreenContext } from './app';
+import type { Chip, LevelRenderer, MomentDetails, ProjectShift, ScreenContext } from './app';
 
 /** Each habit's name, what it does, and its settings' labels; engineer-naming habits list the team after the first. */
 const HABITS: Record<HabitId, { label: string; what: string; options: Record<string, string> }> = {
@@ -170,7 +170,7 @@ function moment(ctx: ScreenContext, momentId: string): MomentDetails | undefined
 
 /** A chip per band that moved between two views, per person who left or joined, and per new memory note on someone with no band chip. */
 // @spec UI-WEEK-008, UI-WEEK-010
-function chips(before: unknown, after: unknown, rose: (personId: string) => boolean = () => false): Chip[] {
+function chips(before: unknown, after: unknown, rose: (personId: string) => boolean = () => false, shift: ProjectShift = () => 0): Chip[] {
   const a = before as View;
   const b = after as View;
   const out: Chip[] = [];
@@ -201,6 +201,16 @@ function chips(before: unknown, after: unknown, rose: (personId: string) => bool
     if (!q) continue;
     move(`project:${p.id}:risk`, p.name, p.risk, q.risk, false, 'riskier', 'less risky');
     move(`project:${p.id}:techDebt`, p.name, p.techDebt, q.techDebt, false, 'more tech debt', 'less tech debt');
+    // @spec UI-WEEK-045
+    // A change too small to move a band, or to progress, which no band shows, still changed the project.
+    const nudge = (field: 'risk' | 'techDebt', up: string, down: string) => {
+      const way = shift(p.id, field);
+      if (way !== 0 && p[field] === q[field]) out.push({ key: `project:${p.id}:${field}-moved`, text: `${p.name}: a little ${way > 0 ? up : down}`, tone: way > 0 ? 'bad' : 'good' });
+    };
+    nudge('risk', 'riskier', 'less risky');
+    nudge('techDebt', 'more tech debt', 'less tech debt');
+    const ground = shift(p.id, 'progress');
+    if (ground !== 0) out.push({ key: `project:${p.id}:progress`, text: `${p.name}: ${ground > 0 ? 'gained' : 'lost'} a little ground`, tone: ground > 0 ? 'good' : 'bad' });
   }
   return out;
 }

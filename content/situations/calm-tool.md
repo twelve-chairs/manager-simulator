@@ -35,8 +35,9 @@ choices:
         effects:
           - { type: value, target: engineer, field: motivation, amount: 4, wantTags: { serves: [autonomy] }, historyNote: Was given time to polish a tool they built }
           - { type: value, target: project, field: progress, amount: -2 }
-        aftermath: "The tool gets a proper name and a README. Outside the team, nobody has heard of it."
-        debrief: "Time to finish something is a real gift. Without anyone seeing it, the credit stays as small as the team."
+          - { type: value, target: project, field: techDebt, amount: -4 }
+        aftermath: "The tool gets a proper name and a README, and {project}'s test runs take half as long from Monday. Outside the team, nobody has heard of it."
+        debrief: "Time to finish something is a real gift, and the team gets its afternoons back. Without anyone seeing it, the credit stays as small as the team."
   - id: share
     label: "Share it across the company, with {engineer}'s name on it"
     outcomes:
@@ -45,7 +46,8 @@ choices:
           - { type: value, target: engineer, field: motivation, amount: 6, wantTags: { serves: [recognition, growth] }, historyNote: Had a tool they built shared with their name on it }
           - { type: value, target: player, field: reputation, amount: 2 }
           - { type: value, target: player, field: stress, amount: 2 }
-        aftermath: "Three other teams install it by Friday. Someone in another office asks {engineer} how it works."
+          - { type: value, target: project, field: techDebt, amount: -2 }
+        aftermath: "Three other teams install it by Friday, and {project}'s test runs are faster too. Someone in another office asks {engineer} how it works."
         debrief: "Sharing good work with the builder's name on it spreads the benefit and the credit together, and costs you an afternoon of telling people."
   - id: roadmap
     label: "Thank {engineer}, and ask them to keep to the roadmap"
