@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { realContent } from '../../balance/harness';
-import { SENIOR_TUNING, beginMonth, chooseSenior, endMonth, seniorManagerLevel, monthOf, seniorView, type SeniorMoment, type SeniorRecap, type SeniorState } from '../../../src/levels/senior-manager';
+import { SENIOR_TUNING, afterAdvanceSenior, beginMonth, chooseSenior, endMonth, seniorManagerLevel, monthOf, seniorView, type SeniorMoment, type SeniorRecap, type SeniorState } from '../../../src/levels/senior-manager';
 import type { SimState } from '../../../src/sim';
 import { EVERYDAY_ISSUES } from '../../../src/levels/senior-manager/moments';
 import { senior } from './fixtures';
@@ -50,9 +50,11 @@ describe('new work assigned', () => {
     // the rule's project is remembered, and when it slips the recap says it came by the rule
     expect(ended.level.byRule).toEqual([added[0]!.id]);
     const slipping = edit(ended.sim, (s) => Object.assign(s.projects[added[0]!.id]!, { progress: 0, startWeek: s.week - 30, deadlineWeek: s.week + 2 }));
-    const after = endMonth(beginMonth({ ...ended.level, moments: [] }, ended.sim), slipping);
+    // it slips while the month is played, and the month's recap says so
+    const after = endMonth(beginMonth({ ...ended.level, moments: [] }, ended.sim), ended.sim);
     if (!after.ok) throw new Error(after.error);
-    expect((after.recap as { changes: { slipped: string[] } }).changes.slipped).toContain(`${added[0]!.name}, given by your rule, is behind`);
+    const played = afterAdvanceSenior(after.level, slipping, [], after.recap);
+    expect((played.recap as { changes: { slipped: string[] } }).changes.slipped).toContain(`${added[0]!.name}, given by your rule, is behind`);
     // not while the team is strained: then it was the player's call this month
     const strained = edit(idle, (s) => (s.teams[t]!.aggregate!.stress = 70));
     const busy = endMonth(beginMonth(level, strained), strained);

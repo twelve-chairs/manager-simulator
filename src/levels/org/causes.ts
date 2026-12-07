@@ -129,9 +129,15 @@ export function withCauses<L extends { moved?: Moved; slowed?: Slowed; lateBefor
       const r = inner.choose(level, sim, momentId, choiceId);
       return r.ok ? { ...r, level: add(r.level, r.log, r.sim) } : r;
     },
-    afterAdvance(level, sim, log) {
-      const r = inner.afterAdvance(level, sim, log);
-      return { ...r, level: add(r.level, log, r.sim ?? sim) };
+    afterAdvance(level, sim, log, given) {
+      const r = inner.afterAdvance(level, sim, log, given);
+      const played = add(r.level, log, r.sim ?? sim);
+      // @spec DIR-RECAP-019, VP-RECAP-013
+      // What slipped is told once the turn's weeks have played, so a project that slid during them is in this recap.
+      const recap = (r.recap ?? given) as { changes?: object } | undefined;
+      if (!config.slips || !recap?.changes) return { ...r, level: played };
+      const slow = slips(played.slowed, played.lateBefore, config.units(played), r.sim ?? sim, config.words);
+      return { ...r, level: { ...played, slowed: { progress: {}, heads: {} }, lateBefore: slow.late }, recap: { ...recap, changes: { ...recap.changes, slipped: slow.slipped } } };
     },
     endWeek(level, sim) {
       const e = inner.endWeek(level, sim);
@@ -144,9 +150,9 @@ export function withCauses<L extends { moved?: Moved; slowed?: Slowed; lateBefor
         return because.length ? { ...x, because } : x;
       });
       const units = config.units(level);
-      const slow = config.slips ? slips(recordSlowing(level.slowed, units, e.log, e.sim), level.lateBefore, units, e.sim, config.words) : null;
-      const changes = { ...recap.changes, ...(ahead && { lossesAhead: ahead }), pushedBy: pushedBy(moved, units, config.words), ...(slow && { slipped: slow.slipped }) };
-      return { ...e, level: { ...e.level, moved: {}, ...(slow && { slowed: { progress: {}, heads: {} }, lateBefore: slow.late }) }, recap: { ...recap, changes } };
+      const changes = { ...recap.changes, ...(ahead && { lossesAhead: ahead }), pushedBy: pushedBy(moved, units, config.words) };
+      // What the week's end slowed is kept with the rest, for the recap to tell once the turn has played.
+      return { ...e, level: { ...e.level, moved: {}, ...(config.slips && { slowed: recordSlowing(level.slowed, units, e.log, e.sim) }) }, recap: { ...recap, changes } };
     },
   };
 }

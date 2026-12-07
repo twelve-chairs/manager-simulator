@@ -286,6 +286,8 @@ export function endMonth(level: SeniorState, sim0: SimState): Result<{ level: Se
   const recap = monthRecap(s, sim, start);
   if (met) recap.routine.habits.push('You met your managers before they drafted ratings, as last time.');
   recap.changes.assigned = work.assigned;
+  // Kept for the recap to tell, once the month has played, what slipped and what recovered.
+  s.schedulesBefore = start.projects;
   s.monthStart = null;
   return { ok: true, level: s, sim, log, recap };
 }

@@ -106,6 +106,19 @@ function habitEnergyLine(level: SeniorState, sim: SimState): { line: string; ove
   return { line, over: total > back + margin };
 }
 
+/** Against the projects' schedules as the month began: what slipped, and what is on schedule again, once the month has played. */
+// @spec SENIOR-RECAP-001, SENIOR-RECAP-008
+export function scheduleNews(level: SeniorState, sim: SimState, before: Record<string, string>): { slipped: string[]; recovered: { name: string; team: string }[] } {
+  const now = schedules(level, sim);
+  const slipped = Object.entries(now)
+    .filter(([id, schedule]) => schedule !== 'onSchedule' && before[id] !== schedule && before[id] !== 'overdue')
+    .map(([id, schedule]) => `${sim.projects[id]!.name}${level.byRule?.includes(id) ? ', given by your rule,' : ''} is ${schedule === 'overdue' ? 'overdue' : 'behind'}`);
+  const recovered = Object.entries(now)
+    .filter(([id, schedule]) => schedule === 'onSchedule' && before[id] !== undefined && before[id] !== 'onSchedule')
+    .map(([id]) => ({ name: sim.projects[id]!.name, team: sim.teams[sim.projects[id]!.teamId]?.name ?? '' }));
+  return { slipped, recovered };
+}
+
 /** The month's recap: what changed since it began, then the routine. */
 // @spec SENIOR-RECAP-001
 export function monthRecap(level: SeniorState, sim: SimState, start: MonthStart): SeniorRecap {
@@ -126,15 +139,9 @@ export function monthRecap(level: SeniorState, sim: SimState, start: MonthStart)
     const was = start.teams[t.id]?.headcount;
     return was !== undefined && was !== t.headcount ? [{ teamId: t.id, name: t.name, change: t.headcount - was }] : [];
   });
-  const now = schedules(level, sim);
-  const slipped = Object.entries(now)
-    .filter(([id, schedule]) => schedule !== 'onSchedule' && start.projects[id] !== schedule && start.projects[id] !== 'overdue')
-    // @spec SENIOR-RECAP-008
-    .map(([id, schedule]) => `${sim.projects[id]!.name}${level.byRule?.includes(id) ? ', given by your rule,' : ''} is ${schedule === 'overdue' ? 'overdue' : 'behind'}`);
-  // @spec SENIOR-RECAP-001
-  const recovered = Object.entries(now)
-    .filter(([id, schedule]) => schedule === 'onSchedule' && start.projects[id] !== undefined && start.projects[id] !== 'onSchedule')
-    .map(([id]) => ({ name: sim.projects[id]!.name, team: sim.teams[sim.projects[id]!.teamId]?.name ?? '' }));
+  // What slipped and what recovered are told once the month has played (scheduleNews).
+  const slipped: string[] = [];
+  const recovered: { name: string; team: string }[] = [];
   const h = level.habits;
   const oversight = Object.values(h.oversight);
   const count = (o: string) => oversight.filter((x) => x === o).length;

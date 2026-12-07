@@ -290,6 +290,16 @@ describe('a week', () => {
     // and the run goes on from the simulation it returns, when it returns one
     const settling = { ...deps(), levels: [{ ...L, afterAdvance: (l: never, sim: SimState, log: ChangeLogEntry[]) => ({ ...L.afterAdvance(l, sim, log), sim: { ...sim, player: { ...sim.player, reputation: 77 } } }) }] };
     expect(step(newRun(2, CONTENT, settling), { kind: 'endWeek' }, settling).sim.player.reputation).toBe(77);
+    // it is given the level's recap, and what it returns is the week's recap, completed with what the turn played
+    let handed: unknown = null;
+    const completing = {
+      ...deps(),
+      levels: [{ ...L, afterAdvance: (l: never, sim: SimState, log: ChangeLogEntry[], recap?: unknown) => ((handed = recap), { ...L.afterAdvance(l, sim, log), recap: { completed: true } }) }],
+    };
+    expect(step(newRun(2, CONTENT, completing), { kind: 'endWeek' }, completing).lastWeek?.recap).toEqual({ completed: true });
+    expect(handed).toEqual(ended.recap);
+    // and without one, the week's recap is the level's
+    expect(next.lastWeek?.recap).toEqual(ended.recap);
     expect(next.sim.week).toBe(1);
     expect(next.sim).toEqual(advanced);
     expect(next.level).toEqual(begun);

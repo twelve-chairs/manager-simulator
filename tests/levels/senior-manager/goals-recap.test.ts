@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { assessSenior, beginMonth, chooseSenior, endMonth, seniorView, takeOver, type SeniorState } from '../../../src/levels/senior-manager';
+import { afterAdvanceSenior, assessSenior, beginMonth, chooseSenior, endMonth, seniorView, takeOver, type SeniorState } from '../../../src/levels/senior-manager';
 import type { SimState } from '../../../src/sim';
 import { EVERYDAY_ISSUES } from '../../../src/levels/senior-manager/moments';
 import { goalRegrettedMost } from '../../../src/levels/senior-manager/goals';
@@ -104,7 +104,7 @@ describe('the month’s recap', () => {
   });
 
   // @spec SENIOR-RECAP-001
-  it('reports a project behind when the month began that is on schedule again', () => {
+  it('reports, once the month has played, a project behind when the month began that is on schedule again, and one that slipped', () => {
     const { level, sim } = senior(5);
     const t = level.teamIds[0]!;
     const p = Object.values(sim.projects).find((x) => x.teamId === t && x.status === 'active')!;
@@ -114,16 +114,20 @@ describe('the month’s recap', () => {
       s.projects[p.id]!.progress = 0;
     });
     const begun = beginMonth(level, behind);
-    // caught up by the month's end
-    const caught = edit(behind, (s) => (s.projects[p.id]!.progress = s.projects[p.id]!.scope - 1));
-    const r = endMonth(begun, caught);
+    // caught up while the month is played
+    const r = endMonth(begun, behind);
     if (!r.ok) throw new Error(r.error);
-    const recap = r.recap as { changes: { recovered: { name: string; team: string }[] } };
+    const caught = edit(behind, (s) => (s.projects[p.id]!.progress = s.projects[p.id]!.scope - 1));
+    const recap = afterAdvanceSenior(r.level, caught, [], r.recap).recap as { changes: { recovered: { name: string; team: string }[]; slipped: string[] } };
     expect(recap.changes.recovered).toContainEqual({ name: p.name, team: sim.teams[t]!.name });
     // a project on schedule all month is not reported
     const steady = endMonth(beginMonth(level, sim), sim);
     if (!steady.ok) throw new Error(steady.error);
-    expect((steady.recap as { changes: { recovered: unknown[] } }).changes.recovered.some((x) => (x as { name: string }).name === p.name)).toBe(false);
+    const calm = afterAdvanceSenior(steady.level, sim, [], steady.recap).recap as { changes: { recovered: { name: string }[]; slipped: string[] } };
+    expect(calm.changes.recovered.some((x) => x.name === p.name)).toBe(false);
+    // one on schedule as the month ends that falls behind as it is played is in that month's recap
+    const fell = edit(sim, (s) => Object.assign(s.projects[p.id]!, { progress: 0, startWeek: s.week - 30, deadlineWeek: s.week + 2 }));
+    expect((afterAdvanceSenior(steady.level, fell, [], steady.recap).recap as { changes: { slipped: string[] } }).changes.slipped).toContain(`${p.name} is behind`);
   });
 
   // @spec SENIOR-RECAP-001

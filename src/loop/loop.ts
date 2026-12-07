@@ -117,9 +117,12 @@ function endWeek(run: Run, level: AnyLevel, content: Situation[], deps: Dependen
   const fromWeek = committed.sim.week;
   const advanced = advance(committed.sim, level.params.weeksPerStep);
   run.sim = advanced.state;
-  const after = level.afterAdvance(committed.level, run.sim, advanced.log);
+  const after = level.afterAdvance(committed.level, run.sim, advanced.log, committed.recap);
   run.level = after.level;
   if (after.sim) run.sim = after.sim;
+  // @spec LOOP-WEEK-002
+  // A recap made before the turn's weeks were played is completed with what they did.
+  if (after.recap !== undefined) run.lastWeek = { ...run.lastWeek, recap: after.recap };
   if (after.burnedOut) {
     run.phase = 'ended';
     run.ending = 'burnout';

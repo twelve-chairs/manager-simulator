@@ -222,6 +222,8 @@ export interface SeniorState {
   goalsAhead?: { weeks: number; goals: { text: string; progress: string }[] };
   /** What the player could see when the month began. */
   monthStart: MonthStart | null;
+  /** The projects' schedules as the month that just ended began, until its recap has told what slipped. */
+  schedulesBefore?: Record<string, string>;
   /** Managers who joined the group after the handover, and those the player let go, for the career summary. */
   joinedManagers: string[];
   letGoManagers: string[];

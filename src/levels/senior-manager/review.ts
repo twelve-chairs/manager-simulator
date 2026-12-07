@@ -1,6 +1,7 @@
 import { goalsAhead } from '../org/goals-ahead';
 import { LINE_TUNING, band, quitsIn, type Quit } from '../line-manager';
-import { attritionDriver, behindScheduleProjects, compareCodeUnits, overdueProjects, type AttritionDriver, type SimState } from '../../sim';
+import { attritionDriver, behindScheduleProjects, compareCodeUnits, overdueProjects, type AttritionDriver, type ChangeLogEntry, type SimState } from '../../sim';
+import { scheduleNews, type SeniorRecap } from './recap';
 import type { Assessment, Measure } from '../../review';
 import { managerOf } from './core';
 import { goalStatus } from './goals';
@@ -114,7 +115,7 @@ function noticeTeam(s: SeniorState, sim: SimState, t: string) {
 
 /** Records completions and heads lost to attrition, and tracks burnout, after the simulation advances a month. */
 // @spec SENIOR-END-006
-export function afterAdvanceSenior(level: SeniorState, sim: SimState): { level: SeniorState; burnedOut: boolean } {
+export function afterAdvanceSenior(level: SeniorState, sim: SimState, _log: ChangeLogEntry[] = [], recap?: unknown): { level: SeniorState; burnedOut: boolean; recap?: unknown } {
   const s = structuredClone(level);
   const played = sim.week - WEEKS;
   for (const p of Object.values(sim.projects)) {
@@ -130,7 +131,14 @@ export function afterAdvanceSenior(level: SeniorState, sim: SimState): { level: 
   // @spec SENIOR-RECAP-012
   s.goalsAhead = goalsAhead(s.goals.map((g) => goalStatus(g, s, sim)), s.startWeek, sim, SENIOR_LEVEL);
   s.burnoutMonths = sim.player.stress >= LINE_TUNING.burnoutThreshold ? s.burnoutMonths + 1 : 0;
-  return { level: s, burnedOut: s.burnoutMonths >= LINE_TUNING.burnoutWeeks };
+  const burnedOut = s.burnoutMonths >= LINE_TUNING.burnoutWeeks;
+  // @spec SENIOR-RECAP-001
+  // What slipped is told once the month has played, so a project that slid during it is in this month's recap.
+  const told = recap as SeniorRecap | undefined;
+  const before = s.schedulesBefore;
+  if (!told?.changes || !before) return { level: s, burnedOut };
+  delete s.schedulesBefore;
+  return { level: s, burnedOut, recap: { ...told, changes: { ...told.changes, ...scheduleNews(s, sim, before) } } };
 }
 
 const inPeriod = (when: number, week: number) => when >= week - PERIOD && when < week;

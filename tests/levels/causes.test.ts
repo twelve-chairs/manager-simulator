@@ -103,7 +103,7 @@ const slipped = (recap: unknown) => (recap as { changes: { slipped?: unknown } }
 
 describe('why a project slipped', () => {
   // @spec DIR-RECAP-019, VP-RECAP-013
-  it('names, for each project late now that became late or lost ground or people since the last recap, what slowed it most', () => {
+  it('names, once the turn has played, each project late now that became late or lost ground or people since the last recap, and what slowed it most', () => {
     const words = { lend: 'people lent to a peer', plan: 'annual planning' };
     // p1 is behind and lost ground to a loan and a setback; p2 is behind and was last time, with nothing new; p3 is on schedule
     const sim = withProjects([
@@ -116,14 +116,21 @@ describe('why a project slipped', () => {
     const level = withCauses(inner, { units: (l) => l.units, words, slips: true });
     let l: Fake = { units: ['g1', 'g2'], lateBefore: ['p2', 'p4'] };
     l = (level.choose(l, sim, 'm', 'x') as { level: Fake }).level;
-    l = level.afterAdvance(l, sim, [
-      work('p1', 24, 34, { kind: 'rule', ruleId: 'rule.projectWork' }),
-      work('p1', 34, 20, { kind: 'rule', ruleId: 'rule.setbacks' }),
-      { cause: { kind: 'rule', ruleId: 'rule.departure' }, target: { kind: 'team', id: 'g2' }, field: 'headcount', before: 12, after: 10 },
-    ]).level;
     const e = level.endWeek(l, sim);
     if (!e.ok) throw new Error(e.error);
-    expect(slipped(e.recap)).toEqual([
+    // what slipped waits for the turn to be played
+    expect(slipped(e.recap)).toBeUndefined();
+    const played = level.afterAdvance(
+      e.level,
+      sim,
+      [
+        work('p1', 24, 34, { kind: 'rule', ruleId: 'rule.projectWork' }),
+        work('p1', 34, 20, { kind: 'rule', ruleId: 'rule.setbacks' }),
+        { cause: { kind: 'rule', ruleId: 'rule.departure' }, target: { kind: 'team', id: 'g2' }, field: 'headcount', before: 12, after: 10 },
+      ],
+      e.recap,
+    );
+    expect(slipped(played.recap)).toEqual([
       // the setback cost 14, the loan 6; the week's own work is not a cause
       { projectId: 'p1', name: 'Project p1', unitId: 'g1', unit: 'Platform', overdue: false, because: ['setbacks', 'people lent to a peer'] },
       // late before, and its group lost people since: it is named again, with that
@@ -131,15 +138,17 @@ describe('why a project slipped', () => {
       { projectId: 'p4', name: 'Project p4', unitId: 'g2', unit: 'Growth', overdue: true, because: ['2 people leaving'] },
     ]);
     // what is remembered starts again, and what is late now is what was late at this recap
-    expect(e.level.slowed).toEqual({ progress: {}, heads: {} });
-    expect(e.level.lateBefore).toEqual(['p1', 'p2', 'p4']);
+    expect(played.level.slowed).toEqual({ progress: {}, heads: {} });
+    expect(played.level.lateBefore).toEqual(['p1', 'p2', 'p4']);
     // a project late before with nothing new is not named again
-    const quiet = level.endWeek(e.level, sim);
-    if (!quiet.ok) throw new Error(quiet.error);
-    expect(slipped(quiet.recap)).toEqual([]);
-    // a project newly late with nothing recorded is named with no cause
-    const fresh = level.endWeek({ units: ['g1', 'g2'], lateBefore: [] }, withProjects([{ id: 'p5', teamId: 'g1', progress: 10 }]));
-    if (!fresh.ok) throw new Error(fresh.error);
+    const turn = (from: Fake, at: SimState) => {
+      const ended = level.endWeek(from, at);
+      if (!ended.ok) throw new Error(ended.error);
+      return level.afterAdvance(ended.level, at, [], ended.recap);
+    };
+    expect(slipped(turn(played.level, sim).recap)).toEqual([]);
+    // a project on schedule as the turn ends and late once it has played is named in that turn's recap
+    const fresh = turn({ units: ['g1', 'g2'], lateBefore: [] }, withProjects([{ id: 'p5', teamId: 'g1', progress: 10 }]));
     expect(slipped(fresh.recap)).toEqual([{ projectId: 'p5', name: 'Project p5', unitId: 'g1', unit: 'Platform', overdue: false, because: [] }]);
   });
 
@@ -148,7 +157,7 @@ describe('why a project slipped', () => {
     const late = (lvl: CareerLevel<{ moved?: Moved }>, start: { level: { moved?: Moved }; sim: SimState }) => {
       const e = lvl.endWeek(lvl.beginWeek(start.level, start.sim), start.sim);
       if (!e.ok) throw new Error(e.error);
-      return slipped(e.recap);
+      return slipped(lvl.afterAdvance(e.level, e.sim, [], e.recap).recap);
     };
     expect(Array.isArray(late(directorLevel as never, director(3) as never))).toBe(true);
     expect(Array.isArray(late(vpLevel as never, vp(3) as never))).toBe(true);
