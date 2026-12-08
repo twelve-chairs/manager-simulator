@@ -67,11 +67,21 @@ describe('promises', () => {
     expect(promisesAt(promised, 9)).toMatchObject({ open: [], kept: [{ personId: id, promise: STAY_PROMISES.growth }] });
   });
 
+  // @spec UI-PROMISE-001, UI-PROMISE-002, UI-PROMISE-003
+  it('remembers a promise to raise a bigger step at the next review, kept by making them technical lead', () => {
+    const { sim: s0 } = run(1);
+    const id = engineers(s0)[0]!;
+    const promised = withNotes(s0, id, [{ week: 4, note: 'Was promised it would be raised at their next review' }], 10);
+    expect(promisesAt(promised, 9)).toMatchObject({ open: [{ personId: id, promise: 'a bigger step raised at their next review', weeksAgo: 6 }] });
+    const lead = withNotes(s0, id, [{ week: 4, note: 'Was promised it would be raised at their next review' }, { week: 9, note: 'Was made technical lead' }], 10);
+    expect(promisesAt(lead, 9)).toMatchObject({ open: [], kept: [{ personId: id, promise: 'a bigger step raised at their next review' }] });
+  });
+
   // @spec UI-PROMISE-003
   it('names only notes the content or a level writes', () => {
     const content = readdirSync('content/situations').map((f) => readFileSync(`content/situations/${f}`, 'utf8')).join('\n');
     const stayNotes = new Set([...Object.values(STAY_PROMISES).map((p) => `Was promised ${p}`), HANDOVER_NOTE]);
     for (const p of PROMISES) for (const note of [p.made, ...p.kept, ...p.broken]) expect(content.includes(note) || stayNotes.has(note), note).toBe(true);
-    expect(PROMISES.map((p) => p.id)).toEqual(expect.arrayContaining(['clean-up', 'reorg', 'stay:growth', 'stay:recognition', 'stay:stability', 'stay:autonomy']));
+    expect(PROMISES.map((p) => p.id)).toEqual(expect.arrayContaining(['clean-up', 'review', 'reorg', 'stay:growth', 'stay:recognition', 'stay:stability', 'stay:autonomy']));
   });
 });

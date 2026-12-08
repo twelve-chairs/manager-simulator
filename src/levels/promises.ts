@@ -29,6 +29,7 @@ export const STAY_PROMISES: Record<Want, string> = {
 // @spec UI-PROMISE-003
 export const PROMISES: readonly PromiseKind[] = [
   { id: 'clean-up', made: 'Was promised a clean-up after the deadline', promise: 'a clean-up after the deadline', kept: ['Led a clean-up of the code'], broken: ['Heard the clean-up was put off again'], lapseWeeks: 26 },
+  { id: 'review', made: 'Was promised it would be raised at their next review', promise: 'a bigger step raised at their next review', kept: ['Was made technical lead', HANDOVER_NOTE], broken: [], lapseWeeks: 26 },
   { id: 'reorg', made: "Was told there were reorg plans you couldn't share yet", promise: 'that they will hear first about the reorg', kept: [], broken: [], lapseWeeks: 26 },
   ...(Object.entries(STAY_PROMISES) as [Want, string][]).map(([want, promise]) => ({ id: `stay:${want}`, made: `Was promised ${promise}`, promise, kept: want === 'growth' ? [HANDOVER_NOTE] : [], broken: [], lapseWeeks: 52, breaksWhenRestless: true })),
 ];

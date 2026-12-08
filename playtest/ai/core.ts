@@ -175,7 +175,9 @@ function checkCalibrate(screen: Screen, h: Handles, a: ReplyAction): Checked<Act
   // @spec PLAY-AI-016
   if (h.settles.length === 0) return { ok: true, value: { kind: 'calibrate', calibrate } };
   const settle = h.settles.find((x) => x.handle === a.choice);
-  if (!settle) return refuse(`Say how to settle in "choice": ${listed(h.settles)}.`);
+  // Moves that bring the teams within the curve need no way of settling over it: the page settles as they leave it.
+  if (!settle && Object.keys(calibrate).length > 0) return { ok: true, value: { kind: 'calibrate', calibrate } };
+  if (!settle) return refuse(`Say how to settle in "choice": ${h.settles.map((x) => `${x.handle} (${x.item.label})`).join(', ')}.`);
   return { ok: true, value: { kind: 'calibrate', calibrate, settle: settle.item.id } };
 }
 

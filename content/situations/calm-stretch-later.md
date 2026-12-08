@@ -68,7 +68,7 @@ choices:
     outcomes:
       - id: promised
         effects:
-          - { type: value, target: engineer, field: motivation, amount: 1 }
+          - { type: value, target: engineer, field: motivation, amount: 1, historyNote: Was promised it would be raised at their next review }
           - { type: value, target: player, field: stress, amount: 2 }
         aftermath: "{engineer} writes the date of the next review in their notebook."
         debrief: "A promise for later keeps the conversation going and gives them nothing to do until then."

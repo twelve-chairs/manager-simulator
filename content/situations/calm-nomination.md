@@ -30,7 +30,7 @@ roles:
         - { value: star.skill, atLeast: 70 }
 choices:
   - id: star
-    label: "Put forward {star}: the safe pick"
+    label: "Put forward {star}, the most experienced"
     outcomes:
       - id: safe
         effects:

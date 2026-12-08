@@ -141,7 +141,9 @@ describe('the AI playtester', () => {
     expect(checkReply(over, reply({}, { kind: 'calibrate', choice: '4', calibrate: [] }))).toMatchObject({ ok: true, action: { kind: 'calibrate', calibrate: {}, settle: 'trim' } });
     const missing = checkReply(over, reply({}, { kind: 'calibrate', choice: '', calibrate: [] }));
     expect(missing.ok).toBe(false);
-    if (!missing.ok) expect(missing.reason).toContain('3, 4');
+    if (!missing.ok) expect(missing.reason).toContain('3 (Settle, and argue for an exception: it spends your reputation), 4 (Settle, and let the room trim to the curve)');
+    // heads moved and no way named: settled as the moves leave it
+    expect(checkReply(over, reply({}, { kind: 'calibrate', choice: '', calibrate: [{ move: 'M1', count: 1 }] }))).toMatchObject({ ok: true, action: { kind: 'calibrate', calibrate: { 't1:outstanding:exceeds': 1 } } });
     // named as a choice, a way to settle settles that way with no heads moved
     expect(checkReply(over, reply({}, { kind: 'choose', choice: '3', calibrate: [] }))).toMatchObject({ ok: true, action: { kind: 'calibrate', calibrate: {}, settle: 'argue' } });
     const bets = moment({ funding: { offers: [{ id: 'bo1', label: 'A' }, { id: 'bo2', label: 'B' }, { id: 'bo3', label: 'C' }], groups: [{ id: 'g1', label: 'P' }] } });

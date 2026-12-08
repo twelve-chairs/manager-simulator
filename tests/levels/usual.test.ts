@@ -140,7 +140,7 @@ describe('usual answers', () => {
 });
 
 const SENIOR_CHOICES = {
-  approval: [{ id: 'approve', label: 'Approve it' }, { id: 'evidence', label: 'Ask for the evidence first: if they have the case, being asked can read as doubt' }, { id: 'refuse', label: 'Refuse' }],
+  approval: [{ id: 'approve', label: 'Approve it' }, { id: 'evidence', label: 'Ask for the evidence first: a case that is there goes ahead, one that is not does not, and either way they know you asked' }, { id: 'refuse', label: 'Refuse' }],
   calibrationPrep: [{ id: 'prepare', label: 'Meet them first: rate on what each team delivered (costs you energy)' }, { id: 'leave', label: 'Leave it to them' }],
 };
 const twiceRunning = (kind: string, choiceId: string): UsualState => ({ streak: { [kind]: { choiceId, count: 2 } }, usual: {}, cost: {} });
