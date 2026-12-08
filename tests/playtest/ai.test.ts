@@ -8,6 +8,7 @@ import {
   NO_CREDENTIALS,
   addReading,
   askInterview,
+  underScriptHeadings,
   RefusedThroughout,
   refusalReason,
   checkReply,
@@ -240,6 +241,18 @@ describe('the AI playtester', () => {
     const promoted = interviewMessage(questions, [{ title: 'You are now a senior manager', text: 'Three teams report to you.' }], 'notes', []);
     expect(promoted).toContain('### Promotion changes the job');
     expect(promoted).toMatch(/You were promoted[\s\S]*You are now a senior manager\nThree teams report to you\./);
+  });
+
+  // @spec PLAY-AI-027
+  it('files an answer under the script heading its own heading begins with', () => {
+    const headings = ['A promotion in the first session', 'Bad outcomes can be traced'];
+    const given = { answers: [
+      { heading: 'A promotion in the first session — reviews, requirements, and whether I would keep playing', answer: 'a' },
+      { heading: 'Bad outcomes can be traced: worst thing', answer: 'b' },
+      { heading: 'Bad outcomes can be traced', answer: 'c' },
+      { heading: 'Something else entirely', answer: 'd' },
+    ] };
+    expect(underScriptHeadings(given, headings).answers.map((x) => x.heading)).toEqual(['A promotion in the first session', 'Bad outcomes can be traced', 'Bad outcomes can be traced', 'Something else entirely']);
   });
 
   // @spec PLAY-AI-026

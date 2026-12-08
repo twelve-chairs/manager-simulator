@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
 import { betterByTitle } from '../harness';
-import { AI_TUNING, RefusedThroughout, addReading, askInterview, decide, interviewDue, interviewMessage, panelsDue, panelsReading, reachedBy, scriptQuestions, systemPrompt, type AiClient, type Interview, type Persona, type InterviewWhen, type Promotion, type Step } from './core';
+import { AI_TUNING, RefusedThroughout, addReading, underScriptHeadings, askInterview, decide, interviewDue, interviewMessage, panelsDue, panelsReading, reachedBy, scriptQuestions, systemPrompt, type AiClient, type Interview, type Persona, type InterviewWhen, type Promotion, type Step } from './core';
 import { act, moveOn, readPage } from './page';
 
 export interface AiRun {
@@ -44,7 +44,9 @@ export async function playAi(
     const thoughts = steps.flatMap((s) => (s.reply ? [`${s.turn}, ${s.title}: ${s.reply.thinkAloud}`] : []));
     // Each heading on its own as well, for an interview refused whole (PLAY-AI-019).
     const parts = questions.map((q) => ({ heading: q.heading, message: interviewMessage([q], promotions, notebook, thoughts, lastRecap) }));
-    interviews.push({ when, interview: await askInterview(client, system, interviewMessage(questions, promotions, notebook, thoughts, lastRecap), parts, options.interviewModel ?? AI_TUNING.model) });
+    // @spec PLAY-AI-027
+    const asked = await askInterview(client, system, interviewMessage(questions, promotions, notebook, thoughts, lastRecap), parts, options.interviewModel ?? AI_TUNING.model);
+    interviews.push({ when, interview: underScriptHeadings(asked, questions.map((q) => q.heading)) });
   };
   const ORDINAL = ['first', 'second', 'third'];
   /** A promotion's handover: remembered for the interviews, and how far the run got. */

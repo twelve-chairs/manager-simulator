@@ -479,6 +479,19 @@ export function refusalReason(details: { category?: string | null; explanation?:
 }
 
 /** One heading of the interview, asked on its own. */
+/** Files each answer under the script's heading it begins with, where the player wrote one of its own; others stay as given. */
+// @spec PLAY-AI-027
+export function underScriptHeadings(interview: Interview, headings: readonly string[]): Interview {
+  const plain = (s: string) => s.toLowerCase().split(/\s+[—–-]\s+|:|\(|\[/)[0]!.trim();
+  return {
+    answers: interview.answers.map((a) => {
+      if (headings.includes(a.heading)) return a;
+      const found = headings.find((h) => plain(a.heading) === h.toLowerCase() || plain(a.heading).startsWith(h.toLowerCase()));
+      return found ? { ...a, heading: found } : a;
+    }),
+  };
+}
+
 export interface InterviewPart {
   heading: string;
   message: string;
