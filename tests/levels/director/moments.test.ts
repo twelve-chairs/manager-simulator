@@ -309,21 +309,64 @@ describe('a quarter’s moments', () => {
     const behind = (sim: SimState, share: number) => {
       const s = structuredClone(sim);
       for (const x of Object.values(s.projects)) if (x.teamId === g && x.id !== p.id) x.status = 'completed';
-      Object.assign(s.projects[p.id]!, { startWeek: s.week - 40, deadlineWeek: s.week + 10, progress: Math.round(p.scope * share) });
+      Object.assign(s.projects[p.id]!, { startWeek: s.week - 10, deadlineWeek: s.week + 10, progress: Math.round(p.scope * share) });
       return s;
     };
-    const sim = behind(d.sim, 0.1);
+    const sim = behind(d.sim, 0.4);
     const first = beginQuarter(d.level, sim);
     const m = first.moments.find((x) => x.kind === 'trouble' && x.groupId === g)!;
     expect(m.trouble).toBe('behind');
     const answered = ok(chooseDirector(first, sim, m.id, 'coach')).level;
-    const later = behind(at(sim, sim.week + 26), 0.2);
+    const later = behind(at(sim, sim.week + 26), 0.45);
     const again = beginQuarter({ ...answered, moments: [] }, later).moments.find((x) => x.kind === 'trouble' && x.groupId === g)!;
     const was = percentDone(sim.projects[p.id]!);
     const now = percentDone(later.projects[p.id]!);
     expect(again.text.endsWith(`${p.name} has gone from ${was}% to ${now}% done since.`)).toBe(true);
     // the first time, there is nothing to compare
     expect(m.text).not.toContain('done since');
+  });
+
+  // @spec DIR-MOMENT-022
+  it('asks to re-plan or stop a project far past its date, in place of coaching, and does what each says', () => {
+    const d = director(4);
+    const g = d.level.groupIds[1]!;
+    const p = Object.values(d.sim.projects).find((x) => x.teamId === g && x.status === 'active')!;
+    const late = (start: number, share: number) => {
+      const s = structuredClone(d.sim);
+      for (const x of Object.values(s.projects)) if (x.teamId === g && x.id !== p.id) x.status = 'completed';
+      Object.assign(s.projects[p.id]!, { startWeek: s.week - start, deadlineWeek: s.week + 10, progress: Math.round(p.scope * share) });
+      return s;
+    };
+    // under the ceiling: lands 5 weeks late, coaching as before
+    const near = late(10, 0.4);
+    const nearM = beginQuarter(d.level, near).moments.find((x) => x.kind === 'trouble' && x.groupId === g)!;
+    expect(nearM.choices.map((c) => c.id)).toEqual(['coach', 'decide', 'replace']);
+    // far over it: at a tenth done in 40 weeks, it lands 350 weeks late
+    const sim = late(40, 0.1);
+    const level = beginQuarter(d.level, sim);
+    const m = level.moments.find((x) => x.kind === 'trouble' && x.groupId === g)!;
+    expect(m.choices.map((c) => c.id)).toEqual(['replan', 'stop', 'decide', 'replace']);
+    expect(m.choices[0]!.label).toContain(p.name);
+    const t = T.trouble;
+    const q = sim.projects[p.id]!;
+    const replanned = ok(chooseDirector(level, sim, m.id, 'replan'));
+    const r = replanned.sim.projects[p.id]!;
+    expect(r.scope).toBe(q.progress + Math.max(1, Math.round((q.progress / 40) * t.replanTo)));
+    expect(r.deadlineWeek).toBe(sim.week + t.replanTo);
+    expect(r.status).toBe('active');
+    expect(replanned.sim.player.reputation).toBe(sim.player.reputation - t.replanReputation);
+    expect(replanned.level.troubles?.[g]).toMatchObject({ kind: 'behind', answer: 'replan' });
+    expect(replanned.reaction).toContain(p.name);
+    const stopped = ok(chooseDirector(level, sim, m.id, 'stop'));
+    expect(stopped.sim.projects[p.id]!.status).toBe('cancelled');
+    expect(stopped.sim.player.reputation).toBe(sim.player.reputation - t.stopReputation);
+    expect(stopped.sim.teams[g]!.aggregate!.stress).toBe(Math.max(0, sim.teams[g]!.aggregate!.stress - t.decideFix));
+    expect(stopped.reaction).toContain(p.name);
+    // a re-plan's return says so
+    const later = structuredClone(at(sim, sim.week + 26));
+    Object.assign(later.projects[p.id]!, { startWeek: later.week - 10, deadlineWeek: later.week + 10, progress: Math.round(p.scope * 0.4) });
+    const again = beginQuarter({ ...replanned.level, moments: [] }, later).moments.find((x) => x.kind === 'trouble' && x.groupId === g)!;
+    expect(again.text).toContain('you re-planned it, and it wasn’t enough'.replace('’', "'"));
   });
 
   // @spec DIR-MOMENT-020
@@ -874,6 +917,9 @@ describe('peers', () => {
     // not again the next quarter
     const next = beginQuarter({ ...level, moments: [] }, { ...structuredClone(sim), week: sim.week + T.weeksPerQuarter });
     expect(next.moments.some((x) => x.kind === 'peerAsk')).toBe(false);
+    // nor the quarter after: an ask rests `peerAskRestQuarters` quarters
+    const after = beginQuarter({ ...level, moments: [] }, { ...structuredClone(sim), week: sim.week + T.weeksPerQuarter * T.peerAskRestQuarters });
+    expect(after.moments.some((x) => x.kind === 'peerAsk')).toBe(false);
     const agreed = ok(chooseDirector(level, sim, m.id, 'agree')).sim;
     expect(trust(agreed, peer)).toBe(Math.min(100, trust(sim, peer) + T.peer.agreeTrust));
     expect(agreed.teams[m.groupId!]!.aggregate!.stress).toBe(Math.min(100, sim.teams[m.groupId!]!.aggregate!.stress + T.peer.askStress));

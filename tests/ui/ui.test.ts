@@ -1102,6 +1102,28 @@ describe('line manager panels', () => {
     expect($(makeApp({ run: r }).root, '[data-part=recap-changes]').querySelector('[data-part=recap-habits-did]')).toBeNull();
   });
 
+  // @spec UI-WEEK-046
+  it('says what each answered moment moved among what changed, before the habits, in the habits’ words', () => {
+    const r = structuredClone(answerAndEnd(playing()));
+    r.lastWeek!.habitsDid = [{ habit: '1:1s', moved: [{ field: 'trust', up: true, names: ['Ada'] }] }];
+    r.lastWeek!.moments = [
+      { source: 'situation', id: 'm1', day: 1, time: 'morning', title: 'An expense that doesn’t fit', status: 'answered', text: 'x', moved: [{ field: 'trust', name: 'Rosa', by: 3 }, { field: 'motivation', name: 'Rosa', by: 2 }, { field: 'reputation', name: 'you', by: -3 }] },
+      { source: 'situation', id: 'm2', day: 2, time: 'morning', title: 'Quiet one', status: 'answered', text: 'y' },
+      { source: 'level', id: 'm3', day: 3, time: 'night', title: 'Night page', status: 'answered', text: 'z', moved: [{ field: 'stress', name: 'Wen', by: 4 }] },
+    ];
+    const changes = $(makeApp({ run: r }).root, '[data-part=recap-changes]');
+    const part = $(changes, '[data-part=recap-choices-did]');
+    expect(text(part, 'h3')).toBe('What your choices did');
+    expect($$(part, 'li').map((li) => li.textContent)).toEqual([
+      'An expense that doesn’t fit: Rosa trusts you more and is more motivated; your standing fell.',
+      'Night page: Wen is more stressed.',
+    ]);
+    const parts = [...changes.querySelectorAll('[data-part]')].map((x) => (x as HTMLElement).dataset.part);
+    expect(parts.indexOf('recap-choices-did')).toBeLessThan(parts.indexOf('recap-habits-did'));
+    for (const m of r.lastWeek!.moments) delete m.moved;
+    expect($(makeApp({ run: r }).root, '[data-part=recap-changes]').querySelector('[data-part=recap-choices-did]')).toBeNull();
+  });
+
   // @spec UI-LINE-021
   it('lists the goals not yet met before the review as something that changed', () => {
     const r = structuredClone(answerAndEnd(playing()));

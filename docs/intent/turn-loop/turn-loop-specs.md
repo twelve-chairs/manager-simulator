@@ -38,6 +38,7 @@ Design: [turn-loop-design.md](turn-loop-design.md)
 - [x] **LOOP-WEEK-007**: When the turn loop selects or resolves situations, it shall give the situation engine the weeks until the next review is held: from the current week to the end of the first step, counting whole steps of the level's time step from the level start week, that reaches the next multiple of the review cadence counted from the level start week.
 - [x] **LOOP-WEEK-006**: When a week ends, the turn loop shall keep the level's recap and, for each moment of the week, its day, time and what happened to it (answered with its reaction or aftermath line, waited, or expired) as the run's last week.
 - [x] **LOOP-WEEK-014**: When a situation is answered and the situation engine says what it goes back to (SIT-RES-012), the turn loop shall keep on the week's moment the earlier situation's title, its week and the choice's label, and keep them in the run's last week.
+- [x] **LOOP-WEEK-015**: When a moment of the week, level or situation, is answered and the answer's change log raised or lowered on balance the trust, motivation, skill, stress or risk of people, teams or projects, or the player's stress or reputation, the turn loop shall keep on the week's moment what it moved, each by name and which way, as LOOP-WEEK-013 keeps a habit's, summed over every step of a moment answered in more than one.
 
 ## Reviews
 

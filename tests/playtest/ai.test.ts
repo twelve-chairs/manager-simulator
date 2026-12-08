@@ -160,7 +160,12 @@ describe('the AI playtester', () => {
     expect(good.sent[1]).toMatch(/could not be acted on: There is no choice "7"/);
     expect(good.sent[1]).not.toMatch(/move-on/);
     const bad = await decide(fake([null, reply({}, { choice: '7' })]), 'sys', moment(), 'old', '');
-    expect(bad).toMatchObject({ reply: null, action: { kind: 'wait' }, notebook: 'old', note: expect.any(String) });
+    expect(bad).toMatchObject({ reply: null, action: { kind: 'wait' }, notebook: 'old' });
+    // the note says why each reply was refused
+    expect(bad.note).toMatch(/^no valid reply after two tries: could not be read; then There is no choice "7"/);
+    const unread = fake([null, null]);
+    unread.lastFailure = 'cut off';
+    expect((await decide(unread, 'sys', moment(), 'old', '')).note).toBe('no valid reply after two tries: could not be read (cut off); then could not be read (cut off)');
     const cannotWait = await decide(fake([null, null]), 'sys', moment({ canWait: false }), 'old', '');
     expect(cannotWait.action).toEqual({ kind: 'choose', choiceId: 'move-on' });
   });
@@ -401,6 +406,11 @@ describe('the AI playtester', () => {
     expect(summary).toContain('| 1 | promoted to senior manager | 6 | line manager 1/3, senior manager 2/3 | 5 |');
     expect(summary).toContain('| 2 | promoted to senior manager | 2 | line manager 0/1, senior manager 0/1 | 5 |');
     expect(summary).toContain('**Not judged:** seed 1 at senior manager: Claude gave no valid reply to 2 of 3 decisions there, so it was played on fallbacks. Read that seed\'s answers about senior manager as a player who never answered.');
+    // @spec PLAY-AI-024
+    expect(summary).toContain('## Decisions with no valid reply');
+    expect(summary).toContain('- **Seed 1, 2. Week 2, B**: no valid reply after two tries');
+    expect(summary).toContain('- **Seed 1, 5. Month 1, D**: no valid reply after two tries');
+    expect(renderBatchSummary('b1', [{ report: 'r-2.md', info: info(2), steps: answered, interviews: [] }])).not.toContain('## Decisions with no valid reply');
     // a half is not more than half
     expect(summary).not.toMatch(/Not judged:\*\* seed 1 at line manager|Not judged:\*\* seed 2/);
   });

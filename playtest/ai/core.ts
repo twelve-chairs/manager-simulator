@@ -511,21 +511,25 @@ export function reachedBy(title: string): string {
 // @spec PLAY-AI-003, PLAY-AI-004, PLAY-AI-009, PLAY-AI-021
 export async function decide(client: AiClient, system: string, screen: Screen, notebook: string, lastRead: string, model: string = AI_TUNING.model): Promise<{ reply: Reply | null; action: Action; habits: { habit: string; value: string }[]; notebook: string; note?: string }> {
   let message = decisionMessage(screen, notebook, lastRead);
+  // Why each reply was refused, kept in the note so a decision with no valid reply can be read without a rerun.
+  const refused: string[] = [];
   for (let attempt = 0; attempt < 2; attempt++) {
     const reply = await client.ask(system, message, ReplySchema, 'medium', model);
     // @spec PLAY-AI-021
     client.refusedInARow = !reply && client.lastFailure === 'refused' ? (client.refusedInARow ?? 0) + 1 : 0;
     if (client.refusedInARow >= AI_TUNING.refusalsToStop) throw new RefusedThroughout(client.refusedInARow, client.lastError);
     if (!reply) {
+      refused.push(`could not be read${client.lastFailure ? ` (${client.lastError ? `${client.lastFailure}: ${client.lastError}` : client.lastFailure})` : ''}`);
       message = `${decisionMessage(screen, notebook, lastRead)}\n\nYour last reply could not be read. Reply again in the required form.`;
       continue;
     }
     const checked = checkReply(screen, reply);
     if (checked.ok) return { reply, action: checked.action, habits: checked.habits, notebook: keepNotebook(reply.notebook) };
+    refused.push(checked.reason);
     message = `${decisionMessage(screen, notebook, lastRead)}\n\nYour last reply could not be acted on: ${checked.reason} Reply again.`;
   }
   const fallback: Action = screen.canWait ? { kind: 'wait' } : { kind: 'choose', choiceId: screen.choices[0]!.id };
-  return { reply: null, action: fallback, habits: [], notebook, note: 'no valid reply after two tries' };
+  return { reply: null, action: fallback, habits: [], notebook, note: `no valid reply after two tries: ${refused.join('; then ')}` };
 }
 
 /** One run of a batch, as its transcript keeps it. */
@@ -553,7 +557,7 @@ export function unansweredByLevel(steps: Step[]): { level: string; decisions: nu
 }
 
 /** The batch summary: a row per seed, the batch's totals, then each interview question with every seed's answer. */
-// @spec PLAY-AI-015, PLAY-AI-022, PLAY-AI-023
+// @spec PLAY-AI-015, PLAY-AI-022, PLAY-AI-023, PLAY-AI-024
 export function renderBatchSummary(batch: string, runs: BatchRun[], refused?: string): string {
   const sorted = [...runs].sort((a, b) => a.info.seed - b.info.seed);
   const tokens = (r: BatchRun) => r.info.tokens.input + r.info.tokens.cacheRead + r.info.tokens.cacheWrite;
@@ -573,6 +577,12 @@ export function renderBatchSummary(batch: string, runs: BatchRun[], refused?: st
         .filter((l) => l.unanswered > l.decisions * AI_TUNING.unjudgedShare)
         .map((l) => `\n**Not judged:** seed ${r.info.seed} at ${l.level}: Claude gave no valid reply to ${l.unanswered} of ${l.decisions} decisions there, so it was played on fallbacks. Read that seed's answers about ${l.level} as a player who never answered.`),
     ),
+    // @spec PLAY-AI-024
+    // Why a decision had no valid reply, so a screen several players fail to answer can be read without a rerun.
+    ...(() => {
+      const failed = sorted.flatMap((r) => r.steps.filter((s) => s.reply === null && s.note).map((s) => `- **Seed ${r.info.seed}, ${s.n}. ${s.turn.replace(/\s+/g, ' ')}, ${s.title}**: ${s.note!.replace(/\s+/g, ' ')}`));
+      return failed.length ? ['', '## Decisions with no valid reply', '', ...failed] : [];
+    })(),
     ...(refused ? ['', `**Stopped on refusals:** ${refused}. The batch's other runs stopped before their next decision, and runs not yet begun were not started.`] : []),
     '',
     '> The players were language models, not people: set their answers beside human sessions, not in place of them.',

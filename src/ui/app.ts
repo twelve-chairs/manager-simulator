@@ -1,4 +1,4 @@
-import { apply, newRun, weeksToReview, type AnyLevel, type Command, type Dependencies, type HabitDid, type Run, type WeekMoment } from '../loop';
+import { apply, movedAsDid, newRun, weeksToReview, type AnyLevel, type Command, type Dependencies, type HabitDid, type Run, type WeekMoment } from '../loop';
 import { promisesAt } from '../levels/promises';
 import { holdsNow } from './org';
 import { MAX_SAVE_BYTES, contentFingerprint, parseSave, restore, toSave } from '../save';
@@ -358,6 +358,13 @@ function newGoalsPart(run: Run, view: unknown): HTMLElement | null {
   return h('div', { 'data-part': 'recap-new-goals' }, h('h3', {}, 'Your goals have changed'),
     h('p', {}, 'The review set new goals for the period ahead. Until your next review:'),
     h('ul', {}, goals.map((g) => h('li', {}, g.progress ? `${g.text}: ${g.progress}.` : `${g.text}.`))));
+}
+
+/** What each moment answered in the turn just ended moved, in the habits' words, as something that changed. */
+// @spec UI-WEEK-046
+function choicesDidPart(moments: readonly WeekMoment[]): HTMLElement | null {
+  const lines = moments.filter((m) => m.status === 'answered' && m.moved?.length).map((m) => habitDidLine(movedAsDid(m.title, m.moved!))).filter(Boolean);
+  return lines.length ? h('div', { 'data-part': 'recap-choices-did' }, h('h3', {}, 'What your choices did'), h('ul', {}, lines.map((l) => h('li', {}, l)))) : null;
 }
 
 /** What the level's habits did in the turn just ended, as something that changed. */
@@ -1188,7 +1195,7 @@ export function createApp(root: HTMLElement, options: AppOptions) {
     return h(
       'div',
       { 'data-part': 'recap', class: 'recap' },
-      h('div', { 'data-part': 'recap-changes' }, found ? newGoalsPart(run, found.level.view(run.level, run.sim)) : null, goalsAheadPart(run, renderer), countsPart, cameBackPart, changesBeforeWatch, usualPart, habitsDidPart(run.lastWeek.habitsDid ?? []), promises.part, watchPart),
+      h('div', { 'data-part': 'recap-changes' }, found ? newGoalsPart(run, found.level.view(run.level, run.sim)) : null, goalsAheadPart(run, renderer), countsPart, cameBackPart, changesBeforeWatch, usualPart, choicesDidPart(run.lastWeek.moments), habitsDidPart(run.lastWeek.habitsDid ?? []), promises.part, watchPart),
       h(
         'details',
         {

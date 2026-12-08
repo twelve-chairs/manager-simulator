@@ -1,5 +1,5 @@
-import { habitsDid } from './habits-did';
-import { advance, applyEffects, compareCodeUnits } from '../sim';
+import { answerMoved, habitsDid } from './habits-did';
+import { advance, applyEffects, compareCodeUnits, type ChangeLogEntry, type SimState } from '../sim';
 import { createEngine, debriefsSince, expireStale, resolveChoice, selectSituations, type DebriefRecord, type Situation, type Timing } from '../situations';
 import { HANDOVER_NOTE } from './handover-note';
 import type { AnyLevel, ApplyResult, Command, Dependencies, Run, WeekMoment } from './types';
@@ -207,12 +207,21 @@ function handOver(run: Run, level: AnyLevel, content: Situation[], deps: Depende
 
 type Current = NonNullable<ReturnType<typeof currentMoment>>;
 
+/** Keeps on a moment what its answer moved, added to what its earlier steps moved, so the recap can say what each choice did. */
+// @spec LOOP-WEEK-015
+function keepMoved(m: Current, log: readonly ChangeLogEntry[], sim: SimState): void {
+  const moved = answerMoved(log, sim, m.moved);
+  if (moved.length) m.moved = moved;
+  else delete m.moved;
+}
+
 /** A level moment is answered by the level; one the level still reports open has a further step (calibration over the curve) and stays current. */
 function answerLevel(run: Run, level: AnyLevel, m: Current, choiceId: string): Outcome {
   const chosen = level.choose(run.level, run.sim, m.id, choiceId);
   if (!chosen.ok) return chosen;
   run.level = chosen.level;
   run.sim = chosen.sim;
+  keepMoved(m, chosen.log, run.sim);
   const further = level.moments(run.level, run.sim).some((x) => x.id === m.id && x.open);
   m.status = further ? 'open' : 'answered';
   m.text = chosen.reaction;
@@ -227,6 +236,7 @@ function answerSituation(run: Run, level: AnyLevel, content: Situation[], m: Cur
   run.sim = result.sim;
   m.status = result.kind === 'resolved' ? 'answered' : 'expired';
   if (result.kind === 'resolved') m.text = result.aftermath;
+  if (result.kind === 'resolved') keepMoved(m, result.log, run.sim);
   // @spec LOOP-WEEK-014
   if (result.kind === 'resolved' && result.cameFrom) m.cameFrom = { title: result.cameFrom.title, week: result.cameFrom.week, choice: result.cameFrom.choice };
   return { ok: true };

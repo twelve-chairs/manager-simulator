@@ -10,6 +10,7 @@ import {
   percentDone,
   type ChangeLogEntry,
   type Effect,
+  type Project,
   type SimState,
 } from '../../sim';
 import { generateSeniorManager, leaderOf, nextId, pick, quarterOf, randomInt, unusedName } from './core';
@@ -239,7 +240,7 @@ function betsListeningAndTrouble(s: DirectorState, sim: SimState, asks: readonly
     // Answered last quarter, the same trouble is given a quarter to show what the answer did.
     if (!trouble || (again && sim.week - last.week <= T.weeksPerQuarter)) continue;
     const what = { behind: `${groupName(sim, g)} is falling behind on ${listed(behind.map((p) => p.name))}`, stretched: `${groupName(sim, g)} is stretched thin`, leaving: `people in ${groupName(sim, g)} have started looking around` }[trouble];
-    const tried = { coach: 'coached them through it', decide: 'took the decision', pair: 'paired them with a peer' }[last?.answer ?? 'coach'];
+    const tried = { coach: 'coached them through it', decide: 'took the decision', pair: 'paired them with a peer', replan: 're-planned it' }[last?.answer ?? 'coach'];
     // @spec DIR-MOMENT-021
     const moved = again && last.done ? behind.filter((p) => last.done![p.id] !== undefined).map((p) => ` ${p.name} has gone from ${last.done![p.id]}% to ${percentDone(p)}% done since.`).join('') : '';
     const before = again ? ` Last time, in quarter ${quarterOf(s, { ...sim, week: last.week })}, you ${tried}, and it wasn't enough.${moved}` : '';
@@ -247,8 +248,19 @@ function betsListeningAndTrouble(s: DirectorState, sim: SimState, asks: readonly
     // Coaching a senior manager not yet capable doesn't fix it, so it isn't offered again as if it might: a capable peer
     // can sit with them instead.
     const mentor = again && last.answer === 'coach' && band(sim.people[lead]!.skill) < 2 ? mentorFor(s, sim, g) : null;
-    const choices = mentor ? [{ id: 'pair', label: `Pair them with ${name(sim, mentor)} for a quarter: it gets worked through as a capable senior manager would, ${name(sim, lead)} learns more than from you, and ${name(sim, mentor)}’s own group carries some strain` }, ...CHOICES.trouble.filter((c) => c.id !== 'coach')] : CHOICES.trouble;
-    drafts.push({ kind: 'trouble', groupId: g, personId: lead, trouble, ...(mentor && { mentorId: mentor }), title: `${groupName(sim, g)} is in trouble${again ? ' again' : ''}`, text: `${name(sim, lead)} comes to you: ${what}.${before}`, choices });
+    // @spec DIR-MOMENT-022
+    // Work far past its date is the director's to re-plan or stop: coaching and pairing claw back only a little a quarter.
+    const gone = trouble === 'behind' ? farPastDate(behind, sim.week) : null;
+    const choices = gone
+      ? [
+          { id: 'replan', label: `Re-plan ${gone.name} with ${name(sim, lead)}: cut it to what can land in a quarter and move its date to then; telling your executive costs you some standing` },
+          { id: 'stop', label: `Stop ${gone.name}: its people go back to the group’s other work, and your standing takes the loss` },
+          ...CHOICES.trouble.filter((c) => c.id !== 'coach'),
+        ]
+      : mentor
+        ? [{ id: 'pair', label: `Pair them with ${name(sim, mentor)} for a quarter: it gets worked through as a capable senior manager would, ${name(sim, lead)} learns more than from you, and ${name(sim, mentor)}’s own group carries some strain` }, ...CHOICES.trouble.filter((c) => c.id !== 'coach')]
+        : CHOICES.trouble;
+    drafts.push({ kind: 'trouble', groupId: g, personId: lead, trouble, ...(gone ? { projectId: gone.id } : mentor && { mentorId: mentor }), title: `${groupName(sim, g)} is in trouble${again ? ' again' : ''}`, text: `${name(sim, lead)} comes to you: ${what}.${before}`, choices });
   }
   return drafts;
 }
@@ -269,10 +281,11 @@ const PEER_ASKS = [
   'to move its release out of the week their biggest customer goes live',
 ];
 
-/** A peer's ask, at most every other quarter so it stays a moment rather than a fixture. */
+/** A peer's ask, at most every third quarter so it stays a moment rather than a fixture. */
+// @spec DIR-PEER-001
 function peerAskDrafts(s: DirectorState, sim: SimState): Draft[] {
   const peers = s.peerIds.filter((id) => sim.people[id]?.status === 'active');
-  const askedLately = s.lastPeerAsk !== undefined && sim.week - s.lastPeerAsk <= T.weeksPerQuarter;
+  const askedLately = s.lastPeerAsk !== undefined && sim.week - s.lastPeerAsk <= T.weeksPerQuarter * T.peerAskRestQuarters;
   if (!peers.length || askedLately) return [];
   // @spec DIR-PEER-004
   const others = peers.filter((id) => id !== s.lastAsk?.peerId);
@@ -565,6 +578,38 @@ function chooseSurfaced(c: Ctx): Handled {
   return { ok: true, sim, reaction: `You talk it through with ${name(sim0, lead)}. They see it, but it isn't theirs to fix, and it's still there.` };
 }
 
+/** The week a project lands in at its average pace so far, as its forecast shows it (UI-LINE-020); null with no pace yet. */
+function landingWeek(p: Project, week: number): number | null {
+  const elapsed = week - p.startWeek;
+  if (elapsed <= 0 || p.progress <= 0) return null;
+  return Math.max(week, p.startWeek + Math.ceil(p.scope / (p.progress / elapsed) - 1e-9));
+}
+
+/** Of a trouble's slipping projects, the one landing latest more than `trouble.replanWeeks` past its date, if any. */
+// @spec DIR-MOMENT-022
+function farPastDate(projects: readonly Project[], week: number): Project | null {
+  const late = projects.map((p) => ({ p, by: (landingWeek(p, week) ?? p.deadlineWeek) - p.deadlineWeek })).filter((x) => x.by > T.trouble.replanWeeks);
+  return late.sort((a, b) => b.by - a.by || (a.p.id < b.p.id ? -1 : 1))[0]?.p ?? null;
+}
+
+/** Re-planning or stopping work far past its date: a cut to what its pace lands in a quarter, or cancelling it. */
+// @spec DIR-MOMENT-022
+function chooseFarLate({ s, sim0, m, choiceId, log }: Ctx): Handled {
+  const g = m.groupId!;
+  const p = sim0.projects[m.projectId!];
+  const t = T.trouble;
+  if (!p || p.status !== 'active') return { ok: true, sim: sim0, reaction: 'That work has already wound up, so there is nothing left to decide about it.' };
+  if (choiceId === 'replan') {
+    const pace = p.progress / Math.max(1, sim0.week - p.startWeek);
+    const scope = p.progress + Math.max(1, Math.round(pace * t.replanTo));
+    s.troubles = { ...s.troubles, [g]: { week: sim0.week, kind: 'behind', answer: 'replan', done: { [p.id]: percentDone(p) } } };
+    const sim = apply(sim0, [value('project', p.id, 'scope', scope - p.scope, 'director.trouble'), value('project', p.id, 'deadlineWeek', sim0.week + t.replanTo - p.deadlineWeek, 'director.trouble'), player('reputation', -t.replanReputation, 'director.trouble')], log);
+    return { ok: true, sim, reaction: `You and ${name(sim0, m.personId!)} cut ${p.name} to what can land in a quarter, and tell your executive the new date. It lands smaller, and it lands.` };
+  }
+  const sim = apply(sim0, [{ type: 'cancelProject', projectId: p.id, cause: { kind: 'action', actionId: 'director.trouble' } }, value('team', g, 'stress', -t.decideFix, 'director.trouble'), player('reputation', -t.stopReputation, 'director.trouble')], log);
+  return { ok: true, sim, reaction: `You stop ${p.name}. ${groupName(sim0, g)} goes back to the rest of its work, relieved, and your executive notes what it cost.` };
+}
+
 /** What an answer does about a group's trouble, for a fix of this size: work brought back, strain eased, or people settled; and what it moved, in words. */
 // @spec DIR-MOMENT-017
 function troubleFix(sim: SimState, g: string, kind: TroubleKind, fix: number): { effects: Effect[]; moved: string } {
@@ -578,7 +623,9 @@ function troubleFix(sim: SimState, g: string, kind: TroubleKind, fix: number): {
   return { effects: [value('team', g, 'stress', -fix, 'director.trouble')], moved: ` The strain in ${groupName(sim, g)} eases.` };
 }
 
-function chooseTrouble({ s, sim0, m, choiceId, log }: Ctx): Handled {
+function chooseTrouble(ctx: Ctx): Handled {
+  const { s, sim0, m, choiceId, log } = ctx;
+  if (m.projectId && (choiceId === 'replan' || choiceId === 'stop')) return chooseFarLate(ctx);
   const g = m.groupId!;
   const kind: TroubleKind = m.trouble ?? (m.issue?.startsWith('slipping:') ? 'behind' : m.issue === 'attrition' ? 'leaving' : 'stretched');
   // @spec DIR-MOMENT-021

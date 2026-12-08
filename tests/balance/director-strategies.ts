@@ -134,6 +134,8 @@ function soundChoice(seen: DirectorSeen, m: DirectorMomentSeen): string {
     const peer = seen.view.upward.find((u) => u.id === m.personId);
     return peer && peer.trust >= 3 ? 'negotiate' : 'agree';
   }
+  // Work far past its date: re-plan it to what can land, rather than claw back a little a quarter.
+  if (m.kind === 'trouble' && m.choices.some((c) => c.id === 'replan')) return 'replan';
   // A group in trouble under a senior manager not yet capable: coaching can't fix enough, so take the decision.
   if (m.kind === 'trouble') {
     const lead = seen.view.seniorManagers.find((x) => x.id === m.personId);

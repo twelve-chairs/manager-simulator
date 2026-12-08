@@ -1,4 +1,4 @@
-import type { HabitDid } from './habits-did';
+import type { HabitDid, Moved } from './habits-did';
 import type { Assessment, ReviewInput, ReviewResult } from '../review';
 import type { ChangeLogEntry, SimState } from '../sim';
 import type { EngineState, Presentation, TimeOfDay } from '../situations';
@@ -90,6 +90,8 @@ export interface WeekMoment {
   text?: string;
   /** For an answered situation that goes back to an earlier choice: that situation's title, its week and the choice's label. */
   cameFrom?: { title: string; week: number; choice: string };
+  /** What the answer moved, by name and how much on balance, once answered and when it moved anything (LOOP-WEEK-015). */
+  moved?: Moved[];
 }
 
 /** A project as a turn began: the game week, the progress made and the scope, and whether it had finished or been cancelled. */

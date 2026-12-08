@@ -36,7 +36,7 @@ Tuesday, a design review lands on your desk. You could do it yourself, but you'r
 
 Wednesday night, the pager goes off and Ada is on call. Back her up, take over, or trust her with it?
 
-Friday, the recap tells you who's more stressed, who learned something, and what slipped while you were busy, and when something is about to go wrong, what to watch next week. Next week, they remember.
+Friday, the recap tells you who's more stressed, who learned something, what each of your choices and habits moved, and what slipped while you were busy, and when something is about to go wrong, what to watch next week. Next week, they remember.
 
 ## What makes it different
 
@@ -96,7 +96,7 @@ Friday, the recap tells you who's more stressed, who learned something, and what
 
 - senior managers as people, and groups whose mood you see through a twice-yearly survey, or a listening tour;
 - your executive and two peer directors, whose trust shapes your headcount and your bets;
-- senior managers who each ask for heads, and promise something for them, twice a year beside the strategy bets you give someone to lead, groups to split or merge, and a quarterly review where you choose how honestly to tell a hard quarter, or who gets the credit for a good one;
+- senior managers who each ask for heads, and promise something for them, twice a year beside the strategy bets you give someone to lead, groups in trouble to coach, take over, or, once their work is half a year past its date, re-plan or stop, groups to split or merge, and a quarterly review where you choose how honestly to tell a hard quarter, or who gets the credit for a good one;
 - written situations about running an organization: a peer taking credit, the executive's pet project, a specialty group asking for time, a leak from your staff meeting, the cloud bill, naming a deputy, the promotion committee, a vendor outage.
 
 **VP**, at the top: you choose who leads your old organization, then run three divisions through their directors, a quarter at a time, from a seat on the leadership team:

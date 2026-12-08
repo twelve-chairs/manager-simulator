@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { lineManagerLevel, type LineState } from '../../src/levels/line-manager';
-import { apply, habitsDid, newRun, replay, type AnyLevel, type Command, type Run } from '../../src/loop';
+import { answerMoved, apply, habitsDid, newRun, replay, type AnyLevel, type Command, type Run } from '../../src/loop';
 import { debriefsSince, selectSituations, type Situation } from '../../src/situations';
 import { advance, type ChangeLogEntry, type SimState } from '../../src/sim';
 import { conductReview } from '../../src/review';
@@ -166,6 +166,29 @@ describe('commands', () => {
     gone.sim.people[personal.bindings.engineer!]!.status = 'departed';
     const expired = step(gone, { kind: 'answer', momentId: personal.id, choiceId: 'talk' }, deps(), personalOnly);
     expect(expired.week.find((x) => x.id === personal.id)!.status).toBe('expired');
+  });
+
+  // @spec LOOP-WEEK-015
+  it('keeps on an answered moment what its answer moved, by name and which way, into the last week', () => {
+    const personalOnly = [CONTENT[2]!];
+    const about = waitUntil(newRun(1, personalOnly, deps()), 'situation', deps(), personalOnly);
+    const p = about.presented[0]!;
+    const name = about.sim.people[p.bindings.engineer!]!.name;
+    const answered = step(about, { kind: 'answer', momentId: p.id, choiceId: 'talk' }, deps(), personalOnly);
+    expect(answered.week.find((x) => x.id === p.id)!.moved).toEqual([{ field: 'motivation', name, by: -5 }]);
+    // a moment let wait moved nothing
+    expect(answered.week.filter((x) => x.status === 'waited').every((x) => x.moved === undefined)).toBe(true);
+    const ended = step(answered, { kind: 'endWeek' }, deps(), personalOnly);
+    expect(ended.lastWeek!.moments.find((x) => x.id === p.id)!.moved).toEqual([{ field: 'motivation', name, by: -5 }]);
+  });
+
+  // @spec LOOP-WEEK-015
+  it('sums what a moment moved over its steps, leaving out what came back to where it was', () => {
+    const sim = { people: { a: { name: 'Ada' } }, teams: {}, projects: {} } as unknown as SimState;
+    const e = (field: string, before: number, after: number, target: ChangeLogEntry['target'] = { kind: 'person', id: 'a' }): ChangeLogEntry => ({ cause: { kind: 'rule', ruleId: 'x' }, target, field, before, after });
+    const first = answerMoved([e('trust', 50, 53), e('motivation', 50, 52), e('stress', 20, 22, { kind: 'player' })], sim);
+    expect(first).toEqual([{ field: 'trust', name: 'Ada', by: 3 }, { field: 'motivation', name: 'Ada', by: 2 }, { field: 'stress', name: 'you', by: 2 }]);
+    expect(answerMoved([e('motivation', 52, 50), e('trust', 53, 54), e('want', 0, 1)], sim, first)).toEqual([{ field: 'trust', name: 'Ada', by: 4 }, { field: 'stress', name: 'you', by: 2 }]);
   });
 
   // @spec LOOP-CMD-004

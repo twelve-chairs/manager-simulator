@@ -607,7 +607,7 @@ function playInPage(options: InPage): PlaySummary {
   }
 
   /** Sound practice at the director, in order of preference among the choices a moment offers (PLAY-RUN-009). */
-  const DIRECTOR_SOUND = ['coach', 'pair', 'promote', 'letGo', 'splitPromote', 'merge', 'straight'];
+  const DIRECTOR_SOUND = ['replan', 'coach', 'pair', 'promote', 'letGo', 'splitPromote', 'merge', 'straight'];
   // @spec PLAY-RUN-009
   function directorChoice(choices: HTMLElement[], by: (pred: (id: string) => boolean) => HTMLElement | null): HTMLElement | null {
     const prefer = (order: string[]) => preferIn(by, order);
