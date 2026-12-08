@@ -100,14 +100,17 @@ select { font: inherit; color: var(--ink); background: var(--surface); border: 1
 /* Your habits and How to play: buttons at the end of the header's first row, each opening a panel laid over the columns.
    @spec UI-LAYOUT-007, UI-LAYOUT-010 */
 .status { position: relative; z-index: 2; }
-/* An open header panel: the screen under the header dimmed and blurred, the header and the panel sharp above it.
+/* An open header panel or person's card: the screen around it dimmed and blurred, it and its band sharp above it.
    The dimming takes no presses, so a press on it reaches what is under it and closes the panel as any press outside does.
    @spec UI-LAYOUT-018 */
 body::after { content: ''; position: fixed; inset: 0; z-index: 4; background: var(--scrim); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px);
   opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 0.15s, visibility 0.15s; }
-body:has(header.status details.menu[open])::after { opacity: 1; visibility: visible; }
-body:has(header.status details.menu[open]) header.status { z-index: 5; }
-header.status details.menu .menu-body { border-color: var(--accent); box-shadow: 0 16px 48px rgb(0 0 0 / 0.32); }
+body:has(header.status details.menu[open], .strip details.chip-card[open], header.status .save .confirm)::after { opacity: 1; visibility: visible; }
+/* The save's confirmations, discarding the run or importing over it, the same way (UI-SAVE-011). */
+body:has(header.status details.menu[open], header.status .save .confirm) header.status { z-index: 5; }
+/* A person's card the same way: everything but the people's strip dimmed, the strip and the card sharp above it. */
+body:has(.strip details.chip-card[open]) .strip { z-index: 5; }
+header.status details.menu .menu-body, .strip details.chip-card .menu-body { border-color: var(--accent); box-shadow: 0 16px 48px rgb(0 0 0 / 0.32); }
 @media (prefers-reduced-motion: reduce) { body::after { transition: none; } }
 .status details.menu { background: none; border: 0; padding: 0; color: var(--ink); font-size: 1rem; }
 /* The header's groups: when, the career, the player, then the tools at the far end. @spec UI-LAYOUT-015 */

@@ -141,7 +141,7 @@ test('Your habits and How to play open from the header over the columns, one at 
 });
 
 // @spec UI-LAYOUT-018
-test('an open header panel dims and blurs the screen under the header, keeps the header sharp, and lets presses through', async ({ page }) => {
+test('an open header panel or person’s card dims and blurs the screen around it, keeps it sharp, and lets presses through', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await firstMoment(page);
   const scrim = () => page.evaluate(() => {
@@ -168,6 +168,19 @@ test('an open header panel dims and blurs the screen under the header, keeps the
     expect(edge).toBe(accent);
     await page.keyboard.press('Escape');
   }
+  await expect.poll(async () => (await scrim()).visibility).toBe('hidden');
+  // a person's card: everything but the strip dims, the strip and the card stay sharp
+  const card = page.locator('.strip details.chip-card').first();
+  await card.locator('> summary').click();
+  await expect(card.locator('[data-part=menu-body]')).toBeVisible();
+  await expect.poll(async () => (await scrim()).opacity).toBe('1');
+  const s = await scrim();
+  expect(s).toMatchObject({ visibility: 'visible', events: 'none' });
+  expect(await z('.strip')).toBeGreaterThan(s.z);
+  expect(await z('header.status')).toBeLessThan(s.z);
+  const accent = await page.evaluate(() => { const d = document.createElement('div'); d.style.color = 'var(--accent)'; document.body.append(d); const c = getComputedStyle(d).color; d.remove(); return c; });
+  expect(await card.locator('[data-part=menu-body]').evaluate((b) => getComputedStyle(b).borderTopColor)).toBe(accent);
+  await page.keyboard.press('Escape');
   await expect.poll(async () => (await scrim()).visibility).toBe('hidden');
 });
 
@@ -213,8 +226,14 @@ test('the save tools sit in the header as icons, and a discard asks under the he
   expect(confirm.x + confirm.width).toBeLessThanOrEqual(1440);
   expect(await box(page, '[data-column=lead]')).toEqual(before);
   expect(await pageScrolls(page)).toBe(false);
+  // the screen under the header dims and blurs while it asks, the header above it
+  const scrim = () => page.evaluate(() => { const s = getComputedStyle(document.body, '::after'); return { opacity: s.opacity, z: Number(s.zIndex), blur: s.backdropFilter }; });
+  await expect.poll(async () => (await scrim()).opacity).toBe('1');
+  expect((await scrim()).blur).toContain('blur');
+  expect(await page.evaluate(() => Number(getComputedStyle(document.querySelector('header.status')!).zIndex))).toBeGreaterThan((await scrim()).z);
   await page.getByRole('button', { name: 'Cancel' }).click();
   await expect(page.locator('header [data-panel=save] .confirm')).toHaveCount(0);
+  await expect.poll(async () => (await scrim()).opacity).toBe('0');
 });
 
 // @spec UI-FACE-001
