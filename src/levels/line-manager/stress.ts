@@ -3,6 +3,7 @@ import type { LineState, StressCause, StressSource } from './types';
 
 /** How the level names what raises an engineer's stress, in the recap, the watch line, a goal and the review. */
 export const STRESS_CAUSE_WORDS: Record<StressCause, string> = {
+  answered: 'something you answered',
   approvals: 'signing approvals',
   nightPages: 'night pages',
   work: 'work you gave them',

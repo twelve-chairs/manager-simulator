@@ -523,6 +523,19 @@ describe('the senior manager renderer', () => {
     );
   });
 
+  // @spec SENIOR-RECAP-013
+  it('says what raised a team’s stress beside its more stressed', () => {
+    const run = senior(10);
+    const recap = (pushed: object) => {
+      const part = seniorManagerRenderer.recap(run, { changes: { managers: [], teams: [{ id: 't1', name: 'Messaging', changes: ['more stressed', 'less motivated'] }], heads: [], slipped: [], assigned: [], pushedBy: pushed }, routine: { habits: [], goals: [] } });
+      const holder = document.createElement('div');
+      for (const c of [part.changes].flat(3)) if (c instanceof Node) holder.append(c);
+      return holder.querySelector('[data-part=recap-teams] li')!.textContent;
+    };
+    expect(recap({ t1: { motivation: [], stress: ['new work', 'how you settled a dispute'] } })).toBe('Messaging: more stressed (new work, how you settled a dispute) and less motivated.');
+    expect(recap({})).toBe('Messaging: more stressed and less motivated.');
+  });
+
   // @spec UI-SENIOR-008
   it('recaps what changed, or a quiet month, and folds the habits and goals into The whole month', () => {
     const run = senior(10);

@@ -39,6 +39,16 @@ const STRESS_CAUSES: Record<string, StressCause> = {
 // @spec LINE-RECAP-002, LINE-RECAP-005
 export function tallyProgress(s: LineState, log: ChangeLogEntry[], weekEnd = false): void {
   for (const e of log) {
+    // @spec LINE-RECAP-002
+    // A situation's choice raised it: said in the week's recap, though it is not one of the level's own sources.
+    if (e.target.kind === 'person' && e.field === 'stress' && e.cause.kind === 'situation') {
+      const rise = Number(e.after) - Number(e.before);
+      if (rise > 0) {
+        const counts = (s.weekStart.stress[e.target.id] ??= {});
+        counts.answered = (counts.answered ?? 0) + rise;
+      }
+      continue;
+    }
     if (e.target.kind === 'person' && e.field === 'stress' && e.cause.kind === 'action') {
       // At a week's end nobody is handed anything: the hand-offs there are routine work the team took on by itself.
       const cause = weekEnd && e.cause.actionId === DELEGATE ? 'routine' : STRESS_CAUSES[e.cause.actionId];

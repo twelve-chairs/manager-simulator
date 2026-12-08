@@ -53,6 +53,21 @@ describe('a peer’s ask', () => {
     expect(JSON.stringify(vpView(s, sim))).not.toMatch(/square|sharp|manner/);
   });
 
+  // @spec VP-PEER-010
+  it('says on an ask how the peer repaid what came due, once anything has', () => {
+    const record = (outcomes: ('kept' | 'broken' | 'open')[]) => {
+      const { level } = vp(4);
+      const peers = level.peerIds;
+      return asked('square', { deals: peers.flatMap((peerId) => outcomes.map((outcome) => ({ peerId, week: 0, what: 'heads' as const, divisionId: level.divisionIds[0]!, outcome }))) }).m.text;
+    };
+    expect(record([])).not.toMatch(/made good/);
+    expect(record(['open'])).not.toMatch(/made good/);
+    expect(record(['kept'])).toContain(' They made good on the one thing they owed you. Left to wait');
+    expect(record(['broken'])).toContain(' They did not make good on the one thing they owed you.');
+    expect(record(['kept', 'broken', 'broken'])).toContain(' They have made good on 1 of the 3 things they owed you.');
+    expect(record(['broken', 'broken'])).toContain(' They have made good on none of the 2 things they owed you.');
+  });
+
   // @spec VP-PEER-001
   it('never words an ask’s line as the ask before it did, or that peer’s last, even from peers alike in manner and personality', () => {
     for (const manner of ['square', 'sharp'] as const) {

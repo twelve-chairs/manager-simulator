@@ -64,6 +64,15 @@ const letDown = (s: VpState, id: string) => (s.deals ?? []).filter((d) => d.peer
 
 const lentLately = (s: VpState, sim: SimState, g: string) => s.lent?.[g] !== undefined && sim.week - s.lent[g] < T.peerAsk.lentWeeks;
 
+/** How a peer has repaid what came due, said on their ask; nothing before anything came due. */
+// @spec VP-PEER-010
+function recordLine(s: VpState, peer: string): string {
+  const { kept, of } = wordOf(s, peer);
+  if (!of) return '';
+  if (of === 1) return kept ? ' They made good on the one thing they owed you.' : ' They did not make good on the one thing they owed you.';
+  return ` They have made good on ${kept ? kept : 'none'} of the ${of} things they owed you.`;
+}
+
 /** A peer's ask to borrow people from a division, with what the player could ask for back. */
 // @spec VP-PEER-001, VP-PEER-003
 export function drawPeerAsk(s: VpState, sim: SimState): Draft | null {
@@ -84,7 +93,7 @@ export function drawPeerAsk(s: VpState, sim: SimState): Draft | null {
   const tired = lentLately(s, sim, g);
   return {
     kind: 'peerAsk', personId: peer, divisionId: g, lend: { count, tired }, title: `${who} asks for help`,
-    text: `${who} has ${need}, and asks for ${count} of ${team.name}’s people for half a year. ${voice} Left to wait, it reads as a no.`,
+    text: `${who} has ${need}, and asks for ${count} of ${team.name}’s people for half a year. ${voice}${recordLine(s, peer)} Left to wait, it reads as a no.`,
     choices: askChoices(s, sim, peer, g, tired),
   };
 }

@@ -750,6 +750,8 @@ describe('a month’s moments', () => {
       const a = find(l, 'approval');
       expect(a).toMatchObject({ teamId: t, detail: 'promote' });
       expect(a.choices.map((x) => x.id)).toEqual(['approve', 'evidence', 'refuse']);
+      // the cost of asking a manager who has the case is said before it is chosen
+      expect(a.choices.find((x) => x.id === 'evidence')!.label).toBe('Ask for the evidence first: if they have the case, being asked can read as doubt');
       return answer(l, rated, a, choice).sim;
     };
     const fair = go(0, 'approve');

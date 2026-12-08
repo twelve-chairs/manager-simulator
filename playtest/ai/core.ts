@@ -225,6 +225,19 @@ export function addReading(read: string, reading: string): string {
   return read ? `${read}\n\n---\n\n${reading}` : reading;
 }
 
+/** What the header's panels say, read as a player opens them: at a level's first decision and the first after each review. */
+// @spec PLAY-AI-025
+export function panelsReading(panels: string): string {
+  return panels ? `You open the header's panels (your promotion and your goals) and read:\n${panels}` : '';
+}
+
+/** Whether the header's panels are read before this decision: due at a level's start and after a review, until read once. */
+// @spec PLAY-AI-025
+export function panelsDue(due: boolean, state: { screen: string; decision: { kind: string } | null }): boolean {
+  if (state.screen === 'review' || state.decision?.kind === 'handover') return true;
+  return due;
+}
+
 /** A screen's title and text with the heading once: a screen whose text opens with its own heading keeps just the text. */
 export const withHeading = (s: { title: string; text: string }): string => (s.text.startsWith(s.title) ? s.text : `${s.title}\n${s.text}`);
 

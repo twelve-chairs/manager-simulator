@@ -255,6 +255,7 @@ const MEASURE_LEVERS: Record<string, string> = {
 
 /** What the player can do about each source of the team's stress. */
 const SOURCE_LEVERS: Record<StressSource, string> = {
+  answered: 'For what you answered: the recap’s What your choices did says which choices moved it.',
   work: 'For work you gave them: take some yourself while your energy allows, offer a smaller change, push back, or give it to whoever is calmest.',
   routine: 'For reviews and requests the team took on: they come with every active project, so decline new work while anyone is strained, and a breather takes one engineer off them.',
   nightPages: 'For night pages: taking them yourself takes most of them off the team, at the cost of your energy, and a breather takes one engineer off them; a backup doesn’t lower them. Fewer come when projects’ risk and tech debt are low.',

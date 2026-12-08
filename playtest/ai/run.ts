@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
 import { betterByTitle } from '../harness';
-import { AI_TUNING, RefusedThroughout, addReading, askInterview, decide, interviewDue, interviewMessage, reachedBy, scriptQuestions, systemPrompt, type AiClient, type Interview, type Persona, type InterviewWhen, type Promotion, type Step } from './core';
+import { AI_TUNING, RefusedThroughout, addReading, askInterview, decide, interviewDue, interviewMessage, panelsDue, panelsReading, reachedBy, scriptQuestions, systemPrompt, type AiClient, type Interview, type Persona, type InterviewWhen, type Promotion, type Step } from './core';
 import { act, moveOn, readPage } from './page';
 
 export interface AiRun {
@@ -30,6 +30,9 @@ export async function playAi(
   const better = betterByTitle();
   let notebook = '';
   let lastRead = '';
+  // @spec PLAY-AI-025
+  // The header's panels are read at the level's first decision, and again after each review, as a player opens them.
+  let panelsOwed = true;
   const promotions: Promotion[] = [];
   let reached = 'line manager';
   const steps: Step[] = [];
@@ -77,6 +80,7 @@ export async function playAi(
       return 'ended';
     }
     if (state.reading) lastRead = addReading(lastRead, state.reading);
+    panelsOwed = panelsDue(panelsOwed, state);
     const screen = state.decision;
     if (!screen) {
       if (!(await moveOn(page, state))) throw new Error(`stuck on screen "${state.screen}", scene "${state.scene}"`);
@@ -87,6 +91,10 @@ export async function playAi(
     if (steps.length >= options.maxDecisions) {
       reached += ` (stopped at the limit of ${options.maxDecisions} decisions)`;
       return 'limit';
+    }
+    if (panelsOwed && screen.kind !== 'handover' && state.headerPanels) {
+      lastRead = addReading(lastRead, panelsReading(state.headerPanels));
+      panelsOwed = false;
     }
     await decideAndAct(screen);
     return '';

@@ -418,7 +418,8 @@ function recap(run: Run, value: unknown): { changes: Child; routine: Child } {
       part('recap-shipped', 'Shipped', shipped.map((p) => h('li', {}, `${p.name} shipped ${lateness(p.weeksLate)} (${p.team})${p.byRule ? ', given by your rule' : ''}.`))),
       part('recap-left', 'Who left', [...quits.map((q) => h('li', { 'data-manager': q.personId }, quitLine(q))), ...lost.map((x) => h('li', { 'data-team': x.teamId }, headsLostLine({ ...x, because: c.pushedBy?.[x.teamId]?.[x.cause] })))]),
       part('recap-managers', 'Your managers', c.managers.map((m) => h('li', { 'data-manager': m.id }, h('strong', {}, m.changes.length ? `${m.name}: ${m.changes.join(' and ')}.` : `${m.name}.`), m.notes.length ? ` ${m.notes.join('. ')}.` : ''))),
-      part('recap-teams', 'Your teams', c.teams.map((t) => h('li', { 'data-team': t.id }, `${t.name}: ${t.changes.join(' and ')}.`))),
+      // @spec SENIOR-RECAP-013: a team more stressed says what raised it
+      part('recap-teams', 'Your teams', c.teams.map((t) => h('li', { 'data-team': t.id }, `${t.name}: ${t.changes.map((x) => (x === 'more stressed' && c.pushedBy?.[t.id]?.stress.length ? `more stressed (${c.pushedBy[t.id]!.stress.join(', ')})` : x)).join(' and ')}.`))),
       // @spec UI-FIRST-001
       part('recap-first', 'Your first team', c.firstTeam ? [h('li', {}, c.firstTeam)] : []),
       part('recap-heard', 'At the skip-level', heard.map((x) => h('li', { 'data-team': x.teamId }, heardLine(x)))),

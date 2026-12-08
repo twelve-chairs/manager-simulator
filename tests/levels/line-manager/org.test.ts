@@ -185,6 +185,11 @@ describe('purity and determinism', () => {
     const took = { ...structuredClone(level), periodStress: {} } as LineState;
     tallyProgress(took, [{ cause: { kind: 'action', actionId: DELEGATE }, target: { kind: 'person', id: ids[0]! }, field: 'stress', before: 10, after: 16 }], true);
     expect([took.periodStress, took.weekStart.stress[ids[0]!]]).toEqual([{ routine: 6 }, { routine: 6 }]);
+    // @spec LINE-RECAP-002
+    // a situation's choice is named in the week's recap, though not counted among the period's sources
+    const chose = { ...structuredClone(level), periodStress: {} } as LineState;
+    tallyProgress(chose, [{ cause: { kind: 'situation', situationId: 's', choiceId: 'c' }, target: { kind: 'person', id: ids[1]! }, field: 'stress', before: 10, after: 14 }]);
+    expect([chose.periodStress, chose.weekStart.stress[ids[1]!]]).toEqual([{}, { answered: 4 }]);
     expect(beginWeek({ ...given, goalsPeriod: 0 }, { ...sim, week: 5 }).periodStress).toEqual({ work: 6 });
     // and a new period starts from nothing
     const next = beginWeek({ ...level, periodStress: { work: 9 } }, { ...sim, week: LINE_TUNING.reviewEveryWeeks });

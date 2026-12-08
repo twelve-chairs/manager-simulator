@@ -31,6 +31,8 @@ import {
   type Screen,
   type Promotion,
   type Step,
+  panelsDue,
+  panelsReading,
 } from '../../playtest/ai/core';
 import { batchRefusal, markBatchRefused } from '../../playtest/ai/batch';
 
@@ -390,6 +392,17 @@ describe('the AI playtester', () => {
     const runs = [{ report: 'r-1.md', info, steps: [], interviews: [] }];
     expect(renderBatchSummary('b1', runs)).not.toMatch(/Stopped on refusals/);
     expect(renderBatchSummary('b1', runs, 'Claude refused 5 requests in a row (x)')).toContain('**Stopped on refusals:** Claude refused 5 requests in a row (x). The batch\'s other runs stopped before their next decision, and runs not yet begun were not started.');
+  });
+
+  // @spec PLAY-AI-025
+  it('reads the header panels at a level’s start and after each review, once each time', () => {
+    expect(panelsReading('Your promotion\nOpens in 3 reviews.')).toBe("You open the header's panels (your promotion and your goals) and read:\nYour promotion\nOpens in 3 reviews.");
+    expect(panelsReading('')).toBe('');
+    const week = { screen: 'week', decision: { kind: 'moment' } };
+    expect(panelsDue(false, week)).toBe(false);
+    expect(panelsDue(true, week)).toBe(true);
+    expect(panelsDue(false, { screen: 'review', decision: null })).toBe(true);
+    expect(panelsDue(false, { screen: 'handover', decision: { kind: 'handover' } })).toBe(true);
   });
 
   // @spec PLAY-AI-023

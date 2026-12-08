@@ -10,6 +10,8 @@ export interface PageState {
   decision: Screen | null;
   /** The header's turn word and number, such as "Week 3" or "Quarter 2". */
   turn: string;
+  /** The header's promotion and goals panels, as they read open, though they are closed: a player opens them to read them. */
+  headerPanels: string;
 }
 
 /**
@@ -32,6 +34,14 @@ export function readPage(page: Page): Promise<PageState> {
       // What the player reads between decisions: a recap or a review whole, and a reaction's scene, where people answer
       // and bring up what happened before, without the panels around it or its Continue button.
       const reactionText = () => [...(sceneEl?.children ?? [])].filter((c) => c.tagName !== 'BUTTON').map((c) => words(c as HTMLElement)).filter(Boolean).join('\n');
+      // @spec PLAY-AI-025
+      // The header's promotion and goals panels, as they read open: their headings, lines and list items.
+      const headerPanels = ['promotion', 'goals']
+        .map((id) => q(`header.status [data-panel=${id}]`))
+        .filter((p): p is HTMLElement => p !== null)
+        .map((p) => qa('h2, h3, p, li', p).map((x) => (x.textContent ?? '').replace(/\s+/g, ' ').trim()).filter(Boolean).join('\n'))
+        .filter(Boolean)
+        .join('\n\n');
       let reading = '';
       if (scene === 'recap' || screen === 'review') reading = words(q('[data-screen]'));
       else if (scene === 'reaction') reading = `After your choice:\n${reactionText()}`;
@@ -54,11 +64,11 @@ export function readPage(page: Page): Promise<PageState> {
       const text = [words(q('header.status')), ...panels, words(sceneEl ?? q('[data-screen]'))].filter(Boolean).join('\n\n');
       if (screen === 'handover') {
         const choices = qa('[data-handover]').map((b) => ({ id: b.dataset.handover!, label: words(b) }));
-        return { screen, scene, reading, turn, decision: { kind: 'handover' as const, turn: 'Promotion', title: headline, text: words(q('[data-screen]')), choices, habits: [], canWait: false } };
+        return { screen, scene, reading, turn, headerPanels, decision: { kind: 'handover' as const, turn: 'Promotion', title: headline, text: words(q('[data-screen]')), choices, habits: [], canWait: false } };
       }
-      if (screen !== 'week' || (scene !== 'moment' && scene !== 'before-monday')) return { screen, scene, reading, turn, decision: null };
+      if (screen !== 'week' || (scene !== 'moment' && scene !== 'before-monday')) return { screen, scene, reading, turn, headerPanels, decision: null };
       if (scene === 'before-monday') {
-        return { screen, scene, reading, turn, decision: { kind: 'before-monday' as const, turn, title: headline, text, choices: [{ id: 'start', label: words(q('[data-action=start-week]')) || 'Start' }], habits, canWait: false } };
+        return { screen, scene, reading, turn, headerPanels, decision: { kind: 'before-monday' as const, turn, title: headline, text, choices: [{ id: 'start', label: words(q('[data-action=start-week]')) || 'Start' }], habits, canWait: false } };
       }
       const choices = qa('[data-scene] [data-choice]').map((b) => ({ id: b.dataset.choice!, label: words(b) }));
       const bets = q('[data-scene] [data-detail=bets]');
@@ -70,6 +80,7 @@ export function readPage(page: Page): Promise<PageState> {
         scene,
         reading,
         turn,
+        headerPanels,
         decision: {
           kind: 'moment' as const,
           turn,

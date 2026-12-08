@@ -57,7 +57,7 @@ const CHOICES: Record<Exclude<SeniorMomentKind, 'stay'>, { id: string; label: st
   ],
   approval: [
     { id: 'approve', label: 'Approve it' },
-    { id: 'evidence', label: 'Ask for the evidence first' },
+    { id: 'evidence', label: 'Ask for the evidence first: if they have the case, being asked can read as doubt' },
     { id: 'refuse', label: 'Refuse' },
   ],
   newWork: [
