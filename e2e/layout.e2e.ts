@@ -141,7 +141,7 @@ test('Your habits and How to play open from the header over the columns, one at 
 });
 
 // @spec UI-LAYOUT-018
-test('an open header panel, person’s card or reaction dims and blurs the screen around it, keeps it sharp, and lets presses through', async ({ page }) => {
+test('an open header panel, person’s card, reaction or recap dims and blurs the screen around it, keeps it sharp, and lets presses through', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await firstMoment(page);
   const scrim = () => page.evaluate(() => {
@@ -194,6 +194,42 @@ test('an open header panel, person’s card or reaction dims and blurs the scree
   await page.locator('[data-action=continue]').click();
   await expect(page.locator('[data-scene]')).not.toHaveAttribute('data-scene', 'reaction');
   await expect.poll(async () => (await scrim()).visibility).toBe('hidden');
+  // the recap: the same as a reaction
+  await page.locator('[data-action=end-week]').click();
+  await expect(page.locator('[data-scene]')).toHaveAttribute('data-scene', 'recap');
+  await expect.poll(async () => (await scrim()).opacity).toBe('1');
+  expect(await z('[data-column=scene]')).toBeGreaterThan((await scrim()).z);
+  expect(await z('header.status')).toBeLessThan((await scrim()).z);
+  expect(await page.locator('[data-scene=recap]').evaluate((b) => getComputedStyle(b).borderTopColor)).toBe(accent);
+  // a header panel or confirmation opened over the recap sits above the scene's column, and can be used
+  await page.locator('header.status [data-panel=goals] > summary').click();
+  expect(await z('header.status')).toBeGreaterThan(await z('[data-column=scene]'));
+  await page.keyboard.press('Escape');
+  await page.locator('[data-action=discard]').click();
+  expect(await z('header.status')).toBeGreaterThan(await z('[data-column=scene]'));
+  await page.getByRole('button', { name: 'Cancel' }).click({ timeout: 5_000 });
+  await expect(page.locator('header [data-panel=save] .confirm')).toHaveCount(0);
+});
+
+// @spec UI-LAYOUT-018
+test('the review screen sits on a card over the dimmed, blurred page, its save tools sharp beneath it', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await firstMoment(page);
+  // play to the first review, letting each moment wait
+  for (let i = 0; i < 200 && (await page.locator('[data-screen=review]').count()) === 0; i++) {
+    const next = page.locator('[data-action=end-week], [data-action=close-recap], [data-action=start-week], [data-action=continue], [data-action=finish-week]').first();
+    await next.click();
+  }
+  await expect(page.locator('[data-screen=review]')).toBeVisible();
+  const s = await page.evaluate(() => { const x = getComputedStyle(document.body, '::after'); return { opacity: x.opacity, z: Number(x.zIndex), blur: x.backdropFilter }; });
+  expect(s.blur).toContain('blur');
+  await expect.poll(() => page.evaluate(() => getComputedStyle(document.body, '::after').opacity)).toBe('1');
+  const review = await page.locator('[data-screen=review]').evaluate((r) => { const c = getComputedStyle(r); return { z: Number(c.zIndex), bg: c.backgroundColor, edge: c.borderTopColor }; });
+  expect(review.z).toBeGreaterThan(s.z);
+  expect(review.bg).not.toBe('rgba(0, 0, 0, 0)');
+  const accent = await page.evaluate(() => { const d = document.createElement('div'); d.style.color = 'var(--accent)'; document.body.append(d); const c = getComputedStyle(d).color; d.remove(); return c; });
+  expect(review.edge).toBe(accent);
+  expect(await page.locator('#app > .save').evaluate((x) => Number(getComputedStyle(x).zIndex))).toBeGreaterThan(s.z);
 });
 
 // @spec UI-LAYOUT-017
