@@ -4,7 +4,7 @@ import type { SimState } from '../../sim';
 import { standing } from './asks';
 import { leaderOf } from './core';
 import { handoverChoices, takeOver } from './handover';
-import { beginQuarter, chooseDirector } from './moments';
+import { beginQuarter, chooseDirector, stillSlipping } from './moments';
 import { endQuarter, setDirectorHabit } from './quarter';
 import { DIRECTOR_LEVEL, afterAdvanceDirector, assessDirector, directorScorecard } from './review';
 import type { DirectorMoment, DirectorState } from './types';
@@ -23,8 +23,10 @@ function answerable(level: DirectorState, sim: SimState, m: DirectorMoment): boo
     case 'peerAsk':
       return person?.status === 'active' && (m.kind !== 'peerAsk' || group !== undefined);
     case 'surfaced':
-    case 'trouble':
       return person?.status === 'active' && group !== undefined && leaderOf(sim, m.groupId!) === m.personId;
+    // @spec DIR-MOMENT-023
+    case 'trouble':
+      return person?.status === 'active' && group !== undefined && leaderOf(sim, m.groupId!) === m.personId && (m.trouble !== 'behind' || stillSlipping(sim, m.groupId!));
     // @spec DIR-HEAD-017
     case 'headcount':
       return standing(sim, m.asks).length > 0;

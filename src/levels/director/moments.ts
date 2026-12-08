@@ -182,6 +182,10 @@ const TOUR_LAST_TIME: Record<'heard' | 'coach' | 'decide' | 'replace', (lead: st
   replace: () => 'replaced the senior manager',
 };
 
+/** Whether any of a group's active projects is behind or overdue: a trouble about falling behind holds only while one is. */
+// @spec DIR-MOMENT-023
+export const stillSlipping = (sim: SimState, g: string): boolean => slippingProjects(sim, g, inTrouble(sim)).length > 0;
+
 const slippingProjects = (sim: SimState, g: string, troubled: ReadonlySet<string>) => Object.values(sim.projects).filter((p) => p.teamId === g && p.status === 'active' && troubled.has(p.id)).sort((x, y) => (x.id < y.id ? -1 : 1));
 
 /** Bets, in the first quarter of each review period; then what listening tours surfaced; then groups in trouble. */

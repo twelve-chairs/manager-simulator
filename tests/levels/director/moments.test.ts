@@ -326,6 +326,26 @@ describe('a quarter’s moments', () => {
     expect(m.text).not.toContain('done since');
   });
 
+  // @spec DIR-MOMENT-023
+  it('passes a trouble about work falling behind once none of the group’s work is behind', async () => {
+    const { directorLevel } = await import('../../../src/levels/director');
+    const d = director(4);
+    const g = d.level.groupIds[1]!;
+    const p = Object.values(d.sim.projects).find((x) => x.teamId === g && x.status === 'active')!;
+    const s = structuredClone(d.sim);
+    for (const x of Object.values(s.projects)) if (x.teamId === g && x.id !== p.id) x.status = 'completed';
+    Object.assign(s.projects[p.id]!, { startWeek: s.week - 10, deadlineWeek: s.week + 10, progress: Math.round(p.scope * 0.4) });
+    const level = beginQuarter(d.level, s);
+    const m = level.moments.find((x) => x.kind === 'trouble' && x.groupId === g)!;
+    expect(m.trouble).toBe('behind');
+    const open = (at: SimState) => directorLevel.moments(level, at).find((x) => x.id === m.id)!.open;
+    expect(open(s)).toBe(true);
+    // a choice earlier in the quarter brings the work back on schedule: the trouble passes
+    const caughtUp = structuredClone(s);
+    caughtUp.projects[p.id]!.progress = Math.round(p.scope * 0.6);
+    expect(open(caughtUp)).toBe(false);
+  });
+
   // @spec DIR-MOMENT-022
   it('asks to re-plan or stop a project far past its date, in place of coaching, and does what each says', () => {
     const d = director(4);

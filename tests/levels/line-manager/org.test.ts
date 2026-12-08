@@ -141,8 +141,8 @@ describe('purity and determinism', () => {
   });
 
   // @spec LINE-ORG-005
-  it('names no project after a team', () => {
-    for (const project of NAMES.projects) for (const team of NAMES.teams) expect(project.toLowerCase(), project).not.toContain(team.toLowerCase());
+  it('names no project or programme after a team, group or division', () => {
+    for (const project of [...NAMES.projects, ...NAMES.programmes]) for (const unit of [...NAMES.teams, ...NAMES.units]) expect(project.toLowerCase(), project).not.toContain(unit.toLowerCase());
   });
 
   // @spec LINE-GOAL-005
