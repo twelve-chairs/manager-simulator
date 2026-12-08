@@ -141,7 +141,7 @@ test('Your habits and How to play open from the header over the columns, one at 
 });
 
 // @spec UI-LAYOUT-018
-test('an open header panel or person’s card dims and blurs the screen around it, keeps it sharp, and lets presses through', async ({ page }) => {
+test('an open header panel, person’s card or reaction dims and blurs the screen around it, keeps it sharp, and lets presses through', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await firstMoment(page);
   const scrim = () => page.evaluate(() => {
@@ -181,6 +181,18 @@ test('an open header panel or person’s card dims and blurs the screen around i
   const accent = await page.evaluate(() => { const d = document.createElement('div'); d.style.color = 'var(--accent)'; document.body.append(d); const c = getComputedStyle(d).color; d.remove(); return c; });
   expect(await card.locator('[data-part=menu-body]').evaluate((b) => getComputedStyle(b).borderTopColor)).toBe(accent);
   await page.keyboard.press('Escape');
+  await expect.poll(async () => (await scrim()).visibility).toBe('hidden');
+  // a reaction: the header and the work dim, the scene's column and the strip stay sharp
+  await page.locator('[data-scene=moment] [data-choice]').first().click();
+  await expect(page.locator('[data-scene]')).toHaveAttribute('data-scene', 'reaction');
+  await expect.poll(async () => (await scrim()).opacity).toBe('1');
+  const r = await scrim();
+  expect(await z('[data-column=scene]')).toBeGreaterThan(r.z);
+  expect(await z('.strip')).toBeGreaterThan(r.z);
+  expect(await z('header.status')).toBeLessThan(r.z);
+  expect(await page.locator('[data-scene=reaction]').evaluate((b) => getComputedStyle(b).borderTopColor)).toBe(accent);
+  await page.locator('[data-action=continue]').click();
+  await expect(page.locator('[data-scene]')).not.toHaveAttribute('data-scene', 'reaction');
   await expect.poll(async () => (await scrim()).visibility).toBe('hidden');
 });
 
