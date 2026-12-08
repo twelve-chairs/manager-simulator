@@ -140,6 +140,37 @@ test('Your habits and How to play open from the header over the columns, one at 
   await expect(page.locator('[data-panel=habits] > summary')).toBeFocused();
 });
 
+// @spec UI-LAYOUT-018
+test('an open header panel dims and blurs the screen under the header, keeps the header sharp, and lets presses through', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await firstMoment(page);
+  const scrim = () => page.evaluate(() => {
+    const s = getComputedStyle(document.body, '::after');
+    return { opacity: s.opacity, visibility: s.visibility, blur: s.backdropFilter, events: s.pointerEvents, z: Number(s.zIndex) };
+  });
+  const z = (sel: string) => page.evaluate((x) => Number(getComputedStyle(document.querySelector(x)!).zIndex), sel);
+  expect(await scrim()).toMatchObject({ visibility: 'hidden' });
+  for (const name of ['promotion', 'goals', 'habits', 'help']) {
+    const panel = page.locator(`header.status [data-panel=${name}]`);
+    if ((await panel.count()) === 0) continue;
+    await panel.locator('> summary').click();
+    await expect(panel.locator('[data-part=menu-body]')).toBeVisible();
+    // it fades in, so wait for it to settle
+    await expect.poll(async () => (await scrim()).opacity).toBe('1');
+    const s = await scrim();
+    expect(s).toMatchObject({ visibility: 'visible', events: 'none' });
+    expect(s.blur).toContain('blur');
+    // the header, with its panel, sits above the dimming; the people's strip below it
+    expect(await z('header.status')).toBeGreaterThan(s.z);
+    expect(await z('.strip')).toBeLessThan(s.z);
+    const edge = await panel.locator('[data-part=menu-body]').evaluate((b) => getComputedStyle(b).borderTopColor);
+    const accent = await page.evaluate(() => { const d = document.createElement('div'); d.style.color = 'var(--accent)'; document.body.append(d); const c = getComputedStyle(d).color; d.remove(); return c; });
+    expect(edge).toBe(accent);
+    await page.keyboard.press('Escape');
+  }
+  await expect.poll(async () => (await scrim()).visibility).toBe('hidden');
+});
+
 // @spec UI-LAYOUT-017
 test('a press outside an open pop-over closes it, and a press on another pop-over’s button opens that one', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
