@@ -10,11 +10,10 @@ import {
   percentDone,
   type ChangeLogEntry,
   type Effect,
-  type Project,
   type SimState,
 } from '../../sim';
 import { generateSeniorManager, leaderOf, nextId, pick, quarterOf, randomInt, unusedName } from './core';
-import { finalEvaluation, newLeader, placeMoments, restlessLeaders, stayAnswer, stayDraft } from '../org';
+import { farPastDate, finalEvaluation, newLeader, placeMoments, replanEffects, restlessLeaders, stayAnswer, stayDraft } from '../org';
 import { quartersPlayed, remember } from './review';
 import { setGoals } from './goals';
 import { snapshotQuarter } from './recap';
@@ -250,10 +249,10 @@ function betsListeningAndTrouble(s: DirectorState, sim: SimState, asks: readonly
     const mentor = again && last.answer === 'coach' && band(sim.people[lead]!.skill) < 2 ? mentorFor(s, sim, g) : null;
     // @spec DIR-MOMENT-022
     // Work far past its date is the director's to re-plan or stop: coaching and pairing claw back only a little a quarter.
-    const gone = trouble === 'behind' ? farPastDate(behind, sim.week) : null;
+    const gone = trouble === 'behind' ? (farPastDate(behind, sim.week, T.trouble.replanWeeks)?.project ?? null) : null;
     const choices = gone
       ? [
-          { id: 'replan', label: `Re-plan ${gone.name} with ${name(sim, lead)}: cut it to what can land in a quarter and move its date to then; telling your executive costs you some standing` },
+          { id: 'replan', label: `Re-plan ${gone.name} with ${name(sim, lead)}: cut it to what can land in a quarter: it ships late and smaller, and telling your executive costs you some standing` },
           { id: 'stop', label: `Stop ${gone.name}: its people go back to the group’s other work, and your standing takes the loss` },
           ...CHOICES.trouble.filter((c) => c.id !== 'coach'),
         ]
@@ -578,20 +577,6 @@ function chooseSurfaced(c: Ctx): Handled {
   return { ok: true, sim, reaction: `You talk it through with ${name(sim0, lead)}. They see it, but it isn't theirs to fix, and it's still there.` };
 }
 
-/** The week a project lands in at its average pace so far, as its forecast shows it (UI-LINE-020); null with no pace yet. */
-function landingWeek(p: Project, week: number): number | null {
-  const elapsed = week - p.startWeek;
-  if (elapsed <= 0 || p.progress <= 0) return null;
-  return Math.max(week, p.startWeek + Math.ceil(p.scope / (p.progress / elapsed) - 1e-9));
-}
-
-/** Of a trouble's slipping projects, the one landing latest more than `trouble.replanWeeks` past its date, if any. */
-// @spec DIR-MOMENT-022
-function farPastDate(projects: readonly Project[], week: number): Project | null {
-  const late = projects.map((p) => ({ p, by: (landingWeek(p, week) ?? p.deadlineWeek) - p.deadlineWeek })).filter((x) => x.by > T.trouble.replanWeeks);
-  return late.sort((a, b) => b.by - a.by || (a.p.id < b.p.id ? -1 : 1))[0]?.p ?? null;
-}
-
 /** Re-planning or stopping work far past its date: a cut to what its pace lands in a quarter, or cancelling it. */
 // @spec DIR-MOMENT-022
 function chooseFarLate({ s, sim0, m, choiceId, log }: Ctx): Handled {
@@ -600,11 +585,10 @@ function chooseFarLate({ s, sim0, m, choiceId, log }: Ctx): Handled {
   const t = T.trouble;
   if (!p || p.status !== 'active') return { ok: true, sim: sim0, reaction: 'That work has already wound up, so there is nothing left to decide about it.' };
   if (choiceId === 'replan') {
-    const pace = p.progress / Math.max(1, sim0.week - p.startWeek);
-    const scope = p.progress + Math.max(1, Math.round(pace * t.replanTo));
     s.troubles = { ...s.troubles, [g]: { week: sim0.week, kind: 'behind', answer: 'replan', done: { [p.id]: percentDone(p) } } };
-    const sim = apply(sim0, [value('project', p.id, 'scope', scope - p.scope, 'director.trouble'), value('project', p.id, 'deadlineWeek', sim0.week + t.replanTo - p.deadlineWeek, 'director.trouble'), player('reputation', -t.replanReputation, 'director.trouble')], log);
-    return { ok: true, sim, reaction: `You and ${name(sim0, m.personId!)} cut ${p.name} to what can land in a quarter, and tell your executive the new date. It lands smaller, and it lands.` };
+    s.replanned = [...(s.replanned ?? []), p.id];
+    const sim = apply(sim0, [...replanEffects(p, sim0.week, t.replanTo, { kind: 'action', actionId: 'director.trouble' }), player('reputation', -t.replanReputation, 'director.trouble')], log);
+    return { ok: true, sim, reaction: `You and ${name(sim0, m.personId!)} cut ${p.name} to what can land in a quarter, and tell your executive. It will land late and smaller, but it will land.` };
   }
   const sim = apply(sim0, [{ type: 'cancelProject', projectId: p.id, cause: { kind: 'action', actionId: 'director.trouble' } }, value('team', g, 'stress', -t.decideFix, 'director.trouble'), player('reputation', -t.stopReputation, 'director.trouble')], log);
   return { ok: true, sim, reaction: `You stop ${p.name}. ${groupName(sim0, g)} goes back to the rest of its work, relieved, and your executive notes what it cost.` };

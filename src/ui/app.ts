@@ -312,7 +312,7 @@ const HABIT_PREDICATES: Record<HabitDid['moved'][number]['field'], (many: boolea
 };
 
 /** One habit's line: what it moved, a clause for each set of names, the player's energy and standing last, in their own words. */
-export function habitDidLine(d: HabitDid): string {
+export function habitDidLine(d: HabitDid, named = ''): string {
   const bySubject = new Map<string, { names: string[]; predicates: string[] }>();
   const yours: string[] = [];
   for (const m of d.moved) {
@@ -325,12 +325,13 @@ export function habitDidLine(d: HabitDid): string {
     if (!names.length) continue;
     const key = names.join('\u0000');
     const s = bySubject.get(key) ?? { names, predicates: [] };
-    s.predicates.push(HABIT_PREDICATES[m.field](names.length > 1, m.up));
+    // @spec UI-WEEK-046: one person the line's title already names is "they"
+    s.predicates.push(HABIT_PREDICATES[m.field](names.length > 1 || (names.length === 1 && named.includes(names[0]!)), m.up));
     bySubject.set(key, s);
   }
   const clauses = [...bySubject.values()].map(({ names, predicates }) => {
     const shown = names.length > 3 ? [...names.slice(0, 3), `${names.length - 3} ${names.length - 3 === 1 ? 'other' : 'others'}`] : names;
-    return `${listed(shown)} ${listed(predicates)}`;
+    return `${names.length === 1 && named.includes(names[0]!) ? 'they' : listed(shown)} ${listed(predicates)}`;
   });
   const all = [...clauses, ...yours];
   return all.length ? `${d.habit}: ${all.join('; ')}.` : '';
@@ -363,14 +364,14 @@ function newGoalsPart(run: Run, view: unknown): HTMLElement | null {
 /** What each moment answered in the turn just ended moved, in the habits' words, as something that changed. */
 // @spec UI-WEEK-046
 function choicesDidPart(moments: readonly WeekMoment[]): HTMLElement | null {
-  const lines = moments.filter((m) => m.status === 'answered' && m.moved?.length).map((m) => habitDidLine(movedAsDid(m.title, m.moved!))).filter(Boolean);
+  const lines = moments.filter((m) => m.status === 'answered' && m.moved?.length).map((m) => habitDidLine(movedAsDid(m.title, m.moved!), m.title)).filter(Boolean);
   return lines.length ? h('div', { 'data-part': 'recap-choices-did' }, h('h3', {}, 'What your choices did'), h('ul', {}, lines.map((l) => h('li', {}, l)))) : null;
 }
 
 /** What the level's habits did in the turn just ended, as something that changed. */
 // @spec UI-WEEK-039
 function habitsDidPart(did: HabitDid[]): HTMLElement | null {
-  const lines = did.map(habitDidLine).filter(Boolean);
+  const lines = did.map((d) => habitDidLine(d)).filter(Boolean);
   return lines.length ? h('div', { 'data-part': 'recap-habits-did' }, h('h3', {}, 'What your habits did'), h('ul', {}, lines.map((l) => h('li', {}, l)))) : null;
 }
 
@@ -991,7 +992,9 @@ export function createApp(root: HTMLElement, options: AppOptions) {
             h('summary', { title: promotion }, icon('promotion'), promotionStatus(run.towardPromotion, opensIn)),
             h('h2', {}, 'Your promotion'),
             h('p', { class: 'promotion', 'data-field': 'promotion' }, promotion),
-            reviewsHere(run)) as HTMLDetailsElement) : null,
+            reviewsHere(run),
+            // @spec UI-WEEK-047: what the review counts beside what promotion takes, so the rule reads in one place
+            reviewCounts(levelOf(run)?.level, run, renderer, ctx.view, 'promotion-review-counts')) as HTMLDetailsElement) : null,
         ),
         h('div', { class: 'status-group', 'data-group': 'you', role: 'group', 'aria-label': 'You' },
           h('div', { class: 'stat energy', 'data-part': 'energy', title: `Energy: ${energyWord}` }, battery(status.energy), h('span', { class: 'visually-hidden' }, 'Energy '), h('strong', { 'data-field': 'energy' }, energyWord)),

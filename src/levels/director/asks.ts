@@ -124,6 +124,8 @@ function held(s: AskState, sim: SimState, p: HeadPromise): boolean {
   if (p.kind === 'ease') return band(g.stress) < 3;
   if (p.kind === 'keep') return s.headsLost.filter((x) => x.groupId === p.groupId && x.week >= p.week).reduce((n, x) => n + x.count, 0) <= (p.most ?? T.ask.keepMost);
   const project = p.projectId ? sim.projects[p.projectId] : undefined;
+  // Cut to what could land, the work promised was not delivered.
+  if (project && s.replanned?.includes(project.id)) return false;
   return project?.status === 'completed' || (project?.status === 'active' && !late(sim).has(project.id));
 }
 

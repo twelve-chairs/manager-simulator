@@ -439,7 +439,7 @@ export function aiWorkers(env: Record<string, string | undefined>): number {
 export interface AiClient {
   ask<T>(system: string, user: string, schema: z.ZodType<T>, effort: 'medium' | 'high', model: string, maxTokens?: number): Promise<T | null>;
   /** Why the last reply that came back null could not be read, when the client knows. */
-  lastFailure?: 'refused' | 'cut off' | 'not in the reply format';
+  lastFailure?: 'refused' | 'cut off' | 'not in the reply format' | 'failed before any reply';
   /** The first line of the error the last reply could not be parsed with, when there was one. */
   lastError?: string;
   /** Decision requests refused in a row, kept by `decide`. */

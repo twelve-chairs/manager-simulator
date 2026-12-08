@@ -42,6 +42,13 @@ describe('the AI playtester’s client', () => {
     const client = anthropicClient();
     parse.mockRejectedValueOnce(new Error('Failed to parse structured output: SyntaxError: Unterminated string in JSON'));
     await expect(client.ask('sys', 'user', z.object({}), 'medium', 'm')).resolves.toBeNull();
+    expect(client.lastFailure).toBe('not in the reply format');
+    // @spec PLAY-AI-011
+    // an error outside the API's own, such as a sign-in that could not be refreshed, failed before any reply
+    parse.mockRejectedValueOnce(new Error('User OAuth refresh failed (HTTP 400): {"error":"invalid_grant"}'));
+    await expect(client.ask('sys', 'user', z.object({}), 'medium', 'm')).resolves.toBeNull();
+    expect(client.lastFailure).toBe('failed before any reply');
+    expect(client.lastError).toBe('User OAuth refresh failed (HTTP 400): {"error":"invalid_grant"}');
     parse.mockRejectedValueOnce(new Anthropic.APIError('400 credit balance is too low'));
     await expect(client.ask('sys', 'user', z.object({}), 'medium', 'm')).rejects.toThrow('credit balance');
   });

@@ -94,6 +94,8 @@ export interface AskState {
   askRoom?: number;
   /** The share of a unit's work a piece of work offered with no bias is, where a level differs. */
   askShare?: number;
+  /** Projects re-planned far past their date: cut to what lands, so a promise about them did not hold. */
+  replanned?: string[];
 }
 
 /** What a senior manager promised for the heads they were backed for, and whether it held by the next planning. */
@@ -243,6 +245,8 @@ export interface DirectorState {
   completions: Record<string, number>;
   /** Per group: the trouble the player last answered, when and how, so it rests a quarter and says so when it returns. */
   /** Per group: the trouble last answered, when and how, and how far done each of its late projects was then. */
+  /** Projects re-planned far past their date (DIR-MOMENT-022). */
+  replanned?: string[];
   troubles?: Record<string, { week: number; kind: TroubleKind; answer: 'coach' | 'decide' | 'pair' | 'replan'; done?: Record<string, number> }>;
   /** Per group: quarter ends in a row it has had no senior manager. */
   leaderlessEnds: Record<string, number>;

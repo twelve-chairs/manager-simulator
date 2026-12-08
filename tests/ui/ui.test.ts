@@ -397,6 +397,16 @@ describe('the header while the recap shows', () => {
     expect(promotion({ kind: 'ended' })).toBeNull();
   });
 
+  // @spec UI-WEEK-047
+  it('shows in the promotion panel what the review counts, so the whole rule reads in one place', () => {
+    const r = waitUntil(playing(), 'level');
+    const panel = makeApp({ run: r }).root.querySelector<HTMLElement>('header.status [data-panel=promotion]')!;
+    const counts = panel.querySelector<HTMLElement>('[data-part=promotion-review-counts]')!;
+    expect(text(counts, 'h3')).toBe('What your review counts');
+    expect(counts.querySelector('[data-field=rubric]')!.textContent).toMatch(/^Your review scores these and your goals, \d+ in all/);
+    expect(counts.querySelector('[data-field=tally]')).not.toBeNull();
+  });
+
   // @spec UI-WEEK-038
   it('shows the reviews at this level under where the player stands, in words and marks', () => {
     const r = structuredClone(waitUntil(playing(), 'level'));
@@ -1110,6 +1120,7 @@ describe('line manager panels', () => {
       { source: 'situation', id: 'm1', day: 1, time: 'morning', title: 'An expense that doesn’t fit', status: 'answered', text: 'x', moved: [{ field: 'trust', name: 'Rosa', by: 3 }, { field: 'motivation', name: 'Rosa', by: 2 }, { field: 'reputation', name: 'you', by: -3 }] },
       { source: 'situation', id: 'm2', day: 2, time: 'morning', title: 'Quiet one', status: 'answered', text: 'y' },
       { source: 'level', id: 'm3', day: 3, time: 'night', title: 'Night page', status: 'answered', text: 'z', moved: [{ field: 'stress', name: 'Wen', by: 4 }] },
+      { source: 'level', id: 'm4', day: 4, time: 'morning', title: 'Rosa Tanaka asks for help', status: 'answered', text: 'w', moved: [{ field: 'trust', name: 'Rosa Tanaka', by: 3 }, { field: 'motivation', name: 'Rosa Tanaka', by: 2 }, { field: 'trust', name: 'Kofi Delgado', by: -2 }] },
     ];
     const changes = $(makeApp({ run: r }).root, '[data-part=recap-changes]');
     const part = $(changes, '[data-part=recap-choices-did]');
@@ -1117,6 +1128,7 @@ describe('line manager panels', () => {
     expect($$(part, 'li').map((li) => li.textContent)).toEqual([
       'An expense that doesn’t fit: Rosa trusts you more and is more motivated; your standing fell.',
       'Night page: Wen is more stressed.',
+      'Rosa Tanaka asks for help: they trust you more and are more motivated; Kofi Delgado trusts you less.',
     ]);
     const parts = [...changes.querySelectorAll('[data-part]')].map((x) => (x as HTMLElement).dataset.part);
     expect(parts.indexOf('recap-choices-did')).toBeLessThan(parts.indexOf('recap-habits-did'));

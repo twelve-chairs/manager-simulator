@@ -73,7 +73,9 @@ export function anthropicClient(wait: (ms: number) => Promise<void> = sleep): Ai
           if (why) self.lastError = why;
           return null;
         }
-        self.lastFailure = 'not in the reply format';
+        // @spec PLAY-AI-011
+        // An error that is neither the API's nor the parser's (a sign-in that could not be refreshed) came before any reply.
+        self.lastFailure = /pars|JSON|schema|validat/i.test(String(error instanceof Error ? error.message : error)) ? 'not in the reply format' : 'failed before any reply';
         // What the parser said, so an unreadable interview can be told apart from one cut off mid-reply.
         self.lastError = String(error instanceof Error ? error.message : error).split('\n')[0]!.slice(0, 200);
         return null;

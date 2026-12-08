@@ -304,6 +304,8 @@ describe('promises made for heads', () => {
     late.projects[project.id]!.deadlineWeek = late.week - 1;
     expect(due(late, mine)).toBe('broken');
     expect(due(done, { ...mine, kind: 'more' })).toBe('kept');
+    // a project re-planned far past its date was cut, so the work promised did not hold, though it completed
+    expect(due(done, mine, { replanned: [project.id] })).toBe('broken');
     const stress = (n: number) => fx(later, [{ type: 'value', target: { kind: 'team', id: g2 }, field: 'stress', amount: n }]);
     expect([due(stress(-100), p(g2, { kind: 'ease' })), due(stress(100), p(g2, { kind: 'ease' }))]).toEqual(['kept', 'broken']);
     const lost = (count: number) => ({ headsLost: [{ week: d.sim.week, groupId: g3, count, regretted: 0, cause: 'stress' as const }] });

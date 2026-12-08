@@ -352,7 +352,8 @@ describe('a quarter’s moments', () => {
     const replanned = ok(chooseDirector(level, sim, m.id, 'replan'));
     const r = replanned.sim.projects[p.id]!;
     expect(r.scope).toBe(q.progress + Math.max(1, Math.round((q.progress / 40) * t.replanTo)));
-    expect(r.deadlineWeek).toBe(sim.week + t.replanTo);
+    expect(r.deadlineWeek).toBe(q.deadlineWeek);
+    expect(replanned.level.replanned).toContain(p.id);
     expect(r.status).toBe('active');
     expect(replanned.sim.player.reputation).toBe(sim.player.reputation - t.replanReputation);
     expect(replanned.level.troubles?.[g]).toMatchObject({ kind: 'behind', answer: 'replan' });

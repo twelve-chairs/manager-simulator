@@ -1,4 +1,4 @@
-import type { ChangeLogEntry, Effect, NewPerson, SimState, Want } from '../../sim';
+import type { Cause, ChangeLogEntry, Effect, NewPerson, Project, SimState, Want } from '../../sim';
 import { STAY_PROMISES } from '../promises';
 import { randomInt, rule, type Rng } from './core';
 import { applyLogged } from './units';
@@ -153,4 +153,26 @@ export function stayAnswer(sim: SimState, id: string, choiceId: string, t: StayT
     ],
     reaction: `${p.name} hears it, and believes you. They stay.`,
   };
+}
+
+/** The week a project lands in at its average pace so far, as its forecast shows it (UI-LINE-020); null with no pace yet. */
+function landingWeek(p: Project, week: number): number | null {
+  const elapsed = week - p.startWeek;
+  if (elapsed <= 0 || p.progress <= 0) return null;
+  return Math.max(week, p.startWeek + Math.ceil(p.scope / (p.progress / elapsed) - 1e-9));
+}
+
+/** Of these projects, the one landing latest more than `weeks` past its deadline at its pace so far, and by how many weeks; null when none does. */
+// @spec DIR-MOMENT-022
+export function farPastDate(projects: readonly Project[], week: number, weeks: number): { project: Project; late: number } | null {
+  const late = projects.map((project) => ({ project, late: (landingWeek(project, week) ?? project.deadlineWeek) - project.deadlineWeek })).filter((x) => x.late > weeks);
+  return late.sort((a, b) => b.late - a.late || (a.project.id < b.project.id ? -1 : 1))[0] ?? null;
+}
+
+/** A re-plan of work far past its date: its scope cut to what its pace so far does in `to` weeks; its date stays, so it ships late, smaller. */
+// @spec DIR-MOMENT-022
+export function replanEffects(p: Project, week: number, to: number, cause: Cause): Effect[] {
+  const pace = p.progress / Math.max(1, week - p.startWeek);
+  const scope = p.progress + Math.max(1, Math.round(pace * to));
+  return [{ type: 'value', target: { kind: 'project', id: p.id }, field: 'scope', amount: scope - p.scope, cause }];
 }
