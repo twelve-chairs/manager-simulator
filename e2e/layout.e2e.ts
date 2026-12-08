@@ -149,7 +149,8 @@ test('an open header panel, person’s card, reaction or recap dims and blurs th
     return { opacity: s.opacity, visibility: s.visibility, blur: s.backdropFilter, events: s.pointerEvents, z: Number(s.zIndex) };
   });
   const z = (sel: string) => page.evaluate((x) => Number(getComputedStyle(document.querySelector(x)!).zIndex), sel);
-  expect(await scrim()).toMatchObject({ visibility: 'hidden' });
+  // the start screen's dimming fades out as the week opens
+  await expect.poll(async () => (await scrim()).visibility).toBe('hidden');
   for (const name of ['promotion', 'goals', 'habits', 'help']) {
     const panel = page.locator(`header.status [data-panel=${name}]`);
     if ((await panel.count()) === 0) continue;
@@ -321,6 +322,28 @@ test('an opened card shows the person’s face twice the size of their chip’s'
   expect(Math.round(small.width)).toBe(36);
   expect(Math.round(large.width)).toBe(72);
   expect(Math.round(large.height)).toBe(72);
+});
+
+// @spec UI-LAYOUT-018
+test('the start screen sits on a card over the dimmed, blurred page', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('./');
+  await expect(page.locator('[data-screen=start]')).toBeVisible();
+  await expect.poll(() => page.evaluate(() => getComputedStyle(document.body, '::after').opacity)).toBe('1');
+  const look = await page.locator('[data-screen=start]').evaluate((el) => {
+    const scrim = getComputedStyle(document.body, '::after');
+    const c = getComputedStyle(el);
+    const d = document.createElement('div');
+    d.style.color = 'var(--accent)';
+    document.body.append(d);
+    const accent = getComputedStyle(d).color;
+    d.remove();
+    return { blur: scrim.backdropFilter, scrimZ: Number(scrim.zIndex), z: Number(c.zIndex), bg: c.backgroundColor, edge: c.borderTopColor, accent };
+  });
+  expect(look.blur).toContain('blur');
+  expect(look.z).toBeGreaterThan(look.scrimZ);
+  expect(look.bg).not.toBe('rgba(0, 0, 0, 0)');
+  expect(look.edge).toBe(look.accent);
 });
 
 // @spec UI-SHELL-018

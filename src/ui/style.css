@@ -105,7 +105,7 @@ select { font: inherit; color: var(--ink); background: var(--surface); border: 1
    @spec UI-LAYOUT-018 */
 body::after { content: ''; position: fixed; inset: 0; z-index: 4; background: var(--scrim); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px);
   opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 0.15s, visibility 0.15s; }
-body:has(header.status details.menu[open], .strip details.chip-card[open], header.status .save .confirm, [data-scene=reaction], [data-scene=recap], [data-screen=review])::after { opacity: 1; visibility: visible; }
+body:has(header.status details.menu[open], .strip details.chip-card[open], header.status .save .confirm, [data-scene=reaction], [data-scene=recap], [data-scene] [data-calibration], [data-screen=start], [data-screen=other-tab], [data-screen=review], [data-screen=handover], [data-screen=ended])::after { opacity: 1; visibility: visible; }
 /* The save's confirmations, discarding the run or importing over it, the same way (UI-SAVE-011). */
 /* Above the scene's column and the strip too, which a reaction or the recap raises, so a panel or confirmation opened
    then is never under them. */
@@ -114,12 +114,13 @@ body:has(header.status details.menu[open], header.status .save .confirm) header.
 body:has(.strip details.chip-card[open]) .strip { z-index: 5; }
 /* A reaction or the recap the same way: the header and the work dimmed, the scene's column and the strip, whose faces
    react, sharp. */
-body:has([data-scene=reaction], [data-scene=recap]) [data-column=scene] { position: relative; z-index: 5; }
-body:has([data-scene=reaction], [data-scene=recap]) .strip { z-index: 5; }
-/* The review: the page's pattern dimmed and blurred, the review on a card above it, and its save tools beneath, sharp. */
-[data-screen=review] { position: relative; z-index: 5; background: var(--surface); border-radius: 12px; padding: clamp(16px, 3vw, 28px); }
-body:has([data-screen=review]) #app > .save { position: relative; z-index: 5; }
-header.status details.menu .menu-body, .strip details.chip-card .menu-body, .scene[data-scene=reaction], .scene[data-scene=recap], [data-screen=review] { border: 1px solid var(--accent); box-shadow: 0 16px 48px rgb(0 0 0 / 0.32); }
+body:has([data-scene=reaction], [data-scene=recap], [data-scene] [data-calibration]) [data-column=scene] { position: relative; z-index: 5; }
+body:has([data-scene=reaction], [data-scene=recap], [data-scene] [data-calibration]) .strip { z-index: 5; }
+/* The start, other-tab, review, handover and ending screens: the page's pattern dimmed and blurred, the screen on a card
+   above it, and the save tools beneath, sharp. */
+#app > :is([data-screen=start], [data-screen=other-tab], [data-screen=review], [data-screen=handover], [data-screen=ended]) { position: relative; z-index: 5; background: var(--surface); border-radius: 12px; padding: clamp(16px, 3vw, 28px); }
+body:has([data-screen=review], [data-screen=handover], [data-screen=ended]) #app > .save { position: relative; z-index: 5; }
+header.status details.menu .menu-body, .strip details.chip-card .menu-body, .scene[data-scene=reaction], .scene[data-scene=recap], .scene:has([data-calibration]), [data-screen=start], [data-screen=other-tab], [data-screen=review], [data-screen=handover], [data-screen=ended] { border: 1px solid var(--accent); box-shadow: 0 16px 48px rgb(0 0 0 / 0.32); }
 @media (prefers-reduced-motion: reduce) { body::after { transition: none; } }
 .status details.menu { background: none; border: 0; padding: 0; color: var(--ink); font-size: 1rem; }
 /* The header's groups: when, the career, the player, then the tools at the far end. @spec UI-LAYOUT-015 */

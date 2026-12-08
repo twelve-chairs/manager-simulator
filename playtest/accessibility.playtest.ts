@@ -39,3 +39,48 @@ for (const colorScheme of ['light', 'dark'] as const) {
     });
   }
 }
+
+// @spec UI-LAYOUT-018
+test('calibration dims and blurs the header and the work, keeping the scene and the strip sharp', async ({ page }) => {
+  await firstSeedThatReaches(page, [11, 12, 13, 14, 15, 16], { strategy: 'sound', until: 'calibration', maxWeeks: 200 }, () => true);
+  await expect(page.locator('[data-scene] [data-calibration]').first()).toBeVisible();
+  await expect.poll(() => page.evaluate(() => getComputedStyle(document.body, '::after').opacity)).toBe('1');
+  const z = (sel: string) => page.evaluate((x) => Number(getComputedStyle(document.querySelector(x)!).zIndex), sel);
+  const scrimZ = await page.evaluate(() => Number(getComputedStyle(document.body, '::after').zIndex));
+  expect(await z('[data-column=scene]')).toBeGreaterThan(scrimZ);
+  expect(await z('.strip')).toBeGreaterThan(scrimZ);
+  expect(await z('header.status')).toBeLessThan(scrimZ);
+  const [edge, accent] = await page.locator('[data-scene]').first().evaluate((el) => {
+    const d = document.createElement('div');
+    d.style.color = 'var(--accent)';
+    document.body.append(d);
+    const a = getComputedStyle(d).color;
+    d.remove();
+    return [getComputedStyle(el).borderTopColor, a];
+  });
+  expect(edge).toBe(accent);
+});
+
+for (const s of SCREENS.filter((x) => x.name !== 'calibration')) {
+  test(`${s.name} sits on a card over the dimmed, blurred page, its save tools sharp`, async ({ page }) => {
+    await firstSeedThatReaches(page, [11, 12, 13, 14, 15, 16], { strategy: s.strategy, until: s.until, maxWeeks: 200 }, (r) => s.until !== 'end' || r.ending !== null);
+    await expect(page.locator(s.selector).first()).toBeVisible();
+    await expect.poll(() => page.evaluate(() => getComputedStyle(document.body, '::after').opacity)).toBe('1');
+    const look = await page.locator(s.selector).first().evaluate((el) => {
+      const scrim = getComputedStyle(document.body, '::after');
+      const c = getComputedStyle(el);
+      const d = document.createElement('div');
+      d.style.color = 'var(--accent)';
+      document.body.append(d);
+      const accent = getComputedStyle(d).color;
+      d.remove();
+      const save = document.querySelector('#app > .save');
+      return { blur: scrim.backdropFilter, scrimZ: Number(scrim.zIndex), z: Number(c.zIndex), bg: c.backgroundColor, edge: c.borderTopColor, accent, saveZ: save ? Number(getComputedStyle(save).zIndex) : null };
+    });
+    expect(look.blur).toContain('blur');
+    expect(look.z).toBeGreaterThan(look.scrimZ);
+    expect(look.bg).not.toBe('rgba(0, 0, 0, 0)');
+    expect(look.edge).toBe(look.accent);
+    if (look.saveZ !== null) expect(look.saveZ).toBeGreaterThan(look.scrimZ);
+  });
+}

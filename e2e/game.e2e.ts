@@ -105,7 +105,7 @@ test('resumes where the player was after a reload, from the browser’s storage'
   await expect(page.locator('[data-field=week]')).toHaveText('1');
 });
 
-// @spec UI-SAVE-010
+// @spec UI-SAVE-010, UI-LAYOUT-018
 test('a tab another tab has saved over stops, and continues from the other tab’s run', async ({ page, context }) => {
   await startWeek(page);
   const other = await context.newPage();
@@ -118,6 +118,11 @@ test('a tab another tab has saved over stops, and continues from the other tab�
   await other.locator('[data-action=end-week], [data-action=finish-week]').first().click();
   await expect(other.locator('[data-part=recap-changes]')).toBeVisible();
   await expect(page.locator('[data-part=other-tab]')).toContainText('played on in another tab');
+  // on a card over the dimmed page, as the start screen is
+  const tab = await page.locator('[data-part=other-tab]').evaluate((el) => ({ z: Number(getComputedStyle(el).zIndex), scrimZ: Number(getComputedStyle(document.body, '::after').zIndex), bg: getComputedStyle(el).backgroundColor }));
+  expect(tab.z).toBeGreaterThan(tab.scrimZ);
+  expect(tab.bg).not.toBe('rgba(0, 0, 0, 0)');
+  await expect.poll(() => page.evaluate(() => getComputedStyle(document.body, '::after').opacity)).toBe('1');
   // Continuing here picks up the other tab's run: this tab was mid-week, and the saved run has ended its week, so it
   // opens on that week's recap, as a reload of the other tab does.
   await other.reload();
