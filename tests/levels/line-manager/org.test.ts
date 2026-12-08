@@ -164,6 +164,42 @@ describe('purity and determinism', () => {
     const s = structuredClone(sim);
     for (const p of Object.values(s.people)) if (p.teamId === level.teamId && p.role === 'engineer') p.stress = 65;
     expect(view({ ...level, goals: [goal], periodStress: { nightPages: 4, work: 9 } }, s).goals[0]!.progress).toBe('Not yet: the team is strained, and this needs it steady. Most of it this quarter: work you gave them');
+    // on the review's own line, at or below it counts
+    const line = LINE_TUNING.review.stress.target + LINE_TUNING.review.stress.tolerance;
+    const onLine = (stress: number) => {
+      const s2 = structuredClone(sim);
+      for (const p of Object.values(s2.people)) if (p.teamId === level.teamId && p.role === 'engineer') p.stress = stress;
+      return view({ ...level, goals: [{ ...goal, target: line }] }, s2).goals[0]!;
+    };
+    expect(onLine(line + 1)).toMatchObject({ progress: 'Not yet: the team is busy, and this needs it steady, or the calm end of busy' });
+    expect(onLine(line)).toMatchObject({ progress: 'Done: the team is busy' });
+    // on a band's edge, below it, in the band beneath
+    const strained = (stress: number) => {
+      const s2 = structuredClone(sim);
+      for (const p of Object.values(s2.people)) if (p.teamId === level.teamId && p.role === 'engineer') p.stress = stress;
+      return view({ ...level, goals: [{ ...goal, target: 60 }] }, s2).goals[0]!;
+    };
+    expect(strained(62)).toMatchObject({ progress: 'Not yet: the team is strained, and this needs it busy' });
+    expect(strained(58)).toMatchObject({ progress: 'Done: the team is busy' });
+  });
+
+  // @spec LINE-GOAL-006
+  it('sets the stress goal on the review’s line, or a band lower for a strained team', () => {
+    const { level, sim } = run(3);
+    const set = (stress: number) => {
+      const s2 = structuredClone(sim);
+      for (const p of Object.values(s2.people)) if (p.teamId === level.teamId && p.role === 'engineer') p.stress = stress;
+      for (let seed = 0; seed < 40; seed++) {
+        const goals = beginWeek({ ...level, goals: [], goalsPeriod: -1, rngState: seed + 1 }, s2).goals;
+        const g = goals.find((x) => x.kind === 'lowerStress');
+        if (g) return g;
+      }
+      throw new Error('no stress goal set');
+    };
+    const line = LINE_TUNING.review.stress.target + LINE_TUNING.review.stress.tolerance;
+    expect(set(50)).toMatchObject({ target: line, startValue: 50 });
+    expect(set(65)).toMatchObject({ target: 60, startValue: 65 });
+    expect(set(85)).toMatchObject({ target: 80, startValue: 85 });
   });
 
   // @spec LINE-STRESS-001, LINE-STRESS-002

@@ -36,7 +36,8 @@ export function setGoals(s: LineState, sim: SimState) {
     candidates.push({ kind: 'growSomeone', personId: id, startValue: sim.people[id]!.skill, target: LINE_TUNING.goals.growSkill });
   }
   if (projects.length) candidates.push({ kind: 'onSchedule' });
-  if (average(engineers.map((id) => sim.people[id]!.stress)) > LINE_TUNING.goals.teamStress) candidates.push({ kind: 'lowerStress', target: LINE_TUNING.goals.teamStress });
+  const stress = average(engineers.map((id) => sim.people[id]!.stress));
+  if (stress > LINE_TUNING.goals.teamStress) candidates.push({ kind: 'lowerStress', startValue: stress, target: stressLine(stress) });
 
   // Shuffle with the level's generator, then put a project in danger first: it is the period's most pressing goal.
   for (let i = candidates.length - 1; i > 0; i--) {
@@ -114,14 +115,26 @@ function mostly(level: LineState): string {
   return top ? `. Most of it this quarter: ${SOURCE_WORDS[top]}` : '';
 }
 
+/** The review's on-target line for team stress: at or below it the measure is on target. */
+const reviewStressLine = () => LINE_TUNING.review.stress.target + LINE_TUNING.review.stress.tolerance;
+
+/** The stress goal's line: the review's own, or, for a team strained or worse, the bottom of the band it is in. */
+// @spec LINE-GOAL-006
+function stressLine(stress: number): number {
+  const strained = STRESS_WORDS.indexOf('strained');
+  return band(stress) >= strained ? LINE_TUNING.bandEdges[band(stress) - 1]! : reviewStressLine();
+}
+
 /** Stress shows only as a band, so the goal says the team's stress in the band's word, and the band it needs. */
 // @spec LINE-GOAL-005
 function lowerStress(goal: Goal, level: LineState, sim: SimState): GoalStatus {
   const stress = average(teamEngineers(level, sim).map((id) => sim.people[id]!.stress));
   // Below the line, so the team is in the band the goal names when it is met.
-  const achieved = stress < goal.target!;
+  // The review's line counts at or below it, as the review does; a band's edge counts below it, in the band beneath.
+  const onReviewLine = goal.target === reviewStressLine();
+  const achieved = onReviewLine ? stress <= goal.target! : stress < goal.target!;
   const now = STRESS_WORDS[band(stress)]!;
-  const needs = STRESS_WORDS[band(goal.target!) - 1]!;
+  const needs = onReviewLine ? 'steady, or the calm end of busy' : STRESS_WORDS[band(goal.target!) - 1]!;
   return { text: 'Bring the team’s stress down', progress: achieved ? `Done: the team is ${now}` : `Not yet: the team is ${now}, and this needs it ${needs}${mostly(level)}`, achieved, dropped: false };
 }
 
