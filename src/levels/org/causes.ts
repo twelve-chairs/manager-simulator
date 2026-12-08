@@ -1,5 +1,6 @@
 import type { CareerLevel } from '../../loop/types';
 import { behindScheduleProjects, compareCodeUnits, overdueProjects, type Cause, type ChangeLogEntry, type SimState } from '../../sim';
+import { farPastDate } from './moments';
 
 /** For each unit, how much each cause moved its motivation and stress since the last recap. */
 export type Moved = Record<string, Record<string, { motivation: number; stress: number }>>;
@@ -17,6 +18,8 @@ export interface Slip {
   unitId: string;
   unit: string;
   overdue: boolean;
+  /** Weeks past its deadline it is on pace to land, when that is far enough to name it every recap. */
+  lateBy?: number;
   because: string[];
 }
 
@@ -32,6 +35,8 @@ export interface CauseWords<L> {
   words: Record<string, string>;
   /** Whether the recap says why each late project slipped (DIR-RECAP-019, VP-RECAP-013). */
   slips?: boolean;
+  /** Weeks past its deadline beyond which a late project is named every recap, with those weeks. */
+  farLateWeeks?: number;
 }
 
 const keyOf = (c: Cause) => (c.kind === 'action' ? c.actionId : c.kind === 'rule' ? c.ruleId : 'situation');
@@ -72,11 +77,12 @@ const slowWord = (key: string, words: Record<string, string>) => words[key] ?? S
 const headsWord = (key: string, n: number, words: Record<string, string>) => (key === 'rule.departure' ? `${n} ${n === 1 ? 'person' : 'people'} leaving` : `${slowWord(key, words)} (${n} fewer ${n === 1 ? 'person' : 'people'})`);
 
 /**
- * Each of the units' projects late now that became late since the last recap, or lost ground or people since it, with
- * what slowed it most: the causes that cost it progress, the most first, then those that cost its unit heads, at most three.
+ * Each of the units' projects late now that became late since the last recap, or lost ground or people since it, or is
+ * on pace to land more than `farLateWeeks` past its deadline, with what slowed it most: the causes that cost it progress,
+ * the most first, then those that cost its unit heads, at most three; and, when that far, by how many weeks.
  */
 // @spec DIR-RECAP-019, VP-RECAP-013
-export function slips(slowed: Slowed | undefined, lateBefore: readonly string[] | undefined, units: readonly string[], sim: SimState, words: Record<string, string>): { slipped: Slip[]; late: string[] } {
+export function slips(slowed: Slowed | undefined, lateBefore: readonly string[] | undefined, units: readonly string[], sim: SimState, words: Record<string, string>, farLateWeeks = Infinity): { slipped: Slip[]; late: string[] } {
   const overdue = new Set(overdueProjects(sim).map((p) => p.id));
   const late = [...overdueProjects(sim), ...behindScheduleProjects(sim)].filter((p) => units.includes(p.teamId)).map((p) => p.id).sort(compareCodeUnits);
   const slipped = late.flatMap((id) => {
@@ -84,8 +90,9 @@ export function slips(slowed: Slowed | undefined, lateBefore: readonly string[] 
     const lost = Object.entries(slowed?.progress[id] ?? {}).filter(([, n]) => n <= -1).sort((a, b) => a[1] - b[1] || a[0].localeCompare(b[0])).map(([k]) => slowWord(k, words));
     const heads = Object.entries(slowed?.heads[p.teamId] ?? {}).filter(([, n]) => n <= -1).sort((a, b) => a[1] - b[1] || a[0].localeCompare(b[0])).map(([k, n]) => headsWord(k, -n, words));
     const because = [...new Set([...lost, ...heads])].slice(0, 3);
-    if (lateBefore?.includes(id) && !because.length) return [];
-    return [{ projectId: id, name: p.name, unitId: p.teamId, unit: sim.teams[p.teamId]?.name ?? p.teamId, overdue: overdue.has(id), because }];
+    const far = farPastDate([p], sim.week, farLateWeeks);
+    if (lateBefore?.includes(id) && !because.length && !far) return [];
+    return [{ projectId: id, name: p.name, unitId: p.teamId, unit: sim.teams[p.teamId]?.name ?? p.teamId, overdue: overdue.has(id), ...(far && { lateBy: far.late }), because }];
   });
   return { slipped, late };
 }
@@ -136,7 +143,7 @@ export function withCauses<L extends { moved?: Moved; slowed?: Slowed; lateBefor
       // What slipped is told once the turn's weeks have played, so a project that slid during them is in this recap.
       const recap = (r.recap ?? given) as { changes?: object } | undefined;
       if (!config.slips || !recap?.changes) return { ...r, level: played };
-      const slow = slips(played.slowed, played.lateBefore, config.units(played), r.sim ?? sim, config.words);
+      const slow = slips(played.slowed, played.lateBefore, config.units(played), r.sim ?? sim, config.words, config.farLateWeeks);
       return { ...r, level: { ...played, slowed: { progress: {}, heads: {} }, lateBefore: slow.late }, recap: { ...recap, changes: { ...recap.changes, slipped: slow.slipped } } };
     },
     endWeek(level, sim) {

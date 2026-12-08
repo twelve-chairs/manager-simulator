@@ -52,5 +52,7 @@ describe('what slipped', () => {
     expect(slipLine({ name: 'Ledger', unit: 'Developer tools', overdue: false, because: ['people lent to a peer', 'setbacks', '2 people leaving'] })).toBe('Ledger (Developer tools) is behind. Slowed most by people lent to a peer, setbacks and 2 people leaving.');
     expect(slipLine({ name: 'Ledger', unit: 'Developer tools', overdue: true, because: ['setbacks'] })).toBe('Ledger (Developer tools) is overdue. Slowed most by setbacks.');
     expect(slipLine({ name: 'Ledger', unit: 'Developer tools', overdue: false, because: [] })).toBe("Ledger (Developer tools) is behind: no one thing slowed it; its people's pace is short of what its deadline asks.");
+    expect(slipLine({ name: 'Ledger', unit: 'Developer tools', overdue: false, lateBy: 51, because: [] })).toBe("Ledger (Developer tools) is behind, on pace to land 51 weeks past its date: no one thing slowed it; its people's pace is short of what its deadline asks.");
+    expect(slipLine({ name: 'Ledger', unit: 'Developer tools', overdue: true, lateBy: 30, because: ['setbacks'] })).toBe('Ledger (Developer tools) is overdue, on pace to land 30 weeks past its date. Slowed most by setbacks.');
   });
 });

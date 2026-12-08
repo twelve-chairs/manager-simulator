@@ -242,6 +242,13 @@ describe('the AI playtester', () => {
     expect(promoted).toMatch(/You were promoted[\s\S]*You are now a senior manager\nThree teams report to you\./);
   });
 
+  // @spec PLAY-AI-026
+  it('gives the interview the last weekend recap read, when there was one', () => {
+    const questions = [{ heading: 'Choices feel consequential', questions: ['Did the weekend recap tell you what you needed?'] }];
+    expect(interviewMessage(questions, [], 'notes', [], 'The weekend\nHow week 9 went')).toContain('The last weekend recap you read:\nThe weekend\nHow week 9 went');
+    expect(interviewMessage(questions, [], 'notes', [])).not.toContain('weekend recap you read');
+  });
+
   // @spec PLAY-AI-011
   it('asks an unreadable interview once more with a larger allowance, and records it unreadable only if that fails too', async () => {
     const answers = { answers: [{ heading: 'Skill can be learned', answer: 'Coaching beats fixing.' }] };

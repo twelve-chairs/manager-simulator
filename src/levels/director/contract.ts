@@ -11,6 +11,7 @@ import type { DirectorMoment, DirectorState } from './types';
 import { directorView, reviewChoices } from './view';
 import { withUsualAnswers } from '../org/usual';
 import { withCauses } from '../org/causes';
+import { DIRECTOR_TUNING } from './tuning';
 
 /** Whether a moment can still be answered: what it is about is still there for its choices to act on. */
 function answerable(level: DirectorState, sim: SimState, m: DirectorMoment): boolean {
@@ -83,7 +84,7 @@ const DIRECTOR_CAUSES: Record<string, string> = {
   'director.finalEvaluation': 'a final evaluation',
 };
 
-export const directorLevel: CareerLevel<DirectorState> = withUsualAnswers(withCauses(directorQuarters, { units: (l) => l.groupIds, words: DIRECTOR_CAUSES, slips: true }), {
+export const directorLevel: CareerLevel<DirectorState> = withUsualAnswers(withCauses(directorQuarters, { units: (l) => l.groupIds, words: DIRECTOR_CAUSES, slips: true, farLateWeeks: DIRECTOR_TUNING.trouble.replanWeeks }), {
   cards: { review: { name: 'The quarterly review' } },
   offered: (level, sim, m) => (m.kind === 'review' ? reviewChoices(level, sim) : m.choices),
 });

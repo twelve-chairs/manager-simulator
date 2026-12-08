@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { causesOf, withCauses, type Moved, type Slowed } from '../../src/levels/org/causes';
+import { causesOf, slips, withCauses, type Moved, type Slowed } from '../../src/levels/org/causes';
+import { DIRECTOR_TUNING } from '../../src/levels/director/tuning';
+import { VP_TUNING } from '../../src/levels/vp/tuning';
 import { directorLevel } from '../../src/levels/director';
 import { vpLevel } from '../../src/levels/vp';
 import { seniorManagerLevel } from '../../src/levels/senior-manager';
@@ -150,6 +152,19 @@ describe('why a project slipped', () => {
     // a project on schedule as the turn ends and late once it has played is named in that turn's recap
     const fresh = turn({ units: ['g1', 'g2'], lateBefore: [] }, withProjects([{ id: 'p5', teamId: 'g1', progress: 10 }]));
     expect(slipped(fresh.recap)).toEqual([{ projectId: 'p5', name: 'Project p5', unitId: 'g1', unit: 'Platform', overdue: false, because: [] }]);
+  });
+
+  // @spec DIR-RECAP-019, VP-RECAP-013
+  it('names a project still late with nothing new every recap while it is on pace to land far past its date, with how far', () => {
+    // at week 40, p1 has done 30 of 100 since week 0, so it lands at week 134, 54 past its week-80 deadline; p2 lands 9 past it
+    const sim = withProjects([{ id: 'p1', teamId: 'g1', progress: 30 }, { id: 'p2', teamId: 'g2', progress: 45 }]);
+    const slow = slips(undefined, ['p1', 'p2'], ['g1', 'g2'], sim, {}, 26);
+    expect(slow.slipped).toEqual([{ projectId: 'p1', name: 'Project p1', unitId: 'g1', unit: 'Platform', overdue: false, lateBy: 54, because: [] }]);
+    // with no such weeks, a project late before with nothing new is not named again
+    expect(slips(undefined, ['p1', 'p2'], ['g1', 'g2'], sim, {}).slipped).toEqual([]);
+    // the director names it past its re-plan weeks, and the VP past its own
+    expect(DIRECTOR_TUNING.trouble.replanWeeks).toBe(26);
+    expect(VP_TUNING.farLateWeeks).toBe(26);
   });
 
   // @spec DIR-RECAP-019, VP-RECAP-013

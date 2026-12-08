@@ -30,6 +30,9 @@ export async function playAi(
   const better = betterByTitle();
   let notebook = '';
   let lastRead = '';
+  // @spec PLAY-AI-026
+  // The last recap read, for the interview's question about the recap.
+  let lastRecap = '';
   // @spec PLAY-AI-025
   // The header's panels are read at the level's first decision, and again after each review, as a player opens them.
   let panelsOwed = true;
@@ -40,8 +43,8 @@ export async function playAi(
   const interview = async (when: string) => {
     const thoughts = steps.flatMap((s) => (s.reply ? [`${s.turn}, ${s.title}: ${s.reply.thinkAloud}`] : []));
     // Each heading on its own as well, for an interview refused whole (PLAY-AI-019).
-    const parts = questions.map((q) => ({ heading: q.heading, message: interviewMessage([q], promotions, notebook, thoughts) }));
-    interviews.push({ when, interview: await askInterview(client, system, interviewMessage(questions, promotions, notebook, thoughts), parts, options.interviewModel ?? AI_TUNING.model) });
+    const parts = questions.map((q) => ({ heading: q.heading, message: interviewMessage([q], promotions, notebook, thoughts, lastRecap) }));
+    interviews.push({ when, interview: await askInterview(client, system, interviewMessage(questions, promotions, notebook, thoughts, lastRecap), parts, options.interviewModel ?? AI_TUNING.model) });
   };
   const ORDINAL = ['first', 'second', 'third'];
   /** A promotion's handover: remembered for the interviews, and how far the run got. */
@@ -80,6 +83,7 @@ export async function playAi(
       return 'ended';
     }
     if (state.reading) lastRead = addReading(lastRead, state.reading);
+    if (state.scene === 'recap' && state.reading) lastRecap = state.reading;
     panelsOwed = panelsDue(panelsOwed, state);
     const screen = state.decision;
     if (!screen) {

@@ -303,14 +303,15 @@ export function interviewDue(promotion: Promotion | undefined, turn: string): bo
   return false;
 }
 
-/** The interview's message: the questions for the metrics reached, from the notebook, the think-aloud and the promotion screens. */
-// @spec PLAY-AI-006
-export function interviewMessage(questions: { heading: string; questions: string[] }[], promotions: Pick<Promotion, 'title' | 'text'>[], notebook: string, thinkAloud: string[]): string {
+/** The interview's message: the questions for the metrics reached, from the notebook, the think-aloud, the promotion screens and the last recap read. */
+// @spec PLAY-AI-006, PLAY-AI-026
+export function interviewMessage(questions: { heading: string; questions: string[] }[], promotions: Pick<Promotion, 'title' | 'text'>[], notebook: string, thinkAloud: string[], lastRecap = ''): string {
   const asked = questions.filter((q) => promotions.length > 0 || q.heading !== 'Promotion changes the job');
   return [
     'The facilitator asks you some questions about your session. Answer each heading in your own words, as the player you are, from your notebook and what you thought as you played. Be specific and honest, including about what bored or confused you.',
     ...(promotions.length > 0 ? [`You were promoted during the session. What the game showed you then:\n${promotions.map(withHeading).join('\n\n---\n\n')}`] : []),
     `Your notebook:\n${notebook}`,
+    ...(lastRecap ? [`The last weekend recap you read:\n${lastRecap}`] : []),
     `What you thought as you played, in order:\n${thinkAloud.map((t, i) => String(i + 1) + '. ' + t).join('\n')}`,
     `Questions:\n${asked.map((q) => '### ' + q.heading + '\n' + q.questions.map((x) => '- ' + x).join('\n')).join('\n\n')}`,
   ].join('\n\n');

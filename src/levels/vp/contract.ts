@@ -3,6 +3,7 @@ import type { CareerLevel } from '../../loop/types';
 import { leaderOf } from '../org';
 import type { SimState } from '../../sim';
 import { setVpHabit } from './core';
+import { VP_TUNING } from './tuning';
 import { goalViews } from './goals';
 import { handoverChoices, takeOver } from './handover';
 import { beginQuarter, chooseVp } from './moments';
@@ -82,6 +83,6 @@ const VP_CAUSES: Record<string, string> = {
   'vp.finalEvaluation': 'a final evaluation',
 };
 
-export const vpLevel: CareerLevel<VpState> = withUsualAnswers(withCauses(vpQuarters, { units: (l) => l.divisionIds, words: VP_CAUSES, slips: true }), {
+export const vpLevel: CareerLevel<VpState> = withUsualAnswers(withCauses(vpQuarters, { units: (l) => l.divisionIds, words: VP_CAUSES, slips: true, farLateWeeks: VP_TUNING.farLateWeeks }), {
   cards: { dispute: { name: 'Leadership disputes', answers: { company: 'Settle it on what the company needs', function: 'Side with your function', trade: 'Broker a trade' } } },
 });

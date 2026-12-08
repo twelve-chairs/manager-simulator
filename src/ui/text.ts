@@ -92,8 +92,8 @@ export function lossesAheadLine(x: { name: string; count: number; cause?: 'motiv
 
 /** A project late at the recap, and what slowed it most since the last one, or that nothing one thing did. */
 // @spec UI-DIR-026, UI-VP-021
-export function slipLine(x: { name: string; unit: string; overdue: boolean; because: string[] }): string {
-  const late = `${x.name} (${x.unit}) is ${x.overdue ? 'overdue' : 'behind'}`;
+export function slipLine(x: { name: string; unit: string; overdue: boolean; lateBy?: number; because: string[] }): string {
+  const late = `${x.name} (${x.unit}) is ${x.overdue ? 'overdue' : 'behind'}${x.lateBy ? `, on pace to land ${x.lateBy} weeks past its date` : ''}`;
   if (!x.because.length) return `${late}: no one thing slowed it; its people's pace is short of what its deadline asks.`;
   const list = x.because.length < 2 ? x.because[0]! : `${x.because.slice(0, -1).join(', ')} and ${x.because.at(-1)}`;
   return `${late}. Slowed most by ${list}.`;
