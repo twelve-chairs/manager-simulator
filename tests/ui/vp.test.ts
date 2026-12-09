@@ -194,6 +194,21 @@ describe('the VP’s week screen', () => {
     expect($$(recap, '[data-part=recap-peers] li').map((x) => x.textContent)).toEqual(changes.peers);
   });
 
+  // @spec UI-VP-021
+  it('says what keeps a division strained while its work runs far past its date, and what eases it', () => {
+    const run = vp(4);
+    const slipped = [
+      { projectId: 'p1', name: 'Localization', unitId: 'g1', unit: 'Search', overdue: true, lateBy: 70, because: [] },
+      { projectId: 'p2', name: 'Ledger', unitId: 'g2', unit: 'Storage', overdue: false, because: ['setbacks'] },
+    ];
+    const changes = { directors: [], survey: null, heads: [], cut: 0, priority: [], leadership: [], lossesAhead: [], slipped };
+    const box = document.createElement('div');
+    for (const c of [vpRenderer.recap(run, { changes, routine: { habits: [], goals: [] } }).changes].flat(3)) if (c instanceof Node) box.append(c);
+    const lines = $$(box, '[data-part=recap-slipped] li').map((x) => x.textContent);
+    expect(lines[0]).toMatch(/on pace to land 70 weeks past its date.* While it runs this late it keeps Search under strain; more heads at planning, keeping its people rather than lending them, and leaving it out of the company priority ease that\.$/);
+    expect(lines[1]).not.toContain('While it runs this late');
+  });
+
   // @spec UI-WEEK-003, UI-WEEK-007
   it('ends a quarter, not a week', () => {
     const { root } = makeApp({ run: vp(4), deps: all() });

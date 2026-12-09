@@ -162,6 +162,10 @@ function handsLines(hands: VpRecap['changes']['hands']): string[] {
 }
 
 /** The VP's part of the recap: what changed, or a quiet quarter, and the routine folded away. */
+/** What keeps a division strained while its work runs far past its date, and what eases it: the VP cannot cut or stop the work. */
+// @spec UI-VP-021
+export const farLateHelp = (division: string) => `While it runs this late it keeps ${division} under strain; more heads at planning, keeping its people rather than lending them, and leaving it out of the company priority ease that.`;
+
 // @spec UI-VP-008
 function recap(run: Run, value: unknown): { changes: Child; routine: Child } {
   const r = value as VpRecap;
@@ -194,7 +198,7 @@ function recap(run: Run, value: unknown): { changes: Child; routine: Child } {
       recapPart('recap-promises', 'Promises made for heads', promises.map((line) => h('li', {}, line))),
       recapPart('recap-priority', 'The company priority', priority.map((line) => h('li', {}, `${line}.`))),
       // @spec UI-VP-021
-      recapPart('recap-slipped', 'What slipped', slipped.map((x) => h('li', { 'data-division': x.unitId, 'data-project': x.projectId }, slipLine(x)))),
+      recapPart('recap-slipped', 'What slipped', slipped.map((x) => h('li', { 'data-division': x.unitId, 'data-project': x.projectId }, x.lateBy ? `${slipLine(x)} ${farLateHelp(x.unit)}` : slipLine(x)))),
       recapPart('recap-hands', 'The all-hands', said.map((line) => h('li', {}, line))),
       // @spec UI-VP-018
       recapPart('recap-peers', 'Between you and your peers', (c.peers ?? []).map((line) => h('li', {}, line))),
