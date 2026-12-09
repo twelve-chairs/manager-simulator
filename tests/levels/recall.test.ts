@@ -3,6 +3,10 @@ import { describe, expect, it } from 'vitest';
 import { RECALL_WEEKS, UPPER_CALLBACKS, recallUpper } from '../../src/levels/org';
 import { endQuarter as endDirector } from '../../src/levels/director/quarter';
 import { endQuarter as endVp } from '../../src/levels/vp';
+import { CALLBACKS } from '../../src/levels/line-manager';
+import { endMonth } from '../../src/levels/senior-manager';
+import { realContent } from '../balance/harness';
+import { senior } from './senior-manager/fixtures';
 import type { SimState } from '../../src/sim';
 import { director } from './director/fixtures';
 import { vp } from './vp/fixtures';
@@ -56,10 +60,52 @@ describe('a memory brought up in a director’s or a VP’s recap', () => {
   // @spec DIR-RECAP-011
   it('holds lines only for memories its situations record, each naming the person', () => {
     const dir = new URL('../../content/situations/', import.meta.url);
-    const content = readdirSync(dir).filter((f) => /^(director|vp)-/.test(f)).map((f) => readFileSync(new URL(f, dir), 'utf8')).join('\n');
+    const content = readdirSync(dir).filter((f) => /^(senior|director|vp)-/.test(f)).map((f) => readFileSync(new URL(f, dir), 'utf8')).join('\n');
     for (const [note, text] of Object.entries(UPPER_CALLBACKS)) {
       expect(text, note).toContain('{name}');
       expect(['\n', ' }'].some((end) => content.includes(`historyNote: ${note}${end}`)) || content.includes(`historyNote: "${note}"`), note).toBe(true);
     }
+  });
+
+  // @spec SENIOR-RECAP-015
+  it('is reported by the senior manager’s recap, from before the month, and not again', () => {
+    const { level, sim } = senior(2);
+    const manager = Object.values(sim.people).find((p) => p.role === 'manager' && p.status === 'active')!;
+    const note = 'Watched you take the thanks for their team\'s project';
+    const now = at(remember(sim, manager.id, level.startWeek, note), level.startWeek + 4);
+    const ended = endMonth({ ...level, moments: [] }, now);
+    if (!ended.ok) throw new Error(ended.error);
+    const recap = ended.recap as { changes: { recalled?: { personId: string; text: string } } };
+    expect(recap.changes.recalled).toEqual({ personId: manager.id, text: UPPER_CALLBACKS[note]!.replaceAll('{name}', manager.name) });
+    const again = endMonth({ ...ended.level, moments: [] }, at(ended.sim, now.week + 4));
+    expect(again.ok && (again.recap as typeof recap).changes.recalled).toBeUndefined();
+    const fresh = endMonth({ ...level, moments: [] }, at(remember(sim, manager.id, level.startWeek - 1, note), level.startWeek + 4));
+    expect(fresh.ok && (fresh.recap as typeof recap).changes.recalled, 'before the level').toBeUndefined();
+  });
+});
+
+describe('the callback tables', () => {
+  const notesOf = (level: string) => new Set(realContent().filter((s) => s.levels.includes(level)).flatMap((s) => s.choices.flatMap((c) => c.outcomes.flatMap((o) => o.effects.flatMap((e) => ('historyNote' in e && e.historyNote ? [e.historyNote] : []))))));
+  const missing = (table: Readonly<Record<string, string>>, level: string) => [...notesOf(level)].filter((n) => !Object.hasOwn(table, n));
+
+  // @spec LINE-WORK-022
+  it('hold a line for every memory the line manager’s written situations record, each naming the person', () => {
+    expect(missing(CALLBACKS, 'line-manager')).toEqual([]);
+    for (const [note, text] of Object.entries(CALLBACKS)) expect(text, note).toContain('{name}');
+  });
+
+  // @spec SENIOR-RECAP-016
+  it('hold a line for every memory the senior manager’s written situations record', () => {
+    expect(missing(UPPER_CALLBACKS, 'senior-manager')).toEqual([]);
+  });
+
+  // @spec DIR-RECAP-020
+  it('hold a line for every memory the director’s written situations record', () => {
+    expect(missing(UPPER_CALLBACKS, 'director')).toEqual([]);
+  });
+
+  // @spec VP-RECAP-014
+  it('hold a line for every memory the VP’s written situations record', () => {
+    expect(missing(UPPER_CALLBACKS, 'vp')).toEqual([]);
   });
 });

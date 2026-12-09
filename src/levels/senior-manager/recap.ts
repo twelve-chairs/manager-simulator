@@ -1,5 +1,5 @@
 import { TUNING as SIM_TUNING, behindScheduleProjects, overdueProjects, scheduleOf, type SimState } from '../../sim';
-import { firstTeamLine } from '../org';
+import { firstTeamLine, type Recalled } from '../org';
 import type { PushedBy } from '../org/causes';
 import { leadOf } from './core';
 import { EVERYDAY_ISSUES } from './moments';
@@ -50,6 +50,8 @@ export interface SeniorRecap {
     stillOpen?: { teamId: string; team: string; text: string; month: number; above: string | null }[];
     /** Frictions a skip-level raised that the player's answer this month settled, and who settled them: 'you', 'above' for the player's own manager, or the team manager's name (SENIOR-RECAP-014). */
     settled?: { teamId: string; team: string; text: string; by: string }[];
+    /** One memory of the player's answer to a written situation that someone brought up (SENIOR-RECAP-015). */
+    recalled?: Recalled;
     /** What lowered each team's motivation and raised its stress most during the month (SENIOR-RECAP-011). */
     pushedBy?: PushedBy;
   };

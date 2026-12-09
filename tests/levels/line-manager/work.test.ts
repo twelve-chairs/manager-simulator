@@ -1,4 +1,5 @@
-import { readFileSync, readdirSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
+import { realContent } from '../../balance/harness';
 import { describe, expect, it } from 'vitest';
 import { PERSONALITIES } from '../../../src/personalities';
 import { CALLBACKS, LINE_TUNING, NAMES, WORK_KINDS, beginWeek, chooseMoment, setHabit, view, type LineState, type WorkItem } from '../../../src/levels/line-manager';
@@ -499,13 +500,12 @@ describe('callbacks', () => {
   // @spec LINE-WORK-007
   it('holds lines only for memories its situations and moments record, each naming the person', () => {
     expect(Object.keys(CALLBACKS).length).toBeGreaterThanOrEqual(15);
-    const sources = [
-      ...readdirSync(new URL('../../../content/situations/', import.meta.url)).map((f) => readFileSync(new URL(`../../../content/situations/${f}`, import.meta.url), 'utf8')),
-      readFileSync(new URL('../../../src/levels/line-manager/moments.ts', import.meta.url), 'utf8'),
-    ].join('\n');
+    // Notes from the compiled situations, so quoting in the files does not matter, and from the level's own moments.
+    const written = new Set(realContent().flatMap((x) => x.choices.flatMap((c) => c.outcomes.flatMap((o) => o.effects.flatMap((e) => ('historyNote' in e && e.historyNote ? [e.historyNote] : []))))));
+    const moments = readFileSync(new URL('../../../src/levels/line-manager/moments.ts', import.meta.url), 'utf8');
     for (const [note, text] of Object.entries(CALLBACKS)) {
       expect(text, note).toContain('{name}');
-      expect(sources.includes(`historyNote: ${note}\n`) || sources.includes(`historyNote: ${note} }`) || sources.includes(`note: '${note}'`), `a memory recorded as "${note}"`).toBe(true);
+      expect(written.has(note) || moments.includes(`note: '${note}'`), `a memory recorded as "${note}"`).toBe(true);
     }
   });
 });

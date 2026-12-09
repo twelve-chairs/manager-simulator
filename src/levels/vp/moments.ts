@@ -75,9 +75,23 @@ function firstDrafts(s: VpState, sim: SimState): Draft[] {
     const asks = yearAsks(s, sim);
     const total = asks.reduce((n, a) => n + a.size, 0);
     const asked = total ? ` Your directors ask for ${total} between them.` : '';
-    first.push({ kind: 'planning', planned, asks, ...(peer && { personId: peer }), title: 'Annual planning', text: `The leadership team divides next year's budget. Your plan needs ${plural(planned, 'new head', 'new heads')}${theirs}.${asked}`, choices: CHOICES.planning });
+    // @spec VP-BUDGET-006
+    // The year that is ending is still on the level: what the last planning won is where this one starts.
+    const last = s.year ? `Last year's planning gave the function ${plural(s.year.given, 'head', 'heads')}${s.year.askedMore ? ', after you asked for more than the plan needed' : ''}. ` : '';
+    first.push({ kind: 'planning', planned, asks, ...(peer && { personId: peer }), title: 'Annual planning', text: `${last}The leadership team divides next year's budget. Your plan needs ${plural(planned, 'new head', 'new heads')}${theirs}.${asked}`, choices: CHOICES.planning });
   }
   return first;
+}
+
+/** How the most recent company priority with a result went, as the next one's card opens; empty before there is one. */
+// @spec VP-PRIO-011
+function lastPriority(s: VpState, sim: SimState): string {
+  const r = s.priorityResults.at(-1);
+  if (!r) return '';
+  const what = r.landed ? 'landed' : r.late ? 'shipped too late to land' : 'failed';
+  const lead = r.leadId ? sim.people[r.leadId] : undefined;
+  const project = sim.projects[r.projectId]?.name;
+  return `The last company priority${project ? `, ${project},` : ''} ${what}${lead ? ` under ${lead.name}` : ''}. `;
 }
 
 /** The half's company priority, the company's cuts, a leadership dispute or else a peer's ask, and directors at odds, in that order. */
@@ -94,7 +108,7 @@ function laterDrafts(s: VpState, sim: SimState, asks: readonly Ask[]): Draft[] {
     const named = { name: unusedName(s, NAMES.programmes, [...projectNames(sim), ...offered]), weeks, scope: weeks * randomInt(s, t.scopePerWeek), stake: randomInt(s, t.stake) };
     const priority = { ...named, ...drawLead(s, sim, priorityFit(s, sim, named)) };
     const due = quarterOf(s, { ...sim, week: sim.week + weeks });
-    drafts.push({ kind: 'priority', priority, title: 'The company priority', text: `Your CEO names what the company needs from your function this half: ${priority.name}, due by the end of quarter ${due}. Landing it on time raises your standing and your CEO's trust; missing it costs both.`, choices });
+    drafts.push({ kind: 'priority', priority, title: 'The company priority', text: `${lastPriority(s, sim)}Your CEO names what the company needs from your function this half: ${priority.name}, due by the end of quarter ${due}. Landing it on time raises your standing and your CEO's trust; missing it costs both.`, choices });
   }
   // @spec VP-CUT-001
   if (!s.cut.asked && quarterOf(s, sim) >= T.cuts.fromQuarter && random(s) < T.cuts.chance) {

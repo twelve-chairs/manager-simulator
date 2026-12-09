@@ -631,6 +631,11 @@ describe('the senior manager renderer', () => {
       `Search's engineers told you ${friction}. With no manager there yet, nobody has picked it up.`,
     ]);
     expect(text(heard, '[data-part=recap-heard] h3')).toBe('At the skip-level');
+    // @spec UI-RECALL-001
+    const recalled = recapOf(run, { recalled: { personId: 'x', text: 'Kofi brings it up.' } });
+    expect(text(recalled, '[data-part=recap-recalled] li')).toBe('Kofi brings it up.');
+    expect(text(recalled, '[data-part=recap-recalled] h3')).toBe('Brought up');
+    expect(recalled.querySelector('[data-part=recap-quiet]')).toBeNull();
     expect(heard.querySelector('[data-part=recap-quiet]')).toBeNull();
     expect(text(recapOf(run, { assigned: [{ teamId: 't9', name: 'Search', project: 'Ledger sync', byRule: true }] }), '[data-part=recap-assigned] li')).toBe('Your manager gave Ledger sync to Search, by your rule.');
     // a project the rule gave that shipped says so

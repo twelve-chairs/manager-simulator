@@ -412,7 +412,7 @@ function recap(run: Run, value: unknown): { changes: Child; routine: Child } {
   const recovered = c.recovered ?? [];
   const heard = c.heard ?? [];
   const settled = c.settled ?? [];
-  const quiet = !(c.firstTeam ||c.managers.length || c.teams.length || c.heads.length || c.slipped.length || recovered.length || !!c.energy || c.assigned.length || followUps.length || shipped.length || quits.length || lost.length || heard.length || settled.length);
+  const quiet = !(c.firstTeam || c.recalled || c.managers.length || c.teams.length || c.heads.length || c.slipped.length || recovered.length || !!c.energy || c.assigned.length || followUps.length || shipped.length || quits.length || lost.length || heard.length || settled.length);
   return {
     changes: [
       quiet ? h('p', { 'data-part': 'recap-quiet', class: 'quiet' }, 'A quiet month.') : null,
@@ -422,6 +422,8 @@ function recap(run: Run, value: unknown): { changes: Child; routine: Child } {
       // @spec SENIOR-RECAP-013: a team more stressed says what raised it
       part('recap-teams', 'Your teams', c.teams.map((t) => h('li', { 'data-team': t.id }, `${t.name}: ${t.changes.map((x) => (x === 'more stressed' && c.pushedBy?.[t.id]?.stress.length ? `more stressed (${c.pushedBy[t.id]!.stress.join(', ')})` : x)).join(' and ')}.`))),
       // @spec UI-FIRST-001
+      // @spec UI-RECALL-001
+      part('recap-recalled', 'Brought up', c.recalled ? [h('li', { 'data-recalled': c.recalled.personId }, c.recalled.text)] : []),
       part('recap-first', 'Your first team', c.firstTeam ? [h('li', {}, c.firstTeam)] : []),
       part('recap-heard', 'At the skip-level', heard.map((x) => h('li', { 'data-team': x.teamId }, heardLine(x)))),
       part('recap-followups', 'What came of it', followUps.map((line) => h('li', {}, line))),

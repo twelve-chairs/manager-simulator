@@ -128,6 +128,8 @@ export interface SeniorState {
   /** The level's own generator, apart from the simulation's and the situation engine's. */
   rngState: number;
   /** The game week the level began; its months and reviews count from here. */
+  /** The memories a recap has brought up, so each is called back once. */
+  calledBack?: string[];
   startWeek: number;
   /** The player's group, the old team first. */
   teamIds: string[];

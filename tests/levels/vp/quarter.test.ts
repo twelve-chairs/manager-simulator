@@ -142,6 +142,17 @@ describe('annual planning', () => {
     expect(ok(chooseVp(company, sim, m.id, 'plan')).level.year!.given).toBe(m.planned);
   });
 
+  // @spec VP-BUDGET-006
+  it('opens a later year’s card with what the last planning gave, and whether the player asked for more', () => {
+    const { level, sim } = vp(4);
+    expect(planning(4).m.text).toMatch(/^The leadership team divides/);
+    const year = { quarter: 1, given: 12, arrived: 12, due: [], askedMore: false };
+    const plain = beginQuarter({ ...level, year }, sim).moments.find((m) => m.kind === 'planning')!;
+    expect(plain.text).toMatch(/^Last year's planning gave the function 12 heads\. The leadership team divides/);
+    const more = beginQuarter({ ...level, year: { ...year, given: 1, askedMore: true } }, sim).moments.find((m) => m.kind === 'planning')!;
+    expect(more.text).toMatch(/^Last year's planning gave the function 1 head, after you asked for more than the plan needed\. The leadership/);
+  });
+
   // @spec VP-BUDGET-003
   it('gives more heads for asking more only when the CEO trusts the player, costs every peer’s trust, and remembers the ask', () => {
     const { level, sim, m } = planning(4);
@@ -224,6 +235,19 @@ describe('the company priority', () => {
     const p = one.sim.projects[one.level.priority!.projectId]!;
     expect(p).toMatchObject({ name: m.priority!.name, scope: m.priority!.scope, deadlineWeek: sim.week + m.priority!.weeks });
     expect(one.level.priority!.stake).toBe(m.priority!.stake);
+  });
+
+  // @spec VP-PRIO-011
+  it('opens the next priority’s card with how the last one went, and who led it', () => {
+    const { level, sim } = vp(5);
+    const projectId = Object.keys(sim.projects)[0]!;
+    const project = sim.projects[projectId]!.name;
+    const lead = leads(level, sim)[0]!;
+    const card = (results: VpState['priorityResults']) => beginQuarter({ ...level, priorityResults: results }, sim).moments.find((x) => x.kind === 'priority')!.text;
+    expect(card([])).toMatch(/^Your CEO names/);
+    expect(card([{ week: 1, projectId, landed: true, leadId: lead }])).toMatch(new RegExp(`^The last company priority, ${project}, landed under ${sim.people[lead]!.name}\\. Your CEO names`));
+    expect(card([{ week: 1, projectId, landed: false, late: true }])).toMatch(new RegExp(`^The last company priority, ${project}, shipped too late to land\\. Your CEO`));
+    expect(card([{ week: 1, projectId: 'gone', landed: true }, { week: 2, projectId, landed: false }])).toMatch(new RegExp(`^The last company priority, ${project}, failed\\. `));
   });
 
   // @spec VP-PRIO-002
