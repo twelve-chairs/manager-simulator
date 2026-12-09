@@ -309,7 +309,7 @@ describe('the week screen’s columns', () => {
     expect(at({ kind: 'notOpenYet', reviews: 1 })).toBe('Promotion opens in 13 weeks');
     expect(at({ kind: 'oneMore', reviewsLeft: 2 })).toBe('Promotion after 1 more strong review');
     expect(at({ kind: 'twoInARow', reviewsLeft: 3 })).toBe('Promotion after 2 strong reviews in a row');
-    expect(at({ kind: 'outOfTime' })).toBe('No promotion at this level');
+    expect(at({ kind: 'outOfTime' })).toBe('Too few reviews left for promotion');
     expect(at({ kind: 'ended' })).toBeNull();
     expect(at({ kind: 'promoted' })).toBeNull();
   });

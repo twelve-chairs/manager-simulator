@@ -289,7 +289,7 @@ function promotionStatus(p: TowardPromotion | null | undefined, opensIn: string)
   const rest = !p || p.kind === 'notOpenYet' ? `opens in ${opensIn}` : p.kind === 'oneMore' ? 'after 1 more strong review' : p.kind === 'twoInARow' ? 'after 2 strong reviews in a row' : null;
   return rest
     ? h('span', { 'data-part': 'promotion-status' }, h('span', { class: 'stat-label' }, 'Promotion '), h('span', { 'data-field': 'promotion-short' }, rest))
-    : h('span', { 'data-part': 'promotion-status' }, h('span', { 'data-field': 'promotion-short' }, 'No promotion at this level'));
+    : h('span', { 'data-part': 'promotion-status' }, h('span', { 'data-field': 'promotion-short' }, 'Too few reviews left for promotion'));
 }
 
 /** A level's panel opened from the header by an icon: the summary's words become its tooltip and hidden text. */
