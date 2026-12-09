@@ -583,6 +583,12 @@ describe('the senior manager renderer', () => {
     const o = document.createElement('div');
     for (const c of [open.changes].flat(3)) if (c instanceof Node) o.append(c);
     expect(text(o, '[data-part=recap-open] li')).toBe('Platform: a hiring freeze above the team has left its open role empty for months, raised in month 3. It sits above Samir.');
+    // @spec UI-SENIOR-008
+    const done = seniorManagerRenderer.recap(run, { changes: { managers: [], teams: [], heads: [], slipped: [], assigned: [], settled: [{ teamId: 't1', team: 'Platform', text: 'nobody knows how on-call pay works', by: 'above' }, { teamId: 't2', team: 'Payments', text: 'the build is slow', by: 'Omar' }] }, routine: { habits: [], goals: [] } });
+    const d = document.createElement('div');
+    for (const c of [done.changes].flat(3)) if (c instanceof Node) d.append(c);
+    expect([...d.querySelectorAll('[data-part=recap-settled] li')].map((x) => x.textContent)).toEqual(['Platform: nobody knows how on-call pay works; your manager settled it.', 'Payments: the build is slow; Omar settled it.']);
+    expect(d.querySelector('[data-part=recap-quiet]')).toBeNull();
     expect(e.querySelector('[data-part=recap-quiet]')).toBeNull();
     expect(text(n, '[data-part=recap-followups] li')).toBe("Farah hasn't raised the promotion again, and trusts you a little less for the no.");
     expect(n.querySelector('[data-part=recap-quiet]')).toBeNull();

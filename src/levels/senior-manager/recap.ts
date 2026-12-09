@@ -48,6 +48,8 @@ export interface SeniorRecap {
     energy?: string;
     /** Frictions a skip-level raised lately that the player's answer left unsettled. */
     stillOpen?: { teamId: string; team: string; text: string; month: number; above: string | null }[];
+    /** Frictions a skip-level raised that the player's answer this month settled, and who settled them: 'you', 'above' for the player's own manager, or the team manager's name (SENIOR-RECAP-014). */
+    settled?: { teamId: string; team: string; text: string; by: string }[];
     /** What lowered each team's motivation and raised its stress most during the month (SENIOR-RECAP-011). */
     pushedBy?: PushedBy;
   };
@@ -87,6 +89,24 @@ function stillOpen(level: SeniorState, sim: SimState): NonNullable<SeniorRecap['
     }
   }
   return out.sort((a, b) => b.month - a.month || (a.teamId < b.teamId ? -1 : 1));
+}
+
+/** Everyday frictions the player's answer settled since the month began, and who settled each: 'you', 'above', or the manager's name. */
+// @spec SENIOR-RECAP-014
+function settledThisMonth(level: SeniorState, sim: SimState, since: number): NonNullable<SeniorRecap['changes']['settled']> {
+  const out: NonNullable<SeniorRecap['changes']['settled']> = [];
+  for (const [teamId, records] of Object.entries(level.issues)) {
+    if (!level.teamIds.includes(teamId) || !sim.teams[teamId]) continue;
+    for (const [key, r] of Object.entries(records)) {
+      if (!r.settled || r.answer === 'heard' || r.week < since || !key.startsWith('everyday:')) continue;
+      const issue = EVERYDAY_ISSUES[Number(key.slice('everyday:'.length))];
+      if (!issue) continue;
+      const manager = leadOf(level, sim, teamId);
+      const by = r.answer === 'stepIn' ? 'you' : r.answer === 'escalate' ? 'above' : manager ? sim.people[manager]!.name : 'you';
+      out.push({ teamId, team: sim.teams[teamId].name, text: issue.text, by });
+    }
+  }
+  return out.sort((a, b) => (a.teamId < b.teamId ? -1 : 1));
 }
 
 const HABIT_WORDS = { oversight: 'oversight', oneOnOnes: '1:1s', skipLevel: 'skip-levels' } as const;
@@ -160,5 +180,5 @@ export function monthRecap(level: SeniorState, sim: SimState, start: MonthStart)
   // @spec SENIOR-RECAP-009
   const month = Math.round((sim.week - level.startWeek) / T.weeksPerMonth);
   const first = month % T.formerEveryMonths === 0 ? firstTeamLine(sim, level.firstTeam, month / T.formerEveryMonths, sim.week - T.formerEveryMonths * T.weeksPerMonth) : undefined;
-  return { changes: { managers, teams, heads, slipped, assigned: [], followUps, recovered, stillOpen: stillOpen(level, sim), ...(heard.length && { heard }), ...(first && { firstTeam: first.line }), ...(energy?.over && { energy: energy.line }) }, routine: { habits } };
+  return { changes: { managers, teams, heads, slipped, assigned: [], followUps, recovered, stillOpen: stillOpen(level, sim), settled: settledThisMonth(level, sim, start.week), ...(heard.length && { heard }), ...(first && { firstTeam: first.line }), ...(energy?.over && { energy: energy.line }) }, routine: { habits } };
 }

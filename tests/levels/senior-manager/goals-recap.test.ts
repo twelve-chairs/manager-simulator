@@ -86,6 +86,27 @@ describe('the month’s recap', () => {
     expect(open[0]!.above).toBeTruthy();
   });
 
+  // @spec SENIOR-RECAP-014
+  it('lists the frictions the month settled, and who settled each', () => {
+    const { level, sim } = senior(5);
+    const [t0, t1, t2] = level.teamIds as [string, string, string];
+    const keys = EVERYDAY_ISSUES.flatMap((x, i) => (x.above ? [] : [`everyday:${i}`])).slice(0, 4);
+    expect(keys).toHaveLength(4);
+    const started = beginMonth(level, sim);
+    const now = sim.week;
+    const issues = {
+      [t0]: { [keys[0]!]: { week: now, settled: true, answer: 'escalate' as const } },
+      [t1]: { [keys[1]!]: { week: now, settled: true, answer: 'stepIn' as const }, [keys[2]!]: { week: now - 8, settled: true, answer: 'stepIn' as const } },
+      [t2]: { [keys[3]!]: { week: now, settled: true, answer: 'coach' as const } },
+    };
+    const r = endMonth({ ...started, issues }, sim);
+    if (!r.ok) throw new Error(r.error);
+    const settled = (r.recap as { changes: { settled: { teamId: string; by: string }[] } }).changes.settled;
+    // one settled two months ago is not this month's
+    expect(settled.map((x) => [x.teamId, x.by])).toEqual([[t0, 'above'], [t1, 'you'], [t2, expect.any(String)]].sort((a, b) => ((a[0] as string) < (b[0] as string) ? -1 : 1)));
+    expect(settled.find((x) => x.teamId === t2)!.by).not.toMatch(/^(you|above)$/);
+  });
+
   // @spec SENIOR-RECAP-006
   it('says how the standing habits’ energy compares with what a quiet month gives back, and puts it among what changed when it is more', () => {
     const { level, sim } = senior(5);

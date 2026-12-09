@@ -411,7 +411,8 @@ function recap(run: Run, value: unknown): { changes: Child; routine: Child } {
   const followUps = c.followUps ?? [];
   const recovered = c.recovered ?? [];
   const heard = c.heard ?? [];
-  const quiet = !(c.firstTeam ||c.managers.length || c.teams.length || c.heads.length || c.slipped.length || recovered.length || !!c.energy || c.assigned.length || followUps.length || shipped.length || quits.length || lost.length || heard.length);
+  const settled = c.settled ?? [];
+  const quiet = !(c.firstTeam ||c.managers.length || c.teams.length || c.heads.length || c.slipped.length || recovered.length || !!c.energy || c.assigned.length || followUps.length || shipped.length || quits.length || lost.length || heard.length || settled.length);
   return {
     changes: [
       quiet ? h('p', { 'data-part': 'recap-quiet', class: 'quiet' }, 'A quiet month.') : null,
@@ -424,6 +425,8 @@ function recap(run: Run, value: unknown): { changes: Child; routine: Child } {
       part('recap-first', 'Your first team', c.firstTeam ? [h('li', {}, c.firstTeam)] : []),
       part('recap-heard', 'At the skip-level', heard.map((x) => h('li', { 'data-team': x.teamId }, heardLine(x)))),
       part('recap-followups', 'What came of it', followUps.map((line) => h('li', {}, line))),
+      // @spec UI-SENIOR-008
+      part('recap-settled', 'Settled', settled.map((x) => h('li', { 'data-team': x.teamId }, `${x.team}: ${x.text}; ${x.by === 'you' ? 'you' : x.by === 'above' ? 'your manager' : x.by} settled it.`))),
       part('recap-open', 'Still open', (c.stillOpen ?? []).map((x) => h('li', { 'data-team': x.teamId }, `${x.team}: ${x.text}, raised in month ${x.month}.${sitsAbove(x.above)}`))),
       part('recap-energy', 'Your energy', c.energy ? [h('li', {}, c.energy)] : []),
       part('recap-heads', 'People', c.heads.map((x) => h('li', {}, headsChangeLine(x)))),
