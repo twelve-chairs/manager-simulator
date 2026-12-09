@@ -1,6 +1,6 @@
 import { NAMES, band } from '../line-manager';
 import { STRESS_WORDS } from '../line-manager/goals';
-import { addTeam, applyEffects, behindScheduleProjects, percentDone, type ChangeLogEntry, type Effect, type SimState } from '../../sim';
+import { addTeam, applyEffects, compareCodeUnits, behindScheduleProjects, percentDone, type ChangeLogEntry, type Effect, type SimState } from '../../sim';
 import { generateManager, leadOf, monthNumber, nextId, randomInt, rule, unusedName } from './core';
 import { restlessLeaders, stayAnswer, stayDraft } from '../org';
 import { withCases } from './cases';
@@ -253,35 +253,66 @@ function surfacedDrafts(s: SeniorState, sim: SimState, surfaced: ReadonlySet<str
     if (!issue) continue;
     // @spec SENIOR-HABIT-011
     const before = s.issues[t]?.[issue.key];
-    const manager = managerName(s, sim, t);
     const again = before !== undefined && !before.settled;
+    const everyday = issue.key.startsWith('everyday:');
     // @spec SENIOR-HABIT-015
     // An everyday friction's first telling goes to the recap and to the manager: only what they could not settle reaches the player.
-    if (!again && issue.key.startsWith('everyday:')) {
+    if (!again && everyday) {
       hearIssue(s, sim, t, issue);
       continue;
     }
-    // @spec SENIOR-HABIT-016
-    const everydayAgain = again && issue.key.startsWith('everyday:');
-    if (everydayAgain && s.frictionAgain !== undefined && sim.week - s.frictionAgain < T.frictionRestWeeks) continue;
-    if (everydayAgain) s.frictionAgain = sim.week;
-    // @spec SENIOR-HABIT-008
-    // Whose problem it is is the player's to judge; said only when one they answered comes back unsettled.
-    const reach = again && before.answer !== 'heard' && aboveManager(issue.key) ? ` It isn't something ${manager} can settle alone.` : '';
-    drafts.push({
-      kind: 'surfaced',
-      teamId: t,
-      issue: issue.key,
-      title: again && before.answer !== 'heard' ? `What ${name(sim, t)} told you again` : `What ${name(sim, t)} told you`,
-      text: again && before.answer === 'heard'
-        ? `At last month's skip-level, ${name(sim, t)}'s engineers told you ${issue.text}. They first raised it in month ${Math.max(1, Math.floor(monthOf(s, { ...sim, week: before.week })) + 1)}. ${manager} has had it since, and it isn't settled.`
-        : again
-        ? `At last month's skip-level, ${name(sim, t)}'s engineers told you again that ${issue.text.replace(/^that /, '')}. Last time you ${LAST_TIME[before.answer](manager)}, and it didn't hold.${reach}`
-        : `At last month's skip-level, ${name(sim, t)}'s engineers told you ${issue.text}. ${manager} hasn't mentioned it to you.${reach}`,
-      choices: issue.key.startsWith('everyday:') ? [...CHOICES.surfaced, ESCALATE] : CHOICES.surfaced,
-    });
+    // An unsettled friction comes back in its turn, by age, below; meanwhile the team raises nothing new.
+    if (everyday) continue;
+    drafts.push(troubleDraft(s, sim, t, issue, before, true));
+  }
+  // @spec SENIOR-HABIT-016
+  // One friction every half year at most, the one left unsettled longest, whichever team the month's skip-level heard:
+  // by the rotation alone, a friction could wait under Still open until it lapsed.
+  const rested = s.frictionAgain === undefined || sim.week - s.frictionAgain >= T.frictionRestWeeks;
+  const oldest = surfaced.size && rested ? oldestUnsettled(s, sim) : undefined;
+  if (oldest) {
+    s.frictionAgain = sim.week;
+    const text = EVERYDAY_ISSUES[Number(oldest.key.slice('everyday:'.length))]!.text;
+    drafts.push(troubleDraft(s, sim, oldest.teamId, { key: oldest.key, text }, s.issues[oldest.teamId]![oldest.key], surfaced.has(oldest.teamId)));
   }
   return drafts;
+}
+
+/** The everyday friction of the group's teams recorded as unsettled earliest, within the weeks one stays open. */
+function oldestUnsettled(s: SeniorState, sim: SimState): { teamId: string; key: string } | undefined {
+  let best: { teamId: string; key: string; week: number } | undefined;
+  for (const teamId of [...s.teamIds].sort(compareCodeUnits)) {
+    if (!sim.teams[teamId]) continue;
+    for (const [key, r] of Object.entries(s.issues[teamId] ?? {})) {
+      if (r.settled || !key.startsWith('everyday:') || sim.week - r.week >= T.issueRestWeeks) continue;
+      if (!best || r.week < best.week) best = { teamId, key, week: r.week };
+    }
+  }
+  return best;
+}
+
+/** A problem a skip-level brought to the player: told as heard last month, or, for a friction from another team, in the month it was raised. */
+function troubleDraft(s: SeniorState, sim: SimState, t: string, issue: { key: string; text: string }, before: SeniorState['issues'][string][string] | undefined, listened: boolean): Draft {
+  const manager = managerName(s, sim, t);
+  const again = before !== undefined && !before.settled;
+  // @spec SENIOR-HABIT-008
+  // Whose problem it is is the player's to judge; said only when one they answered comes back unsettled.
+  const reach = again && before.answer !== 'heard' && aboveManager(issue.key) ? ` It isn't something ${manager} can settle alone.` : '';
+  const raised = before ? Math.max(1, Math.floor(monthOf(s, { ...sim, week: before.week })) + 1) : 0;
+  // @spec SENIOR-HABIT-017
+  const when = listened || !before ? "At last month's skip-level" : `At a skip-level in month ${raised}`;
+  return {
+    kind: 'surfaced',
+    teamId: t,
+    issue: issue.key,
+    title: again && before.answer !== 'heard' ? `What ${name(sim, t)} told you again` : `What ${name(sim, t)} told you`,
+    text: again && before.answer === 'heard'
+      ? `${when}, ${name(sim, t)}'s engineers told you ${issue.text}.${listened ? ` They first raised it in month ${raised}.` : ''} ${manager} has had it since, and it isn't settled.`
+      : again
+      ? `${when}, ${name(sim, t)}'s engineers told you again that ${issue.text.replace(/^that /, '')}. Last time you ${LAST_TIME[before.answer](manager)}, and it didn't hold.${reach}`
+      : `${when}, ${name(sim, t)}'s engineers told you ${issue.text}. ${manager} hasn't mentioned it to you.${reach}`,
+    choices: issue.key.startsWith('everyday:') ? [...CHOICES.surfaced, ESCALATE] : CHOICES.surfaced,
+  };
 }
 
 /** A friction heard for the first time: recorded for the team, settled when it is a capable manager's to settle, and told in the recap. */

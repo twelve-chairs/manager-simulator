@@ -873,7 +873,7 @@ describe('skip-level problems that stay settled', () => {
   /** What a skip-level with team `t` raised, as a moment or told in the recap: its problem's key. */
   const raised = (level: SeniorState, sim: SimState, t: string): string | undefined => {
     const l = beginMonth({ ...level, surfaced: [{ teamId: t, week: sim.week - 4 }] }, sim);
-    const moment = l.moments.find((m) => m.kind === 'surfaced');
+    const moment = l.moments.find((m) => m.kind === 'surfaced' && m.teamId === t);
     if (moment) return moment.issue;
     if (!l.heard?.length) return undefined;
     return Object.entries(l.issues[t] ?? {}).find(([, r]) => r.answer === 'heard' && r.week === sim.week)?.[0];
@@ -918,6 +918,11 @@ describe('skip-level problems that stay settled', () => {
   /** Every friction of one owner heard at an earlier skip-level and left unsettled, so the next one comes back as a moment. */
   const heardBefore = (above: boolean, week: number) =>
     Object.fromEntries(EVERYDAY_ISSUES.flatMap((x, i) => (x.above === above ? [[`everyday:${i}`, { week: week - 16, settled: false, answer: 'heard' as const }]] : [])));
+  /** The level with only the answered friction still open for team `t`: the older ones the fixture left open, settled, so it is the next to come back by age. */
+  const onlyAnswered = (level: SeniorState, t: string, issue: string): SeniorState => ({
+    ...level,
+    issues: { ...level.issues, [t]: Object.fromEntries(Object.entries(level.issues[t] ?? {}).map(([k, r]) => [k, k === issue ? r : { ...r, settled: true }])) },
+  });
   /** Answers the friction a skip-level with team `t` surfaced again, of one owner, with the team's manager at a skill. */
   function answerFriction(seed: number, above: boolean, skill: number, choice: string) {
     const { level, sim } = calm(seed);
@@ -939,7 +944,7 @@ describe('skip-level problems that stay settled', () => {
       s.week += T.frictionRestWeeks;
       for (const p of Object.values(s.projects)) Object.assign(p, { startWeek: s.week - 4, deadlineWeek: s.week + 40, progress: p.scope / 2 });
     });
-    const again = beginMonth({ ...first.r.level, moments: [], surfaced: [{ teamId: first.t, week: later.week - 4 }] }, later).moments.find((x) => x.kind === 'surfaced')!;
+    const again = beginMonth({ ...onlyAnswered(first.r.level, first.t, first.issue), moments: [], surfaced: [{ teamId: first.t, week: later.week - 4 }] }, later).moments.find((x) => x.kind === 'surfaced')!;
     expect(again.title).toMatch(/again/);
     expect(again.text).toContain(`It isn't something ${manager} can settle alone.`);
     // a friction only heard before says nothing about whose it is: that is still the player's to read
@@ -963,6 +968,30 @@ describe('skip-level problems that stay settled', () => {
     expect(again(T.frictionRestWeeks).moments.some((x) => x.kind === 'surfaced')).toBe(true);
   });
 
+  // @spec SENIOR-HABIT-016, SENIOR-HABIT-017
+  it('brings back the friction left unsettled longest, from whichever team raised it, saying when', () => {
+    const { level, sim } = calm(4);
+    const [a, b] = level.teamIds as [string, string];
+    const heard = (week: number) => ({ week, settled: false, answer: 'heard' as const });
+    const issues: SeniorState['issues'] = { [a]: { 'everyday:1': heard(sim.week - 20) }, [b]: { 'everyday:2': heard(sim.week - 8) } };
+    // the skip-level listens to b, whose own friction is newer: a's, the older, comes back
+    const begun = beginMonth({ ...level, issues, surfaced: [{ teamId: b, week: sim.week - 4 }] }, sim);
+    const back = begun.moments.filter((x) => x.kind === 'surfaced');
+    expect(back).toHaveLength(1);
+    expect(back[0]).toMatchObject({ teamId: a, issue: 'everyday:1' });
+    expect(back[0]!.text).toMatch(/^At a skip-level in month \d+, /);
+    expect(back[0]!.text).not.toContain("last month's skip-level");
+    // b, with a friction of its own still open, raises nothing new
+    expect(begun.heard ?? []).toEqual([]);
+    // the slot spent, b's waits its turn: under Still open, not lost
+    expect(begun.frictionAgain).toBe(sim.week);
+    // listened to itself, the oldest is told as from last month's skip-level
+    const own = beginMonth({ ...level, issues, surfaced: [{ teamId: a, week: sim.week - 4 }] }, sim).moments.find((x) => x.kind === 'surfaced')!;
+    expect(own.text).toMatch(/^At last month's skip-level, /);
+    // with no listening that month, nothing comes back
+    expect(beginMonth({ ...level, issues, surfaced: [] }, sim).moments.some((x) => x.kind === 'surfaced')).toBe(false);
+  });
+
   // @spec SENIOR-HABIT-011
   it('settles a problem only by an answer that fixed it, and brings an unsettled one back saying how it was answered', () => {
     const settles = (skill: number, choice: string) => answerFriction(4, false, skill, choice);
@@ -978,7 +1007,7 @@ describe('skip-level problems that stay settled', () => {
       s.week += T.frictionRestWeeks;
       for (const p of Object.values(s.projects)) Object.assign(p, { startWeek: p.startWeek + T.frictionRestWeeks, deadlineWeek: p.deadlineWeek + T.frictionRestWeeks });
     });
-    const again = surfacedFor(r.level, later, t)!;
+    const again = surfacedFor(onlyAnswered(r.level, t, issue), later, t)!;
     expect(again.issue).toBe(issue);
     expect(again.title).toMatch(/again/);
     expect(again.text).toMatch(/again/);
