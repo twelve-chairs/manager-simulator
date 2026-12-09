@@ -42,6 +42,12 @@ describe('sharing and search', () => {
     expect(size('public/favicon-32.png')).toEqual({ width: 32, height: 32 });
     expect(size('public/apple-touch-icon.png')).toEqual({ width: 180, height: 180 });
     expect(readFileSync(root('public/favicon.svg'), 'utf8')).toMatch(/^<svg /);
+    // the addresses browsers request without a link: an ICO holding the 32x32 PNG, and the touch icon again
+    const ico = readFileSync(root('public/favicon.ico'));
+    expect([...ico.subarray(0, 6)]).toEqual([0, 0, 1, 0, 1, 0]);
+    expect([ico[6], ico[7]]).toEqual([32, 32]);
+    expect(ico.subarray(22).equals(readFileSync(root('public/favicon-32.png')))).toBe(true);
+    expect(readFileSync(root('public/apple-touch-icon-precomposed.png')).equals(readFileSync(root('public/apple-touch-icon.png')))).toBe(true);
     for (const link of ['<link rel="icon" href="/favicon.svg" type="image/svg+xml" />', '<link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32" />', '<link rel="apple-touch-icon" href="/apple-touch-icon.png" />', '<link rel="manifest" href="/site.webmanifest" />']) expect(head).toContain(link);
     const manifest = JSON.parse(readFileSync(root('public/site.webmanifest'), 'utf8')) as { icons: { src: string; sizes: string }[] };
     for (const icon of manifest.icons) {

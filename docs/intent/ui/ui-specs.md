@@ -276,7 +276,7 @@ Design: [ui-design.md](ui-design.md)
 
 - [x] **UI-SHARE-001**: The page's head shall hold a description, a canonical link to `https://www.manager-simulator.io/`, and Open Graph tags for its title, description, type `website`, URL and preview image, the image with its absolute URL, width 1200, height 630 and alt text.
 - [x] **UI-SHARE-002**: The page's head shall hold a large-image Twitter card with the title, description and preview image, and a theme colour.
-- [x] **UI-SHARE-003**: The built site shall hold the preview image as a 1200×630 PNG, and the icon as an SVG favicon, a 32×32 PNG favicon, a 180×180 touch icon and 192 and 512 pixel PNGs named by a web app manifest, each linked from the page's head.
+- [x] **UI-SHARE-003**: The built site shall hold the preview image as a 1200×630 PNG, and the icon as an SVG favicon, a 32×32 PNG favicon, a 180×180 touch icon and 192 and 512 pixel PNGs named by a web app manifest, each linked from the page's head; and, at the addresses browsers request without a link, `/favicon.ico` holding the 32×32 favicon and `/apple-touch-icon-precomposed.png` the touch icon, so no browser's own request fails.
 - [x] **UI-SHARE-004**: The built site shall hold a `robots.txt` that allows every crawler and names the sitemap, and a sitemap that lists `https://www.manager-simulator.io/`.
 - [x] **UI-SHARE-005**: The page's head shall load nothing from another origin and hold no inline script, so it stays within the Content-Security-Policy.
 
