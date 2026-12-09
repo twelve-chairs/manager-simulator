@@ -146,7 +146,7 @@ export function seniorView(level: SeniorState, sim: SimState): SeniorView {
     if (m.kind === 'calibrationPrep') return level.teamIds.flatMap(leads);
     return m.kind === 'restructuring' ? [] : [...leads(m.teamId), ...leads(m.otherTeamId)];
   };
-  const moments: MomentView[] = level.moments.map((m) => ({
+  const moments: MomentView[] = level.moments.filter((m) => !m.quiet).map((m) => ({
     id: m.id,
     kind: m.kind,
     title: m.title,

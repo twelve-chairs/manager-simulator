@@ -90,7 +90,8 @@ const seniorMonths: CareerLevel<SeniorState> = {
     throw new Error('the senior manager level is reached by promotion, not started');
   },
   beginWeek: beginMonth,
-  moments: (level, sim) => level.moments.map((m) => ({ id: m.id, day: m.week * 5 + m.day, time: m.time, open: answerable(level, sim, m), title: m.title })),
+  // @spec SENIOR-CAL-020
+  moments: (level, sim) => level.moments.filter((m) => !m.quiet).map((m) => ({ id: m.id, day: m.week * 5 + m.day, time: m.time, open: answerable(level, sim, m), title: m.title })),
   plan(level, sim, command) {
     if (typeof command !== 'object' || command === null || Array.isArray(command)) return { ok: false, error: 'a planning command must be an object' };
     const { kind, ...habit } = command as { kind?: unknown };

@@ -183,7 +183,8 @@ function whereSettled(sim: SimState, moment: SeniorMoment): string {
 
 /** Records where calibration settled for the month's recap, under what came of it. */
 function tellSettled(level: SeniorState, sim: SimState, moment: SeniorMoment) {
-  level.followUps = [...(level.followUps ?? []), { week: sim.week, text: `Calibration settled. ${whereSettled(sim, moment)}` }];
+  const opening = moment.quiet ? 'Calibration settled itself: every manager proposed what their team delivered, and the curve had room.' : 'Calibration settled.';
+  level.followUps = [...(level.followUps ?? []), { week: sim.week, text: `${opening} ${whereSettled(sim, moment)}` }];
 }
 
 /** What a reaction adds once calibration is answered: where it settled. */

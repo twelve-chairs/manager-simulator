@@ -1,6 +1,6 @@
 import { NAMES, band } from '../line-manager';
 import { STRESS_WORDS } from '../line-manager/goals';
-import { addTeam, applyEffects, compareCodeUnits, behindScheduleProjects, percentDone, type ChangeLogEntry, type Effect, type SimState } from '../../sim';
+import { RATINGS, addTeam, applyEffects, compareCodeUnits, behindScheduleProjects, percentDone, type ChangeLogEntry, type Effect, type SimState } from '../../sim';
 import { generateManager, leadOf, monthNumber, nextId, randomInt, rule, unusedName } from './core';
 import { restlessLeaders, stayAnswer, stayDraft } from '../org';
 import { withCases } from './cases';
@@ -8,7 +8,7 @@ import { acceptRemaining, arguedLine, calibrationEntries, curveOf, overCurveLine
 import { snapshotMonth } from './recap';
 import { calibrationNextMonth, monthOf, periodEndsThisMonth, remember } from './review';
 import { SENIOR_TUNING } from './tuning';
-import type { SeniorMoment, SeniorMomentKind, SeniorState } from './types';
+import type { CalibrationEntry, SeniorMoment, SeniorMomentKind, SeniorState } from './types';
 
 const T = SENIOR_TUNING;
 type Result<X> = ({ ok: true } & X) | { ok: false; error: string };
@@ -198,6 +198,13 @@ function finalEvaluationDrafts(s: SeniorState, sim: SimState): Draft[] {
   return drafts;
 }
 
+const tops = (c: Record<string, number>) => (c.exceeds ?? 0) + (c.outstanding ?? 0);
+/** A calibration with nothing to correct, no one to cut and no case for the room: it settles itself. */
+// @spec SENIOR-CAL-020
+function nothingToDecide(entries: readonly CalibrationEntry[], curve: number, cases: number): boolean {
+  return cases === 0 && entries.every((e) => RATINGS.every((r) => e.proposed[r] === e.delivered[r])) && entries.reduce((n, e) => n + tops(e.delivered), 0) <= curve;
+}
+
 /** Teams with no manager and none on the way, whether theirs was let go or quit; then calibration, in the last month before a review. */
 function leadershipDrafts(s: SeniorState, sim: SimState): Draft[] {
   const drafts: Draft[] = s.teamIds
@@ -207,12 +214,15 @@ function leadershipDrafts(s: SeniorState, sim: SimState): Draft[] {
     // @spec SENIOR-MOMENT-029
     const cases = s.weakCases ?? [];
     const asked = cases.map((c) => ` The room asks about the ${c.what} you signed for ${c.who} in month ${c.month} without the evidence.`).join('');
+    const calibration = withCases(s, sim, calibrationEntries(s, sim));
+    const curve = curveOf(s, sim, randomInt(s, T.curveShortfall[0], T.curveShortfall[1]));
     drafts.push({
       kind: 'calibration',
       title: 'Calibration',
       text: `Your managers bring their proposed ratings for the period. Set each team’s beside what it delivered.${asked}${arguedLine(s, sim.week)}`,
-      calibration: withCases(s, sim, calibrationEntries(s, sim)),
-      curve: curveOf(s, sim, randomInt(s, T.curveShortfall[0], T.curveShortfall[1])),
+      calibration,
+      curve,
+      ...(nothingToDecide(calibration, curve, cases.length) && { quiet: true as const }),
       choices: CHOICES.calibration,
       commit: () => {
         s.casesAsked = cases;
@@ -496,11 +506,14 @@ export function beginMonth(level: SeniorState, sim: SimState): SeniorState {
   // A month holds only a few everyday moments; the rest wait, their state untouched, to come again when it holds room.
   // New work, the group's delivery, has first claim on the month's everyday slot; the others follow in order.
   const claim = [...drafts.filter((d) => d.kind === 'newWork'), ...drafts.filter((d) => EVERYDAY_KINDS.has(d.kind) && d.kind !== 'newWork')].slice(0, T.everydayCap);
-  const kept = drafts.filter((d) => !EVERYDAY_KINDS.has(d.kind) || claim.includes(d)).slice(0, T.momentCap);
+  // A calibration that settles itself is never shown, so it takes no place among the month's moments (SENIOR-CAL-020).
+  const kept = [...drafts.filter((d) => !d.quiet && (!EVERYDAY_KINDS.has(d.kind) || claim.includes(d))).slice(0, T.momentCap), ...drafts.filter((d) => d.quiet)];
   for (const d of kept) d.commit?.();
   s.moments = kept.map((d, i) => {
     // Spread through the month's twenty working days, in order.
-    const slot = Math.floor((i * 20) / kept.length);
+    // One that settles itself sits on the month's last day, apart from those shown.
+    const shown = kept.filter((x) => !x.quiet).length;
+    const slot = d.quiet ? 19 : Math.floor((i * 20) / shown);
     s.counters.moment += 1;
     const { commit: _commit, ...moment } = d;
     return { ...moment, id: `sm${s.counters.moment}`, week: Math.floor(slot / 5), day: slot % 5, time: i % 2 ? 'afternoon' : 'morning', status: 'open' };

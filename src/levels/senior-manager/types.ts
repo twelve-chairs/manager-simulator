@@ -115,6 +115,8 @@ export interface SeniorMoment {
   calibration?: CalibrationEntry[];
   /** For calibration: the most top ratings the group may hold. */
   curve?: number;
+  /** For calibration with nothing to decide: never shown, it settles itself at the month's end (SENIOR-CAL-020). */
+  quiet?: true;
   /** For calibration settled over the curve: the top ratings the group holds, and the curve's room. */
   overCurve?: { held: number; room: number };
   choices: { id: string; label: string }[];

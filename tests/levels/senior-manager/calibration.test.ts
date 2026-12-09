@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CURVE_CHOICES, SENIOR_TUNING, settleCurve, withCases, calibrationEntries, assessSenior, beginMonth, calibrateTeam, chooseSenior, curveOf, deliveredRatings, endMonth, seniorManagerLevel, seniorScorecard, type SeniorState } from '../../../src/levels/senior-manager';
+import { CURVE_CHOICES, SENIOR_TUNING, settleCurve, withCases, calibrationEntries, assessSenior, beginMonth, calibrateTeam, chooseSenior, curveOf, deliveredRatings, endMonth, seniorManagerLevel, seniorScorecard, seniorView, type SeniorState } from '../../../src/levels/senior-manager';
 import { RATINGS, type SimState } from '../../../src/sim';
 import { senior } from './fixtures';
 
@@ -88,8 +88,9 @@ describe('calibration', () => {
       expect(told).toHaveLength(1);
       expect(told[0]!.text).toContain(`The group holds ${held}`);
     };
-    // Settled within the curve: the last team's settlement answers it.
+    // Settled within the curve: the last team's settlement answers it. Shown to the player, as one with nothing to decide is not (SENIOR-CAL-020).
     const within = calibrationAt('middling', 1, 0);
+    delete within.moment.quiet;
     const done = ok(chooseSenior(within.level, within.sim, within.moment.id, 'acceptAll'));
     check(done.reaction, done.level, done.sim, within.moment.id);
     // Settled over it, and the room trims.
@@ -254,6 +255,25 @@ describe('calibration', () => {
     expect(over.moment.calibration!.reduce((n, c) => n + TOP.reduce((k, t) => k + c.proposed[t], 0), 0)).toBeGreaterThan(over.moment.curve!);
     const trimmed = ok(endMonth(over.level, over.sim));
     expect(groupTop(trimmed.sim, over.level.teamIds)).toBe(over.moment.curve);
+  });
+
+  // @spec SENIOR-CAL-020
+  it('settles a calibration with nothing to decide by itself at the month’s end, unshown, and says so in the recap', () => {
+    const quiet = calibrationAt('middling', 4);
+    const delivered = quiet.moment.calibration!.reduce((n, c) => n + TOP.reduce((k, t) => k + c.delivered[t], 0), 0);
+    expect(delivered).toBeLessThanOrEqual(quiet.moment.curve!);
+    expect(quiet.moment.quiet).toBe(true);
+    expect(seniorManagerLevel.moments(quiet.level, quiet.sim).map((m) => m.id)).not.toContain(quiet.moment.id);
+    expect(seniorView(quiet.level, quiet.sim).moments.map((m) => m.id)).not.toContain(quiet.moment.id);
+    const r = ok(endMonth(quiet.level, quiet.sim));
+    for (const c of quiet.moment.calibration!) expect(r.sim.teams[c.teamId]!.aggregate!.ratings).toEqual({ ...c.delivered, unrated: 0 });
+    expect(r.level.moments.find((m) => m.id === quiet.moment.id)!.status).toBe('answered');
+    expect(JSON.stringify(r.recap)).toContain('Calibration settled itself: every manager proposed what their team delivered, and the curve had room. ');
+    // Something to correct, or someone to cut, brings it to the player.
+    for (const busy of [calibrationAt('middling', 4, 1), calibrationAt('strong', 4)]) {
+      expect(busy.moment.quiet).toBeUndefined();
+      expect(seniorManagerLevel.moments(busy.level, busy.sim).map((m) => m.id)).toContain(busy.moment.id);
+    }
   });
 
   // @spec SENIOR-CAL-006
