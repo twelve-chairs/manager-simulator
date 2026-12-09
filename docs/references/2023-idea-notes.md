@@ -41,7 +41,7 @@ The first notes for this game, then called "Office Manager". They list the respo
 - Agile ceremonies
 - Architecture, design and documentation
 - Legacy development support
-- Legacy infrastructure support and rehydrations
+- Legacy infrastructure support and rebuilding servers from fresh images
 - Customer interaction
 - Data warehouse investigations
 - Handling of ticket intakes, with frequent direct interaction with stakeholders

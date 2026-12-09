@@ -377,8 +377,8 @@ function recap(run: Run, recapValue: unknown): { changes: Child; routine: Child 
 export function lineLastTurn(recap: unknown): string | null {
   const people = (recap as Partial<Recap> | null)?.people ?? [];
   for (const p of people) {
-    const c = p.changes.find((x) => x.startsWith('more stressed ('));
-    if (c) return `${p.name} got more stressed, from ${/\((.+)\)$/.exec(c)![1]}.`;
+    const c = p.changes.find((x) => x.startsWith('more stressed (') && x.endsWith(')'));
+    if (c) return `${p.name} got more stressed, from ${c.slice('more stressed ('.length, -1)}.`;
   }
   const flat = people.find((p) => p.changes.includes('less motivated'));
   return flat ? `${flat.name} got less motivated.` : null;
