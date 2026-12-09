@@ -59,8 +59,9 @@ export function headsChangeLine(x: { name: string; change: number }): string {
 /** A team that lost engineers in the month just played, and how many of them the player would have kept. */
 /** A unit's losses over the last four quarters and where its risk is heading. */
 // @spec UI-QUIT-004
-export function lossTrendLine(x: { name: string; byQuarter: number[]; total: number; risk: 'rising' | 'falling' | 'steady' }): string {
-  const risk = { rising: 'its risk of losing people is rising', falling: 'its risk of losing people is falling', steady: 'its risk of losing people is holding' }[x.risk];
+export function lossTrendLine(x: { name: string; byQuarter: number[]; total: number; risk: 'rising' | 'falling' | 'steady'; band?: number }): string {
+  const level = x.band === undefined ? '' : x.risk === 'steady' ? ` at ${bandWord('risk', x.band)}` : `, now ${bandWord('risk', x.band)}`;
+  const risk = `its risk of losing people is ${{ rising: 'rising', falling: 'falling', steady: 'holding' }[x.risk]}${level}`;
   return `${x.name} has lost ${x.total} over the last four quarters (${x.byQuarter.join(', ')}, oldest first), and ${risk}.`;
 }
 
@@ -96,7 +97,8 @@ export function slipLine(x: { name: string; unit: string; overdue: boolean; late
   const late = `${x.name} (${x.unit}) is ${x.overdue ? 'overdue' : 'behind'}${x.lateBy ? `, on pace to land ${x.lateBy} weeks past its date` : ''}`;
   if (!x.because.length) return `${late}: no one thing slowed it; its people's pace is short of what its deadline asks.`;
   const list = x.because.length < 2 ? x.because[0]! : `${x.because.slice(0, -1).join(', ')} and ${x.because.at(-1)}`;
-  return `${late}. Slowed most by ${list}.`;
+  const setbacks = x.because.includes('setbacks') ? " Setbacks come with a project's own risk and tech debt; people to spare make the lost ground back sooner." : '';
+  return `${late}. Slowed most by ${list}.${setbacks}`;
 }
 
 /** A unit that lost heads: how many, how many of them the player would have kept, and what drove its losses. */

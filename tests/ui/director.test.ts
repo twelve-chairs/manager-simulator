@@ -300,6 +300,10 @@ describe('the director’s recap, review and end', () => {
   it('says how a group has lost people over the year and where its risk is heading', () => {
     expect(lossTrendLine({ name: 'Search', byQuarter: [1, 0, 2, 1], total: 4, risk: 'rising' })).toBe('Search has lost 4 over the last four quarters (1, 0, 2, 1, oldest first), and its risk of losing people is rising.');
     expect(lossTrendLine({ name: 'Search', byQuarter: [0, 0, 1, 1], total: 2, risk: 'steady' })).toMatch(/is holding\.$/);
+    // a risk that holds high must not read as settled
+    expect(lossTrendLine({ name: 'Search', byQuarter: [0, 0, 1, 1], total: 2, risk: 'steady', band: 3 })).toMatch(/is holding at high\.$/);
+    expect(lossTrendLine({ name: 'Search', byQuarter: [1, 0, 2, 1], total: 4, risk: 'rising', band: 2 })).toMatch(/is rising, now elevated\.$/);
+    expect(lossTrendLine({ name: 'Search', byQuarter: [1, 0, 2, 1], total: 4, risk: 'falling', band: 1 })).toMatch(/is falling, now moderate\.$/);
   });
 
   // @spec UI-DIR-022

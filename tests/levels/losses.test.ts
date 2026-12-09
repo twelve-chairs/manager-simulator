@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DIRECTOR_TUNING, afterAdvanceDirector, beginQuarter as beginDirectorQuarter, endQuarter as endDirectorQuarter, lossTrendLastQuarter } from '../../src/levels/director';
-import { NAMES } from '../../src/levels/line-manager';
+import { NAMES, band } from '../../src/levels/line-manager';
 import { LOSSES_AHEAD_SHARE, RISK_TREND_STEP, lossTrend, lossesAhead, rememberRisk } from '../../src/levels/org';
 import { afterAdvanceVp, beginQuarter as beginVpQuarter, endQuarter as endVpQuarter, lossTrendLastQuarter as vpLossTrend } from '../../src/levels/vp';
 import { attritionRiskOf, chanceOver, TUNING as SIM, type SimState } from '../../src/sim';
@@ -96,8 +96,8 @@ describe('losses over the year', () => {
     const risk = { [a]: [30, 30 + RISK_TREND_STEP], [c]: [40, 40 - RISK_TREND_STEP] };
     const r = lossTrend(lost, level.groupIds, sim, played, 13, risk);
     expect(r).toEqual([
-      { id: a, name: sim.teams[a]!.name, byQuarter: [1, 0, 2, 1], total: 4, risk: 'rising' },
-      { id: c, name: sim.teams[c]!.name, byQuarter: [0, 0, 0, 2], total: 2, risk: 'falling' },
+      { id: a, name: sim.teams[a]!.name, byQuarter: [1, 0, 2, 1], total: 4, risk: 'rising', band: band(30 + RISK_TREND_STEP) },
+      { id: c, name: sim.teams[c]!.name, byQuarter: [0, 0, 0, 2], total: 2, risk: 'falling', band: band(40 - RISK_TREND_STEP) },
     ]);
     // b lost five a year and more ago: outside the window, one inside it is too few
     // the risk kept is the last two quarters'
