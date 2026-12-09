@@ -1,4 +1,5 @@
 import { waitMoments } from '../../../src/levels/vp/moments';
+import { priorityFit } from '../../../src/levels/vp/leads';
 import { describe, expect, it } from 'vitest';
 import { band, LINE_TUNING, lineManagerLevel } from '../../../src/levels/line-manager';
 import { seniorManagerLevel } from '../../../src/levels/senior-manager';
@@ -235,6 +236,23 @@ describe('the company priority', () => {
     const p = one.sim.projects[one.level.priority!.projectId]!;
     expect(p).toMatchObject({ name: m.priority!.name, scope: m.priority!.scope, deadlineWeek: sim.week + m.priority!.weeks });
     expect(one.level.priority!.stake).toBe(m.priority!.stake);
+  });
+
+  // @spec VP-PRIO-012
+  it('is sized so at least two divisions could carry it within reach, however unevenly the room falls', () => {
+    const near = (f: string) => f === 'easily' || f === 'within reach';
+    for (let seed = 1; seed <= 20; seed++) {
+      const { level, sim } = vp(seed);
+      for (const skew of [1, 0.2, 0.05]) {
+        const s = structuredClone(sim);
+        // One division keeps its size; the others shrink, so only the first would have room for a priority drawn at full size.
+        level.divisionIds.slice(1).forEach((g) => { s.teams[g]!.aggregate!.headcount = Math.max(1, Math.round(s.teams[g]!.aggregate!.headcount * skew)); });
+        const begun = beginQuarter(level, s);
+        const p = begun.moments.find((x) => x.kind === 'priority')!.priority!;
+        const fits = Object.values(priorityFit(begun, s, p));
+        expect(fits.filter(near).length, `seed ${seed}, skew ${skew}: ${fits.join('/')}`).toBeGreaterThanOrEqual(2);
+      }
+    }
   });
 
   // @spec VP-PRIO-011

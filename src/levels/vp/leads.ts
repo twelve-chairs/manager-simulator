@@ -104,6 +104,13 @@ export function priorityFit(s: VpState, sim: SimState, p: { weeks: number; scope
   return Object.fromEntries(Object.entries(roomOf(sim, s.divisionIds, (g) => seen(s, sim, g), p.weeks)).map(([g, room]) => [g, fitOf(p.scope, room, p.weeks)]));
 }
 
+/** The company priority's scope, held to the room of the division with the second most room, so two divisions could carry it within reach. */
+// @spec VP-PRIO-012
+export function prioritySize(s: VpState, sim: SimState, weeks: number, drawn: number): number {
+  const rooms = Object.values(roomOf(sim, s.divisionIds, (g) => seen(s, sim, g), weeks)).sort((a, b) => b - a);
+  return rooms.length >= 2 ? Math.max(1, Math.min(drawn, Math.floor(rooms[1]!))) : drawn;
+}
+
 /** Which director wants to lead the company priority: one whose division could carry it, or who overstates; none who has just led one. */
 // @spec VP-PRIO-006
 export function drawLead(s: VpState, sim: SimState, fit: Record<string, BetFit>): { championId?: string; voice?: number; why?: number } {

@@ -1,7 +1,7 @@
 import { band, NAMES } from '../line-manager';
 import { applyLogged, finalEvaluation, knownRatings, leaderOf, newLeader, nextId, pick, placeMoments, projectNames, random, randomInt, restlessLeaders, stayAnswer, stayDraft, unusedName } from '../org';
 import { answerPeerAsk, callIn, drawPeerAsk } from './peers';
-import { backYear, drawLead, givenUp, priorityFit, priorityPeople, yearAsks, yearStanding } from './leads';
+import { backYear, drawLead, givenUp, priorityFit, priorityPeople, prioritySize, yearAsks, yearStanding } from './leads';
 import { ALL_HANDS_CHOICES, allHandsChoices, allHandsText, cutChoices, planningChoices, priorityChoices, shippedLastQuarter, untoldNews } from './view';
 import type { Ask } from '../director';
 import { attritionDriver, type Cause, type ChangeLogEntry, type Effect, type SimState } from '../../sim';
@@ -105,7 +105,7 @@ function laterDrafts(s: VpState, sim: SimState, asks: readonly Ask[]): Draft[] {
     const weeks = randomInt(s, t.deadline);
     // Work a director offers to take on at annual planning is not the priority's name either.
     const offered = asks.flatMap((a) => (a.project ? [a.project] : []));
-    const named = { name: unusedName(s, NAMES.programmes, [...projectNames(sim), ...offered]), weeks, scope: weeks * randomInt(s, t.scopePerWeek), stake: randomInt(s, t.stake) };
+    const named = { name: unusedName(s, NAMES.programmes, [...projectNames(sim), ...offered]), weeks, scope: prioritySize(s, sim, weeks, weeks * randomInt(s, t.scopePerWeek)), stake: randomInt(s, t.stake) };
     const priority = { ...named, ...drawLead(s, sim, priorityFit(s, sim, named)) };
     const due = quarterOf(s, { ...sim, week: sim.week + weeks });
     drafts.push({ kind: 'priority', priority, title: 'The company priority', text: `${lastPriority(s, sim)}Your CEO names what the company needs from your function this half: ${priority.name}, due by the end of quarter ${due}. Landing it on time raises your standing and your CEO's trust; missing it costs both.`, choices });
