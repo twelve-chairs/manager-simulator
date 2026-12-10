@@ -8,7 +8,8 @@ import { sound } from '../tests/balance/strategies';
  * The success-metric playtests (docs/intent/playtest): scripted players measure a proxy for each of the HLD's
  * success metrics, as a player would see it, and fail only on the proxies that are solid.
  */
-const SEEDS = [101, 102, 103, 104, 105, 106, 107, 108];
+// Twenty-four, so no one seed sitting at a threshold decides a rate (playtest design, Decisions).
+const SEEDS = Array.from({ length: 24 }, (_, i) => 101 + i);
 const PLAYERS: { name: string; strategy: Strategy }[] = [
   { name: 'first-timer', strategy: 'mixed' },
   { name: 'sound', strategy: 'sound' },
