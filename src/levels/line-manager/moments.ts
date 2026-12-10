@@ -28,8 +28,10 @@ export function backupEngineer(level: LineState, sim: SimState, onCall: string):
     .sort((a, b) => sim.people[b]!.skill - sim.people[a]!.skill || (a < b ? -1 : 1))[0];
 }
 
+// @spec LINE-CHECK-002
+// Re-planning sounds like the answer to any trouble and lowers only risk, so its label says so; the others' names say what they do.
 const CHECK_IN_CHOICES: MomentChoice[] = [
-  { id: 'replan', label: 'Re-plan it with the team' },
+  { id: 'replan', label: 'Re-plan it with the team: lower risk, no time back' },
   { id: 'cutScope', label: 'Cut scope' },
   { id: 'moveDeadline', label: 'Move the deadline' },
   { id: 'pushOn', label: 'Push on' },

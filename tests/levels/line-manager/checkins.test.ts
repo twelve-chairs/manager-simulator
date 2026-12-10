@@ -48,6 +48,7 @@ describe('project check-ins', () => {
     const begun = begin(level, sim);
     const m = begun.moments.find((x) => x.kind === 'checkIn')!;
     expect(m.choices.map((c) => c.id)).toEqual(['replan', 'cutScope', 'moveDeadline', 'pushOn']);
+    expect(m.choices.map((c) => c.label)).toEqual(['Re-plan it with the team: lower risk, no time back', 'Cut scope', 'Move the deadline', 'Push on']);
     expect(begun.checkIns[p]).toBe(3);
     // waiting does not reset the cooldown
     const waited = end(begun, sim).level;

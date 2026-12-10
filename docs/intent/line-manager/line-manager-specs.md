@@ -123,7 +123,7 @@ Design: [line-manager-design.md](line-manager-design.md)
 ## Project check-ins
 
 - [x] **LINE-CHECK-001**: When a week begins, the line manager level shall make a project due a check-in if it is one of the team's active projects, is behind schedule, overdue, or has a risk band at or above its tuned check-in band, and has had no check-in moment in the tuned number of weeks before.
-- [x] **LINE-CHECK-002**: When the line manager level makes a check-in moment, it shall record the week as the project's last check-in and offer re-planning it, cutting scope, moving the deadline, and pushing on.
+- [x] **LINE-CHECK-002**: When the line manager level makes a check-in moment, it shall record the week as the project's last check-in and offer re-planning it, cutting scope, moving the deadline, and pushing on, labelled "Re-plan it with the team: lower risk, no time back", "Cut scope", "Move the deadline" and "Push on".
 - [x] **LINE-CHECK-003**: When the player re-plans a project at a check-in, the line manager level shall raise the player's stress and lower the project's risk by their tuned amounts.
 - [x] **LINE-CHECK-004**: When the player cuts a project's scope at a check-in, the line manager level shall reduce its scope by the tuned share of its remaining work, by at least 1, and lower the player's reputation by its tuned amount.
 - [x] **LINE-CHECK-005**: When the player moves a project's deadline at a check-in, the line manager level shall move it out by the tuned number of weeks and lower the player's reputation by more than cutting scope does.
