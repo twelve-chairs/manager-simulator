@@ -42,6 +42,15 @@ choices:
   - id: grower
     label: "Put forward {grower}, and offer to help them prepare"
     outcomes:
+      - id: overloaded
+        when: { value: grower.stress, atLeast: 40 }
+        effects:
+          - { type: value, target: grower, field: motivation, amount: 2, wantTags: { serves: [growth, recognition] }, historyNote: Was put forward for a cross-team group }
+          - { type: value, target: grower, field: stress, amount: 6 }
+          - { type: value, target: player, field: stress, amount: 2 }
+          - { type: value, target: player, field: reputation, amount: -1 }
+        aftermath: "{grower} reads every proposal at night. Their own work slips."
+        debrief: "A visible seat is a gift to someone with room, and a load to someone already busy."
       - id: stretched
         effects:
           - { type: value, target: grower, field: motivation, amount: 6, wantTags: { serves: [growth, recognition] }, historyNote: Was put forward for a cross-team group }

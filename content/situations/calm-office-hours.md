@@ -33,6 +33,14 @@ choices:
   - id: office-hour
     label: "Make it a weekly office hour, with {engineer}'s name on it"
     outcomes:
+      - id: hosted-busy
+        when: { value: engineer.stress, atLeast: 40 }
+        effects:
+          - { type: value, target: engineer, field: stress, amount: 5 }
+          - { type: value, target: engineer, field: motivation, amount: 2, wantTags: { serves: [recognition, growth] }, historyNote: Ran an office hour other teams came to }
+          - { type: value, target: player, field: reputation, amount: 1 }
+        aftermath: "Thursday's hour fills up, in a week {engineer} had already filled."
+        debrief: "An office hour is recognition for someone with room, and an hour they don't have for someone already busy."
       - id: hosted
         effects:
           - { type: value, target: engineer, field: stress, amount: 2 }
