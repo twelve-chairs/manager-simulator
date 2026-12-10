@@ -370,23 +370,25 @@ function choicesDidPart(moments: readonly WeekMoment[]): HTMLElement | null {
 
 /** What a habit moved, as a shape: each field and way, and whether it was you or others, leaving out who the others were. */
 const habitShape = (d: HabitDid) => d.moved.map((m) => `${m.field}:${m.up}:${m.names.includes('you')}:${m.names.some((n) => n !== 'you')}`).sort(compareCodeUnits).join(',');
-/** Whether every habit moved the same things the same ways as the turn before, with the same habits in both. */
-function asBefore(did: HabitDid[], before: HabitDid[] | undefined): boolean {
-  if (!before || did.length !== before.length) return false;
-  return did.every((d) => { const b = before.find((x) => x.habit === d.habit); return b !== undefined && habitShape(b) === habitShape(d); });
-}
+/** Whether a habit moved the same things the same ways as the habit of that name in the turn before. */
+const asBefore = (d: HabitDid, before: HabitDid[] | undefined) => {
+  const b = before?.find((x) => x.habit === d.habit);
+  return b !== undefined && habitShape(b) === habitShape(d);
+};
 
 /**
- * What the level's habits did in the turn just ended: among what changed, the lines, or one line when the habits did as
- * the turn before, with the lines in the whole turn instead.
+ * What the level's habits did in the turn just ended: among what changed, the line of each habit that did something new,
+ * then one line naming those that did as the turn before; when any did, every line in the whole turn as well.
  */
 // @spec UI-WEEK-039, UI-WEEK-048
 function habitsDidParts(did: HabitDid[], before: HabitDid[] | undefined, turn: string): { shown: HTMLElement | null; folded: HTMLElement | null } {
-  const lines = did.map((d) => habitDidLine(d)).filter(Boolean);
-  if (!lines.length) return { shown: null, folded: null };
+  const said = did.map((d) => ({ d, line: habitDidLine(d) })).filter((x) => x.line);
+  if (!said.length) return { shown: null, folded: null };
   const part = (items: string[]) => h('div', { 'data-part': 'recap-habits-did' }, h('h3', {}, 'What your habits did'), h('ul', {}, items.map((l) => h('li', {}, l))));
-  if (!asBefore(did, before)) return { shown: part(lines), folded: null };
-  return { shown: part([`As last ${turn}: ${did.map((d) => d.habit).join(', ')}.`]), folded: part(lines) };
+  const same = said.filter((x) => asBefore(x.d, before));
+  if (!same.length) return { shown: part(said.map((x) => x.line)), folded: null };
+  const fresh = said.filter((x) => !same.includes(x)).map((x) => x.line);
+  return { shown: part([...fresh, `As last ${turn}: ${same.map((x) => x.d.habit).join(', ')}.`]), folded: part(said.map((x) => x.line)) };
 }
 
 const VERDICT_WORDS: Record<Verdict, string> = { above: 'better than its target', at: 'on target', below: 'worse than its target' };
