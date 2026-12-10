@@ -64,6 +64,7 @@ export const BETTER_CHOICES: Record<string, string> = {
   'clean-up-promise': 'keep-it',
   'customer-escalation': 'join-call',
   'status-update': 'amber',
+  'status-update-green-later': 'own-it',
   // the senior manager
   'senior-back-to-keyboard': 'help-move-back',
   'senior-one-promotion-slot': 'on-evidence',

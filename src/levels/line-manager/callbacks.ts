@@ -152,6 +152,11 @@ export const CALLBACKS: Readonly<Record<string, string>> = {
   "Saw a stakeholder's ask traded for something smaller": '"That trade with the stakeholder was fair," says {name}. "Everyone got most of it."',
   "Saw a stakeholder's ask turned down": "{name} heard the stakeholder went to your manager after your no. They're watching how it lands.",
   'Was promised a clean-up after the deadline': '"Is it after the deadline yet?" asks {name}. They mean the clean-up.',
+  'Was asked to make a green status true': '{name} is still chasing the green you reported. "We\'ll get there," they say, not sounding sure.',
+  "Got leadership's help with a blocker": '{name} says the blocker leadership helped with is gone. "That amber was worth saying."',
+  "Saw you own a status that wasn't green": '"You owned that status in front of leadership," says {name}. "I noticed."',
+  'Heard you blame the team for your status': "{name} hasn't forgotten whose numbers you said were off.",
+  'Was asked to keep a green status true': '{name} has been working late again to keep the green true.',
 };
 
 /** Memories a person holds for the player: bringing one up raises their trust. */
@@ -227,6 +232,8 @@ const HELD_FOR: ReadonlySet<string> = new Set([
   'Was heard out about a conflict with a colleague',
   'Saw requests start coming with a swap',
   "Saw a stakeholder's ask traded for something smaller",
+  "Got leadership's help with a blocker",
+  "Saw you own a status that wasn't green",
 ]);
 
 /** Memories a person holds against the player: bringing one up lowers their trust. */
@@ -284,6 +291,9 @@ const HELD_AGAINST: ReadonlySet<string> = new Set([
   "Built a stakeholder's extra scope twice",
   'Built extra scope a stakeholder asked for',
   'Was promised a clean-up after the deadline',
+  'Was asked to make a green status true',
+  'Heard you blame the team for your status',
+  'Was asked to keep a green status true',
 ]);
 
 /** Night pages' memories: a reaction to a night page never brings one up, since any line about the last page reads as an answer to this one. */

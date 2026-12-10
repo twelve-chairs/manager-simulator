@@ -83,3 +83,45 @@ describe('small choices that come back', () => {
     }
   });
 });
+
+describe('a status reported green', () => {
+  /** The team with its projects behind: little done, most of the time gone. */
+  function behind(): SimState {
+    const sim = calmTeam();
+    for (const id of projects(sim)) Object.assign(sim.projects[id]!, { startWeek: sim.week - 20, deadlineWeek: sim.week + 4, progress: 1 });
+    return sim;
+  }
+  const content = realContent();
+  const first = content.find((s) => s.id === 'status-update')!;
+  const later = content.find((s) => s.id === 'status-update-green-later')!;
+  const answer = (sim: SimState, choice: string) => {
+    const shown = selectSituations(createEngine(1), sim, [first], 'line-manager', 1, {}, 0);
+    const p = shown.presented[0]!;
+    const r = resolveChoice(shown.engine, sim, content, p.id, choice);
+    if (r.kind !== 'resolved') throw new Error(`${choice} did not resolve`);
+    return { engineer: p.bindings.engineer!, engine: r.engine, sim: r.sim };
+  };
+
+  // @spec LINE-MOMENT-016
+  it('comes out while the team is still behind, about the engineer asked to make it true, and not for an amber', () => {
+    const green = answer(behind(), 'report-green');
+    expect(green.sim.people[green.engineer]!.history.at(-1)!.note).toBe('Was asked to make a green status true');
+    const back = selectSituations(green.engine, weeksOn(green.sim, 13), [later], 'line-manager', 1, {}, 0);
+    expect(back.presented).toHaveLength(1);
+    expect(back.presented[0]!.bindings.engineer).toBe(green.engineer);
+    // Caught up, the bet paid off: nothing comes out.
+    const caughtUp = weeksOn(green.sim, 13);
+    for (const id of projects(caughtUp)) caughtUp.projects[id]!.progress = caughtUp.projects[id]!.scope - 1;
+    expect(selectSituations(green.engine, caughtUp, [later], 'line-manager', 1, {}, 0).presented).toEqual([]);
+    // Half a year on, the green is forgotten.
+    expect(selectSituations(green.engine, weeksOn(green.sim, 27), [later], 'line-manager', 1, {}, 0).presented).toEqual([]);
+    // Once it has come out, not again for that engineer within half a year.
+    const q = back.presented[0]!;
+    const owned = resolveChoice(back.engine, weeksOn(green.sim, 13), content, q.id, 'own-it');
+    if (owned.kind !== 'resolved') throw new Error('own-it did not resolve');
+    expect(selectSituations(owned.engine, weeksOn(owned.sim, 13), [later], 'line-manager', 1, {}, 0).presented.filter((x) => x.bindings.engineer === green.engineer)).toEqual([]);
+    const amber = answer(behind(), 'amber');
+    expect(amber.sim.people[amber.engineer]!.history.at(-1)!.note).toBe("Got leadership's help with a blocker");
+    expect(selectSituations(amber.engine, weeksOn(amber.sim, 13), [later], 'line-manager', 1, {}, 0).presented).toEqual([]);
+  });
+});
