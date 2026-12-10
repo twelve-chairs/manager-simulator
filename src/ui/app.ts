@@ -6,7 +6,7 @@ import type { ContentError, Situation } from '../situations';
 import { REVIEW_TUNING, ratingFor, verdictOf, type Measure, type Standing, type TowardPromotion, type Verdict } from '../review';
 import { RATING_TONES, bandWord } from './bands';
 import { h, type Child } from './dom';
-import { RATINGS } from '../sim';
+import { RATINGS, compareCodeUnits } from '../sim';
 import { closeOnPressOutside, popover } from './popover';
 import { aimGauge, battery, icon, type IconName } from './icons';
 import { face, reactFaces, type FaceMemory } from './faces';
@@ -369,7 +369,7 @@ function choicesDidPart(moments: readonly WeekMoment[]): HTMLElement | null {
 }
 
 /** What a habit moved, as a shape: each field and way, and whether it was you or others, leaving out who the others were. */
-const habitShape = (d: HabitDid) => d.moved.map((m) => `${m.field}:${m.up}:${m.names.includes('you')}:${m.names.some((n) => n !== 'you')}`).sort().join(',');
+const habitShape = (d: HabitDid) => d.moved.map((m) => `${m.field}:${m.up}:${m.names.includes('you')}:${m.names.some((n) => n !== 'you')}`).sort(compareCodeUnits).join(',');
 /** Whether every habit moved the same things the same ways as the turn before, with the same habits in both. */
 function asBefore(did: HabitDid[], before: HabitDid[] | undefined): boolean {
   if (!before || did.length !== before.length) return false;
