@@ -3,7 +3,7 @@ import { headsLostLastQuarter, lossTrendLastQuarter, priorityLastQuarter, quitLa
 import type { Run } from '../loop';
 import { bandWord } from './bands';
 import { h, type Child } from './dom';
-import { SCHEDULE_WORDS, careerLines, dueWords, forecastAfter, habitControls as habitControlsOf, habitsPanel, promisesOnHabit, headcountChips, leaderCard, leaderChips, leaderLine, outsiderChip, peopleStrip, personChip, playerChips, plural, recapPart, sharedMeasureValue, stayChoices, timelinesFor, trustChips, turnWords, unitCard, orgLastTurn, type Timelined, panelHead } from './org';
+import { SCHEDULE_WORDS, careerLines, dueWords, forecastAfter, habitControls as habitControlsOf, habitsPanel, promisesOnHabit, headcountChips, leaderCard, leaderChips, leaderLine, outsiderChip, peopleStrip, personChip, playerChips, plural, recapPart, sharedMeasureValue, stayChoices, timelinesFor, trustChips, trustLines, turnWords, unitCard, orgLastTurn, type Timelined, panelHead } from './org';
 import { championCard, fitLines, headcount } from './director';
 import { headsChangeLine, headsLostLine, lossesAheadLine, lossTrendLine, quitLine, shareWord, slipLine } from './text';
 import type { Chip, LevelRenderer, MomentDetails, ScreenContext } from './app';
@@ -166,6 +166,12 @@ function handsLines(hands: VpRecap['changes']['hands']): string[] {
 // @spec UI-VP-021
 export const farLateHelp = (division: string) => `While it runs this late it keeps ${division} under strain; more heads at planning, keeping its people rather than lending them, and leaving it out of the company priority ease that.`;
 
+/** What wins back the trust of the CEO and of a peer, from the VP's own levers. */
+const VP_WIN_BACK: Record<string, string> = {
+  executive: 'Delivering what you promised at planning, landing the company priority and settling disputes on company need win it back.',
+  peer: 'Putting the leadership team first, or lending them people, wins it back.',
+};
+
 // @spec UI-VP-008
 function recap(run: Run, value: unknown): { changes: Child; routine: Child } {
   const r = value as VpRecap;
@@ -202,7 +208,8 @@ function recap(run: Run, value: unknown): { changes: Child; routine: Child } {
       recapPart('recap-hands', 'The all-hands', said.map((line) => h('li', {}, line))),
       // @spec UI-VP-018
       recapPart('recap-peers', 'Between you and your peers', (c.peers ?? []).map((line) => h('li', {}, line))),
-      recapPart('recap-leadership', 'The leadership team', c.leadership.map((u) => h('li', { 'data-outsider': u.id }, `${u.name} ${u.change}.`))),
+      // @spec UI-VP-022
+      recapPart('recap-leadership', 'The leadership team', trustLines(c.leadership, (id) => run.sim.people[id]?.role, VP_WIN_BACK).map((line, i) => h('li', { 'data-outsider': c.leadership[i]!.id }, line))),
     ],
     routine: [recapPart('recap-habits', 'Your habits', r.routine.habits.map((line) => h('li', {}, line))), recapPart('recap-goals', 'Goals', ((run.level as VpState).goalsTold ?? []).map((g) => h('li', {}, `${g.text}: ${g.progress}`)))],
   };

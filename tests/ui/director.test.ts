@@ -413,3 +413,21 @@ describe('the game', () => {
     expect(rungs.at(-1)!.textContent).not.toMatch(/Coming later/);
   });
 });
+
+describe('the director recap on trust', () => {
+  // @spec UI-DIR-028
+  it('says once per role what wins back the trust of someone above or beside you who trusts you less', () => {
+    const run = director(6);
+    const l = lvl(run);
+    const [p1, p2] = l.peerIds as [string, string];
+    const upward = [{ id: l.executiveId, name: 'Exec', change: 'trusts you less' }, { id: p1, name: 'One', change: 'trusts you less' }, { id: p2, name: 'Two', change: 'trusts you more' }];
+    const changes = { seniorManagers: [], survey: null, heads: [], moved: [], bets: [], upward };
+    const box = document.createElement('div');
+    for (const c of [directorRenderer.recap(run, { changes, routine: { habits: [], goals: [] } }).changes].flat(3)) if (c instanceof Node) box.append(c);
+    expect($$(box, '[data-part=recap-upward] li').map((x) => x.textContent)).toEqual([
+      'Exec trusts you less. Straight quarterly reviews, kept promises for heads and bets that land win it back.',
+      'One trusts you less. Agreeing to what a peer asks, or funding a bet they want done, wins it back.',
+      'Two trusts you more.',
+    ]);
+  });
+});

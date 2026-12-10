@@ -6,7 +6,7 @@ import { band } from '../levels/line-manager';
 import { bandWord } from './bands';
 import { h, type Child } from './dom';
 import { askFacts, askHistory, headsChangeLine, headsLostLine, lossesAheadLine, lossTrendLine, quitLine, shareWord, slipLine } from './text';
-import { SCHEDULE_WORDS, careerLines, dueWords, forecastAfter, habitControls as habitControlsOf, habitsPanel, promisesOnHabit, headcountChips, leaderCard, leaderChips, leaderLine, outsiderChip, peopleStrip, personChip, playerChips, plural, recapPart, sharedMeasureValue, stayChoices, timelinesFor, trustChips, turnWords, unitCard, orgLastTurn, panelHead } from './org';
+import { SCHEDULE_WORDS, careerLines, dueWords, forecastAfter, habitControls as habitControlsOf, habitsPanel, promisesOnHabit, headcountChips, leaderCard, leaderChips, leaderLine, outsiderChip, peopleStrip, personChip, playerChips, plural, recapPart, sharedMeasureValue, stayChoices, timelinesFor, trustChips, trustLines, turnWords, unitCard, orgLastTurn, panelHead } from './org';
 import type { Chip, LevelRenderer, MomentDetails, ScreenContext } from './app';
 
 
@@ -248,6 +248,12 @@ function chips(before: unknown, after: unknown, rose: (personId: string) => bool
 }
 
 /** The director's part of the recap: what changed, or a quiet quarter, and the routine folded away. */
+/** What wins back the trust of the executive and of a peer, from the director's own levers. */
+const DIRECTOR_WIN_BACK: Record<string, string> = {
+  executive: 'Straight quarterly reviews, kept promises for heads and bets that land win it back.',
+  peer: 'Agreeing to what a peer asks, or funding a bet they want done, wins it back.',
+};
+
 // @spec UI-DIR-011
 function recap(run: Run, value: unknown): { changes: Child; routine: Child } {
   const r = value as DirectorRecap;
@@ -285,7 +291,8 @@ function recap(run: Run, value: unknown): { changes: Child; routine: Child } {
       part('recap-bets', 'Bets', c.bets.map((line) => h('li', {}, `${line}.`))),
       // @spec UI-DIR-026
       part('recap-slipped', 'What slipped', slipped.map((x) => h('li', { 'data-group': x.unitId, 'data-project': x.projectId }, slipLine(x)))),
-      part('recap-upward', 'Above and beside you', c.upward.map((u) => h('li', { 'data-outsider': u.id }, `${u.name} ${u.change}.`))),
+      // @spec UI-DIR-028
+      part('recap-upward', 'Above and beside you', trustLines(c.upward, (id) => run.sim.people[id]?.role, DIRECTOR_WIN_BACK).map((line, i) => h('li', { 'data-outsider': c.upward[i]!.id }, line))),
     ],
     routine: [part('recap-habits', 'Your habits', r.routine.habits.map((line) => h('li', {}, line))), part('recap-goals', 'Goals', ((run.level as DirectorState).goalsTold ?? []).map((g) => h('li', {}, `${g.text}: ${g.progress}`)))],
   };

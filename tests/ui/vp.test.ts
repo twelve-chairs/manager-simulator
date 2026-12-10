@@ -209,6 +209,26 @@ describe('the VP’s week screen', () => {
     expect(lines[1]).not.toContain('While it runs this late');
   });
 
+  // @spec UI-VP-022
+  it('says once per role what wins back the trust of someone on the leadership team who trusts you less', () => {
+    const run = vp(4);
+    const l = lvl(run);
+    const [p1, p2] = l.peerIds as [string, string];
+    const leadership = [{ id: l.ceoId, name: 'Ceo', change: 'trusts you less' }, { id: p1, name: 'One', change: 'trusts you less' }, { id: p2, name: 'Two', change: 'trusts you less' }];
+    const changes = { directors: [], survey: null, heads: [], cut: 0, priority: [], leadership, lossesAhead: [] };
+    const box = document.createElement('div');
+    for (const c of [vpRenderer.recap(run, { changes, routine: { habits: [], goals: [] } }).changes].flat(3)) if (c instanceof Node) box.append(c);
+    expect($$(box, '[data-part=recap-leadership] li').map((x) => x.textContent)).toEqual([
+      'Ceo trusts you less. Delivering what you promised at planning, landing the company priority and settling disputes on company need win it back.',
+      'One trusts you less. Putting the leadership team first, or lending them people, wins it back.',
+      'Two trusts you less.',
+    ]);
+    const more = { ...changes, leadership: [{ id: p1, name: 'One', change: 'trusts you more' }] };
+    const up = document.createElement('div');
+    for (const c of [vpRenderer.recap(run, { changes: more, routine: { habits: [], goals: [] } }).changes].flat(3)) if (c instanceof Node) up.append(c);
+    expect(text(up, '[data-part=recap-leadership] li')).toBe('One trusts you more.');
+  });
+
   // @spec UI-WEEK-003, UI-WEEK-007
   it('ends a quarter, not a week', () => {
     const { root } = makeApp({ run: vp(4), deps: all() });

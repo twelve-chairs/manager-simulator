@@ -324,7 +324,7 @@ The director level keeps the shell (header, scene, recap, review, ended) and bri
 
 **Change chips** compare the director view before and after a choice: a senior manager's motivation, stress or management skill, a group's headcount, the executive's or a peer's trust, a bet's schedule, and the player's energy and reputation.
 
-**The recap** shows what changed (senior managers, something someone brought up, a new survey's results, heads that left or joined, who left: senior managers who quit and each group that lost heads, with how many of them you'd have kept and whether motivation or strain drove it, so a loss the review counts against you has a group's name on it; bets that landed, failed or slipped, and who above trusts you more or less) and folds the routine into *The whole quarter*.
+**The recap** shows what changed (senior managers, something someone brought up, a new survey's results, heads that left or joined, who left: senior managers who quit and each group that lost heads, with how many of them you'd have kept and whether motivation or strain drove it, so a loss the review counts against you has a group's name on it; bets that landed, failed or slipped, and who above trusts you more or less, with, for the first executive or peer whose trust fell, what wins that kind of trust back) and folds the routine into *The whole quarter*. A line that only says someone trusts you less leaves the player with nothing to do about it; naming the level's own levers once per role keeps it to a sentence.
 
 **The review** names the director measures: bets landed, projects shipped on time, people you'd have kept who left, the groups' motivation and stress at the survey, your executive's confidence and your reputation; goals by their text.
 
@@ -366,7 +366,7 @@ The VP level keeps the shell (header, scene, recap, review, ended) and brings it
 
 **Change chips** compare the VP view before and after a choice: a director's motivation, stress or management skill, a division's headcount, the CEO's or a peer's trust, the company priority's schedule, and the player's energy and reputation.
 
-**The recap** shows what changed (directors, a new survey's results, heads that left or joined, heads cut, who left: directors who quit and each division that lost heads, with how many of them you'd have kept and whether motivation or strain drove it, the company priority landing, failing or slipping, what came of what was said at the all-hands, something someone brought up, and who on the leadership team trusts you more or less) and folds the routine into *The whole quarter*.
+**The recap** shows what changed (directors, a new survey's results, heads that left or joined, heads cut, who left: directors who quit and each division that lost heads, with how many of them you'd have kept and whether motivation or strain drove it, the company priority landing, failing or slipping, what came of what was said at the all-hands, something someone brought up, and who on the leadership team trusts you more or less, with, for the CEO and for the first peer whose trust fell, what wins that kind of trust back, as the director's recap does) and folds the routine into *The whole quarter*.
 
 **The review** names the VP measures: company priorities landed, projects shipped on time, people you'd have kept who left, the divisions' motivation and stress at the survey, your CEO's confidence, your peers' confidence and your reputation; goals by their text.
 

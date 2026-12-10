@@ -282,6 +282,20 @@ export function outsiderCard(u: OutsiderCard, roles: { executive: string; peer: 
   );
 }
 
+/**
+ * The recap's lines for people above or beside the player whose trust moved: a fall ends, for the first of each role,
+ * with what wins that role's trust back, so a line that only says someone trusts you less has a lever beside it.
+ */
+export function trustLines(items: { id: string; name: string; change: string }[], roleOf: (id: string) => string | undefined, winBack: Record<string, string>): string[] {
+  const told = new Set<string>();
+  return items.map((u) => {
+    const role = roleOf(u.id);
+    const lever = u.change === 'trusts you less' && role && winBack[role] && !told.has(role) ? winBack[role] : undefined;
+    if (lever) told.add(role!);
+    return lever ? `${u.name} ${u.change}. ${lever}` : `${u.name} ${u.change}.`;
+  });
+}
+
 /** A recap part: its heading and list when it has items, an empty part otherwise. */
 export const recapPart = (name: string, title: string, items: Child[]) => (items.length ? h('div', { 'data-part': name }, h('h3', {}, title), h('ul', {}, items)) : h('div', { 'data-part': name }));
 
