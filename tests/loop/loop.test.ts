@@ -494,6 +494,15 @@ describe('a week', () => {
     expect(run.lastWeek!.moments[1]!.status).toBe('waited');
   });
 
+  // @spec LOOP-WEEK-016
+  it('keeps what the habits moved the turn before, and nothing on the first turn', () => {
+    let run = step(start(), { kind: 'endWeek' });
+    expect(run.lastWeek).not.toHaveProperty('habitsDidBefore');
+    const first = run.lastWeek!.habitsDid;
+    run = step(run, { kind: 'endWeek' });
+    expect(run.lastWeek!.habitsDidBefore).toEqual(first);
+  });
+
   // @spec LOOP-WEEK-007
   it('tells the situation engine how many weeks remain until the review', () => {
     const timed = (weeks: number) => ({ ...CONTENT[0]!, id: `review-in-${weeks}`, when: { value: 'review.weeksAway', is: weeks } }) as (typeof CONTENT)[number];

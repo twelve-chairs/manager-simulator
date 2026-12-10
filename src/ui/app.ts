@@ -368,11 +368,25 @@ function choicesDidPart(moments: readonly WeekMoment[]): HTMLElement | null {
   return lines.length ? h('div', { 'data-part': 'recap-choices-did' }, h('h3', {}, 'What your choices did'), h('ul', {}, lines.map((l) => h('li', {}, l)))) : null;
 }
 
-/** What the level's habits did in the turn just ended, as something that changed. */
-// @spec UI-WEEK-039
-function habitsDidPart(did: HabitDid[]): HTMLElement | null {
+/** What a habit moved, as a shape: each field and way, and whether it was you or others, leaving out who the others were. */
+const habitShape = (d: HabitDid) => d.moved.map((m) => `${m.field}:${m.up}:${m.names.includes('you')}:${m.names.some((n) => n !== 'you')}`).sort().join(',');
+/** Whether every habit moved the same things the same ways as the turn before, with the same habits in both. */
+function asBefore(did: HabitDid[], before: HabitDid[] | undefined): boolean {
+  if (!before || did.length !== before.length) return false;
+  return did.every((d) => { const b = before.find((x) => x.habit === d.habit); return b !== undefined && habitShape(b) === habitShape(d); });
+}
+
+/**
+ * What the level's habits did in the turn just ended: among what changed, the lines, or one line when the habits did as
+ * the turn before, with the lines in the whole turn instead.
+ */
+// @spec UI-WEEK-039, UI-WEEK-048
+function habitsDidParts(did: HabitDid[], before: HabitDid[] | undefined, turn: string): { shown: HTMLElement | null; folded: HTMLElement | null } {
   const lines = did.map((d) => habitDidLine(d)).filter(Boolean);
-  return lines.length ? h('div', { 'data-part': 'recap-habits-did' }, h('h3', {}, 'What your habits did'), h('ul', {}, lines.map((l) => h('li', {}, l)))) : null;
+  if (!lines.length) return { shown: null, folded: null };
+  const part = (items: string[]) => h('div', { 'data-part': 'recap-habits-did' }, h('h3', {}, 'What your habits did'), h('ul', {}, items.map((l) => h('li', {}, l))));
+  if (!asBefore(did, before)) return { shown: part(lines), folded: null };
+  return { shown: part([`As last ${turn}: ${did.map((d) => d.habit).join(', ')}.`]), folded: part(lines) };
 }
 
 const VERDICT_WORDS: Record<Verdict, string> = { above: 'better than its target', at: 'on target', below: 'worse than its target' };
@@ -1194,11 +1208,12 @@ export function createApp(root: HTMLElement, options: AppOptions) {
     const isWatch = (c: unknown) => c instanceof HTMLElement && c.dataset.part === 'recap-watch';
     const flat = [changes].flat(3);
     const watchPart = flat.find(isWatch) ?? null;
+    const habits = habitsDidParts(run.lastWeek.habitsDid ?? [], run.lastWeek.habitsDidBefore, renderer.turn);
     const changesBeforeWatch = flat.filter((c) => !isWatch(c));
     return h(
       'div',
       { 'data-part': 'recap', class: 'recap' },
-      h('div', { 'data-part': 'recap-changes' }, found ? newGoalsPart(run, found.level.view(run.level, run.sim)) : null, goalsAheadPart(run, renderer), countsPart, cameBackPart, changesBeforeWatch, usualPart, choicesDidPart(run.lastWeek.moments), habitsDidPart(run.lastWeek.habitsDid ?? []), promises.part, watchPart),
+      h('div', { 'data-part': 'recap-changes' }, found ? newGoalsPart(run, found.level.view(run.level, run.sim)) : null, goalsAheadPart(run, renderer), countsPart, cameBackPart, changesBeforeWatch, usualPart, choicesDidPart(run.lastWeek.moments), habits.shown, promises.part, watchPart),
       h(
         'details',
         {
@@ -1216,7 +1231,8 @@ export function createApp(root: HTMLElement, options: AppOptions) {
           h('div', { class: 'recap-week' },
             h('h3', {}, 'The week'),
             h('ul', { 'data-part': 'recap-moments' }, run.lastWeek.moments.map((m) => h('li', { 'data-moment': m.id, 'data-status': m.status }, h('strong', {}, `${when(m, renderer.turn)} · ${m.title}: `), outcome(m))))),
-          part.routine),
+          part.routine,
+          habits.folded),
       ),
     );
   }

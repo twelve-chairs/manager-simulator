@@ -1112,6 +1112,37 @@ describe('line manager panels', () => {
     expect($(makeApp({ run: r }).root, '[data-part=recap-changes]').querySelector('[data-part=recap-habits-did]')).toBeNull();
   });
 
+  // @spec UI-WEEK-048
+  it('says the habits did as last week in one line when each moved the same things the same ways, the detail in the whole week', () => {
+    const r = structuredClone(answerAndEnd(playing()));
+    const did = (names: string[]) => [
+      { habit: '1:1s', moved: [{ field: 'trust' as const, up: true, names }, { field: 'stress' as const, up: true, names: ['you'] }] },
+      { habit: 'Ceremonies', moved: [{ field: 'motivation' as const, up: true, names: ['A', 'B'] }] },
+    ];
+    r.lastWeek!.habitsDid = did(['Ada']);
+    r.lastWeek!.habitsDidBefore = did(['Wen', 'Rosa']);
+    const root = makeApp({ run: r }).root;
+    const shown = $(root, '[data-part=recap-changes] [data-part=recap-habits-did]');
+    expect($$(shown, 'li').map((li) => li.textContent)).toEqual(['As last week: 1:1s, Ceremonies.']);
+    const folded = $(root, '[data-part=recap-whole-week] [data-part=recap-habits-did]');
+    expect(text(folded, 'h3')).toBe('What your habits did');
+    expect($$(folded, 'li').map((li) => li.textContent)).toEqual(['1:1s: Ada trusts you more; it cost you energy.', 'Ceremonies: A and B are more motivated.']);
+    // something new, a way reversed, a habit stopped or started, or no turn before: the lines where they are read
+    const changed = [
+      [{ ...did(['Ada'])[0]!, moved: [...did(['Ada'])[0]!.moved, { field: 'skill' as const, up: true, names: ['Ada'] }] }, did([])[1]!],
+      [{ habit: '1:1s', moved: [{ field: 'trust' as const, up: false, names: ['Ada'] }, { field: 'stress' as const, up: true, names: ['you'] }] }, did([])[1]!],
+      [did(['Ada'])[0]!],
+    ];
+    for (const before of [...changed, undefined]) {
+      const x = structuredClone(r);
+      if (before) x.lastWeek!.habitsDidBefore = before;
+      else delete x.lastWeek!.habitsDidBefore;
+      const app = makeApp({ run: x }).root;
+      expect($$($(app, '[data-part=recap-changes] [data-part=recap-habits-did]'), 'li')).toHaveLength(2);
+      expect(app.querySelector('[data-part=recap-whole-week] [data-part=recap-habits-did]')).toBeNull();
+    }
+  });
+
   // @spec UI-WEEK-046
   it('says what each answered moment moved among what changed, before the habits, in the habits’ words', () => {
     const r = structuredClone(answerAndEnd(playing()));

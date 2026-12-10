@@ -112,8 +112,9 @@ function endWeek(run: Run, level: AnyLevel, content: Situation[], deps: Dependen
   for (const m of run.week) if (m.status === 'open') m.status = 'waited';
   const committed = level.endWeek(run.level, run.sim);
   if (!committed.ok) return committed;
-  // @spec LOOP-WEEK-013
-  run.lastWeek = { recap: committed.recap, moments: structuredClone(run.week), habitsDid: habitsDid(committed.log, level.habitNames, committed.sim) };
+  // @spec LOOP-WEEK-013, LOOP-WEEK-016
+  const before = run.lastWeek?.habitsDid;
+  run.lastWeek = { recap: committed.recap, moments: structuredClone(run.week), habitsDid: habitsDid(committed.log, level.habitNames, committed.sim), ...(before && { habitsDidBefore: before }) };
   const fromWeek = committed.sim.week;
   const advanced = advance(committed.sim, level.params.weeksPerStep);
   run.sim = advanced.state;

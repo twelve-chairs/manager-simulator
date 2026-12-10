@@ -119,7 +119,8 @@ export interface Run {
   week: WeekMoment[];
   /** The situations presented this week. */
   presented: Presentation[];
-  lastWeek: { recap: unknown; moments: WeekMoment[]; habitsDid?: HabitDid[] } | null;
+  /** The turn just ended: the level's recap, its moments, what the habits moved, and what they moved the turn before. */
+  lastWeek: { recap: unknown; moments: WeekMoment[]; habitsDid?: HabitDid[]; habitsDidBefore?: HabitDid[] } | null;
   /** A conducted review waiting to be acknowledged: everything the review returned but the simulation state. */
   review: Omit<ReviewResult, 'sim'> | null;
   /** What the active level's last acknowledged review said the next reviews can do toward promotion; null before its first. */
