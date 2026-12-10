@@ -27,8 +27,9 @@ choices:
     outcomes:
       - id: explained
         effects:
+          - { type: value, target: player, field: stress, amount: -1 }
           - { type: value, target: engineer, field: trust, amount: -3, historyNote: Gave you feedback and got an explanation }
-        aftermath: "{engineer} says that makes sense. Planning still runs long."
+        aftermath: "{engineer} says that makes sense. Planning still runs long. Planning stays as it is, which is one thing less to change."
         debrief: "An explanation answers the feedback without taking it. The engineer hears which one you did."
   - id: change
     label: "Thank {engineer}, and change how you run planning: decisions first, discussion after"

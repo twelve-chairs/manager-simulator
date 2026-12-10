@@ -27,10 +27,11 @@ choices:
     outcomes:
       - id: stretched
         effects:
+          - { type: value, target: lead, field: stress, amount: 4 }
           - { type: value, target: lead, field: skill, amount: 4 }
           - { type: value, target: lead, field: motivation, amount: 5, wantTags: { serves: [growth] }, historyNote: Ran part of your job with you sponsoring them }
           - { type: value, target: player, field: stress, amount: -2 }
-        aftermath: "{lead} runs annual planning prep this year. Your CEO asks who did the numbers."
+        aftermath: "{lead} runs annual planning prep this year. Your CEO asks who did the numbers. It is a lot more work, on top of their own."
         debrief: Handing a ready director part of your job grows them where it shows, and gives you back some time.
   - id: deflect
     label: Tell {lead} they're doing great where they are

@@ -117,6 +117,31 @@ describe('better choices', () => {
     }
   });
 
+  type Effect = { type: string; field?: string; amount?: number };
+  /** Which way an effect moves things for the people in it: -1 a cost, 1 a benefit, 0 neither. */
+  const sign = (e: Effect) => {
+    if (e.type !== 'value' || !e.amount) return 0;
+    if (['motivation', 'trust', 'skill', 'progress', 'reputation'].includes(e.field!)) return Math.sign(e.amount);
+    if (['stress', 'attritionRisk', 'risk', 'techDebt'].includes(e.field!)) return -Math.sign(e.amount);
+    return 0;
+  };
+  const effects = (c: { outcomes: { effects: unknown[] }[] }) => c.outcomes.flatMap((o) => o.effects as Effect[]);
+
+  // @spec BAL-CHOICE-004
+  it('gives every better choice a cost, or an outcome that depends on context', () => {
+    const free = CONTENT.filter((s) => Object.hasOwn(BETTER_CHOICES, s.id)).filter((s) => {
+      const b = s.choices.find((c) => c.id === BETTER_CHOICES[s.id])!;
+      return b.outcomes.length === 1 && !effects(b).some((e) => sign(e) < 0);
+    });
+    expect(free.map((s) => s.id)).toEqual([]);
+  });
+
+  // @spec BAL-CHOICE-005
+  it('gives every situation another choice with something in its favour', () => {
+    const lopsided = CONTENT.filter((s) => Object.hasOwn(BETTER_CHOICES, s.id)).filter((s) => !s.choices.some((c) => c.id !== BETTER_CHOICES[s.id] && effects(c).some((e) => sign(e) > 0)));
+    expect(lopsided.map((s) => s.id)).toEqual([]);
+  });
+
   // @spec BAL-CHOICE-002
   it('keeps the better choice from sitting first, or last, in most of each level’s situations', () => {
     const levels = [...new Set(CONTENT.flatMap((s) => s.levels))];

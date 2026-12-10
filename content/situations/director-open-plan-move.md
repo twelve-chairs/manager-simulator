@@ -22,19 +22,21 @@ choices:
     outcomes:
       - id: moved
         effects:
+          - { type: value, target: executive, field: trust, amount: 2 }
           - { type: value, target: group, field: motivation, amount: -5 }
           - { type: value, target: group, field: stress, amount: 4 }
           - { type: value, target: lead, field: trust, amount: -2, historyNote: Had their group moved without being asked }
-        aftermath: "{group} moves on a Friday. By Tuesday, half of them are working from home."
+        aftermath: "{group} moves on a Friday. By Tuesday, half of them are working from home. {executive} notes that you didn't make it harder."
         debrief: Accepting a space change unexamined puts the cost on the people who sit in it.
   - id: ask-lead
     label: Ask {lead} what {group} needs, and take that back to facilities
     outcomes:
       - id: shaped
         effects:
+          - { type: value, target: player, field: stress, amount: 2 }
           - { type: value, target: group, field: motivation, amount: 3 }
           - { type: value, target: lead, field: trust, amount: 4, historyNote: Was asked what their group needed from a move }
-        aftermath: "{lead} comes back with three things that matter. Facilities can do two of them."
+        aftermath: "{lead} comes back with three things that matter. Facilities can do two of them. Two rounds with facilities take more of your time than the move deserved."
         debrief: Asking the senior manager what their group needs turns a move into something the group shaped.
   - id: fight
     label: Fight the move with {executive}

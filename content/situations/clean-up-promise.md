@@ -49,10 +49,11 @@ choices:
     outcomes:
       - id: deferred-again
         effects:
+          - { type: value, target: project, field: progress, amount: 3 }
           - { type: value, target: engineer, field: trust, amount: -5, historyNote: Heard the clean-up was put off again }
           - { type: value, target: engineer, field: motivation, amount: -4 }
           - { type: value, target: project, field: risk, amount: 2 }
-        aftermath: "\"That's what you said last time,\" says {engineer}, and doesn't bring it up again."
+        aftermath: "\"That's what you said last time,\" says {engineer}, and doesn't bring it up again. {project} keeps its pace."
         debrief: "A deadline is a real reason once. Given twice for the same promise, it reads as no, and people stop raising problems you would want to hear about."
 ---
 

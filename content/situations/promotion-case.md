@@ -56,6 +56,7 @@ choices:
     outcomes:
       - id: deferred
         effects:
+          - { type: value, target: player, field: stress, amount: -2 }
           - type: value
             target: engineer
             field: motivation
@@ -63,7 +64,7 @@ choices:
             wantTags:
               against: [growth]
             historyNote: Their promotion case was put off
-        aftermath: "{engineer} nods. They don't bring it up again."
+        aftermath: "{engineer} nods. They don't bring it up again. No case to write this round."
         debrief: "Putting off a strong performer without a plan tells them their growth isn't a priority. They notice, and some leave."
 ---
 

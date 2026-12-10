@@ -15,9 +15,10 @@ choices:
     outcomes:
       - id: sent
         effects:
+          - { type: value, target: player, field: stress, amount: 2 }
           - { type: value, target: lead, field: motivation, amount: 6, wantTags: { serves: [recognition, growth] }, historyNote: Gave a conference keynote for the function }
           - { type: value, target: player, field: reputation, amount: 2 }
-        aftermath: "{lead}'s talk is the one people quote afterwards. Applications to the function pick up."
+        aftermath: "{lead}'s talk is the one people quote afterwards. Applications to the function pick up. Helping with the talk costs you two evenings."
         debrief: Putting a director on the stage markets the function through the people who built it, and grows them.
   - id: give-it
     label: Give it yourself
@@ -33,8 +34,9 @@ choices:
     outcomes:
       - id: declined
         effects:
+          - { type: value, target: player, field: stress, amount: -2 }
           - { type: value, target: player, field: reputation, amount: -1 }
-        aftermath: The organizers thank you, and ask a peer company instead.
+        aftermath: "The organizers thank you, and ask a peer company instead. Your week stays your own."
         debrief: Declining saves the time and gives up a chance to show people why they would want to work for you.
 ---
 

@@ -29,6 +29,7 @@ choices:
     outcomes:
       - id: lost
         effects:
+          - { type: value, target: newcomer, field: skill, amount: 1 }
           - type: value
             target: newcomer
             field: motivation
@@ -38,7 +39,7 @@ choices:
             target: newcomer
             field: stress
             amount: 4
-        aftermath: "{newcomer} reads the wiki. Half of it is out of date."
+        aftermath: "{newcomer} reads the wiki. Half of it is out of date. They learn what the wiki covers, and nobody else loses a week to it."
         debrief: "Documentation helps, but a new person needs someone to ask; left alone, they take months longer to be effective."
   - id: buddy-up
     label: "Pair {newcomer} with {buddy} for their first month"

@@ -27,10 +27,12 @@ choices:
     outcomes:
       - id: cased
         effects:
+          - { type: value, target: other, field: stress, amount: 3 }
+          - { type: value, target: lead, field: stress, amount: 3 }
           - { type: value, target: lead, field: skill, amount: 2, historyNote: Argued an org change from the groups' goals }
           - { type: value, target: other, field: skill, amount: 2, historyNote: Argued an org change from the groups' goals }
           - { type: value, target: other, field: trust, amount: 2 }
-        aftermath: "Halfway through, {other} concedes the team fits {lead}'s goals better. Your decision is a formality."
+        aftermath: "Halfway through, {other} concedes the team fits {lead}'s goals better. Your decision is a formality. It takes them a tense month to get there."
         debrief: Making senior managers argue from the groups' goals usually decides it for them, and teaches the habit.
   - id: postpone
     label: Postpone it

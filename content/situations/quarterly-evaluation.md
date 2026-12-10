@@ -82,6 +82,7 @@ choices:
           value: engineer.correspondingRating
           is: partial
         effects:
+          - { type: value, target: player, field: reputation, amount: 1 }
           - type: rate
             target: engineer
             rating: partial
@@ -98,6 +99,7 @@ choices:
         debrief: "Rating only the work that shows is consistent, and your manager can check it. It also teaches people which work to avoid."
       - id: below
         effects:
+          - { type: value, target: player, field: reputation, amount: 1 }
           - type: rate
             target: engineer
             rating: below

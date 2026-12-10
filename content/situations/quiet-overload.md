@@ -22,6 +22,7 @@ choices:
     outcomes:
       - id: rested
         effects:
+          - { type: value, target: player, field: stress, amount: 3 }
           - type: value
             target: engineer
             field: stress
@@ -31,7 +32,7 @@ choices:
             target: engineer
             field: trust
             amount: 3
-        aftermath: "{engineer} protests, then goes. They come back looking like themselves."
+        aftermath: "{engineer} protests, then goes. They come back looking like themselves. You cover what can't wait while they are out."
         debrief: "Stopping someone before they burn out costs a few days; replacing them costs months."
   - id: redistribute
     label: "Move some of {engineer}'s work to {other}"

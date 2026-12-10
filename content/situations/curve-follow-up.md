@@ -36,6 +36,7 @@ choices:
     outcomes:
       - id: a-path
         effects:
+          - { type: value, target: player, field: stress, amount: 2 }
           - type: value
             target: engineer
             field: trust
@@ -45,7 +46,7 @@ choices:
             target: engineer
             field: motivation
             amount: 3
-        aftermath: "{engineer} writes both down. The next month, they bring you the first one, done."
+        aftermath: "{engineer} writes both down. The next month, they bring you the first one, done. The monthly check-ins are yours to keep."
         debrief: "After a disappointing rating, a concrete path matters more than an apology. People can work with a target; they cannot work with a curve."
   - id: reassure
     label: "Tell them not to worry, it'll come"

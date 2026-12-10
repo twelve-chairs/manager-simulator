@@ -22,6 +22,7 @@ choices:
     outcomes:
       - id: held-back
         effects:
+          - { type: value, target: engineer, field: stress, amount: -3 }
           - type: value
             target: engineer
             field: motivation
@@ -30,13 +31,14 @@ choices:
             target: player
             field: stress
             amount: 2
-        aftermath: "{engineer} says that's fine. They sound a little deflated."
+        aftermath: "{engineer} says that's fine. They sound a little deflated. Nobody is alone with a 3 a.m. page."
         debrief: "Support that never steps back stops being support. Once someone has handled pages with you, the next step is letting them handle them without you."
   - id: hand-over
     label: "Hand them the hard shifts, with you as their escalation"
     outcomes:
       - id: steps-up
         effects:
+          - { type: value, target: engineer, field: stress, amount: 3 }
           - type: value
             target: engineer
             field: skill
@@ -50,7 +52,7 @@ choices:
             target: engineer
             field: trust
             amount: 2
-        aftermath: "{engineer} rewrites half the runbook in their first week on the hard shifts."
+        aftermath: "{engineer} rewrites half the runbook in their first week on the hard shifts. The first hard nights are hard."
         debrief: "Backing someone up on pages is how you build the confidence to hand the pages over. Taking the offer, with yourself as the escalation, finishes the job."
   - id: not-yet
     label: "Tell them the rota stays as it is"

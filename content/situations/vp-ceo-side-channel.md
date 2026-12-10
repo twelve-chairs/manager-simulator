@@ -16,6 +16,13 @@ choices:
   - id: back-lead
     label: Back the commitment {lead} gave, then ask {ceo} to come through you next time
     outcomes:
+      - id: rebuked
+        when: { value: ceo.trust, below: 50 }
+        effects:
+          - { type: value, target: lead, field: trust, amount: 6 }
+          - { type: value, target: ceo, field: trust, amount: -3 }
+        aftermath: "{lead} is relieved. {ceo} hears \"come through me\" as a rebuke, and says so."
+        debrief: "Backing your director protects them; asking a CEO who doesn't yet trust you to change how they work costs you with them."
       - id: backed
         effects:
           - { type: value, target: lead, field: trust, amount: 6, historyNote: Was backed by you after the CEO came to them directly }
@@ -36,9 +43,10 @@ choices:
     outcomes:
       - id: ignored
         effects:
+          - { type: value, target: ceo, field: trust, amount: 2 }
           - { type: value, target: lead, field: stress, amount: 6 }
           - { type: value, target: player, field: reputation, amount: -2 }
-        aftermath: "{ceo} calls {lead} again the next week, and the week after."
+        aftermath: "{ceo} calls {lead} again the next week, and the week after. {ceo} likes that you didn't make it a thing."
         debrief: A side channel nobody names becomes the main one, and the director carries both bosses.
 ---
 

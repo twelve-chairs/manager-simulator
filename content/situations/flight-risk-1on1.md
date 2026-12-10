@@ -22,8 +22,9 @@ choices:
     outcomes:
       - id: unnoticed
         effects:
+          - { type: value, target: player, field: stress, amount: -1 }
           - { type: value, target: engineer, field: motivation, amount: -5, historyNote: Was kept to project status in a quiet 1:1 }
-        aftermath: The 1:1 ends early.
+        aftermath: "The 1:1 ends early, and your afternoon is your own."
         debrief: Status updates in a 1:1 leave the real problem untouched.
   - id: ask
     label: Ask what would make the job worth staying for

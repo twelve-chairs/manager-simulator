@@ -38,9 +38,10 @@ choices:
     outcomes:
       - id: led
         effects:
+          - { type: value, target: player, field: stress, amount: 2 }
           - { type: value, target: manager, field: skill, amount: 4, historyNote: Led their first hard rating conversation with you in the room }
           - { type: value, target: manager, field: trust, amount: 3 }
-        aftermath: "{manager} stumbles once, recovers, and says the hard part clearly."
+        aftermath: "{manager} stumbles once, recovers, and says the hard part clearly. It costs you an hour in the room, saying almost nothing."
         debrief: Being in the room while a new manager leads is how the hardest part of the job gets learned.
   - id: just-do-it
     label: Tell them it's part of the job

@@ -22,6 +22,7 @@ choices:
     outcomes:
       - id: by-the-book
         effects:
+          - { type: value, target: player, field: reputation, amount: 1 }
           - type: value
             target: engineer
             field: stress
@@ -30,11 +31,18 @@ choices:
             target: engineer
             field: trust
             amount: -2
-        aftermath: "{engineer} files it, flatly, in as few words as the template allows."
+        aftermath: "{engineer} files it, flatly, in as few words as the template allows. The incident log is complete."
         debrief: "Process without safety produces paperwork, not learning."
   - id: safe
     label: "Thank them for the fix, and say you want to hear about the next one, no blame"
     outcomes:
+      - id: unconvinced
+        when: { value: engineer.trust, below: 50 }
+        effects:
+          - { type: value, target: engineer, field: trust, amount: 2 }
+          - { type: value, target: engineer, field: stress, amount: -1 }
+        aftermath: "{engineer} nods, and says nothing at the next standup. One conversation doesn't undo a postmortem."
+        debrief: "Saying reporting is safe lands with someone who already trusts you; with someone who doesn't, it is the first of several times it needs saying and showing."
       - id: opens
         effects:
           - type: value
@@ -47,7 +55,7 @@ choices:
             field: stress
             amount: -3
         aftermath: "A week later {engineer} flags a near-miss in standup. Two people say they've seen the same thing."
-        debrief: "People hide mistakes where mistakes are punished. Saying out loud that reporting is safe, and meaning it, is how you get the near-misses back."
+        debrief: "People hide mistakes where mistakes are punished. Saying out loud that reporting is safe, and meaning it, is how you get the near-misses back. It works because they already trust you."
   - id: ignore
     label: "Let it go; it's fixed"
     outcomes:

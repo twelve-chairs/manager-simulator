@@ -36,11 +36,12 @@ choices:
     outcomes:
       - id: extended
         effects:
+          - { type: value, target: project, field: techDebt, amount: -4 }
           - type: value
             target: player
             field: reputation
             amount: -2
-        aftermath: "Finance approves it, reluctantly. The handover is now a month away."
+        aftermath: "Finance approves it, reluctantly. The handover is now a month away. Another month of the person who knows the code keeps it from getting worse."
         debrief: "Extending a contract delays the handover rather than doing it."
   - id: pair
     label: "Pair {engineer} with the contractor all week"

@@ -35,18 +35,20 @@ choices:
     outcomes:
       - id: hosted
         effects:
+          - { type: value, target: engineer, field: stress, amount: 2 }
           - { type: value, target: engineer, field: motivation, amount: 5, wantTags: { serves: [recognition, growth] }, historyNote: Ran an office hour other teams came to }
           - { type: value, target: player, field: reputation, amount: 1 }
-        aftermath: "Thursday's hour fills up. The questions stop arriving at random, and the other team's manager thanks you by name."
+        aftermath: "Thursday's hour fills up. The questions stop arriving at random, and the other team's manager thanks you by name. It costs {engineer} an hour of their own week."
         debrief: "Giving help a time and a name turns interruptions into something the engineer is known for."
   - id: their-docs
     label: "Ask the other team to use their own documentation"
     outcomes:
       - id: pushed-back
         effects:
+          - { type: value, target: engineer, field: stress, amount: -2 }
           - { type: value, target: engineer, field: motivation, amount: -1, historyNote: Had their help to another team stopped }
           - { type: value, target: player, field: reputation, amount: -1 }
-        aftermath: "The questions stop. So do the thank-yous, and the other team grumbles about your team being hard to reach."
+        aftermath: "The questions stop. So do the thank-yous, and the other team grumbles about your team being hard to reach. {engineer} gets their afternoons back."
         debrief: "Protecting focus is fair; closing the door entirely costs the goodwill the help was building."
 ---
 

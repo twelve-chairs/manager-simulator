@@ -19,6 +19,7 @@ choices:
     outcomes:
       - id: deferred
         effects:
+          - { type: value, target: project, field: progress, amount: 3 }
           - type: value
             target: engineer
             field: motivation
@@ -30,7 +31,7 @@ choices:
             target: project
             field: risk
             amount: 3
-        aftermath: "{engineer} has heard 'after the deadline' before."
+        aftermath: "{engineer} has heard 'after the deadline' before. {project} stays on its feature work."
         debrief: "Debt deferred keeps compounding: every week on {project} gets a little slower and a little riskier."
   - id: sprint
     label: Give the team a sprint to pay it down

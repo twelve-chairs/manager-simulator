@@ -90,8 +90,9 @@ choices:
     label: Save it for the evaluation
     outcomes:
       - id: deferred
-        effects: []
-        aftermath: The week moves on.
+        effects:
+          - { type: value, target: player, field: stress, amount: -1 }
+        aftermath: "The week moves on, without a hard conversation in it."
         debrief: "Saving feedback for the review turns a fixable problem into a surprise, and surprises at review time cost trust."
 ---
 

@@ -22,9 +22,10 @@ choices:
     outcomes:
       - id: blocked
         effects:
+          - { type: value, target: lead, field: trust, amount: 3 }
           - { type: value, target: peer, field: trust, amount: -8, historyNote: Was told your people are off limits }
           - { type: value, target: division, field: motivation, amount: -3 }
-        aftermath: "{peer} backs off. Word gets round {division} that moving isn't allowed."
+        aftermath: "{peer} backs off. Word gets round {division} that moving isn't allowed. {lead} is glad you stood up for the division."
         debrief: Blocking internal moves keeps a head this quarter and tells everyone the only way to grow is out.
   - id: fair-move
     label: Sit down with {peer} and {lead}, and agree a fair move and its timing

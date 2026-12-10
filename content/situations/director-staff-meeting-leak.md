@@ -32,6 +32,12 @@ choices:
   - id: agreement
     label: Tell your senior managers what you'll share with whom from now on, and do it
     outcomes:
+      - id: doubted
+        when: { value: lead.trust, below: 50 }
+        effects:
+          - { type: value, target: lead, field: trust, amount: 1 }
+        aftermath: "{lead} agrees, and watches to see whether you keep to it."
+        debrief: "A rule about what gets shared with whom earns trust from people who already have some in you; the others wait to see it kept."
       - id: agreed
         effects:
           - { type: value, target: lead, field: trust, amount: 4, historyNote: Agreed with you what the staff meeting shares and with whom }

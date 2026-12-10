@@ -14,6 +14,8 @@ Design: [balance-design.md](balance-design.md)
 
 - [x] **BAL-CHOICE-001**: The balance harness shall fail if a situation in the content, at any career level, other than one whose id starts with `onboarding-`, has no entry in the better-choice table, or its entry names a choice the situation does not have.
 - [x] **BAL-CHOICE-002**: The balance harness shall fail if, for any career level, more than half of that level's situations in the better-choice table list their better choice first among their choices in the situation file, or more than half list it last.
+- [x] **BAL-CHOICE-004**: The balance harness shall fail if a situation in the better-choice table has a better choice with a single outcome whose effects include no cost: no lowering of a person's or team's motivation, trust or skill, of a project's progress or of the player's reputation, and no raising of anyone's stress, a team's attrition risk, or a project's risk or tech debt.
+- [x] **BAL-CHOICE-005**: The balance harness shall fail if a situation in the better-choice table has no choice other than its better choice with an outcome whose effects include a benefit: a raising of a person's or team's motivation, trust or skill, of a project's progress or of the player's reputation, or a lowering of anyone's stress, a team's attrition risk, or a project's risk or tech debt.
 - [x] **BAL-CHOICE-003**: The balance harness shall fail if a situation in the content, at any career level, other than one whose id starts with `onboarding-`, has no wait debrief.
 
 ## Measures

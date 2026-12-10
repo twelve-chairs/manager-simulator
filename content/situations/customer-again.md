@@ -22,6 +22,7 @@ choices:
     outcomes:
       - id: rescued
         effects:
+          - { type: value, target: engineer, field: stress, amount: -2 }
           - type: value
             target: player
             field: stress
@@ -30,7 +31,7 @@ choices:
             target: engineer
             field: motivation
             amount: -3
-        aftermath: "The call goes fine. {engineer} watches from the side, and looks like they'd hoped for more."
+        aftermath: "The call goes fine. {engineer} watches from the side, and looks like they'd hoped for more. {engineer} is spared a hard call."
         debrief: "Taking back what someone asked to own tells them the first time was a rescue, not a vote of confidence."
   - id: back-them
     label: "Let them lead, and stay on call in case"

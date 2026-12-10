@@ -32,6 +32,13 @@ choices:
   - id: ask
     label: "Ask {engineer} what they'd most like to learn, and book that"
     outcomes:
+      - id: booked-aside
+        when: { value: engineer.want, isNot: growth }
+        effects:
+          - { type: value, target: engineer, field: motivation, amount: 2 }
+          - { type: value, target: engineer, field: skill, amount: 2 }
+        aftermath: "{engineer} picks a course and does it, glad of the thought, though learning wasn't what they were missing."
+        debrief: "Asking someone what they'd learn lands best with someone who wants to grow; for anyone else it's a kindness, not the thing that keeps them."
       - id: booked
         effects:
           - { type: value, target: engineer, field: motivation, amount: 5, wantTags: { serves: [growth] }, historyNote: Chose a course with the team's training budget }
