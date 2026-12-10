@@ -293,7 +293,7 @@ describe('the director’s recap, review and end', () => {
     const recalled = document.createElement('div');
     for (const c of [directorRenderer.recap(r, { changes: { ...changes, recalled: { personId: 'x', text: 'Kofi brings it up.' } }, routine: { habits: [], goals: [] } }).changes].flat(3)) if (c instanceof Node) recalled.append(c);
     expect(text(recalled, '[data-part=recap-recalled] li')).toBe('Kofi brings it up.');
-    expect($$(lost, '[data-part=recap-left] li').map((li) => li.textContent)).toContain(`${r.sim.teams[g]!.name} lost 3 engineers, 2 of them ones you'd have kept. Mostly it was motivation, not workload.`);
+    expect($$(lost, '[data-part=recap-left] li').map((li) => li.textContent)).toContain(`${r.sim.teams[g]!.name} lost 3 engineers, 2 of them ones you'd have kept. Mostly it was motivation, not workload. Nothing lately pushed it down: it sits where its senior manager holds it, and growing them, or a stronger one, lifts it.`);
   });
 
   // @spec UI-QUIT-004
@@ -379,7 +379,7 @@ describe('the director’s recap, review and end', () => {
     };
     const warned = render([{ id: 'g1', name: 'Payments', count: 3 }]);
     expect(text(warned, '[data-part=recap-ahead] li')).toBe('Payments: people are talking about leaving. At this rate, about 3 go next quarter.');
-    expect(text(render([{ id: 'g1', name: 'Payments', count: 3, cause: 'motivation' }]), '[data-part=recap-ahead] li')).toBe('Payments: people are talking about leaving. At this rate, about 3 go next quarter. Mostly it’s motivation, not workload.');
+    expect(text(render([{ id: 'g1', name: 'Payments', count: 3, cause: 'motivation' }]), '[data-part=recap-ahead] li')).toBe('Payments: people are talking about leaving. At this rate, about 3 go next quarter. Mostly it’s motivation, not workload. Nothing lately pushed it down: it sits where its senior manager holds it, and growing them, or a stronger one, lifts it.');
     // what the level names as having caused it
     expect(text(render([{ id: 'g1', name: 'Payments', count: 3, cause: 'stress', because: ['the bets it carries', 'new heads settling in'] }]), '[data-part=recap-ahead] li')).toBe('Payments: people are talking about leaving. At this rate, about 3 go next quarter. Mostly it’s the strain. Most of it came from the bets it carries and new heads settling in.');
     expect(text(render([{ id: 'g1', name: 'Payments', count: 3, cause: 'motivation', because: ['how calibration went'] }]), '[data-part=recap-ahead] li')).toMatch(/ Most of it came from how calibration went\.$/);

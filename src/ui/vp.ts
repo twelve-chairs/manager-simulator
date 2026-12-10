@@ -190,9 +190,9 @@ function recap(run: Run, value: unknown): { changes: Child; routine: Child } {
   return {
     changes: [
       quiet ? h('p', { 'data-part': 'recap-quiet', class: 'quiet' }, 'A quiet quarter.') : null,
-      recapPart('recap-left', 'Who left', [...quits.map((q) => h('li', { 'data-director': q.personId }, quitLine(q))), ...lost.map((x) => h('li', { 'data-division': x.divisionId }, headsLostLine({ ...x, because: c.pushedBy?.[x.divisionId]?.[x.cause] })))]),
+      recapPart('recap-left', 'Who left', [...quits.map((q) => h('li', { 'data-director': q.personId }, quitLine(q))), ...lost.map((x) => h('li', { 'data-division': x.divisionId }, headsLostLine({ ...x, because: c.pushedBy?.[x.divisionId]?.[x.cause], leader: 'director' })))]),
       recapPart('recap-trend', 'Over the last year', trend.map((x) => h('li', { 'data-division': x.id }, lossTrendLine(x)))),
-      recapPart('recap-ahead', 'Who may leave', ahead.map((x) => h('li', { 'data-division': x.id }, lossesAheadLine(x)))),
+      recapPart('recap-ahead', 'Who may leave', ahead.map((x) => h('li', { 'data-division': x.id }, lossesAheadLine({ ...x, leader: 'director' })))),
       // @spec UI-FIRST-001
       recapPart('recap-first', 'Your first team', c.firstTeam ? [h('li', {}, c.firstTeam)] : []),
       // @spec UI-RECALL-001

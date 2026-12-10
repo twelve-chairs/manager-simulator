@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { headsLostLine, quitLine, slipLine } from '../../src/ui/text';
+import { headsLostLine, lossesAheadLine, quitLine, slipLine } from '../../src/ui/text';
 import { attritionDriver, percentDone } from '../../src/sim';
 
 describe('who left', () => {
@@ -24,6 +24,15 @@ describe('who left', () => {
     // and what moved that driver, when the level names it
     expect(headsLostLine({ name: 'Checkout', count: 2, regretted: 1, cause: 'motivation', because: ['what you agreed with peers', 'the all-hands'] })).toBe("Checkout lost 2 engineers, 1 of them one you'd have kept. Mostly it was motivation, not workload. Most of it came from what you agreed with peers and the all-hands.");
     expect(headsLostLine({ name: 'Search', count: 1, regretted: 0, cause: 'stress', because: [] })).toBe('Search lost 1 engineer. Mostly it was the strain.');
+  });
+
+  // @spec UI-QUIT-007
+  it('says, of motivation no one thing pushed down, that it sits where the unit’s leader holds it', () => {
+    const held = ' Nothing lately pushed it down: it sits where its director holds it, and growing them, or a stronger one, lifts it.';
+    expect(headsLostLine({ name: 'Search', count: 1, regretted: 0, cause: 'motivation', because: [], leader: 'director' })).toBe(`Search lost 1 engineer. Mostly it was motivation, not workload.${held}`);
+    expect(headsLostLine({ name: 'Search', count: 1, regretted: 0, cause: 'motivation', because: ['the cut'], leader: 'director' })).toBe('Search lost 1 engineer. Mostly it was motivation, not workload. Most of it came from the cut.');
+    expect(headsLostLine({ name: 'Search', count: 1, regretted: 0, cause: 'stress', leader: 'director' })).toBe('Search lost 1 engineer. Mostly it was the strain.');
+    expect(lossesAheadLine({ name: 'Search', count: 2, cause: 'motivation', leader: 'senior manager' })).toBe('Search: people are talking about leaving. At this rate, about 2 go next quarter. Mostly it’s motivation, not workload. Nothing lately pushed it down: it sits where its senior manager holds it, and growing them, or a stronger one, lifts it.');
   });
 });
 

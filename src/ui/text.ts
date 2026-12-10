@@ -83,12 +83,20 @@ export function askHistory(a: { last?: { promised: string; held: boolean; kept: 
   return '';
 }
 
+/**
+ * Motivation no one thing pushed down lately sits where the unit's leader holds it: the lever is the leader, so say so
+ * rather than leave "motivation" with nothing to act on.
+ */
+// @spec UI-QUIT-007
+const heldBy = (x: { cause?: string; because?: string[]; leader?: string }) =>
+  x.cause === 'motivation' && !x.because?.length && x.leader ? ` Nothing lately pushed it down: it sits where its ${x.leader} holds it, and growing them, or a stronger one, lifts it.` : '';
+
 /** A unit expected to lose people next quarter, as its leader would say it. */
 // @spec UI-QUIT-003
-export function lossesAheadLine(x: { name: string; count: number; cause?: 'motivation' | 'stress'; because?: string[] }): string {
+export function lossesAheadLine(x: { name: string; count: number; cause?: 'motivation' | 'stress'; because?: string[]; leader?: string }): string {
   const why = x.cause === 'stress' ? ' Mostly it’s the strain.' : x.cause === 'motivation' ? ' Mostly it’s motivation, not workload.' : '';
   const from = x.because?.length ? ` Most of it came from ${x.because.join(' and ')}.` : '';
-  return `${x.name}: people are talking about leaving. At this rate, about ${x.count} go next quarter.${why}${from}`;
+  return `${x.name}: people are talking about leaving. At this rate, about ${x.count} go next quarter.${why}${from}${heldBy(x)}`;
 }
 
 /** A project late at the recap, and what slowed it most since the last one, or that nothing one thing did. */
@@ -103,11 +111,11 @@ export function slipLine(x: { name: string; unit: string; overdue: boolean; late
 
 /** A unit that lost heads: how many, how many of them the player would have kept, and what drove its losses. */
 // @spec UI-QUIT-006
-export function headsLostLine(x: { name: string; count: number; regretted: number; cause: AttritionDriver; named?: string[]; because?: string[] }): string {
+export function headsLostLine(x: { name: string; count: number; regretted: number; cause: AttritionDriver; named?: string[]; because?: string[]; leader?: string }): string {
   const names = x.named ?? [];
   const who = !names.length ? '' : names.length === x.count ? `: ${names.join(' and ')}` : `, ${names.join(' and ')} among them`;
   const lost = `${x.name} lost ${x.count} engineer${x.count === 1 ? '' : 's'}${who}`;
-  const why = (x.cause === 'stress' ? ' Mostly it was the strain.' : ' Mostly it was motivation, not workload.') + (x.because?.length ? ` Most of it came from ${x.because.join(' and ')}.` : '');
+  const why = (x.cause === 'stress' ? ' Mostly it was the strain.' : ' Mostly it was motivation, not workload.') + (x.because?.length ? ` Most of it came from ${x.because.join(' and ')}.` : '') + heldBy(x);
   if (x.regretted === 0) return `${lost}.${why}`;
   if (x.count === 1) return `${lost}, one you'd have kept.${why}`;
   const kept = x.regretted === 1 ? '1 of them one' : `${x.regretted} of them ones`;
