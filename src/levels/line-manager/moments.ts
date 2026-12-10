@@ -37,15 +37,23 @@ const CHECK_IN_CHOICES: MomentChoice[] = [
   { id: 'pushOn', label: 'Push on' },
 ];
 
-/** Projects due a check-in this week: active, in trouble or at high risk, and past the cooldown since their last one. */
-// @spec LINE-CHECK-001
-function dueCheckIns(level: LineState, sim: SimState): string[] {
+/** The team's projects in trouble: behind schedule, overdue, or at or above the check-in risk band. */
+function projectsInTrouble(level: LineState, sim: SimState): Set<string> {
   const troubled = new Set([...overdueProjects(sim), ...behindScheduleProjects(sim)].map((p) => p.id));
+  return new Set(teamProjects(level, sim).filter((id) => troubled.has(id) || band(sim.projects[id]!.risk) >= LINE_TUNING.checkIn.band));
+}
+
+/**
+ * Projects due a check-in this week: in trouble, and past the cooldown since their last one, which grows with each
+ * check-in in a row, so a project too late to rescue soon is not the same decision every month.
+ */
+// @spec LINE-CHECK-001, LINE-CHECK-008
+function dueCheckIns(level: LineState, sim: SimState): string[] {
   const c = LINE_TUNING.checkIn;
-  return teamProjects(level, sim).filter((id) => {
+  return [...projectsInTrouble(level, sim)].filter((id) => {
     const last = level.checkIns[id];
-    if (last !== undefined && sim.week - last < c.cooldownWeeks) return false;
-    return troubled.has(id) || band(sim.projects[id]!.risk) >= c.band;
+    const times = Math.min(Math.max(1, level.checkInRuns?.[id] ?? 1), c.cooldownTimes);
+    return last === undefined || sim.week - last >= c.cooldownWeeks * times;
   });
 }
 
@@ -192,11 +200,17 @@ function addNightPages(b: WeekBuilder) {
 // @spec LINE-CHECK-002
 function addCheckInsAndInterviews(b: WeekBuilder) {
   const { s, sim, week } = b;
-  for (const id of dueCheckIns(s, sim).filter((p) => !b.covered.has(p))) {
+  // @spec LINE-CHECK-008
+  // A week begun out of trouble starts the count of check-ins in a row again.
+  const troubled = projectsInTrouble(s, sim);
+  const runs = Object.fromEntries(Object.entries(s.checkInRuns ?? {}).filter(([id]) => troubled.has(id)));
+  for (const id of dueCheckIns({ ...s, checkInRuns: runs }, sim).filter((p) => !b.covered.has(p))) {
     if (b.room <= 0) break;
     b.make({ kind: 'checkIn', ref: id, day: 0, time: 'morning', choices: structuredClone(CHECK_IN_CHOICES) });
     s.checkIns[id] = week;
+    runs[id] = (runs[id] ?? 0) + 1;
   }
+  s.checkInRuns = runs;
   for (const vacancy of s.vacancies.filter((v) => !b.covered.has(v.id))) {
     if (b.room <= 0) break;
     b.make({ kind: 'interview', ref: vacancy.id, day: 2, time: 'afternoon', choices: interviewChoices(s, sim) });

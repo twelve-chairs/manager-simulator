@@ -55,6 +55,29 @@ describe('project check-ins', () => {
     expect(checkIns(begin(waited, patch(sim, (s) => (s.week = 4))).moments)).toEqual([]);
   });
 
+  // @spec LINE-CHECK-008
+  it('comes back less often while a project stays in trouble, and starts again once it is out', () => {
+    let { level, sim, p } = risky(0);
+    const step = (week: number) => {
+      const at = patch(sim, (s) => (s.week = week));
+      const begun = begin(level, at);
+      const made = checkIns(begun.moments).includes(p);
+      if (made) level = end(begun, at).level;
+      return made;
+    };
+    // 4 weeks after the first, then 8 after the second, then 12, and 12 again.
+    expect([0, 3, 4].map(step)).toEqual([true, false, true]);
+    expect([11, 12].map(step)).toEqual([false, true]);
+    expect([23, 24].map(step)).toEqual([false, true]);
+    expect([35, 36].map(step)).toEqual([false, true]);
+    // A week out of trouble (on schedule, low risk) starts the count again: 4 weeks, then 8.
+    sim = patch(sim, (s) => Object.assign(s.projects[p]!, { risk: 10, startWeek: 0, deadlineWeek: 200, progress: s.projects[p]!.scope - 1 }));
+    level = end(begin(level, patch(sim, (s) => (s.week = 40))), patch(sim, (s) => (s.week = 40))).level;
+    sim = patch(sim, (s) => (s.projects[p]!.risk = 90));
+    expect([48, 51, 52].map(step)).toEqual([true, false, true]);
+    expect([59, 60].map(step)).toEqual([false, true]);
+  });
+
   /** Answers the check-in for the risky project. */
   function answer(choiceId: string, setup: (s: SimState) => void = () => {}) {
     const r = risky();
