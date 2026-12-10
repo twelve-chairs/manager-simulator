@@ -5,7 +5,7 @@ import { bandWord } from './bands';
 import { h, type Child } from './dom';
 import { SCHEDULE_WORDS, careerLines, dueWords, forecastAfter, habitControls as habitControlsOf, habitsPanel, promisesOnHabit, headcountChips, leaderCard, leaderChips, leaderLine, outsiderChip, peopleStrip, personChip, playerChips, plural, recapPart, sharedMeasureValue, stayChoices, timelinesFor, trustChips, trustLines, turnWords, unitCard, orgLastTurn, type Timelined, panelHead } from './org';
 import { championCard, fitLines, headcount } from './director';
-import { headsChangeLine, headsLostLine, lossesAheadLine, lossTrendLine, quitLine, shareWord, slipLine } from './text';
+import { headsChangeLine, headsLostLine, heldBy, lossesAheadLine, lossTrendLine, quitLine, shareWord, slipLine } from './text';
 import type { Chip, LevelRenderer, MomentDetails, ScreenContext } from './app';
 
 /** The VP's How to play topics. */
@@ -174,6 +174,8 @@ const VP_WIN_BACK: Record<string, string> = {
 
 // @spec UI-VP-008
 function recap(run: Run, value: unknown): { changes: Child; routine: Child } {
+  // @spec UI-QUIT-007
+  const held = heldBy('director');
   const r = value as VpRecap;
   const c = r.changes;
   const quits = quitLastQuarter(run.level as VpState, run.sim);
@@ -190,9 +192,9 @@ function recap(run: Run, value: unknown): { changes: Child; routine: Child } {
   return {
     changes: [
       quiet ? h('p', { 'data-part': 'recap-quiet', class: 'quiet' }, 'A quiet quarter.') : null,
-      recapPart('recap-left', 'Who left', [...quits.map((q) => h('li', { 'data-director': q.personId }, quitLine(q))), ...lost.map((x) => h('li', { 'data-division': x.divisionId }, headsLostLine({ ...x, because: c.pushedBy?.[x.divisionId]?.[x.cause], leader: 'director' })))]),
+      recapPart('recap-left', 'Who left', [...quits.map((q) => h('li', { 'data-director': q.personId }, quitLine(q))), ...lost.map((x) => h('li', { 'data-division': x.divisionId }, headsLostLine({ ...x, because: c.pushedBy?.[x.divisionId]?.[x.cause], held })))]),
       recapPart('recap-trend', 'Over the last year', trend.map((x) => h('li', { 'data-division': x.id }, lossTrendLine(x)))),
-      recapPart('recap-ahead', 'Who may leave', ahead.map((x) => h('li', { 'data-division': x.id }, lossesAheadLine({ ...x, leader: 'director' })))),
+      recapPart('recap-ahead', 'Who may leave', ahead.map((x) => h('li', { 'data-division': x.id }, lossesAheadLine({ ...x, held })))),
       // @spec UI-FIRST-001
       recapPart('recap-first', 'Your first team', c.firstTeam ? [h('li', {}, c.firstTeam)] : []),
       // @spec UI-RECALL-001

@@ -83,20 +83,38 @@ export function askHistory(a: { last?: { promised: string; held: boolean; kept: 
   return '';
 }
 
+/** How each level grows the leader of a unit, by what the leader is called. */
+const GROWS: Record<string, string> = {
+  manager: 'by coaching rather than stepping in',
+  'senior manager': 'by coaching them through trouble or pairing them with a capable peer',
+  director: 'by stepping back once they are capable',
+};
+
 /**
  * Motivation no one thing pushed down lately sits where the unit's leader holds it: the lever is the leader, so say so
- * rather than leave "motivation" with nothing to act on.
+ * rather than leave "motivation" with nothing to act on. How to grow them is said once a recap: the first call gives
+ * the whole sentence, later ones only where it sits.
  */
 // @spec UI-QUIT-007
-const heldBy = (x: { cause?: string; because?: string[]; leader?: string }) =>
-  x.cause === 'motivation' && !x.because?.length && x.leader ? ` Nothing lately pushed it down: it sits where its ${x.leader} holds it, and growing them, or a stronger one, lifts it.` : '';
+export function heldBy(leader: 'manager' | 'senior manager' | 'director'): () => string {
+  let told = false;
+  return () => {
+    const where = ` Nothing lately pushed it down: it sits where its ${leader} holds it.`;
+    if (told) return where;
+    told = true;
+    return `${where} Growing them, ${GROWS[leader]}, or a stronger one, lifts it.`;
+  };
+}
+
+/** The held-by sentence, for a line motivation drives with no cause named. */
+const heldLine = (x: { cause?: string; because?: string[]; held?: () => string }) => (x.cause === 'motivation' && !x.because?.length && x.held ? x.held() : '');
 
 /** A unit expected to lose people next quarter, as its leader would say it. */
 // @spec UI-QUIT-003
-export function lossesAheadLine(x: { name: string; count: number; cause?: 'motivation' | 'stress'; because?: string[]; leader?: string }): string {
+export function lossesAheadLine(x: { name: string; count: number; cause?: 'motivation' | 'stress'; because?: string[]; held?: () => string }): string {
   const why = x.cause === 'stress' ? ' Mostly it’s the strain.' : x.cause === 'motivation' ? ' Mostly it’s motivation, not workload.' : '';
   const from = x.because?.length ? ` Most of it came from ${x.because.join(' and ')}.` : '';
-  return `${x.name}: people are talking about leaving. At this rate, about ${x.count} go next quarter.${why}${from}${heldBy(x)}`;
+  return `${x.name}: people are talking about leaving. At this rate, about ${x.count} go next quarter.${why}${from}${heldLine(x)}`;
 }
 
 /** A project late at the recap, and what slowed it most since the last one, or that nothing one thing did. */
@@ -111,11 +129,11 @@ export function slipLine(x: { name: string; unit: string; overdue: boolean; late
 
 /** A unit that lost heads: how many, how many of them the player would have kept, and what drove its losses. */
 // @spec UI-QUIT-006
-export function headsLostLine(x: { name: string; count: number; regretted: number; cause: AttritionDriver; named?: string[]; because?: string[]; leader?: string }): string {
+export function headsLostLine(x: { name: string; count: number; regretted: number; cause: AttritionDriver; named?: string[]; because?: string[]; held?: () => string }): string {
   const names = x.named ?? [];
   const who = !names.length ? '' : names.length === x.count ? `: ${names.join(' and ')}` : `, ${names.join(' and ')} among them`;
   const lost = `${x.name} lost ${x.count} engineer${x.count === 1 ? '' : 's'}${who}`;
-  const why = (x.cause === 'stress' ? ' Mostly it was the strain.' : ' Mostly it was motivation, not workload.') + (x.because?.length ? ` Most of it came from ${x.because.join(' and ')}.` : '') + heldBy(x);
+  const why = (x.cause === 'stress' ? ' Mostly it was the strain.' : ' Mostly it was motivation, not workload.') + (x.because?.length ? ` Most of it came from ${x.because.join(' and ')}.` : '') + heldLine(x);
   if (x.regretted === 0) return `${lost}.${why}`;
   if (x.count === 1) return `${lost}, one you'd have kept.${why}`;
   const kept = x.regretted === 1 ? '1 of them one' : `${x.regretted} of them ones`;

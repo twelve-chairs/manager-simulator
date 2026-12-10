@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { headsLostLine, lossesAheadLine, quitLine, slipLine } from '../../src/ui/text';
+import { headsLostLine, heldBy, lossesAheadLine, quitLine, slipLine } from '../../src/ui/text';
 import { attritionDriver, percentDone } from '../../src/sim';
 
 describe('who left', () => {
@@ -27,12 +27,16 @@ describe('who left', () => {
   });
 
   // @spec UI-QUIT-007
-  it('says, of motivation no one thing pushed down, that it sits where the unit’s leader holds it', () => {
-    const held = ' Nothing lately pushed it down: it sits where its director holds it, and growing them, or a stronger one, lifts it.';
-    expect(headsLostLine({ name: 'Search', count: 1, regretted: 0, cause: 'motivation', because: [], leader: 'director' })).toBe(`Search lost 1 engineer. Mostly it was motivation, not workload.${held}`);
-    expect(headsLostLine({ name: 'Search', count: 1, regretted: 0, cause: 'motivation', because: ['the cut'], leader: 'director' })).toBe('Search lost 1 engineer. Mostly it was motivation, not workload. Most of it came from the cut.');
-    expect(headsLostLine({ name: 'Search', count: 1, regretted: 0, cause: 'stress', leader: 'director' })).toBe('Search lost 1 engineer. Mostly it was the strain.');
-    expect(lossesAheadLine({ name: 'Search', count: 2, cause: 'motivation', leader: 'senior manager' })).toBe('Search: people are talking about leaving. At this rate, about 2 go next quarter. Mostly it’s motivation, not workload. Nothing lately pushed it down: it sits where its senior manager holds it, and growing them, or a stronger one, lifts it.');
+  it('says, of motivation no one thing pushed down, that it sits where the unit’s leader holds it, and how to grow them once a recap', () => {
+    const held = heldBy('director');
+    const full = ' Nothing lately pushed it down: it sits where its director holds it. Growing them, by stepping back once they are capable, or a stronger one, lifts it.';
+    const short = ' Nothing lately pushed it down: it sits where its director holds it.';
+    expect(headsLostLine({ name: 'Search', count: 1, regretted: 0, cause: 'motivation', because: ['the cut'], held })).toBe('Search lost 1 engineer. Mostly it was motivation, not workload. Most of it came from the cut.');
+    expect(headsLostLine({ name: 'Search', count: 1, regretted: 0, cause: 'stress', held })).toBe('Search lost 1 engineer. Mostly it was the strain.');
+    expect(headsLostLine({ name: 'Search', count: 1, regretted: 0, cause: 'motivation', because: [], held })).toBe(`Search lost 1 engineer. Mostly it was motivation, not workload.${full}`);
+    expect(lossesAheadLine({ name: 'Ledger', count: 2, cause: 'motivation', held })).toBe(`Ledger: people are talking about leaving. At this rate, about 2 go next quarter. Mostly it’s motivation, not workload.${short}`);
+    expect(lossesAheadLine({ name: 'Ledger', count: 2, cause: 'motivation', held: heldBy('senior manager') })).toMatch(/Growing them, by coaching them through trouble or pairing them with a capable peer, or a stronger one, lifts it\.$/);
+    expect(lossesAheadLine({ name: 'Ledger', count: 2, cause: 'motivation', held: heldBy('manager') })).toMatch(/Growing them, by coaching rather than stepping in, or a stronger one, lifts it\.$/);
   });
 });
 
