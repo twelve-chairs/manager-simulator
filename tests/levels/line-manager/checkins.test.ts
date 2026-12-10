@@ -116,16 +116,24 @@ describe('what a check-in and a night page say', () => {
   });
 
   // @spec LINE-MOMENT-005
-  it('says a change from the project took production down, and who is on call', () => {
+  it('says a change from the project took production down, and who is on call, in a phrasing picked by the item', () => {
     const q = quietRun(1);
     const p = projects(q.sim)[0]!;
-    const l = withItem(q.level, { kind: 'onCall', subject: { kind: 'project', id: p }, size: 8, difficulty: 90, lastWeek: q.sim.week }).level;
-    const begun = begin(l, q.sim);
-    const m = begun.moments.find((x) => x.kind === 'onCall')!;
-    const text = textOf(begun, q.sim, 'onCall');
-    expect(text).toContain(`A change from ${q.sim.projects[p]!.name} has taken production down`);
-    expect(text).toContain(q.sim.people[m.personId!]!.name);
-    expect(text).not.toContain(`${q.sim.projects[p]!.name} is down`);
+    const name = q.sim.projects[p]!.name;
+    const texts = new Set<string>();
+    for (const n of [0, 1, 2, 3]) {
+      const l = withItem(q.level, { id: `page-${n}`, kind: 'onCall', subject: { kind: 'project', id: p }, size: 8, difficulty: 90, lastWeek: q.sim.week }).level;
+      const begun = begin(l, q.sim);
+      const m = begun.moments.find((x) => x.kind === 'onCall')!;
+      const text = textOf(begun, q.sim, 'onCall');
+      expect(text.toLowerCase()).toContain(`a change from ${name.toLowerCase()}`);
+      expect(text).toMatch(/taken production down|Production went down/);
+      expect(text).toContain(q.sim.people[m.personId!]!.name);
+      expect(text).not.toContain(`${name} is down`);
+      if (n === 3) expect(text).toBe([...texts][0]);
+      texts.add(text);
+    }
+    expect(texts.size).toBe(3);
   });
 });
 

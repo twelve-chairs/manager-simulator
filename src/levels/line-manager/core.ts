@@ -1,5 +1,5 @@
 import { compareCodeUnits } from '../../sim';
-import { nextRandom, type Cause, type Effect, type NewPerson, type NewProject, type Rating, type SimState, type Want } from '../../sim';
+import { nextRandom, outputFactor, teamSummary, TUNING as SIM, type Cause, type Effect, type NewPerson, type NewProject, type Rating, type SimState, type Want } from '../../sim';
 import { NAMES } from './names';
 import { PERSONALITIES } from '../../personalities';
 import { LINE_TUNING } from './tuning';
@@ -92,18 +92,29 @@ export function generatePerson(level: LineState, taken: readonly string[]): NewP
   };
 }
 
-// @spec LINE-ORG-006
-export function generateProject(level: LineState, taken: readonly string[], teamId: string, week: number, risk: number): NewProject {
+/**
+ * A new project for the team. At the start of a run its deadline is drawn from a fixed range; later, from the weeks the
+ * team's current pace needs for its scope plus a few weeks' slack, so a stronger team is not handed easier deadlines.
+ */
+// @spec LINE-ORG-006, LINE-ORG-007
+export function generateProject(level: LineState, taken: readonly string[], teamId: string, week: number, risk: number, later?: { sim: SimState; techDebt?: number }): NewProject {
   level.counters.project += 1;
-  return {
-    id: `pr${level.counters.project}`,
-    name: unusedName(level, NAMES.projects, taken),
-    teamId,
-    scope: randomInt(level, LINE_TUNING.projectScope[0], LINE_TUNING.projectScope[1]),
-    risk,
-    techDebt: randomInt(level, 10, 50),
-    deadlineWeek: week + randomInt(level, LINE_TUNING.projectDeadlineWeeks[0], LINE_TUNING.projectDeadlineWeeks[1]),
-  };
+  const id = `pr${level.counters.project}`;
+  const name = unusedName(level, NAMES.projects, taken);
+  const scope = randomInt(level, LINE_TUNING.projectScope[0], LINE_TUNING.projectScope[1]);
+  const techDebt = later?.techDebt ?? randomInt(level, 10, 50);
+  const weeks = later ? pacedWeeks(level, later.sim, teamId, scope, techDebt) : randomInt(level, LINE_TUNING.projectDeadlineWeeks[0], LINE_TUNING.projectDeadlineWeeks[1]);
+  return { id, name, teamId, scope, risk, techDebt, deadlineWeek: week + weeks };
+}
+
+/** Weeks from a later project's start to its deadline: the weeks the team's pace needs for its scope, plus slack, within bounds. */
+// @spec LINE-ORG-007
+function pacedWeeks(level: LineState, sim: SimState, teamId: string, scope: number, techDebt: number): number {
+  const t = teamSummary(sim, teamId);
+  const pace = t.headcount * SIM.workPerPersonPerWeek * outputFactor(t.skill, t.motivation, t.stress) * (1 - techDebt / 200);
+  const P = LINE_TUNING.pacedDeadline;
+  const needed = pace > 0 ? Math.ceil(scope / pace) : P.weeks[1];
+  return Math.min(P.weeks[1], Math.max(P.weeks[0], needed + randomInt(level, P.slack[0], P.slack[1])));
 }
 
 export const atRiskRisk = (level: LineState) => randomInt(level, LINE_TUNING.atRiskProjectRisk, 85);

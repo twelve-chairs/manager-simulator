@@ -25,6 +25,11 @@ const CUSTOMER_REQUEST = [
   '{customer} wants {project} to work differently for them, and soon. Leave them waiting and your reputation slips.',
   'A request from {customer} about {project} has reached your team. If it goes unanswered, your reputation slips.',
 ];
+const NIGHT_PAGE = [
+  'A change from {project} has taken production down, and {person} is on call.',
+  'Production went down a little after two. {person}, on call, has traced it to a change from {project}.',
+  '{person}’s phone goes off in the night: a change from {project} has taken production down, and they’re on call.',
+];
 const pick = (phrasings: readonly string[], item: WorkItem) => phrasings[itemNumber(item) % phrasings.length]!;
 
 /** The history an engineer remembers: entries with a note, leaving out a habit's routine notes such as each 1:1. */
@@ -115,7 +120,8 @@ export function describeMoment(level: LineState, sim: SimState, m: LevelMoment):
   // @spec LINE-MOMENT-005
   if (m.kind === 'onCall') {
     const about = item ? subjectName(sim, item) : '';
-    return { title: 'Night page', text: `A change from ${about} has taken production down, and ${nameOf(sim, m.personId!)} is on call.`, ...(item && { difficulty: band(item.difficulty) }) };
+    const text = item ? pick(NIGHT_PAGE, item) : NIGHT_PAGE[0]!;
+    return { title: 'Night page', text: text.replaceAll('{project}', about).replaceAll('{person}', nameOf(sim, m.personId!)), ...(item && { difficulty: band(item.difficulty) }) };
   }
   return item ? describeWork(sim, item) : { title: 'Work', text: '' };
 }

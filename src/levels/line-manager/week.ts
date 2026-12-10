@@ -247,7 +247,7 @@ type Assigned = { ok: true; sim: SimState } | { ok: false; error: string };
 
 /** The player's manager starts a new project for the team. */
 function assignProject(s: LineState, sim: SimState, week: number, log: ChangeLogEntry[], recap: Recap): Assigned {
-  const project = generateProject(s, projectNames(sim), s.teamId, week, calmRisk(s));
+  const project = generateProject(s, projectNames(sim), s.teamId, week, calmRisk(s), { sim });
   const started = applyEffects(sim, [{ type: 'startProject', project, cause: rule(ASSIGNED) }]);
   if (!started.ok) return { ok: false, error: `the simulation rejected the assigned project: ${started.error.message}` };
   log.push(...started.log);

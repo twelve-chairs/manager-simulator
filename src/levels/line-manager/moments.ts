@@ -454,8 +454,7 @@ const pickPayDown: WorkPick = (c, item, thing) => {
 const pickTake: WorkPick = ({ s, sim, effects }, item, thing) => {
   const W = LINE_TUNING.work;
   const offer = item.offer ?? { kind: 'launch' };
-  const started = generateProject(s, projectNames(sim), s.teamId, sim.week, calmRisk(s));
-  if (offer.kind === 'handover') started.techDebt = W.handoverTechDebt;
+  const started = generateProject(s, projectNames(sim), s.teamId, sim.week, calmRisk(s), { sim, ...(offer.kind === 'handover' && { techDebt: W.handoverTechDebt }) });
   effects.push({ type: 'startProject', project: started, cause: action(ACCEPT_INTAKE) }, playerEffect('stress', item.size, action(ACCEPT_INTAKE)));
   if (offer.kind === 'launch') effects.push(playerEffect('reputation', W.launchReputation, action(ACCEPT_INTAKE)));
   if (offer.kind === 'rewrite' && offer.engineerId && isEngineer(s, sim, offer.engineerId)) {

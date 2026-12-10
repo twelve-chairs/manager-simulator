@@ -9,6 +9,8 @@ export const LINE_TUNING = {
   /** Every project the level starts: its scope, and the weeks from its start to its deadline, inclusive (LINE-ORG-006). */
   projectScope: [80, 140] as const,
   projectDeadlineWeeks: [14, 22] as const,
+  /** A project started later: weeks to spare at the team's pace when it starts, and the bounds on its weeks to the deadline (LINE-ORG-007). */
+  pacedDeadline: { slack: [2, 6] as const, weeks: [8, 26] as const },
   /** A starting project at or above this risk is the one at risk. */
   atRiskProjectRisk: 60,
   /** Upper edges of every band but the top one; a value below the first is band 0. */

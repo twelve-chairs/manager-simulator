@@ -4,7 +4,7 @@ import { generateProject } from '../../../src/levels/line-manager/core';
 import { DELEGATE } from '../../../src/levels/line-manager/tuning';
 import { tallyProgress } from '../../../src/levels/line-manager/work';
 import { PERSONALITIES } from '../../../src/personalities';
-import { behindScheduleProjects, overdueProjects, type ChangeLogEntry } from '../../../src/sim';
+import { behindScheduleProjects, outputFactor, overdueProjects, teamSummary, TUNING as SIM, type ChangeLogEntry } from '../../../src/sim';
 import { PLAYER_ACTION_IDS } from '../../../src/actions';
 import { choose, end, engineers, habit, nextWeek, projects, run, seeds, teamOf } from './fixtures';
 
@@ -70,6 +70,32 @@ describe('starting organization', () => {
     expect([Math.min(...scopes), Math.max(...scopes)]).toEqual([80, 140]);
     expect([Math.min(...weeks), Math.max(...weeks)]).toEqual([14, 22]);
     for (const seed of [1, 2, 3]) for (const p of Object.values(run(seed).sim.projects)) expect(p.deadlineWeek - p.startWeek).toBeGreaterThanOrEqual(14);
+  });
+
+  // @spec LINE-ORG-007
+  it('sizes a later project’s deadline to the team’s pace that week, plus two to six weeks’ slack', () => {
+    const { level, sim } = run(1);
+    const l = structuredClone(level);
+    const t = teamSummary(sim, l.teamId);
+    const slack = new Set<number>();
+    for (let i = 0; i < 300; i++) {
+      const debt = i % 2 ? undefined : 60;
+      const p = generateProject(l, [], l.teamId, 30, 10, { sim, ...(debt !== undefined && { techDebt: debt }) });
+      if (debt !== undefined) expect(p.techDebt).toBe(60);
+      const pace = t.headcount * SIM.workPerPersonPerWeek * outputFactor(t.skill, t.motivation, t.stress) * (1 - p.techDebt / 200);
+      const weeks = p.deadlineWeek - 30;
+      expect(weeks).toBeGreaterThanOrEqual(LINE_TUNING.pacedDeadline.weeks[0]);
+      expect(weeks).toBeLessThanOrEqual(LINE_TUNING.pacedDeadline.weeks[1]);
+      slack.add(weeks - Math.ceil(p.scope / pace));
+    }
+    expect([Math.min(...slack), Math.max(...slack)]).toEqual([2, 6]);
+    // A team twice as large covers the same scope in about half the weeks.
+    const bigger = structuredClone(sim);
+    for (const id of engineers(sim)) bigger.people[`${id}b`] = { ...structuredClone(sim.people[id]!), id: `${id}b` };
+    const small = generateProject(structuredClone(l), [], l.teamId, 30, 10, { sim });
+    const big = generateProject(structuredClone(l), [], l.teamId, 30, 10, { sim: bigger });
+    expect(big.scope).toBe(small.scope);
+    expect(big.deadlineWeek).toBeLessThan(small.deadlineWeek);
   });
 
   // @spec LINE-ORG-003
