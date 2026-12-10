@@ -11,6 +11,8 @@ import { SENIOR_LEVEL, afterAdvanceSenior, assessSenior, seniorScorecard } from 
 import type { SeniorState } from './types';
 import { seniorView } from './view';
 import { withUsualAnswers } from '../org/usual';
+import { band } from '../line-manager';
+import { SENIOR_TUNING } from './tuning';
 import { withCauses } from '../org/causes';
 
 type Choose = ReturnType<CareerLevel<SeniorState>['choose']>;
@@ -144,7 +146,18 @@ const SENIOR_CAUSES: Record<string, string> = {
 };
 
 /** The senior manager level with usual answers for its recurring cards. */
-// @spec SENIOR-USUAL-001, SENIOR-USUAL-002
+// @spec SENIOR-USUAL-001, SENIOR-USUAL-002, SENIOR-USUAL-006
 export const seniorManagerLevel: CareerLevel<SeniorState> = withUsualAnswers(withCauses(seniorMonths, { units: (l) => l.teamIds, words: SENIOR_CAUSES }), {
-  cards: { approval: { name: 'Approval requests' }, calibrationPrep: { name: 'Ratings being drafted' } },
+  cards: {
+    approval: { name: 'Approval requests' },
+    calibrationPrep: { name: 'Ratings being drafted' },
+    newWork: { name: 'New work for the group', answers: { give: 'Give it to the team with nothing on' } },
+  },
+  // Whether a strained team takes on more is the decision new work exists for: giving it to that team is never usual.
+  offered(level, sim, moment) {
+    const teamId = level.moments.find((m) => m.id === moment.id)?.teamId;
+    const stress = teamId ? sim.teams[teamId]?.aggregate?.stress : undefined;
+    const strained = moment.kind === 'newWork' && stress !== undefined && band(stress) >= SENIOR_TUNING.strainedBand;
+    return strained ? moment.choices.filter((c) => c.id !== 'give') : moment.choices;
+  },
 });

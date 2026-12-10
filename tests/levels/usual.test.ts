@@ -159,6 +159,26 @@ describe('the levels’ usual answers', () => {
     expect((seniorManagerLevel.view({ ...withCards, usual }, s) as View).usual).toEqual([{ kind: 'calibrationPrep', card: 'Ratings being drafted', answer: 'Meet them first' }]);
   });
 
+  // @spec SENIOR-USUAL-001, SENIOR-USUAL-002, SENIOR-USUAL-006
+  it('the senior manager offers one for new work, except while the team it is for is strained', () => {
+    const { level: l, sim: s } = senior(3);
+    const team = l.teamIds[0]!;
+    const card: SeniorMoment = { id: 'n1', kind: 'newWork', week: 0, day: 0, time: 'morning', status: 'open', title: 'New work for the group: a launch', text: 'It comes.', choices: [{ id: 'give', label: 'Give the launch to them: your standing rises' }, { id: 'decline', label: 'Decline the launch' }], teamId: team };
+    const withCard = { ...l, moments: [card] };
+    const strainedSim = structuredClone(s);
+    strainedSim.teams[team]!.aggregate!.stress = 90;
+    const calmSim = structuredClone(s);
+    calmSim.teams[team]!.aggregate!.stress = 10;
+    expect(offeredIds(seniorManagerLevel.view({ ...withCard, usual: twiceRunning('newWork', 'give') }, calmSim), 'n1')).toContain(`give${FROM_NOW_ON}`);
+    expect(offeredIds(seniorManagerLevel.view({ ...withCard, usual: twiceRunning('newWork', 'give') }, strainedSim), 'n1')).not.toContain(`give${FROM_NOW_ON}`);
+    const usual: UsualState = { streak: {}, usual: { newWork: { choiceId: 'give', words: 'Give it to the team with nothing on' } }, cost: {} };
+    expect(seniorManagerLevel.moments({ ...withCard, usual }, calmSim).map((m) => m.id)).not.toContain('n1');
+    expect(seniorManagerLevel.moments({ ...withCard, usual }, strainedSim).map((m) => m.id)).toContain('n1');
+    const made = seniorManagerLevel.choose({ ...withCard, usual: twiceRunning('newWork', 'give') }, calmSim, 'n1', `give${FROM_NOW_ON}`);
+    expect(made.ok).toBe(true);
+    if (made.ok) expect((seniorManagerLevel.view(made.level, made.sim) as View).usual).toEqual([{ kind: 'newWork', card: 'New work for the group', answer: 'Give it to the team with nothing on' }]);
+  });
+
   // @spec DIR-USUAL-001
   it('the director offers one for the quarterly review only while the review offers that answer', () => {
     const { level: l, sim: s } = director(3);
