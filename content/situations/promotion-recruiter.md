@@ -14,6 +14,7 @@ roles:
         - history: engineer
           situation: promotion-case
           choice: hold-off
+          note: Their promotion case was put off
           withinWeeks: 26
           atLeast: 1
 choices:

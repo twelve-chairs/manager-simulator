@@ -645,8 +645,8 @@ describe('written situations', () => {
     const page = (note: string, times: number): Memory => ({ cause: { kind: 'action', actionId: 'line-manager.on-call' }, note, times });
     const followUps: [string, Memory][] = [
       ['curve-follow-up', { ...after('calibration', 'back-other'), note: 'Lost the top rating in calibration' }],
-      ['promotion-recruiter', after('promotion-case', 'hold-off')],
-      ['leave-asked-again', after('leave-in-crunch', 'wait-until-after')],
+      ['promotion-recruiter', { ...after('promotion-case', 'hold-off'), note: 'Their promotion case was put off' }],
+      ['leave-asked-again', { ...after('leave-in-crunch', 'wait-until-after'), note: 'You asked them to put off their leave' }],
       ['outage-hidden', after('incident-postmortem', 'blame')],
       ['customer-again', after('customer-escalation', 'join-call')],
       ['pages-together', page('Handled a night page with you', 2)],

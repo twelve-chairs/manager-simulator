@@ -14,6 +14,7 @@ roles:
         - history: engineer
           situation: leave-in-crunch
           choice: wait-until-after
+          note: You asked them to put off their leave
           withinWeeks: 26
           atLeast: 1
 choices:
