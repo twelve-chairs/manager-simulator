@@ -444,7 +444,11 @@ describe('recap', () => {
     });
     const first = end(q.level, sim);
     // the most recent from before this week: b's team event, not this week's talk
-    expect(first.recap.recalled).toEqual({ personId: b, text: CALLBACKS['Went to the team event the team picked']!.replaceAll('{name}', sim.people[b]!.name) });
+    const bName = sim.people[b]!.name;
+    expect(first.recap.recalled).toEqual({ personId: b, text: `${CALLBACKS['Went to the team event the team picked']!.replaceAll('{name}', bName)} ${bName} trusts you more.` });
+    // @spec LINE-WORK-023
+    const unrecalled = end(q.level, patch(sim, (s) => (s.people[b]!.history = s.people[b]!.history.filter((h) => h.week === 10))));
+    expect(first.sim.people[b]!.trust - unrecalled.sim.people[b]!.trust).toBe(LINE_TUNING.callbackTrust);
     const second = end(first.level, patch(sim, (s) => (s.week = 11)));
     expect(second.recap.recalled?.personId, 'the next one, not the same again').not.toBe(undefined);
     expect(second.recap.recalled?.text).not.toBe(first.recap.recalled!.text);

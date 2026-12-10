@@ -355,7 +355,12 @@ export function endWeek(level: LineState, sim: SimState): LevelResult<WeekResult
   if (band(teamStress) >= LINE_TUNING.stretchedTeamBand) s.overwhelmedWeeks++;
 
   peopleRecap(s, sim, after, week, recap);
+  // @spec LINE-RECAP-006, LINE-WORK-023
   const recalled = recallInRecap(s, after, teamEngineers(s, after));
-  if (recalled) recap.recalled = recalled;
-  return { ok: true, level: s, sim: after, log, recap };
+  if (!recalled) return { ok: true, level: s, sim: after, log, recap };
+  recap.recalled = { personId: recalled.personId, text: recalled.text };
+  if (!recalled.effect) return { ok: true, level: s, sim: after, log, recap };
+  const trusted = applyEffects(after, [recalled.effect]);
+  if (!trusted.ok) return { ok: false, error: `the simulation rejected a recalled memory: ${trusted.error.message}` };
+  return { ok: true, level: s, sim: trusted.state, log: [...log, ...trusted.log], recap };
 }

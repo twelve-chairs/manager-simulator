@@ -518,13 +518,14 @@ export function chooseMoment(level: LineState, sim: SimState, momentId: string, 
   const picked = handler ? handler(c) : pickWork(c, momentId);
   if (!picked.ok) return picked;
 
+  // The engineer the choice involves can bring up a memory in its reaction, read from before the choice, and what it does to their trust applies with it.
+  // @spec LINE-WORK-006, LINE-WORK-023
+  const recalled = picked.involved !== undefined ? callBack(s, sim, picked.involved, moment.kind === 'onCall') : null;
+  if (recalled?.effect) effects.push(recalled.effect);
   const applied = applyEffects(sim, effects);
   if (!applied.ok) return { ok: false, error: `the simulation rejected the choice: ${applied.error.message}` };
   tallyProgress(s, applied.log);
-  // The engineer the choice involves can bring up a memory in its reaction.
-  // @spec LINE-WORK-006
-  const recalled = picked.involved !== undefined ? callBack(s, sim, picked.involved, moment.kind === 'onCall') : null;
-  const text = recalled ? `${picked.text} ${recalled}` : picked.text;
+  const text = recalled ? `${picked.text} ${recalled.text}` : picked.text;
   // A choice that costs the player energy ends the week's chance of being quiet.
   // @spec LINE-END-013
   if (effects.some((e) => e.type === 'value' && e.target.kind === 'player' && e.field === 'stress' && e.amount > 0)) s.energySpent += 1;

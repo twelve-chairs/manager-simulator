@@ -1,4 +1,4 @@
-import { compareCodeUnits, type SimState } from '../../sim';
+import { compareCodeUnits, type Effect, type SimState } from '../../sim';
 import { LINE_TUNING } from './tuning';
 import type { LineState } from './types';
 
@@ -154,11 +154,162 @@ export const CALLBACKS: Readonly<Record<string, string>> = {
   'Was promised a clean-up after the deadline': '"Is it after the deadline yet?" asks {name}. They mean the clean-up.',
 };
 
+/** Memories a person holds for the player: bringing one up raises their trust. */
+const HELD_FOR: ReadonlySet<string> = new Set([
+  'Handled a night page with you',
+  'You backed them on a call with an angry customer',
+  'Walked the team through their outage',
+  'You argued for them in calibration',
+  'You wrote their promotion case',
+  'Took two weeks off',
+  'You insisted they take time off',
+  'You backed their conference talk',
+  'Got straight feedback on their work',
+  'Got specific feedback on their work',
+  'You asked how they were finding things',
+  'You signed off their hotel as an exception',
+  'You explained the expense policy',
+  "Chose a course with the team's training budget",
+  'Got a meeting dropped by asking',
+  'Got a meeting turned into a written update',
+  'Went to see a customer use the product',
+  'Went to the team event the team picked',
+  'Rated meets in calibration, after you argued for an exception',
+  'You put them forward in calibration',
+  'Rated meets in calibration, after you argued for both',
+  'Ran planning for a month to try out leading',
+  'Talked through their career paths with you',
+  'Was asked how the team should work',
+  'Was named as the reason a project was on time',
+  'Had their part in a launch written up by name',
+  'Gave you feedback and saw it acted on',
+  "Was moved onto something new when they'd started coasting",
+  'Was asked for by name by another team',
+  'Was lent to another team to help them out',
+  'Was offered to another team for an hour of advice',
+  'Was put forward for a cross-team group',
+  'Ran an office hour other teams came to',
+  'Owned a bigger piece of work',
+  'Was paired with someone stronger to learn from',
+  'Was asked to mentor a newer engineer',
+  'Had their own idea put on the plan',
+  'Was given two days to prototype their own idea',
+  'Cleaned up before building on it',
+  'Spent a quiet week cleaning up the code',
+  'Had a quiet week off the hook',
+  'Was made technical lead',
+  'Was given the design of the next part to lead',
+  'Was given time to polish a tool they built',
+  'Had a tool they built shared with their name on it',
+  'Told finance what the course they chose had taught them',
+  'Led a clean-up of the code',
+  'Was backed to run a conference workshop',
+  "Fixed the contractor's code on their own",
+  "Rewrote the contractor's code",
+  'You gave them a path to exceeds',
+  'Took the customer call themselves',
+  'Had the exception written up this time',
+  'Heard you own a mistake about expenses',
+  'Saw you act on what they had told you',
+  'Had something taken off their plate when they went quiet',
+  'Agreed a second concrete improvement plan',
+  'You named the load you had put on them in their plan',
+  'Agreed a concrete improvement plan',
+  'Got the leave they had put off',
+  'Onboarded with a buddy',
+  'You made it safe to report a mistake',
+  'Taken off the rota to recover',
+  'You put a date on their promotion case',
+  'Rated meets for the load they carried',
+  'You changed how the team decides things',
+  'Helped the team agree how it reviews code',
+  'Worked through a conflict with a colleague',
+  'Was heard out about a conflict with a colleague',
+  'Saw requests start coming with a swap',
+  "Saw a stakeholder's ask traded for something smaller",
+]);
+
+/** Memories a person holds against the player: bringing one up lowers their trust. */
+const HELD_AGAINST: ReadonlySet<string> = new Set([
+  'Faced an angry customer alone',
+  'Was asked to explain the outage alone',
+  'Was rated down to make room for a colleague',
+  'Their promotion case was put off',
+  'You asked them to put off their leave',
+  'Prepared a talk on top of a full week',
+  'Had an over-limit expense approved quietly',
+  'Paid for the over-limit hotel themselves',
+  'Saw the training budget handed back',
+  'Heard about a customer visit second-hand',
+  'Gave up a Friday evening for a team dinner',
+  'Rated partially meets in calibration, traded down to make room for someone else',
+  'Asked about their future and was told it was early',
+  'Asked twice about how the team works and was waved off',
+  'Asked to drop a meeting and was told no',
+  'Saw a teammate credited alone for shared work',
+  'Had their feedback to you aired at the retro',
+  'Watched the visible seat go to the obvious pick',
+  'Saw you take the cross-team seat yourself',
+  "Kept answering another team's questions between their own work",
+  'Had their help to another team stopped',
+  'Had the hard part handed to someone else',
+  'Was pointed at the docs to learn from',
+  'Was asked to mentor while already busy',
+  'Was left to find their feet',
+  'Had the same idea parked twice',
+  'Started the next feature in a quiet week',
+  "Was told twice they weren't ready for more",
+  'Asked for more and was kept where they were',
+  'Was asked to keep to the roadmap after building a tool',
+  'Had to tell finance the training budget went back',
+  'Heard the clean-up was put off again',
+  'Prepared for a conference on their own time twice',
+  'Had a conference invitation turned down twice',
+  'Had their conference talk turned down',
+  "Fought the contractor's code with only their notes",
+  "Untangled the contractor's code alone",
+  'Was held to the travel limit a second time',
+  'Had a claim rejected that someone else got through',
+  'Was kept to project status in a quiet 1:1 again',
+  'Was asked again what would make the job worth staying for',
+  'Was kept to project status in a quiet 1:1',
+  'Received a second improvement plan for the file',
+  'Signed an improvement plan',
+  'Received an improvement plan',
+  'Was asked to put off their leave again',
+  'Was asked to stay on the rota alone',
+  'Told to speak up more',
+  'Sat through a mediation with a colleague that went nowhere',
+  'Was left to sort out a conflict with a colleague',
+  "Built a stakeholder's extra scope twice",
+  'Built extra scope a stakeholder asked for',
+  'Was promised a clean-up after the deadline',
+]);
+
 /** Night pages' memories: a reaction to a night page never brings one up, since any line about the last page reads as an answer to this one. */
 const NIGHT_PAGE_NOTES: ReadonlySet<string> = new Set(['Handled a night page with you', 'Handled a night page alone']);
 
 /** The key a called-back memory is recorded by: the person, the week and the note. */
 const keyOf = (personId: string, week: number, note: string) => `${personId}@${week}:${note}`;
+
+/** A memory brought up: the line, ending with what it did to their trust, and the trust effect if it has one. */
+export interface Recalled {
+  text: string;
+  effect: Effect | null;
+}
+
+/** Brings up a memory: the table's line, and for a memory held for or against the player, their trust moved and said so. */
+// @spec LINE-WORK-023
+export function recall(personId: string, name: string, note: string): Recalled {
+  const line = CALLBACKS[note]!.replaceAll('{name}', name);
+  const sign = HELD_FOR.has(note) ? 1 : HELD_AGAINST.has(note) ? -1 : 0;
+  if (sign === 0) return { text: line, effect: null };
+  const effect: Effect = { type: 'value', target: { kind: 'person', id: personId }, field: 'trust', amount: sign * LINE_TUNING.callbackTrust, cause: { kind: 'rule', ruleId: CALLBACK } };
+  return { text: `${line} ${sign > 0 ? `${name} trusts you more.` : `${name} trusts you less.`}`, effect };
+}
+
+/** The cause of the trust a memory brought up moves. */
+export const CALLBACK = 'line-manager.callback';
 
 /**
  * The line that brings up an engineer's most recent memory of the player, from the last weeks, that the table holds
@@ -166,7 +317,7 @@ const keyOf = (personId: string, week: number, note: string) => `${personId}@${w
  * so the choice's own memory is not brought up by it.
  */
 // @spec LINE-WORK-006, LINE-WORK-007
-export function callBack(level: LineState, sim: SimState, personId: string, onNightPage = false): string | null {
+export function callBack(level: LineState, sim: SimState, personId: string, onNightPage = false): Recalled | null {
   const person = sim.people[personId];
   if (!person) return null;
   const since = sim.week - LINE_TUNING.callbackWeeks;
@@ -177,7 +328,7 @@ export function callBack(level: LineState, sim: SimState, personId: string, onNi
     const key = keyOf(personId, entry.week, entry.note);
     if (level.calledBack.includes(key)) continue;
     level.calledBack.push(key);
-    return CALLBACKS[entry.note]!.replaceAll('{name}', person.name);
+    return recall(personId, person.name, entry.note);
   }
   return null;
 }
@@ -188,7 +339,7 @@ export function callBack(level: LineState, sim: SimState, personId: string, onNi
  * level as called back.
  */
 // @spec LINE-RECAP-006
-export function recallInRecap(level: LineState, sim: SimState, engineers: readonly string[]): { personId: string; text: string } | null {
+export function recallInRecap(level: LineState, sim: SimState, engineers: readonly string[]): (Recalled & { personId: string }) | null {
   const since = sim.week - LINE_TUNING.callbackWeeks;
   let best: { personId: string; week: number; note: string } | null = null;
   for (const personId of [...engineers].sort(compareCodeUnits)) {
@@ -200,5 +351,5 @@ export function recallInRecap(level: LineState, sim: SimState, engineers: readon
   }
   if (!best) return null;
   level.calledBack.push(keyOf(best.personId, best.week, best.note));
-  return { personId: best.personId, text: CALLBACKS[best.note]!.replaceAll('{name}', sim.people[best.personId]!.name) };
+  return { personId: best.personId, ...recall(best.personId, sim.people[best.personId]!.name, best.note) };
 }

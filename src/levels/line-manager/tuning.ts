@@ -67,6 +67,8 @@ export const LINE_TUNING = {
 
   /** How many weeks back a memory can be brought up in a reaction. */
   callbackWeeks: 8,
+  /** Trust a memory brought up moves, up for one held for the player and down for one held against them (LINE-WORK-023). */
+  callbackTrust: 3,
   /** How far ahead the recap's watch line looks for a deadline, and how many weeks back it reads a cause or a project's pace. */
   watchWeeks: 4,
   /** Weeks a known want goes unserved before its engineer's card says so. */

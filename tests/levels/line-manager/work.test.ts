@@ -3,6 +3,7 @@ import { realContent } from '../../balance/harness';
 import { describe, expect, it } from 'vitest';
 import { PERSONALITIES } from '../../../src/personalities';
 import { CALLBACKS, LINE_TUNING, NAMES, WORK_KINDS, beginWeek, chooseMoment, setHabit, view, type LineState, type WorkItem } from '../../../src/levels/line-manager';
+import { recall } from '../../../src/levels/line-manager/callbacks';
 import { workChoices } from '../../../src/levels/line-manager/work';
 import type { Person, SimState } from '../../../src/sim';
 import { begin, choose, end, engineers, expectRefused, momentFor, patch, projects, quietRun, run, seeds, teamOf, withItem } from './fixtures';
@@ -460,8 +461,39 @@ describe('callbacks', () => {
     ]);
     const name = r.sim.people[r.who]!.name;
     const out = choose(r.level, r.sim, r.momentId, r.choiceId);
-    expect(out.reaction.endsWith(line('You argued for them in calibration', name))).toBe(true);
+    expect(out.reaction.endsWith(`${line('You argued for them in calibration', name)} ${name} trusts you more.`)).toBe(true);
     expect(out.reaction).not.toContain(line('Handled a night page alone', name));
+  });
+
+  // @spec LINE-WORK-023
+  it('moves the trust of someone whose memory comes back, up or down by how they hold it, and says so', () => {
+    const trustAfter = (note: string) => {
+      const r = remembering([{ note, weeksAgo: 1 }]);
+      const name = r.sim.people[r.who]!.name;
+      const plain = remembering([{ note: 'Took on a design review', weeksAgo: 1 }]);
+      const out = choose(r.level, r.sim, r.momentId, r.choiceId);
+      const base = choose(plain.level, plain.sim, plain.momentId, plain.choiceId);
+      return { name, reaction: out.reaction, delta: out.sim.people[r.who]!.trust - base.sim.people[r.who]!.trust };
+    };
+    const held = trustAfter('You signed off their hotel as an exception');
+    expect(held.delta).toBe(LINE_TUNING.callbackTrust);
+    expect(held.reaction.endsWith(`${held.name} trusts you more.`)).toBe(true);
+    const against = trustAfter('Had the same idea parked twice');
+    expect(against.delta).toBe(-LINE_TUNING.callbackTrust);
+    expect(against.reaction.endsWith(`${against.name} trusts you less.`)).toBe(true);
+    for (const note of ['Handled a night page alone', 'Rated partially meets on what they delivered', 'Talked about what they want from the job']) {
+      const neither = trustAfter(note);
+      expect(neither.delta, note).toBe(0);
+      expect(neither.reaction.endsWith(line(note, neither.name)), note).toBe(true);
+    }
+  });
+
+  // @spec LINE-WORK-023
+  it('marks each memory in the table at most one way', () => {
+    const marked = Object.keys(CALLBACKS).map((note) => { const e = recall('e1', 'Ada', note).effect; return e?.type === 'value' ? e.amount : 0; });
+    expect(marked.every((a) => [0, LINE_TUNING.callbackTrust, -LINE_TUNING.callbackTrust].includes(a))).toBe(true);
+    expect(marked.filter((a) => a > 0).length).toBeGreaterThan(50);
+    expect(marked.filter((a) => a < 0).length).toBeGreaterThan(40);
   });
 
   // @spec LINE-WORK-006
