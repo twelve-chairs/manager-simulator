@@ -9,6 +9,7 @@ Design: [line-manager-design.md](line-manager-design.md)
 - [x] **LINE-ORG-005**: No project or organization-scale programme name in the list of fictional names shall contain a team, group or division name from the list, so a project never reads as another unit's work.
 - [x] **LINE-ORG-003**: When runs are started from the same seed, the line manager level shall generate identical simulation and level states.
 - [x] **LINE-ORG-004**: The line manager level shall give every engineer it generates, at the start or on hiring, one personality from the personality catalogue.
+- [x] **LINE-ORG-006**: Whenever the line manager level starts a project, at the start of a run or later, it shall draw its scope between `projectScope`'s bounds, 80 and 140, and its deadline between `projectDeadlineWeeks`' bounds, 14 and 22 weeks after the week it starts, inclusive.
 
 ## Level parameters
 

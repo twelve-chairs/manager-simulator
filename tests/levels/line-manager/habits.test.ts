@@ -438,7 +438,11 @@ describe('ceremonies and growth focus', () => {
     const { level, sim } = quietRun(1);
     const a = engineers(sim)[0]!;
     const line = (r: { recap: { breather?: string } }) => r.recap.breather!;
-    let s = patch(sim, (st) => (st.people[a]!.stress = 70));
+    // Projects well inside their deadlines, so nothing but the breather moves their stress until a case below adds a cause.
+    let s = patch(sim, (st) => {
+      st.people[a]!.stress = 70;
+      for (const p of Object.values(st.projects)) p.deadlineWeek += 26;
+    });
     let l = habit(level, s, 'breather', a);
     let w = nextWeek(l, s);
     expect(line(w)).toMatch(/takes a few weeks to show/);

@@ -6,6 +6,9 @@ export const LINE_TUNING = {
   burnoutThreshold: 90,
   burnoutWeeks: 4,
   interviewsPerHire: 3,
+  /** Every project the level starts: its scope, and the weeks from its start to its deadline, inclusive (LINE-ORG-006). */
+  projectScope: [80, 140] as const,
+  projectDeadlineWeeks: [14, 22] as const,
   /** A starting project at or above this risk is the one at risk. */
   atRiskProjectRisk: 60,
   /** Upper edges of every band but the top one; a value below the first is band 0. */

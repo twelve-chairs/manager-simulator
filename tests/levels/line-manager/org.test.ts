@@ -57,6 +57,21 @@ describe('starting organization', () => {
     expect(new Set(taken).size).toBe(taken.length);
   });
 
+  // @spec LINE-ORG-006
+  it('starts every project with a scope of 80 to 140 and a deadline 14 to 22 weeks out, both bounds reached', () => {
+    const l = structuredClone(run(1).level);
+    const scopes = new Set<number>();
+    const weeks = new Set<number>();
+    for (let i = 0; i < 400; i++) {
+      const p = generateProject(l, [], 't1', 30, 10);
+      scopes.add(p.scope);
+      weeks.add(p.deadlineWeek - 30);
+    }
+    expect([Math.min(...scopes), Math.max(...scopes)]).toEqual([80, 140]);
+    expect([Math.min(...weeks), Math.max(...weeks)]).toEqual([14, 22]);
+    for (const seed of [1, 2, 3]) for (const p of Object.values(run(seed).sim.projects)) expect(p.deadlineWeek - p.startWeek).toBeGreaterThanOrEqual(14);
+  });
+
   // @spec LINE-ORG-003
   it('generates identical states from the same seed', () => {
     expect(run(7)).toEqual(run(7));

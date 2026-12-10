@@ -92,16 +92,17 @@ export function generatePerson(level: LineState, taken: readonly string[]): NewP
   };
 }
 
+// @spec LINE-ORG-006
 export function generateProject(level: LineState, taken: readonly string[], teamId: string, week: number, risk: number): NewProject {
   level.counters.project += 1;
   return {
     id: `pr${level.counters.project}`,
     name: unusedName(level, NAMES.projects, taken),
     teamId,
-    scope: randomInt(level, 80, 140),
+    scope: randomInt(level, LINE_TUNING.projectScope[0], LINE_TUNING.projectScope[1]),
     risk,
     techDebt: randomInt(level, 10, 50),
-    deadlineWeek: week + randomInt(level, 20, 32),
+    deadlineWeek: week + randomInt(level, LINE_TUNING.projectDeadlineWeeks[0], LINE_TUNING.projectDeadlineWeeks[1]),
   };
 }
 
