@@ -51,10 +51,8 @@ export const LINE_TUNING = {
     // A normal week's routine (1:1s, ceremonies, signing approvals) costs little; effort beyond it is what wears the player down.
     // The simulation keeps whole numbers, so these per-item costs are added up per habit before they apply.
     oneOnOneStress: 0.4,
-    /** Player stress per routine item signed personally. */
-    approvalStress: 0.25,
-    /** An engineer's stress per routine item they sign. */
-    signerStress: 1,
+    /** Stress per routine item signed, the player's or the engineer's who signs it: the same, so the habit trades one for the other. */
+    approvalStress: 1,
     ceremoniesMotivation: 1,
     ceremoniesStress: 1,
     lightCeremoniesRisk: 3,

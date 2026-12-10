@@ -114,7 +114,7 @@ function signApprovals({ s, sim, effects, recap, signed }: WeekEnd) {
   }
   if (!signer) return;
   for (const item of able) {
-    effects.push(personEffect(signer, 'stress', t.signerStress, approvals, { serves: ['autonomy'] }));
+    effects.push(personEffect(signer, 'stress', t.approvalStress, approvals, { serves: ['autonomy'] }));
     signed.add(item.id);
   }
   const n = beyond.length;

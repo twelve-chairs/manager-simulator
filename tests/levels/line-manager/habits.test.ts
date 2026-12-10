@@ -278,6 +278,23 @@ describe('routine approvals', () => {
     expect(ended.sim.player.stress).toBeGreaterThan(without.sim.player.stress);
   });
 
+  // @spec LINE-HABIT-013, LINE-HABIT-014
+  it('costs the player as much per approval as it costs an engineer who signs it', () => {
+    const { level, sim } = quietRun(1);
+    const [a] = engineers(sim) as [string];
+    // Stressed enough that the week's rest and 1:1s cannot take anyone to zero, so the difference is the approvals alone.
+    const s = patch(sim, (st) => { st.player.stress = 50; st.people[a]!.stress = 50; Object.assign(st.people[a]!, { skill: 90 }); });
+    const p = { kind: 'project' as const, id: projects(sim)[0]! };
+    const items = (l: typeof level) => withItem(withItem(l, { kind: 'approval', subject: p, difficulty: 10, lastWeek: 0, id: 'x1' }).level, { kind: 'approval', subject: p, difficulty: 10, lastWeek: 0, id: 'x2' }).level;
+    const none = end(begin(level, s), s);
+    const mine = end(begin(items(level), s), s);
+    const theirs = end(begin(items(habit(level, s, 'approvals', a)), s), s);
+    const noneTheirs = end(begin(habit(level, s, 'approvals', a), s), s);
+    const playerCost = mine.sim.player.stress - none.sim.player.stress;
+    expect(playerCost).toBe(2 * LINE_TUNING.habits.approvalStress);
+    expect(theirs.sim.people[a]!.stress - noneTheirs.sim.people[a]!.stress).toBe(playerCost);
+  });
+
   // @spec LINE-HABIT-014
   it('has a named engineer sign what their skill band reaches, serving autonomy, and brings the rest to you', () => {
     let { level, sim } = quietRun(1);
@@ -287,7 +304,6 @@ describe('routine approvals', () => {
     const p = { kind: 'project' as const, id: projects(sim)[0]! };
     level = habit(level, s, 'approvals', a);
     level = withItem(level, { kind: 'approval', subject: p, difficulty: 55, lastWeek: 0, id: 'within' }).level;
-    // Four, since a quarter point each is summed for the week before it applies.
     for (const id of ['b1', 'b2', 'b3', 'b4']) level = withItem(level, { kind: 'approval', subject: p, difficulty: 90, lastWeek: 0, id }).level;
     const ended = end(begin(level, s), s);
     const alone = end(begin(withItem(habit(quietRun(1).level, s, 'approvals', a), { kind: 'approval', subject: p, difficulty: 55, lastWeek: 0, id: 'within' }).level, s), s);
