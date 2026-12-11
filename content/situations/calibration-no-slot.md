@@ -41,13 +41,13 @@ choices:
         aftermath: "{engineer} takes it quietly. \"At least you told me before the letter did.\""
         debrief: "Sometimes the curve wins. Telling someone yourself, with the reason, keeps the trust a letter would cost."
   - id: argue
-    label: "Bring {engineer}'s work to the room and argue for an exception: it costs standing, and the room won't grant one at the next calibration"
+    label: "Bring {engineer}'s work to the room and argue for an exception: it costs standing, and the room won't grant another for a year"
     availableIf:
       all:
-        - { presented: calibration, choice: both, withinWeeks: 20, is: 0 }
-        - { presented: calibration, choice: both-again, withinWeeks: 20, is: 0 }
-        - { presented: calibration-no-slot, choice: argue, withinWeeks: 20, is: 0 }
-        - { presented: calibration-no-slot, choice: argue-again, withinWeeks: 20, is: 0 }
+        - { presented: calibration, choice: both, withinWeeks: 40, is: 0 }
+        - { presented: calibration, choice: both-again, withinWeeks: 40, is: 0 }
+        - { presented: calibration-no-slot, choice: argue, withinWeeks: 40, is: 0 }
+        - { presented: calibration-no-slot, choice: argue-again, withinWeeks: 40, is: 0 }
     outcomes:
       - id: exception
         when: { value: player.reputation, atLeast: 80 }
@@ -67,15 +67,15 @@ choices:
           - { type: value, target: player, field: stress, amount: 4 }
         aftermath: "The room hears you out and holds the curve. {engineer} is rated solid, and knows you tried."
         debrief: "Arguing for an exception without the standing for one costs you a little, and changes nothing but how {engineer} sees you."
-  # After an argument at the last calibration, the room grants no exception: arguing anyway costs and changes nothing.
+  # After an argument in calibration this year, the room grants no exception: arguing anyway costs and changes nothing.
   - id: argue-again
-    label: "Argue for an exception anyway: you argued at the last calibration, and the room won't grant one this time"
+    label: "Argue for an exception anyway: you argued in calibration this year, and the room won't grant one this time"
     availableIf:
       any:
-        - { presented: calibration, choice: both, withinWeeks: 20, atLeast: 1 }
-        - { presented: calibration, choice: both-again, withinWeeks: 20, atLeast: 1 }
-        - { presented: calibration-no-slot, choice: argue, withinWeeks: 20, atLeast: 1 }
-        - { presented: calibration-no-slot, choice: argue-again, withinWeeks: 20, atLeast: 1 }
+        - { presented: calibration, choice: both, withinWeeks: 40, atLeast: 1 }
+        - { presented: calibration, choice: both-again, withinWeeks: 40, atLeast: 1 }
+        - { presented: calibration-no-slot, choice: argue, withinWeeks: 40, atLeast: 1 }
+        - { presented: calibration-no-slot, choice: argue-again, withinWeeks: 40, atLeast: 1 }
     outcomes:
       - id: no-exception
         effects:

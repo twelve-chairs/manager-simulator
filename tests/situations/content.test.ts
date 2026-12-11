@@ -579,7 +579,7 @@ describe('the room remembers', () => {
   it('offers the argument again with a label that says the player argued last time, at a band more', () => {
     const content = realContent();
     const { sim } = startRun(1);
-    const at = (reputation: number) => patch(sim, (s) => Object.assign(s, { week: 40 }, { player: { ...s.player, reputation } }));
+    const at = (reputation: number) => patch(sim, (s) => Object.assign(s, { week: 60 }, { player: { ...s.player, reputation } }));
     const argued = (situationId: string, choiceId: string, week: number) => ({ ...createEngine(1), debriefs: [{ week, situationId, bindings: {}, status: 'resolved' as const, choiceId }] });
     const ctx = (reputation: number, engine = createEngine(1)) => ({ sim: at(reputation), engine, bindings: {}, kinds: {} });
     const choice = (id: string, c: string) => content.find((x) => x.id === id)!.choices.find((x) => x.id === c)!;
@@ -589,7 +589,8 @@ describe('the room remembers', () => {
       return evaluateCondition(o.when!, ctx(reputation));
     };
     // Who argued last time gets the "again" choice, whichever scene the argument was in; nobody else does.
-    for (const last of [argued('calibration', 'both', 27), argued('calibration-no-slot', 'argue', 27), argued('calibration', 'both-again', 27), argued('calibration-no-slot', 'argue-again', 27)]) {
+    // A year's memory: the calibration with a top slot before last, 26 weeks ago, still counts.
+    for (const last of [argued('calibration', 'both', 34), argued('calibration-no-slot', 'argue', 47), argued('calibration', 'both-again', 34), argued('calibration-no-slot', 'argue-again', 47)]) {
       expect(offered('calibration', 'both', last)).toBe(false);
       expect(offered('calibration', 'both-again', last)).toBe(true);
       expect(offered('calibration-no-slot', 'argue', last)).toBe(false);
@@ -599,13 +600,14 @@ describe('the room remembers', () => {
     expect(offered('calibration', 'both-again')).toBe(false);
     // Long enough ago, the room has moved on.
     expect(offered('calibration', 'both', argued('calibration', 'both', 10))).toBe(true);
+    expect(offered('calibration', 'both-again', argued('calibration', 'both', 10))).toBe(false);
     // A band more: good holds the first time, excellent the second; an exception not at all the second time.
     expect(wins('calibration', 'both', 'both-held', 65)).toBe(true);
     expect(wins('calibration', 'both-again', 'both-held', 65)).toBe(false);
     expect(wins('calibration', 'both-again', 'both-held', 85)).toBe(true);
     expect(wins('calibration-no-slot', 'argue', 'exception', 85)).toBe(true);
     expect(choice('calibration-no-slot', 'argue-again').outcomes.map((o) => o.id)).toEqual(['no-exception']);
-    for (const [id, c] of [['calibration', 'both-again'], ['calibration-no-slot', 'argue-again']] as const) expect(choice(id, c).label, c).toMatch(/you argued at the last calibration/);
+    for (const [id, c] of [['calibration', 'both-again'], ['calibration-no-slot', 'argue-again']] as const) expect(choice(id, c).label, c).toMatch(/you argued in calibration this year/);
     // arguing again costs twice the reputation of the usual argument, outcome for outcome
     const reputation = (id: string, c: string, outcome: string) =>
       choice(id, c).outcomes.find((o) => o.id === outcome)!.effects.filter((e) => e.type === 'value' && (e as { target: string }).target === 'player' && (e as { field: string }).field === 'reputation').reduce((n, e) => n + (e as { amount: number }).amount, 0);

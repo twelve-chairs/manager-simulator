@@ -53,15 +53,15 @@ choices:
           - { type: value, target: player, field: stress, amount: 2 }
         aftermath: "The room takes your pick. {other} gets the top rating; {engineer} gets a solid one, and will work out why."
         debrief: "When the curve leaves one slot, choosing is the job. Whoever you don't choose deserves to hear it from you, with the reason."
-  # Arguing for both: good holds, unless the player argued at the last calibration, when the room asks for excellent.
+  # Arguing for both: good holds, unless the player argued in calibration this year, when the room asks for excellent.
   - id: both
-    label: "Argue that both earned it: it costs standing, and at the next calibration the room will hold such an argument only for an excellent reputation"
+    label: "Argue that both earned it: it costs standing, and for a year the room will hold such an argument only for an excellent reputation"
     availableIf:
       all:
-        - { presented: calibration, choice: both, withinWeeks: 20, is: 0 }
-        - { presented: calibration, choice: both-again, withinWeeks: 20, is: 0 }
-        - { presented: calibration-no-slot, choice: argue, withinWeeks: 20, is: 0 }
-        - { presented: calibration-no-slot, choice: argue-again, withinWeeks: 20, is: 0 }
+        - { presented: calibration, choice: both, withinWeeks: 40, is: 0 }
+        - { presented: calibration, choice: both-again, withinWeeks: 40, is: 0 }
+        - { presented: calibration-no-slot, choice: argue, withinWeeks: 40, is: 0 }
+        - { presented: calibration-no-slot, choice: argue-again, withinWeeks: 40, is: 0 }
     outcomes:
       - id: both-held
         when: { value: player.reputation, atLeast: 60 }
@@ -87,13 +87,13 @@ choices:
         aftermath: "The room hears you out, then gives neither the top rating. {engineer} and {other} both know you tried."
         debrief: "Arguing for everyone can leave you with no one. Without the standing to win both, the room settles it, and both lose."
   - id: both-again
-    label: "Argue that both earned it again: you argued at the last calibration, so the room will hold both only for an excellent reputation"
+    label: "Argue that both earned it again: you argued in calibration this year, so the room will hold both only for an excellent reputation"
     availableIf:
       any:
-        - { presented: calibration, choice: both, withinWeeks: 20, atLeast: 1 }
-        - { presented: calibration, choice: both-again, withinWeeks: 20, atLeast: 1 }
-        - { presented: calibration-no-slot, choice: argue, withinWeeks: 20, atLeast: 1 }
-        - { presented: calibration-no-slot, choice: argue-again, withinWeeks: 20, atLeast: 1 }
+        - { presented: calibration, choice: both, withinWeeks: 40, atLeast: 1 }
+        - { presented: calibration, choice: both-again, withinWeeks: 40, atLeast: 1 }
+        - { presented: calibration-no-slot, choice: argue, withinWeeks: 40, atLeast: 1 }
+        - { presented: calibration-no-slot, choice: argue-again, withinWeeks: 40, atLeast: 1 }
     outcomes:
       - id: both-held
         when: { value: player.reputation, atLeast: 80 }
