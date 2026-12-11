@@ -875,3 +875,133 @@ describe('offers that differ', () => {
     expect(shown(rewrite).text).toContain(rewrite.sim.people[b!]!.name);
   });
 });
+
+describe('the player leaning on the same answer', () => {
+  const R = LINE_TUNING.repeat;
+  type Answers = { smaller: number[]; self: number[] };
+  /** A work moment of the kind, made with the player's earlier answers given as weeks before this one. */
+  function after(kind: 'designReview' | 'customerRequest', ago: { smaller?: number[]; self?: number[] }) {
+    const q = quietRun(1);
+    const sim = patch(q.sim, (s) => {
+      s.projects[project(s).id]!.techDebt = 0;
+      s.player.reputation = 50;
+      s.player.stress = 20;
+    });
+    const made = withItem(q.level, { kind, subject: project(sim), size: WORK_KINDS[kind].size, difficulty: 95, lastWeek: sim.week + 2 });
+    const ownAnswers: Answers = { smaller: (ago.smaller ?? []).map((n) => sim.week - n), self: (ago.self ?? []).map((n) => sim.week - n) };
+    const level = begin({ ...made.level, ownAnswers }, sim);
+    return { level, sim, m: momentFor(level, made.id) };
+  }
+  const label = (m: { choices: { id: string; label: string }[] }, id: string) => m.choices.find((c) => c.id === id)!.label;
+  const answers = (l: LineState) => l.ownAnswers;
+
+  // @spec LINE-WORK-024
+  it('records the week of a smaller change and of work done yourself, and nothing for pushing back or routine work', () => {
+    const a = after('customerRequest', {});
+    expect(answers(choose(a.level, a.sim, a.m.id, 'smaller').level)!.smaller).toEqual([a.sim.week]);
+    const b = after('designReview', {});
+    expect(answers(choose(b.level, b.sim, b.m.id, 'self').level)!.self).toEqual([b.sim.week]);
+    const c = after('customerRequest', {});
+    const pushed = answers(choose(c.level, c.sim, c.m.id, 'pushBack').level);
+    expect(pushed?.smaller ?? []).toEqual([]);
+    expect(pushed?.self ?? []).toEqual([]);
+    // A routine review the team takes is not the player's answer.
+    const r = oneReview(20, (s) => (s.projects[project(s).id]!.techDebt = 0));
+    expect(Object.keys(r.level.routineWork)).toHaveLength(1);
+    const ended = end(r.level, r.sim).level;
+    expect(answers(ended)?.self ?? []).toEqual([]);
+  });
+
+  // @spec LINE-WORK-024
+  it('records doing a pile of design reviews yourself as one answer', () => {
+    const q = quietRun(1);
+    const p = projects(q.sim)[0]!;
+    const sim = patch(q.sim, (s) => {
+      for (const id of engineers(s)) Object.assign(s.people[id]!, { stress: 70, skill: 70 });
+      s.projects[p]!.techDebt = 20;
+    });
+    let level = q.level;
+    for (let i = 0; i < 3; i++) level = withItem(level, { kind: 'designReview', subject: { kind: 'project', id: p }, size: 5, difficulty: 50, lastWeek: sim.week + 2 }).level;
+    level = begin(level, sim);
+    const pile = level.moments.find((m) => m.kind === 'work')!;
+    expect(answers(choose(level, sim, pile.id, 'self').level)!.self).toEqual([sim.week]);
+  });
+
+  // @spec LINE-WORK-025
+  it('names a third smaller change in the window on its label, and only then', () => {
+    expect(label(after('customerRequest', { smaller: [1] }).m, 'smaller')).toBe('Offer a smaller change');
+    expect(label(after('customerRequest', { smaller: [1, R.weeks + 1] }).m, 'smaller')).toBe('Offer a smaller change');
+    expect(label(after('customerRequest', { smaller: [1, 3] }).m, 'smaller')).toBe(`Offer a smaller change: your third in ${R.weeks} weeks, and customers have noticed`);
+    expect(label(after('customerRequest', { smaller: [1, 2, 3] }).m, 'smaller')).toBe(`Offer a smaller change: your fourth in ${R.weeks} weeks, and customers have noticed`);
+  });
+
+  // @spec LINE-WORK-026
+  it('costs a repeated smaller change as much as letting the request expire, and the customer goes over your head', () => {
+    const { level, sim, m } = after('customerRequest', { smaller: [1, 3] });
+    const r = choose(level, sim, m.id, 'smaller');
+    expect(r.sim.player.reputation).toBe(50 + LINE_TUNING.expiry.customerRequestReputation);
+    expect(r.sim.player.stress).toBe(sim.player.stress);
+    for (const pid of engineers(sim)) expect(r.sim.people[pid]!.stress).toBe(sim.people[pid]!.stress);
+    expect(r.level.items).toEqual([]);
+    expect(r.reaction).toMatch(/over your head/);
+  });
+
+  // @spec LINE-WORK-026, LINE-WORK-029
+  it('charges what the label showed when the moment was made, not answers given since', () => {
+    const c = after('customerRequest', { smaller: [1] });
+    const later = { ...c.level, ownAnswers: { smaller: [c.sim.week - 1, c.sim.week], self: [] } } as LineState;
+    expect(choose(later, c.sim, c.m.id, 'smaller').sim.player.reputation).toBe(50 - LINE_TUNING.smallerChange.reputation);
+    const fresh = after('designReview', {});
+    const base = choose(fresh.level, fresh.sim, fresh.m.id, 'self').sim.player.stress;
+    const d = after('designReview', { self: [1] });
+    const since = { ...d.level, ownAnswers: { smaller: [], self: [d.sim.week - 1, d.sim.week] } } as LineState;
+    expect(choose(since, d.sim, d.m.id, 'self').sim.player.stress).toBe(base);
+  });
+
+  // @spec LINE-WORK-027
+  it('has the customer mention a second smaller change', () => {
+    const first = after('customerRequest', {});
+    expect(choose(first.level, first.sim, first.m.id, 'smaller').reaction).not.toMatch(/second time/);
+    const second = after('customerRequest', { smaller: [2] });
+    const r = choose(second.level, second.sim, second.m.id, 'smaller');
+    expect(r.reaction).toMatch(/second time they[’']ve had half/);
+    expect(r.sim.player.reputation).toBe(50 - LINE_TUNING.smallerChange.reputation);
+  });
+
+  // @spec LINE-WORK-028
+  it('names a third piece of work done yourself on its label, counting design reviews and customer requests together', () => {
+    expect(label(after('designReview', { self: [1] }).m, 'self')).toBe('Do it yourself');
+    expect(label(after('designReview', { self: [1, 2] }).m, 'self')).toBe(`Do it yourself: your third in ${R.weeks} weeks`);
+    expect(label(after('customerRequest', { self: [1, 2] }).m, 'self')).toBe(`Do it yourself: your third in ${R.weeks} weeks`);
+  });
+
+  // @spec LINE-WORK-029
+  it('raises your stress by the repeat stress on top of the work when you do it yourself again', () => {
+    const fresh = after('designReview', {});
+    const base = choose(fresh.level, fresh.sim, fresh.m.id, 'self').sim.player.stress;
+    const again = after('designReview', { self: [1, 2] });
+    expect(choose(again.level, again.sim, again.m.id, 'self').sim.player.stress).toBe(base + R.stress);
+  });
+
+  // @spec LINE-WORK-028, LINE-WORK-029
+  it('names and charges a pile of design reviews done yourself again once', () => {
+    const pile = (self: number[]) => {
+      const q = quietRun(1);
+      const p = projects(q.sim)[0]!;
+      const sim = patch(q.sim, (s) => {
+        for (const id of engineers(s)) Object.assign(s.people[id]!, { stress: 70, skill: 70 });
+        s.projects[p]!.techDebt = 20;
+        s.player.stress = 10;
+      });
+      let level = q.level;
+      for (let i = 0; i < 3; i++) level = withItem(level, { kind: 'designReview', subject: { kind: 'project', id: p }, size: 5, difficulty: 50, lastWeek: sim.week + 2 }).level;
+      level = begin({ ...level, ownAnswers: { smaller: [], self: self.map((n) => sim.week - n) } }, sim);
+      return { level, sim, m: level.moments.find((m) => m.kind === 'work')! };
+    };
+    const fresh = pile([]);
+    const again = pile([1, 2]);
+    expect(label(again.m, 'self')).toBe(`Do them all yourself: your third in ${R.weeks} weeks`);
+    const cost = (x: ReturnType<typeof pile>) => choose(x.level, x.sim, x.m.id, 'self').sim.player.stress - x.sim.player.stress;
+    expect(cost(again)).toBe(cost(fresh) + R.stress);
+  });
+});

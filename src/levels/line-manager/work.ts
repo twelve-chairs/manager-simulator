@@ -2,7 +2,7 @@ import type { ChangeLogEntry, Effect, SimState } from '../../sim';
 import { WANT_WORDS, band, playerEffect, personEffect, projectEffect, random, randomInt, rule, subjectValid, teamEngineers, teamProjects, weeksWithout, workServes } from './core';
 import { ACCEPT_INTAKE, DELEGATE, HABIT_CAUSE, INTERVIEW, LINE_TUNING, ON_CALL, PAY_DOWN, ROLL_BACK, WORK_KINDS } from './tuning';
 import { countStress } from './stress';
-import type { LevelProgressCause, LineState, MomentChoice, StressCause, WorkItem, WorkKind } from './types';
+import type { LevelProgressCause, LineState, MomentChoice, OwnAnswer, StressCause, WorkItem, WorkKind } from './types';
 
 const EXPIRED_RULE = 'line-manager.work-expired';
 const FELL_SHORT_RULE = 'line-manager.work-fell-short';
@@ -171,11 +171,11 @@ function leastStressed(sim: SimState, ids: string[]): string | undefined {
 
 /** The trade a kind of work allows, which who takes it does not settle: paying down debt, or a smaller change. */
 // @spec LINE-WORK-008, LINE-WORK-010
-function trade(sim: SimState, item: WorkItem): MomentChoice[] {
+function trade(level: LineState, sim: SimState, item: WorkItem): MomentChoice[] {
   if (item.kind === 'designReview' && item.subject.kind === 'project' && band(sim.projects[item.subject.id]?.techDebt ?? 0) >= LINE_TUNING.payDown.band) {
     return [{ id: 'payDown', label: 'Fix the debt it touches first' }];
   }
-  if (item.kind === 'customerRequest') return [{ id: 'smaller', label: 'Offer a smaller change' }];
+  if (item.kind === 'customerRequest') return [{ id: 'smaller', label: ownLabel(level, sim, 'smaller', 'Offer a smaller change') }];
   return [];
 }
 
@@ -199,6 +199,31 @@ export function repeatAsks(sim: SimState, id: string, item: WorkItem): number {
   const note = `Took on a ${WORK_LABELS[item.kind]}`;
   const n = (sim.people[id]?.history ?? []).filter((h) => h.note === note && sim.week - h.week < R.weeks).length;
   return n >= R.count ? n : 0;
+}
+
+/** How many times the player gave this answer in the last `repeat.weeks` weeks. */
+export function ownAnswersLately(level: LineState, sim: SimState, answer: OwnAnswer): number {
+  return (level.ownAnswers?.[answer] ?? []).filter((w) => sim.week - w < LINE_TUNING.repeat.weeks).length;
+}
+
+/** How many times the player gave this answer lately, when that is enough that one more counts as leaning on it; zero otherwise. */
+// @spec LINE-WORK-025, LINE-WORK-028
+export function ownRepeats(level: LineState, sim: SimState, answer: OwnAnswer): number {
+  const n = ownAnswersLately(level, sim, answer);
+  return n >= LINE_TUNING.repeat.count ? n : 0;
+}
+
+/** A choice's label with how often the player gave that answer lately, once it counts as leaning on it. */
+export function ownLabel(level: LineState, sim: SimState, answer: OwnAnswer, label: string): string {
+  const n = ownRepeats(level, sim, answer);
+  if (!n) return label;
+  const tail = answer === 'smaller' ? ', and customers have noticed' : '';
+  return `${label}: your ${ORDINALS[n] ?? `${n + 1}th`} in ${LINE_TUNING.repeat.weeks} weeks${tail}`;
+}
+
+/** The player's answers a moment made now counts as leaned on. */
+export function repeatedAnswers(level: LineState, sim: SimState, choices: readonly MomentChoice[]): OwnAnswer[] {
+  return (['smaller', 'self'] as const).filter((a) => choices.some((c) => c.id === a) && ownRepeats(level, sim, a) > 0);
 }
 
 /** Weeks an engineer has waited for what this work would give them, when it would: work that wears on them gives nothing. */
@@ -238,9 +263,9 @@ export function workChoices(level: LineState, sim: SimState, item: WorkItem): Mo
     .filter((id) => id !== safe && id !== stretch && band(sim.people[id]!.stress) < 3 && waitedFor(level, sim, id, item) !== undefined)
     .sort((a, b) => waitedFor(level, sim, b, item)! - waitedFor(level, sim, a, item)! || (a < b ? -1 : 1))[0];
   return [
-    { id: 'self', label: 'Do it yourself' },
+    { id: 'self', label: ownLabel(level, sim, 'self', 'Do it yourself') },
     ...[safe, stretch, waiting].filter((id): id is string => id !== undefined).map((id) => ({ id: `give:${id}`, label: giveLabel(level, sim, id, item) })),
-    ...trade(sim, item),
+    ...trade(level, sim, item),
     { id: 'pushBack', label: 'Push back' },
   ];
 }

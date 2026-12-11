@@ -57,7 +57,12 @@ export interface LevelMoment {
   status: 'open' | 'answered' | 'waited';
   /** What happened, once answered or let wait. */
   outcome?: string;
+  /** The player's answers this moment counted as leaned on when it was made, so the cost follows what its label said. */
+  repeated?: OwnAnswer[];
 }
+
+/** The player's own answers to work moments the level counts: a smaller change, or work done yourself. */
+export type OwnAnswer = 'smaller' | 'self';
 
 export type GoalKind = 'shipOnTime' | 'onSchedule' | 'keepEveryone' | 'growSomeone' | 'lowerStress';
 
@@ -130,6 +135,8 @@ export interface LineState {
   reviewAnswered?: Record<string, { week: number; band: number }>;
   /** The week the player last answered a customer request other than by pushing back. */
   requestAnswered?: number;
+  /** The weeks the player offered a smaller change, and did a design review or customer request themselves. */
+  ownAnswers?: Record<OwnAnswer, number[]>;
   /** Project id to the week of its last check-in moment. */
   checkIns: Record<string, number>;
   /** For each project in trouble, the check-ins it has had in a row since it was last out of trouble. */

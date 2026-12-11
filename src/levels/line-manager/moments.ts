@@ -4,8 +4,8 @@ import { RATING_WORDS, action, band, calmRisk, generatePerson, generateProject, 
 import { breatherOf } from './habits';
 import { reaction } from './reactions';
 import { ACCEPT_INTAKE, CHECK_IN, DECLINE_INTAKE, DELEGATE, DO_IT_YOURSELF, FINAL_EVALUATION, INTERVIEW, LINE_TUNING, MOMENT_KINDS, ON_CALL, PAY_DOWN, ROLL_BACK, SMALLER_CHANGE } from './tuning';
-import { FELL_SHORT, WORK_LABELS, consequence, longestWaiting, repeatAsks, tallyProgress, workChoices } from './work';
-import type { ChoiceResult, LevelMoment, LevelResult, LineState, MomentChoice, WorkItem } from './types';
+import { FELL_SHORT, WORK_LABELS, consequence, longestWaiting, ownAnswersLately, ownLabel, repeatAsks, repeatedAnswers, tallyProgress, workChoices } from './work';
+import type { ChoiceResult, LevelMoment, LevelResult, LineState, MomentChoice, OwnAnswer, WorkItem } from './types';
 
 /** The engineer the night pages habit puts on call this week, if any. */
 // @spec LINE-HABIT-011
@@ -111,6 +111,18 @@ function choosePiling(level: LineState, sim: SimState, momentId: string, choiceI
     said.push(r.reaction);
   }
   l.moments = l.moments.filter((m) => !m.id.startsWith(`${momentId}:`));
+  // The pile is one answer: recorded once, and leaned on, charged the repeat stress once.
+  // @spec LINE-WORK-024, LINE-WORK-029
+  l.ownAnswers = level.ownAnswers;
+  if (choiceId === 'self') {
+    recordAnswer(l, s.week, 'self');
+    if (batch.repeated?.includes('self')) {
+      const applied = applyEffects(s, [playerEffect('stress', LINE_TUNING.repeat.stress, action(DO_IT_YOURSELF))]);
+      if (!applied.ok) return { ok: false, error: `the simulation rejected the choice: ${applied.error.message}` };
+      s = applied.state;
+      log.push(...applied.log);
+    }
+  }
   const done = l.moments.find((m) => m.id === momentId)!;
   done.status = 'answered';
   done.outcome = said.join(' ');
@@ -287,7 +299,8 @@ function addPilingReviews(b: WeekBuilder) {
     return able.length > 0 && able.every((id) => band(sim.people[id]!.stress) >= STRAINED);
   });
   if (piling.length < 2 || b.room <= 0) return;
-  b.make({ kind: 'work', ref: piling[0]!.id, refs: piling.map((i) => i.id), day: 0, time: 'morning', choices: structuredClone(PILING_CHOICES) });
+  const choices = PILING_CHOICES.map((c) => (c.id === 'self' ? { ...c, label: ownLabel(s, sim, 'self', c.label) } : { ...c }));
+  b.make({ kind: 'work', ref: piling[0]!.id, refs: piling.map((i) => i.id), day: 0, time: 'morning', choices, repeated: repeatedAnswers(s, sim, choices) });
   for (const item of piling) b.covered.add(item.id);
 }
 
@@ -297,7 +310,8 @@ function addWork(b: WeekBuilder) {
   work.forEach((item, i) => {
     const day = Math.min(4, Math.floor((i * 5) / work.length));
     const firstThatDay = i === 0 || Math.floor(((i - 1) * 5) / work.length) !== day;
-    b.make({ kind: 'work', ref: item.id, day, time: firstThatDay ? 'morning' : 'afternoon', choices: workChoices(b.s, b.sim, item) });
+    const choices = workChoices(b.s, b.sim, item);
+    b.make({ kind: 'work', ref: item.id, day, time: firstThatDay ? 'morning' : 'afternoon', choices, repeated: repeatedAnswers(b.s, b.sim, choices) });
   });
 }
 
@@ -431,14 +445,29 @@ function pickOnCall({ s, sim, moment, choiceId, effects }: Pick, item: WorkItem,
 
 type WorkPick = (c: Pick, item: WorkItem, thing: string) => Picked;
 
-const pickSelf: WorkPick = ({ effects }, item, thing) => {
-  effects.push(playerEffect('stress', Math.round(item.size * LINE_TUNING.work.selfStressPerSize), action(DO_IT_YOURSELF)));
+/** Records a smaller change, or work done yourself, in the week it was given. Mutates `s`. */
+// @spec LINE-WORK-024
+function recordAnswer(s: LineState, week: number, answer: OwnAnswer) {
+  const own = s.ownAnswers ?? { smaller: [], self: [] };
+  s.ownAnswers = { ...own, [answer]: [...own[answer].filter((w) => week - w < LINE_TUNING.repeat.weeks), week] };
+}
+
+// @spec LINE-WORK-029
+const pickSelf: WorkPick = ({ s, sim, moment, effects }, item, thing) => {
+  const again = moment.repeated?.includes('self') ? LINE_TUNING.repeat.stress : 0;
+  effects.push(playerEffect('stress', Math.round(item.size * LINE_TUNING.work.selfStressPerSize) + again, action(DO_IT_YOURSELF)));
+  recordAnswer(s, sim.week, 'self');
   return said(reaction('self', thing));
 };
 
-const pickSmaller: WorkPick = ({ effects }, _item, thing) => {
-  effects.push(playerEffect('reputation', -LINE_TUNING.smallerChange.reputation, action(SMALLER_CHANGE)));
-  return said(reaction('smaller', thing));
+// @spec LINE-WORK-026, LINE-WORK-027
+const pickSmaller: WorkPick = ({ s, sim, moment, effects }, _item, thing) => {
+  const leaned = moment.repeated?.includes('smaller') ?? false;
+  const before = ownAnswersLately(s, sim, 'smaller');
+  const cost = leaned ? -LINE_TUNING.expiry.customerRequestReputation : LINE_TUNING.smallerChange.reputation;
+  effects.push(playerEffect('reputation', -cost, action(SMALLER_CHANGE)));
+  recordAnswer(s, sim.week, 'smaller');
+  return said(reaction(leaned ? 'smallerOverHead' : before > 0 ? 'smallerAgain' : 'smaller', thing));
 };
 
 /** Hands the work to an engineer, a stretch when it is harder than their skill. */

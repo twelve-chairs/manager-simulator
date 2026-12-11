@@ -230,8 +230,9 @@ function soundWork(seen: Seen, m: Moment, rested: boolean): string {
   const able = givable.find((p) => (m.difficulty === undefined || p.skill >= m.difficulty) && p.stress <= OKAY);
   if (able) return `give:${able.id}`;
   if (rested) return 'self';
-  // Tired, with no one able: the customer can take part of what they asked.
-  if (has(m, 'smaller')) return 'smaller';
+  // Tired, with no one able: the customer can take part of what they asked, unless the label says customers have noticed.
+  const smaller = m.choices.find((c) => c.id === 'smaller');
+  if (smaller && !/customers have noticed/.test(smaller.label)) return 'smaller';
   // Tired, with no one able: a stretch for someone with room lands part of the consequence; pushing back lands all of it.
   const stretch = givable.find((p) => p.stress <= OKAY);
   return stretch ? `give:${stretch.id}` : 'pushBack';
