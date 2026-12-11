@@ -38,6 +38,15 @@ choices:
   - id: go
     label: "Send {engineer}, and let {project} wait a day"
     outcomes:
+      - id: saw-late
+        when: { value: project.weeksToDeadline, atMost: 3 }
+        effects:
+          - { type: value, target: engineer, field: motivation, amount: 4, wantTags: { serves: [growth, recognition] }, historyNote: Went to see a customer use the product }
+          - { type: value, target: engineer, field: skill, amount: 1 }
+          - { type: value, target: project, field: progress, amount: -3 }
+          - { type: value, target: project, field: risk, amount: 3 }
+        aftermath: "{engineer} comes back full of ideas, a day behind on {project} in its last weeks."
+        debrief: "A day at a customer is cheap in a calm month. In a project's last weeks it is a day off the date; going yourself would have kept it."
       - id: saw
         effects:
           - { type: value, target: engineer, field: motivation, amount: 4, wantTags: { serves: [growth, recognition] }, historyNote: Went to see a customer use the product }

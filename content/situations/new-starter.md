@@ -69,4 +69,4 @@ choices:
         debrief: "A named buddy is the cheapest onboarding there is; it costs the buddy a little time and pays back for months."
 ---
 
-{newcomer} is new on the team. Their laptop works; their calendar is empty.
+{newcomer} joined the team this month. Their laptop works; their calendar is still empty.

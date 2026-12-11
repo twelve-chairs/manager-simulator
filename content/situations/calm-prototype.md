@@ -63,6 +63,15 @@ choices:
   - id: time-box
     label: "Give {engineer} two days to build a prototype, and take the two days off {project}"
     outcomes:
+      - id: prototyped-late
+        when: { value: project.weeksToDeadline, atMost: 4 }
+        effects:
+          - { type: value, target: engineer, field: motivation, amount: 7, wantTags: { serves: [autonomy, growth] }, historyNote: Was given two days to prototype their own idea }
+          - { type: value, target: engineer, field: skill, amount: 2 }
+          - { type: value, target: project, field: progress, amount: -6 }
+          - { type: value, target: project, field: risk, amount: 6 }
+        aftermath: "Half the prototype ends up in the roadmap. The two days come out of {project}'s last month."
+        debrief: "Two days are cheap with time in hand. A month from a date, they come out of the date; the hack day would have kept it."
       - id: prototyped
         effects:
           - type: value
