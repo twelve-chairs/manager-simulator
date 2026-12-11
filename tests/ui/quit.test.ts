@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { headsLostLine, heldBy, lossesAheadLine, quitLine, slipLine } from '../../src/ui/text';
+import { headsLostLine, heldBy, lossesAheadLine, quitLine, slipLine, watchAhead } from '../../src/ui/text';
 import { attritionDriver, percentDone } from '../../src/sim';
 
 describe('who left', () => {
@@ -24,6 +24,20 @@ describe('who left', () => {
     // and what moved that driver, when the level names it
     expect(headsLostLine({ name: 'Checkout', count: 2, regretted: 1, cause: 'motivation', because: ['what you agreed with peers', 'the all-hands'] })).toBe("Checkout lost 2 engineers, 1 of them one you'd have kept. Mostly it was motivation, not workload. Most of it came from what you agreed with peers and the all-hands.");
     expect(headsLostLine({ name: 'Search', count: 1, regretted: 0, cause: 'stress', because: [] })).toBe('Search lost 1 engineer. Mostly it was the strain.');
+  });
+
+  // @spec UI-QUIT-008
+  it('names the unit to watch: the one expected to lose the most, what drives it and the lever for that', () => {
+    const levers = { motivation: 'M lever.', stress: 'S lever.' };
+    expect(watchAhead([], levers)).toBeUndefined();
+    const ahead = [
+      { id: 'a', name: 'Search', count: 2, cause: 'stress' as const },
+      { id: 'b', name: 'Ledger', count: 4, cause: 'motivation' as const },
+      { id: 'c', name: 'Mobile', count: 4, cause: 'stress' as const },
+    ];
+    expect(watchAhead(ahead, levers)).toEqual({ id: 'b', text: 'Ledger is the one to watch: about 4 may go next quarter, mostly from low motivation. M lever.' });
+    expect(watchAhead([ahead[0]!], levers)!.text).toBe('Search is the one to watch: about 2 may go next quarter, mostly from strain. S lever.');
+    expect(watchAhead([{ id: 'd', name: 'Edge', count: 1 }], levers)!.text).toBe('Edge is the one to watch: about 1 may go next quarter. M lever.');
   });
 
   // @spec UI-QUIT-007

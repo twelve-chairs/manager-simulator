@@ -109,6 +109,18 @@ export function heldBy(leader: 'manager' | 'senior manager' | 'director'): () =>
 /** The held-by sentence, for a line motivation drives with no cause named. */
 const heldLine = (x: { cause?: string; because?: string[]; held?: () => string }) => (x.cause === 'motivation' && !x.because?.length && x.held ? x.held() : '');
 
+/**
+ * The recap's one line ahead at the director and the VP: the unit expected to lose the most people next quarter (the
+ * first on a tie), what drives it, and the lever for that driver at the level.
+ */
+// @spec UI-QUIT-008
+export function watchAhead(ahead: readonly { id: string; name: string; count: number; cause?: 'motivation' | 'stress' }[], levers: { motivation: string; stress: string }): { id: string; text: string } | undefined {
+  const top = ahead.reduce<(typeof ahead)[number] | undefined>((best, x) => (!best || x.count > best.count ? x : best), undefined);
+  if (!top) return undefined;
+  const driver = top.cause === 'stress' ? ', mostly from strain' : top.cause === 'motivation' ? ', mostly from low motivation' : '';
+  return { id: top.id, text: `${top.name} is the one to watch: about ${top.count} may go next quarter${driver}. ${top.cause === 'stress' ? levers.stress : levers.motivation}` };
+}
+
 /** A unit expected to lose people next quarter, as its leader would say it. */
 // @spec UI-QUIT-003
 export function lossesAheadLine(x: { name: string; count: number; cause?: 'motivation' | 'stress'; because?: string[]; held?: () => string }): string {

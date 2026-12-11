@@ -385,6 +385,10 @@ describe('the director’s recap, review and end', () => {
     expect(text(render([{ id: 'g1', name: 'Payments', count: 3, cause: 'motivation', because: ['how calibration went'] }]), '[data-part=recap-ahead] li')).toMatch(/ Most of it came from how calibration went\.$/);
     expect(text(render([{ id: 'g1', name: 'Payments', count: 3, cause: 'stress' }]), '[data-part=recap-ahead] li')).toMatch(/Mostly it’s the strain\.$/);
     expect(warned.querySelector('[data-part=recap-quiet]')).toBeNull();
+    // @spec UI-QUIT-008: and ends with the one to watch, with the director's lever for what drives it
+    const two = render([{ id: 'g1', name: 'Payments', count: 1, cause: 'motivation' }, { id: 'g2', name: 'Ledger', count: 3, cause: 'stress' }]);
+    expect(text(two, '[data-part=recap-watch-text]')).toBe('Ledger is the one to watch: about 3 may go next quarter, mostly from strain. Coaching or taking the decision on a group in trouble eases its strain, and new heads add to it for a quarter.');
+    expect(render([]).querySelector('[data-part=recap-watch]')).toBeNull();
     expect(render([]).querySelector('[data-part=recap-ahead] li')).toBeNull();
   });
 

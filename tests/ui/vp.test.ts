@@ -194,6 +194,15 @@ describe('the VP’s week screen', () => {
     expect($$(recap, '[data-part=recap-peers] li').map((x) => x.textContent)).toEqual(changes.peers);
   });
 
+  // @spec UI-QUIT-008
+  it('ends the recap with the division to watch and the VP’s lever for what drives it', () => {
+    const run = vp(4);
+    const changes = { directors: [], survey: null, heads: [], cut: 0, priority: [], leadership: [], lossesAhead: [{ id: 'g1', name: 'Search', count: 2, cause: 'motivation' as const }] };
+    const box = document.createElement('div');
+    for (const c of [vpRenderer.recap(run, { changes, routine: { habits: [], goals: [] } }).changes].flat(3)) if (c instanceof Node) box.append(c);
+    expect(text(box, '[data-part=recap-watch-text]')).toBe('Search is the one to watch: about 2 may go next quarter, mostly from low motivation. Naming its work at the all-hands lifts it, and a stronger director, or reviewing a struggling one closely, keeps it there.');
+  });
+
   // @spec UI-VP-021
   it('says what keeps a division strained while its work runs far past its date, and what eases it', () => {
     const run = vp(4);

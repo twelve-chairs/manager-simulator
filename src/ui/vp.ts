@@ -5,7 +5,7 @@ import { bandWord } from './bands';
 import { h, type Child } from './dom';
 import { SCHEDULE_WORDS, careerLines, dueWords, forecastAfter, habitControls as habitControlsOf, habitsPanel, promisesOnHabit, headcountChips, leaderCard, leaderChips, leaderLine, outsiderChip, peopleStrip, personChip, playerChips, plural, recapPart, sharedMeasureValue, stayChoices, timelinesFor, trustChips, trustLines, turnWords, unitCard, orgLastTurn, type Timelined, panelHead } from './org';
 import { championCard, fitLines, headcount } from './director';
-import { headsChangeLine, headsLostLine, heldBy, lossesAheadLine, lossTrendLine, quitLine, shareWord, slipLine } from './text';
+import { headsChangeLine, headsLostLine, heldBy, lossesAheadLine, lossTrendLine, quitLine, shareWord, slipLine, watchAhead } from './text';
 import type { Chip, LevelRenderer, MomentDetails, ScreenContext } from './app';
 
 /** The VP's How to play topics. */
@@ -181,6 +181,8 @@ function recap(run: Run, value: unknown): { changes: Child; routine: Child } {
   const quits = quitLastQuarter(run.level as VpState, run.sim);
   const lost = headsLostLastQuarter(run.level as VpState, run.sim);
   const ahead = c.lossesAhead ?? [];
+  // @spec UI-QUIT-008: the one line ahead, which the shell puts last
+  const watch = watchAhead(ahead, { motivation: 'Naming its work at the all-hands lifts it, and a stronger director, or reviewing a struggling one closely, keeps it there.', stress: 'More heads at planning, keeping its people rather than lending them, and leaving it out of the company priority ease it.' });
   const trend = lossTrendLastQuarter(run.level as VpState, run.sim);
   const said = handsLines(c.hands);
   const results = priorityLastQuarter(run.level as VpState, run.sim);
@@ -195,6 +197,7 @@ function recap(run: Run, value: unknown): { changes: Child; routine: Child } {
       recapPart('recap-left', 'Who left', [...quits.map((q) => h('li', { 'data-director': q.personId }, quitLine(q))), ...lost.map((x) => h('li', { 'data-division': x.divisionId }, headsLostLine({ ...x, because: c.pushedBy?.[x.divisionId]?.[x.cause], held })))]),
       recapPart('recap-trend', 'Over the last year', trend.map((x) => h('li', { 'data-division': x.id }, lossTrendLine(x)))),
       recapPart('recap-ahead', 'Who may leave', ahead.map((x) => h('li', { 'data-division': x.id }, lossesAheadLine({ ...x, held })))),
+      watch ? h('div', { 'data-part': 'recap-watch', class: 'watch', 'data-division': watch.id }, h('h3', { 'data-part': 'recap-watch-label' }, 'Watch'), h('p', { 'data-part': 'recap-watch-text' }, watch.text)) : null,
       // @spec UI-FIRST-001
       recapPart('recap-first', 'Your first team', c.firstTeam ? [h('li', {}, c.firstTeam)] : []),
       // @spec UI-RECALL-001

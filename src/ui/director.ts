@@ -5,7 +5,7 @@ import type { Run } from '../loop';
 import { band } from '../levels/line-manager';
 import { bandWord } from './bands';
 import { h, type Child } from './dom';
-import { askFacts, askHistory, headsChangeLine, headsLostLine, heldBy, lossesAheadLine, lossTrendLine, quitLine, shareWord, slipLine } from './text';
+import { askFacts, askHistory, headsChangeLine, headsLostLine, heldBy, lossesAheadLine, lossTrendLine, quitLine, shareWord, slipLine, watchAhead } from './text';
 import { SCHEDULE_WORDS, careerLines, dueWords, forecastAfter, habitControls as habitControlsOf, habitsPanel, promisesOnHabit, headcountChips, leaderCard, leaderChips, leaderLine, outsiderChip, peopleStrip, personChip, playerChips, plural, recapPart, sharedMeasureValue, stayChoices, timelinesFor, trustChips, trustLines, turnWords, unitCard, orgLastTurn, panelHead } from './org';
 import type { Chip, LevelRenderer, MomentDetails, ScreenContext } from './app';
 
@@ -265,6 +265,8 @@ function recap(run: Run, value: unknown): { changes: Child; routine: Child } {
   const quits = quitLastQuarter(run.level as DirectorState, run.sim);
   const lost = headsLostLastQuarter(run.level as DirectorState, run.sim);
   const ahead = c.lossesAhead ?? [];
+  // @spec UI-QUIT-008: the one line ahead, which the shell puts last
+  const watch = watchAhead(ahead, { motivation: "Time with your organization lifts a group's motivation, and a stronger senior manager keeps it there.", stress: 'Coaching or taking the decision on a group in trouble eases its strain, and new heads add to it for a quarter.' });
   const trend = lossTrendLastQuarter(run.level as DirectorState, run.sim);
   const heard = c.heard ?? [];
   const promises = [...promisesSettled(run.level as DirectorState, run.sim).map((p) => p.text), ...(c.promises ?? [])];
@@ -276,6 +278,7 @@ function recap(run: Run, value: unknown): { changes: Child; routine: Child } {
       part('recap-left', 'Who left', [...quits.map((q) => h('li', { 'data-senior-manager': q.personId }, quitLine(q))), ...lost.map((x) => h('li', { 'data-group': x.groupId }, headsLostLine({ ...x, because: c.pushedBy?.[x.groupId]?.[x.cause], held })))]),
       part('recap-trend', 'Over the last year', trend.map((x) => h('li', { 'data-group': x.id }, lossTrendLine(x)))),
       part('recap-ahead', 'Who may leave', ahead.map((x) => h('li', { 'data-group': x.id }, lossesAheadLine({ ...x, held })))),
+      watch ? h('div', { 'data-part': 'recap-watch', class: 'watch', 'data-group': watch.id }, h('h3', { 'data-part': 'recap-watch-label' }, 'Watch'), h('p', { 'data-part': 'recap-watch-text' }, watch.text)) : null,
       // @spec UI-FIRST-001
       // @spec UI-DIR-020
       part('recap-credit', 'Credit', c.credited ? [h('li', { 'data-group': c.credited.groupId }, creditLine(c.credited))] : []),
