@@ -90,7 +90,9 @@ describe('better choices that depend on context', () => {
   // @spec BAL-CHOICE-007
   it('tests a role’s band, the player’s band, a project’s schedule and its weeks to its deadline, first case first', () => {
     const read: Reader = {
-      band: (role, field) => ({ 'team:stress': 3, 'team:motivation': 1 } as Record<string, number>)[`${role}:${field}`],
+      band: (role, field) => ({ 'team:stress': 3, 'team:motivation': 1, 'lead:skill': 2 } as Record<string, number>)[`${role}:${field}`],
+      want: (role) => (role === 'lead' ? 'growth' : role === 'new' ? 'unknown' : undefined),
+      personality: (role) => (role === 'lead' ? 'anxious' : undefined),
       player: (field) => ({ reputation: 2, energy: 4 })[field],
       schedule: (role) => (role === 'project' ? 'behind' : undefined),
       weeksToDeadline: (role) => (role === 'project' ? 6 : undefined),
@@ -105,6 +107,13 @@ describe('better choices that depend on context', () => {
     expect(by({ role: 'project', schedule: ['onSchedule'] })).toBe('x');
     expect(by({ role: 'project', weeksToDeadline: { atLeast: 8 } })).toBe('x');
     expect(by({ role: 'project', weeksToDeadline: { below: 8 } })).toBe('y');
+    expect(by({ role: 'lead', field: 'skill', atLeast: 2 })).toBe('y');
+    expect(by({ role: 'lead', want: ['growth', 'recognition'] })).toBe('y');
+    expect(by({ role: 'lead', want: ['stability'] })).toBe('x');
+    // a want not yet learned is no want at all
+    expect(by({ role: 'new', want: ['growth'] })).toBe('x');
+    expect(by({ role: 'lead', personality: ['anxious'] })).toBe('y');
+    expect(by({ role: 'lead', personality: ['blunt'] })).toBe('x');
     // a role nothing reads holds no test
     expect(by({ role: 'nobody', field: 'stress', below: 5 })).toBe('x');
     // the first case that holds picks
@@ -114,8 +123,10 @@ describe('better choices that depend on context', () => {
   // @spec BAL-CHOICE-007
   it('reads a role from the level’s view by the id the scene binds it to', () => {
     const scene: SituationScene = { situationId: 's', text: '', choices: [], bound: { team: 't1', project: 'p1', nobody: 'gone' } };
-    const view = { player: { reputation: 3, energy: 1 }, teams: [{ id: 't1', stress: 2, motivation: 3, projects: [{ id: 'p1', schedule: 'overdue', deadlineWeek: 30 }] }] };
+    const view = { player: { reputation: 3, energy: 1 }, managers: [{ id: 'm1', skill: 3, want: 'autonomy', personality: 'blunt' }], teams: [{ id: 't1', stress: 2, motivation: 3, projects: [{ id: 'p1', schedule: 'overdue', deadlineWeek: 30 }] }] };
     const read = viewReader(scene, view, 24);
+    const lead = viewReader({ ...scene, bound: { lead: 'm1' } }, view);
+    expect([lead.band('lead', 'skill'), lead.want('lead'), lead.personality('lead')]).toEqual([3, 'autonomy', 'blunt']);
     expect([read.band('team', 'stress'), read.band('team', 'motivation'), read.player('reputation'), read.schedule('project'), read.weeksToDeadline('project')]).toEqual([2, 3, 3, 'overdue', 6]);
     expect([read.band('nobody', 'stress'), read.schedule('team'), viewReader(scene, view).weeksToDeadline('project')]).toEqual([undefined, undefined, undefined]);
   });

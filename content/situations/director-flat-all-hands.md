@@ -21,11 +21,12 @@ choices:
         aftermath: "{lead}'s group shows a demo that gets a real round of applause. People stay after to ask questions. {lead} spends two evenings getting the groups ready."
         debrief: An all-hands where groups show their own work gives people something of each other to see.
   - id: keep
-    label: Keep the format; it's efficient
+    label: "Keep the format: people keep asking for shorter meetings"
     outcomes:
       - id: kept
         effects:
           - { type: value, target: player, field: stress, amount: -2 }
+          - { type: value, target: lead, field: stress, amount: -2 }
           - { type: value, target: lead, field: motivation, amount: -3 }
         aftermath: "The next all-hands has more slides, and takes you no time to prepare. Fewer people turn their cameras on."
         debrief: An efficient all-hands that nobody listens to costs an hour and teaches the organization to tune out.

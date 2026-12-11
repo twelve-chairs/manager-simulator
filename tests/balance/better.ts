@@ -11,7 +11,9 @@ export interface SituationScene {
 
 /** A test a rule's case makes, on what the screen shows: band numbers 0 to 4, `atLeast` inclusive and `below` exclusive. */
 export type Test =
-  | { role: string; field: 'stress' | 'motivation'; atLeast?: number; below?: number }
+  | { role: string; field: 'stress' | 'motivation' | 'skill'; atLeast?: number; below?: number }
+  | { role: string; want: string[] }
+  | { role: string; personality: string[] }
   | { player: 'reputation' | 'energy'; atLeast?: number; below?: number }
   | { role: string; schedule: ('onSchedule' | 'behind' | 'overdue')[] }
   | { role: string; weeksToDeadline: { atLeast?: number; below?: number } };
@@ -28,7 +30,10 @@ export interface Rule {
 
 /** What a rule's tests read: from the level's view in the harness, from the page in the playtest. */
 export interface Reader {
-  band(role: string, field: 'stress' | 'motivation'): number | undefined;
+  band(role: string, field: 'stress' | 'motivation' | 'skill'): number | undefined;
+  /** A person's want as the screen shows it: 'unknown' until the player has learned it. */
+  want(role: string): string | undefined;
+  personality(role: string): string | undefined;
   player(field: 'reputation' | 'energy'): number | undefined;
   schedule(role: string): string | undefined;
   weeksToDeadline(role: string): number | undefined;
@@ -38,6 +43,8 @@ const within = (n: number | undefined, r: { atLeast?: number; below?: number }) 
 function holds(t: Test, read: Reader): boolean {
   if ('player' in t) return within(read.player(t.player), t);
   if ('field' in t) return within(read.band(t.role, t.field), t);
+  if ('want' in t) return t.want.includes(read.want(t.role) ?? '');
+  if ('personality' in t) return t.personality.includes(read.personality(t.role) ?? '');
   if ('schedule' in t) return t.schedule.includes(read.schedule(t.role) as never);
   return within(read.weeksToDeadline(t.role), t.weeksToDeadline);
 }
@@ -70,7 +77,10 @@ function findById(view: unknown, id: string): Record<string, unknown> | undefine
 export function viewReader(scene: SituationScene, view: unknown, week?: number): Reader {
   const of = (role: string) => (scene.bound[role] === undefined ? undefined : findById(view, scene.bound[role]));
   const num = (x: unknown) => (typeof x === 'number' ? x : undefined);
+  const str = (x: unknown) => (typeof x === 'string' ? x : undefined);
   return {
+    want: (role) => str(of(role)?.want),
+    personality: (role) => str(of(role)?.personality),
     band: (role, field) => num(of(role)?.[field]),
     player: (field) => num(((view as { player?: Record<string, unknown> } | undefined)?.player ?? {})[field]),
     schedule: (role) => (typeof of(role)?.schedule === 'string' ? (of(role)!.schedule as string) : undefined),

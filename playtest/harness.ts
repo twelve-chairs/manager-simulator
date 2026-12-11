@@ -146,6 +146,8 @@ const recorded = (read: Record<string, number | string | null>): Reader => {
     player: (field) => num(`player:${field}`),
     schedule: (role) => (typeof read[`schedule:${role}`] === 'string' ? (read[`schedule:${role}`] as string) : undefined),
     weeksToDeadline: (role) => num(`weeks:${role}`),
+    want: (role) => (typeof read[`want:${role}`] === 'string' ? (read[`want:${role}`] as string) : undefined),
+    personality: (role) => (typeof read[`personality:${role}`] === 'string' ? (read[`personality:${role}`] as string) : undefined),
   };
 };
 
@@ -461,9 +463,11 @@ function playInPage(options: InPage): PlaySummary {
         return within(n as number | null, t);
       }
       if ('field' in t) {
-        const n = (read[`band:${t.role}:${t.field}`] ??= index(t.field === 'stress' ? BANDS.stress : MOTIVATION, word(card(t.role), t.field)));
+        const n = (read[`band:${t.role}:${t.field}`] ??= index(t.field === 'motivation' ? MOTIVATION : BANDS[t.field], word(card(t.role), t.field)));
         return within(n as number | null, t);
       }
+      if ('want' in t) return t.want.includes((read[`want:${t.role}`] ??= word(card(t.role), 'want') || null) as string);
+      if ('personality' in t) return t.personality.includes((read[`personality:${t.role}`] ??= word(card(t.role), 'personality') || null) as string);
       if ('schedule' in t) {
         const sch = (read[`schedule:${t.role}`] ??= SCHEDULES[word(card(t.role), 'schedule')] ?? null);
         return t.schedule.includes(sch as never);

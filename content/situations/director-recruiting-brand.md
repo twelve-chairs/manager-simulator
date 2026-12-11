@@ -13,6 +13,15 @@ choices:
   - id: self
     label: Give the talk yourself
     outcomes:
+      # An anxious senior manager, as their card shows them: the keynote is the wrong first stage.
+      - id: spared
+        when: { value: lead.personality, is: anxious }
+        effects:
+          - { type: value, target: player, field: reputation, amount: 3 }
+          - { type: value, target: player, field: stress, amount: 4 }
+          - { type: value, target: lead, field: motivation, amount: 1, historyNote: Ran the demo in your keynote }
+        aftermath: "You give the talk; {lead} runs the demo in the middle of it, and comes off stage wanting to do more."
+        debrief: A keynote is a hard first stage for someone who dreads them. A part in yours builds them up to one of their own.
       - id: you
         effects:
           - { type: value, target: player, field: reputation, amount: 3 }
@@ -26,11 +35,11 @@ choices:
       - id: anxious-speaker
         when: { value: lead.personality, is: anxious }
         effects:
-          - { type: value, target: lead, field: stress, amount: 5 }
-          - { type: value, target: lead, field: motivation, amount: 5, wantTags: { serves: [recognition, growth] }, historyNote: Gave the conference keynote }
-          - { type: value, target: player, field: reputation, amount: 2 }
-        aftermath: "{lead} is sick with nerves beforehand and excellent on stage. Applications to the organization double."
-        debrief: Putting a senior manager on stage grows them and the organization's name, even when it is hard for them.
+          - { type: value, target: lead, field: stress, amount: 8 }
+          - { type: value, target: lead, field: motivation, amount: 1, historyNote: Got through a conference keynote }
+          - { type: value, target: player, field: reputation, amount: 1 }
+        aftermath: "{lead} is sick with nerves for a week and gets through it. The talk is fine. They won't be doing another."
+        debrief: Growth by ordeal costs more than it builds. Someone who dreads the stage needs a smaller one first.
       - id: speaker
         effects:
           - { type: value, target: lead, field: motivation, amount: 6, wantTags: { serves: [recognition, growth] }, historyNote: Gave the conference keynote }
@@ -47,4 +56,4 @@ choices:
         debrief: Declining every chance to show the organization leaves candidates to find someone else's.
 ---
 
-Marketing wants your organization in a conference keynote next quarter, about what it builds and how.
+Marketing wants your organization in a conference keynote next quarter, about what it builds and how. {lead} would be the obvious one to send.

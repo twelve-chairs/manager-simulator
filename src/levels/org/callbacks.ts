@@ -31,6 +31,8 @@ export const UPPER_CALLBACKS: Readonly<Record<string, string>> = {
   'Was corrected by you in front of the executive': '{name} checks whose work it was now, out loud, before presenting. They look at you as they do.',
   "Watched their group's work presented as someone else's": '{name} signs every slide their group makes these days.',
   'Gave the conference keynote': 'Two candidates name {name}\'s keynote as why they applied.',
+  'Ran the demo in your keynote': '"Next time I want a talk of my own," says {name}. "A short one."',
+  'Got through a conference keynote': '{name} still mentions the keynote, and the week before it.',
   'Sponsored the accessibility guild': '"The guild fixed the form that kept losing us customers," says {name}.',
   'Agreed with you what the staff meeting shares and with whom': '{name} ends the staff meeting with what leaves the room. It takes a minute.',
   'Was questioned about a leak from your staff meeting': '{name} says less at the staff meeting than they used to.',

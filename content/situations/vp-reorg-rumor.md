@@ -28,21 +28,21 @@ choices:
         aftermath: "{lead} passes it on word for word. The questions in {division} get more specific, and calmer. {ceo} had asked the leadership team to keep it in the room, and is not pleased."
         debrief: "Saying what you know and don't, with a date, gives people something to hold that a denial can't. It costs you with whoever asked for quiet, and a worried function is usually the bigger cost."
   - id: deny
-    label: Deny there's anything to it
+    label: Tell them nothing has been decided, which is true
     outcomes:
       - id: denied
         effects:
-          - { type: value, target: ceo, field: trust, amount: 1 }
-          - { type: value, target: division, field: stress, amount: 2 }
-          - { type: value, target: lead, field: trust, amount: -6, historyNote: Heard you deny a reorg that was being discussed }
-        aftermath: People nod. Nobody believes it, and the rumour grows a second version.
-        debrief: A denial nobody believes adds a second worry to the first, about whether you'll be straight.
+          - { type: value, target: ceo, field: trust, amount: 2 }
+          - { type: value, target: division, field: stress, amount: 1 }
+          - { type: value, target: lead, field: trust, amount: -4, historyNote: Heard you deny a reorg that was being discussed }
+        aftermath: People nod. It is true, and nobody is reassured; the rumour grows a second version.
+        debrief: A true answer to the wrong question reads as a denial. People asked whether it was coming, not whether it was signed.
   - id: wait-and-see
-    label: Wait until there's something definite to say
+    label: "Hold until there's something definite: half-answers about a reorg do their own damage"
     outcomes:
       - id: waited
         effects:
-          - { type: value, target: ceo, field: trust, amount: 2 }
+          - { type: value, target: ceo, field: trust, amount: 4 }
           - { type: value, target: division, field: stress, amount: 6 }
           - { type: value, target: division, field: attritionRisk, amount: 4 }
         aftermath: "Two of {division}'s engineers take recruiter calls that week. {ceo} notes that it stayed in the room."

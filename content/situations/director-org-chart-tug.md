@@ -14,12 +14,13 @@ roles:
     where: { value: other.role, is: manager }
 choices:
   - id: decide
-    label: Decide it yourself
+    label: "Decide it now: the team needs an answer more than a debate"
     outcomes:
       - id: decided
         effects:
           - { type: value, target: other, field: trust, amount: -6, historyNote: Lost an org-chart argument to your decision }
           - { type: value, target: lead, field: motivation, amount: 3 }
+          - { type: value, target: player, field: stress, amount: -2 }
         aftermath: "{lead} gets the team. {other} accepts it, and remembers it."
         debrief: Deciding between two senior managers settles it fast and leaves one of them with a grievance.
   - id: make-case
@@ -35,12 +36,13 @@ choices:
         aftermath: "Halfway through, {other} concedes the team fits {lead}'s goals better. Your decision is a formality. It takes them a tense month to get there."
         debrief: Making senior managers argue from the groups' goals usually decides it for them, and teaches the habit.
   - id: postpone
-    label: Postpone it
+    label: Leave it until the reorganization is actually planned
     outcomes:
       - id: postponed
         effects:
           - { type: value, target: lead, field: stress, amount: 4 }
           - { type: value, target: other, field: stress, amount: 4 }
+          - { type: value, target: player, field: stress, amount: -2 }
         aftermath: The team in question hears about the tug-of-war before either of them does.
         debrief: Postponing an org question leaves the people in the middle to find out how it feels.
 ---

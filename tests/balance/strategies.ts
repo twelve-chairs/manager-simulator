@@ -81,7 +81,8 @@ export const BETTER_CHOICES: Record<string, Entry> = {
   // A late release can't wait for two days of conversations: decide in public, repair in private.
   'senior-clash-in-public': { choices: ['private-then-together', 'reply-publicly'], cases: [{ if: { role: 'project', schedule: ['behind', 'overdue'] }, pick: 'reply-publicly' }], otherwise: 'private-then-together' },
   'senior-below-the-bar': 'second-look',
-  'senior-borrowed-manager': 'half-time',
+  // A whole quarter away only for a manager known to want growth, from a team that can spare them; otherwise two days a week.
+  'senior-borrowed-manager': { choices: ['half-time', 'lend'], cases: [{ if: { role: 'team', field: 'stress', atLeast: 2 }, pick: 'half-time' }, { if: { role: 'manager', want: ['growth'] }, pick: 'lend' }], otherwise: 'half-time' },
   'senior-all-fine': 'ask-what-worries',
   'senior-on-call-pay': 'fix-the-rota',
   'senior-skipped-one-on-ones': 'pair-up',
@@ -96,7 +97,8 @@ export const BETTER_CHOICES: Record<string, Entry> = {
   'director-specialty-group': 'sponsor',
   'director-executive-pet-project': 'trade-off',
   'director-belonging-survey': 'share',
-  'director-recruiting-brand': 'senior-on-stage',
+  // An anxious senior manager, as their card shows them, gets a part in your talk rather than a keynote of their own.
+  'director-recruiting-brand': { choices: ['senior-on-stage', 'self'], cases: [{ if: { role: 'lead', personality: ['anxious'] }, pick: 'self' }], otherwise: 'senior-on-stage' },
   'director-org-chart-tug': 'make-case',
   'director-peer-in-trouble': 'lend-one',
   'director-staff-meeting-leak': 'agreement',

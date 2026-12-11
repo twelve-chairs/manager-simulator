@@ -20,6 +20,15 @@ choices:
   - id: lend
     label: Lend {manager} for the quarter
     outcomes:
+      # Busy or worse, as the team's card shows it: a quarter without its manager lands on a team with nothing spare.
+      - id: overstretched
+        when: { value: team.stress, atLeast: 40 }
+        effects:
+          - { type: value, target: manager, field: skill, amount: 2, historyNote: Was lent to another organization's launch }
+          - { type: value, target: team, field: stress, amount: 12 }
+          - { type: value, target: player, field: reputation, amount: 3 }
+        aftermath: "The launch lands. {team}, already busy, spends the quarter without a manager and feels every week of it."
+        debrief: Lending a manager grows them, but the quarter is paid for by their team. A team that is already busy has nothing to pay it with.
       - id: grows
         when: { value: manager.want, is: growth }
         effects:
@@ -43,7 +52,7 @@ choices:
         when:
           all:
             - { value: manager.want, is: growth }
-            - { value: team.stress, below: 50 }
+            - { value: team.stress, below: 40 }
         effects:
           - { type: value, target: manager, field: skill, amount: 1, historyNote: Spent two days a week on another organization's launch }
           - { type: value, target: manager, field: motivation, amount: -3, wantTags: { against: [growth] } }
@@ -53,7 +62,7 @@ choices:
         aftermath: "{manager} gets the launch's Tuesday meetings and misses the decisions made on the other days. They had hoped for the whole thing."
         debrief: "Two days a week is a safe offer for a team and a half measure for a manager who wants to grow: they get the meetings without the job."
       - id: split
-        when: { value: team.stress, below: 50 }
+        when: { value: team.stress, below: 40 }
         effects:
           - { type: value, target: manager, field: skill, amount: 2, historyNote: Spent two days a week on another organization's launch }
           - { type: value, target: manager, field: stress, amount: 5 }

@@ -46,12 +46,12 @@ choices:
         aftermath: "{engineer} picks a course you'd never have thought of, and talks about it for weeks."
         debrief: "Training someone chose for themselves gets used. Training chosen for them gets attended."
   - id: return
-    label: "Hand the budget back: the team is doing fine"
+    label: "Hand it back: finance has asked every team for savings this quarter"
     outcomes:
       - id: returned
         effects:
           - { type: value, target: engineer, field: motivation, amount: -2, wantTags: { against: [growth] }, historyNote: Saw the training budget handed back }
-          - { type: value, target: player, field: reputation, amount: 1 }
+          - { type: value, target: player, field: reputation, amount: 2 }
         aftermath: "Finance thanks you. {engineer} finds out from the budget spreadsheet."
         debrief: "Handing back training budget looks thrifty to finance and tells the team what their growth is worth."
 ---
