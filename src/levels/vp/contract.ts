@@ -67,7 +67,8 @@ const VP_CAUSES: Record<string, string> = {
   'vp.drift': 'how its director runs it',
   'vp.calibration': 'how calibration went',
   'vp.headcount': 'new heads settling in',
-  'vp.cuts': 'the cuts',
+  // How the player cut decides how far motivation falls, so the recap names the choice, not the company's ask.
+  'vp.cuts': 'how the cuts were made',
   'vp.priority': 'carrying the company priority',
   'vp.allHands': 'the all-hands',
   'vp.planning': 'annual planning',
