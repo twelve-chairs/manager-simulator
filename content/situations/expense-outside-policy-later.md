@@ -80,4 +80,4 @@ choices:
         debrief: "Leaving the same problem with the same person twice is a choice too."
 ---
 
-{engineer} is off to see the same customer again next month, and the hotels near their office are over the travel limit again.
+{engineer} is off to see the same customer again next month. Last time it was the hotel over the travel limit; the ones near the office are over it again.

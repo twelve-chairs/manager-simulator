@@ -20,6 +20,14 @@ choices:
   - id: report-green
     label: "Say {project} is green and catch up quietly"
     outcomes:
+      - id: green-with-time
+        when: { value: project.weeksToDeadline, atLeast: 8 }
+        effects:
+          - { type: value, target: player, field: reputation, amount: 2 }
+          - { type: value, target: project, field: risk, amount: 4 }
+          - { type: value, target: engineer, field: stress, amount: 3, historyNote: Was asked to make a green status true }
+        aftermath: "Nobody asks a follow-up question. With two months to go, {engineer} and the team have time to make the green true."
+        debrief: "Green with months in hand is a bet the team can catch up before anyone looks. If it's still behind when someone does, it comes out."
       - id: green
         effects:
           - type: value
@@ -36,6 +44,18 @@ choices:
   - id: amber
     label: "Say {project} is amber, with a recovery plan"
     outcomes:
+      - id: amber-long
+        when:
+          all:
+            - { value: player.reputation, atLeast: 40 }
+            - { value: project.weeksToDeadline, atLeast: 8 }
+        effects:
+          - { type: value, target: player, field: reputation, amount: 1 }
+          - { type: value, target: player, field: stress, amount: 7 }
+          - { type: value, target: project, field: risk, amount: -5 }
+          - { type: value, target: engineer, field: stress, amount: -3, historyNote: "Got leadership's help with a blocker" }
+        aftermath: "Leadership offers help with {engineer}'s blocker, and asks for a weekly update until it's green: two months of them."
+        debrief: "Amber with months to go buys help, and a weekly spotlight for all of them. Close to the date, the same amber is cheap."
       - id: amber-plan
         when:
           value: player.reputation
