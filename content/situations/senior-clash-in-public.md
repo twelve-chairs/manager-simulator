@@ -12,10 +12,30 @@ roles:
   - name: other
     kind: person
     where: { value: other.role, is: manager }
+  - name: team
+    kind: team
+    form: aggregate
+    where: { value: team.leader, is: { value: manager.id } }
+  # The release {manager} wants first; whether it is already late is on its card.
+  - name: project
+    kind: project
+    where:
+      all:
+        - { value: project.team, is: { value: team.id } }
+        - { value: project.status, is: active }
 choices:
   - id: reply-publicly
     label: Reply in the channel and settle it
     outcomes:
+      - id: unblocked
+        when: { any: [{ value: project.behind, is: true }, { value: project.overdue, is: true }] }
+        effects:
+          - { type: value, target: project, field: progress, amount: 4 }
+          - { type: value, target: manager, field: motivation, amount: 2 }
+          - { type: value, target: other, field: trust, amount: -2, historyNote: Was overruled in public on a release that was running late }
+          - { type: value, target: other, field: stress, amount: 2 }
+        aftermath: "You settle it in the channel within the hour: {project} goes first, since it's already late. {other} takes it, and you talk to each of them afterwards."
+        debrief: When a release is already late, another hour of public argument costs more than a public answer. Decide where everyone can see, then repair it in private.
       - id: sided
         effects:
           - { type: value, target: other, field: trust, amount: -6, historyNote: Was overruled by you in a public channel }
@@ -26,6 +46,15 @@ choices:
   - id: private-then-together
     label: Talk to each of them privately, then together
     outcomes:
+      - id: slow
+        when: { any: [{ value: project.behind, is: true }, { value: project.overdue, is: true }] }
+        effects:
+          - { type: value, target: manager, field: skill, amount: 2, historyNote: Talked through a public argument with another manager }
+          - { type: value, target: other, field: skill, amount: 2, historyNote: Talked through a public argument with another manager }
+          - { type: value, target: project, field: progress, amount: -4 }
+          - { type: value, target: team, field: stress, amount: 3 }
+        aftermath: "The conversations take two days. They settle it well, and {project}, already late, waits for them."
+        debrief: Talking it through privately teaches both managers, but it takes days a late release doesn't have. Decide first; the conversations can follow.
       - id: blunt-takes-it
         when: { value: manager.personality, is: blunt }
         effects:
@@ -54,4 +83,4 @@ choices:
         debrief: Letting two managers argue in public tells everyone watching that it's how disagreements are done here.
 ---
 
-{manager} and {other} are arguing in the group's open channel about whose release goes first. It has been going for an hour, and engineers from both teams are reading along.
+{manager} and {other} are arguing in the group's open channel about whose release goes first: {project}, or {other}'s. It has been going for an hour, and engineers from both teams are reading along.

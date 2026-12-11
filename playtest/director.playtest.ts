@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { attachSummary, betterByTitle, firstSeedThatReaches, watch } from './harness';
+import { attachSummary, betterChecker, firstSeedThatReaches, watch } from './harness';
 import { momentKind } from './metrics';
 
 const TRUST = ['wary', 'guarded', 'neutral', 'trusting', 'loyal'];
@@ -25,7 +25,8 @@ test('a sound player promoted to director hands over by the rule and plays sound
 
   // Every director moment answered by sound practice: bets funded through their scene, situations by the table.
   expect(summary.seen.directorChoices.length).toBeGreaterThan(0);
-  const better = betterByTitle();
+  // @spec PLAY-RUN-012: a rule's better choice is the one the harness's evaluator picks from what the page read
+  const better = betterChecker(summary);
   for (const { title, offered, chosen } of summary.seen.directorChoices) {
     if (momentKind(title, 'director') === 'Strategy bets') {
       expect(chosen).toBe('fund-bets');
@@ -36,7 +37,7 @@ test('a sound player promoted to director hands over by the rule and plays sound
       expect(['negotiate', 'agree']).toContain(chosen);
       continue;
     }
-    const situationBetter = momentKind(title, 'director') === null ? better[title] : undefined;
+    const situationBetter = momentKind(title, 'director') === null ? better(title) : undefined;
     const situationPick = situationBetter && offered.includes(situationBetter) ? situationBetter : offered[0];
     const preferred = momentKind(title, 'director') === null ? situationPick : (SOUND.find((id) => offered.includes(id)) ?? offered[0]);
     expect(chosen, `${title}: offered ${offered.join(', ')}`).toBe(preferred);

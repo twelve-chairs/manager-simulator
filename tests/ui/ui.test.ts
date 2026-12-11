@@ -531,6 +531,9 @@ describe('the scene', () => {
     expect(text(root, '[data-scene] [data-field=when]')).toBe(`${DAY_NAMES[m.day]} ${m.time}`);
     expect(text(root, '[data-scene] [data-part=text]')).toBe(p.text);
     expect($$(root, '[data-scene] [data-choice]').map((b) => b.dataset.choice)).toEqual(p.choices.map((c) => c.id));
+    // @spec UI-WEEK-049: who fills each role, for tooling, shown to no one
+    expect($(root, '[data-scene]').dataset.bound).toBe(Object.entries(p.bindings).map(([role, id]) => `${role}:${id}`).join(' '));
+    expect(text(root, '[data-scene]')).not.toContain(Object.values(p.bindings)[0]!);
     click(root, '[data-scene] [data-action=wait]');
     const state = app.state();
     expect(state.screen === 'run' && state.run.commands.at(-1)).toEqual({ kind: 'wait' });

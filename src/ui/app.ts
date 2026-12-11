@@ -1145,9 +1145,11 @@ export function createApp(root: HTMLElement, options: AppOptions) {
                 const p = run.presented.find((x) => x.id === m.id)!;
                 return { title: m.title, text: p.text, choices: p.choices };
               })();
+        // @spec UI-WEEK-049: who fills each of a situation's roles, for the browser playtest's sound player
+        const bound = m.source === 'situation' ? run.presented.find((x) => x.id === m.id)?.bindings : undefined;
         return h(
           'section',
-          { 'data-scene': 'moment', 'data-moment': m.id, class: 'scene' },
+          { 'data-scene': 'moment', 'data-moment': m.id, ...(bound && { 'data-bound': Object.entries(bound).map(([role, id]) => `${role}:${id}`).join(' ') }), class: 'scene' },
           h('p', { class: 'where', 'data-field': 'when' }, when(m, renderer.turn)),
           heading(details?.title ?? m.title),
           lastTurnLine(run, renderer),

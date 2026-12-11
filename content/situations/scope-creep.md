@@ -66,9 +66,10 @@ choices:
     label: Offer to swap it for something lower-priority
     outcomes:
       - id: traded
+        # Good standing or better, as the header shows it: what a player reads to know whether a swap will land.
         when:
           value: player.reputation
-          atLeast: 50
+          atLeast: 60
         effects:
           - { type: value, target: project, field: scope, amount: 5 }
           - { type: value, target: engineer, field: motivation, amount: 0, historyNote: Saw a stakeholder's ask traded for something smaller }

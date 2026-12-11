@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import { afterEach, describe, expect, it } from 'vitest';
 import type { Situation } from '../../src/situations';
-import { clearRuleAsks, fixedRules, freeBetter, lopsided, orderSpread, pickBetter, ruleAsks, ruleShare, tableProblems, type Entry, type Rule, type SituationScene } from './better';
+import { chooseByRule, clearRuleAsks, fixedRules, freeBetter, lopsided, orderSpread, pickBetter, ruleAsks, ruleShare, tableProblems, viewReader, type Entry, type Reader, type Rule, type SituationScene } from './better';
 import { playRun, realContent, type Moment } from './harness';
 import { BETTER_CHOICES, sound } from './strategies';
 import { playSeniorRun, type SeniorMoment } from './senior';
@@ -33,8 +33,10 @@ function situation(id: string, levels: string[], choices: Record<string, Effect[
     })),
   } as unknown as Situation;
 }
-/** A rule over the given choices that picks the second when the scene names an `other` and the first otherwise. */
-const rule = (choices: string[]): Rule => ({ choices, pick: (scene) => (scene.bound.other ? choices[1]! : choices[0]!) });
+/** A rule over the given choices that picks the second when the scene's `other` is strained or worse, and the first otherwise. */
+const rule = (choices: string[]): Rule => ({ choices, cases: [{ if: { role: 'other', field: 'stress', atLeast: 3 }, pick: choices[1]! }], otherwise: choices[0]! });
+/** A view in which e2 is strained and everyone else is calm. */
+const VIEW = { people: [{ id: 'e2', stress: 4 }], managers: [{ id: 'm2', stress: 4 }], groups: [{ id: 's2', stress: 4 }], divisions: [{ id: 'd2', stress: 4 }] };
 
 describe('better choices that depend on context', () => {
   afterEach(() => clearRuleAsks());
@@ -47,6 +49,8 @@ describe('better choices that depend on context', () => {
     expect(tableProblems(content, { b: 'z' })).toEqual(['a', 'b']);
     expect(tableProblems(content, { a: 'x', b: rule(['x']) })).toEqual(['b']);
     expect(tableProblems(content, { a: 'x', b: rule(['x', 'z']) })).toEqual(['b']);
+    // a case or default picking a choice the rule does not list
+    expect(tableProblems(content, { a: 'x', b: { choices: ['x', 'y'], cases: [], otherwise: 'z' } })).toEqual(['b']);
   });
 
   // @spec BAL-CHOICE-002
@@ -75,20 +79,51 @@ describe('better choices that depend on context', () => {
   it('picks by the rule from the scene and the view, falling back to the first offered choice', () => {
     const table: Record<string, Entry> = { a: rule(['x', 'y']), b: 'y' };
     const scene = (situationId: string, bound: Record<string, string>, offered = ['x', 'y']): SituationScene => ({ situationId, text: '', choices: offered.map((id) => ({ id, label: id })), bound });
-    expect(pickBetter(table, scene('a', {}), {})).toBe('x');
-    expect(pickBetter(table, scene('a', { other: 'e2' }), {})).toBe('y');
-    expect(pickBetter(table, scene('a', { other: 'e2' }, ['z', 'x']), {})).toBe('z');
-    expect(pickBetter(table, scene('b', {}), {})).toBe('y');
-    expect(pickBetter(table, scene('none', {}, ['z']), {})).toBe('z');
-    // the view reaches the rule too
-    const byView: Record<string, Entry> = { a: { choices: ['x', 'y'], pick: (_s, view) => ((view as { calm: boolean }).calm ? 'y' : 'x') } };
-    expect(pickBetter(byView, scene('a', {}), { calm: true })).toBe('y');
+    expect(pickBetter(table, scene('a', {}), VIEW)).toBe('x');
+    expect(pickBetter(table, scene('a', { other: 'e2' }), VIEW)).toBe('y');
+    expect(pickBetter(table, scene('a', { other: 'e1' }), VIEW)).toBe('x');
+    expect(pickBetter(table, scene('a', { other: 'e2' }, ['z', 'x']), VIEW)).toBe('z');
+    expect(pickBetter(table, scene('b', {}), VIEW)).toBe('y');
+    expect(pickBetter(table, scene('none', {}, ['z']), VIEW)).toBe('z');
+  });
+
+  // @spec BAL-CHOICE-007
+  it('tests a role’s band, the player’s band, a project’s schedule and its weeks to its deadline, first case first', () => {
+    const read: Reader = {
+      band: (role, field) => ({ 'team:stress': 3, 'team:motivation': 1 } as Record<string, number>)[`${role}:${field}`],
+      player: (field) => ({ reputation: 2, energy: 4 })[field],
+      schedule: (role) => (role === 'project' ? 'behind' : undefined),
+      weeksToDeadline: (role) => (role === 'project' ? 6 : undefined),
+    };
+    const by = (t: Rule['cases'][number]['if']) => chooseByRule({ choices: ['x', 'y'], cases: [{ if: t, pick: 'y' }], otherwise: 'x' }, read);
+    expect(by({ role: 'team', field: 'stress', atLeast: 3 })).toBe('y');
+    expect(by({ role: 'team', field: 'stress', below: 3 })).toBe('x');
+    expect(by({ role: 'team', field: 'motivation', atLeast: 1, below: 2 })).toBe('y');
+    expect(by({ player: 'reputation', atLeast: 3 })).toBe('x');
+    expect(by({ player: 'energy', atLeast: 3 })).toBe('y');
+    expect(by({ role: 'project', schedule: ['behind', 'overdue'] })).toBe('y');
+    expect(by({ role: 'project', schedule: ['onSchedule'] })).toBe('x');
+    expect(by({ role: 'project', weeksToDeadline: { atLeast: 8 } })).toBe('x');
+    expect(by({ role: 'project', weeksToDeadline: { below: 8 } })).toBe('y');
+    // a role nothing reads holds no test
+    expect(by({ role: 'nobody', field: 'stress', below: 5 })).toBe('x');
+    // the first case that holds picks
+    expect(chooseByRule({ choices: ['x', 'y', 'z'], cases: [{ if: { player: 'energy', atLeast: 4 }, pick: 'z' }, { if: { player: 'energy', atLeast: 0 }, pick: 'y' }], otherwise: 'x' }, read)).toBe('z');
+  });
+
+  // @spec BAL-CHOICE-007
+  it('reads a role from the level’s view by the id the scene binds it to', () => {
+    const scene: SituationScene = { situationId: 's', text: '', choices: [], bound: { team: 't1', project: 'p1', nobody: 'gone' } };
+    const view = { player: { reputation: 3, energy: 1 }, teams: [{ id: 't1', stress: 2, motivation: 3, projects: [{ id: 'p1', schedule: 'overdue', deadlineWeek: 30 }] }] };
+    const read = viewReader(scene, view, 24);
+    expect([read.band('team', 'stress'), read.band('team', 'motivation'), read.player('reputation'), read.schedule('project'), read.weeksToDeadline('project')]).toEqual([2, 3, 3, 'overdue', 6]);
+    expect([read.band('nobody', 'stress'), read.schedule('team'), viewReader(scene, view).weeksToDeadline('project')]).toEqual([undefined, undefined, undefined]);
   });
 
   // @spec BAL-CHOICE-008
   it('fails a rule asked ten times or more that picks the same choice every time', () => {
     const table: Record<string, Entry> = { a: rule(['x', 'y']), b: rule(['x', 'y']), c: rule(['x', 'y']) };
-    const ask = (id: string, bound: Record<string, string>) => pickBetter(table, { situationId: id, text: '', choices: [{ id: 'x', label: 'x' }, { id: 'y', label: 'y' }], bound }, {});
+    const ask = (id: string, bound: Record<string, string>) => pickBetter(table, { situationId: id, text: '', choices: [{ id: 'x', label: 'x' }, { id: 'y', label: 'y' }], bound }, VIEW);
     for (let i = 0; i < 10; i++) ask('a', {});
     for (let i = 0; i < 9; i++) ask('b', {});
     ask('b', { other: 'e2' });
@@ -135,7 +170,7 @@ describe('what strategies see of a situation', () => {
 });
 
 describe('sound practice at every level', () => {
-  /** Puts a rule in the real table for a situation of the level, for the length of one check. */
+  /** Puts a rule in the real table for a situation of the level, for the length of one check: the second choice unless `other` is strained. */
   function withRule<X>(level: string, check: (id: string) => X): X {
     const s = CONTENT.find((x) => x.levels.includes(level) && typeof BETTER_CHOICES[x.id] === 'string' && x.choices.length >= 2)!;
     const was = BETTER_CHOICES[s.id]!;
@@ -152,23 +187,23 @@ describe('sound practice at every level', () => {
   it('picks a situation’s better choice by its rule, from the scene’s people', () => {
     withRule('line-manager', (id) => {
       const m = (bound: Record<string, string>): Moment => ({ id: 'p', source: 'situation', day: 0, time: 'morning', title: id, text: '', choices: offered(id), situationId: id, bound });
-      expect(sound.choose({ week: 0, view: {} as never, reviews: [] }, m({}))).toBe(offered(id)[1]!.id);
-      expect(sound.choose({ week: 0, view: {} as never, reviews: [] }, m({ other: 'e2' }))).toBe(offered(id)[0]!.id);
+      expect(sound.choose({ week: 0, view: VIEW as never, reviews: [] }, m({}))).toBe(offered(id)[1]!.id);
+      expect(sound.choose({ week: 0, view: VIEW as never, reviews: [] }, m({ other: 'e2' }))).toBe(offered(id)[0]!.id);
     });
     withRule('senior-manager', (id) => {
       const m = (bound: Record<string, string>): SeniorMoment => ({ id: 'p', source: 'situation', situationId: id, title: id, text: '', choices: offered(id), bound });
-      expect(seniorSound.choose({} as never, m({}))).toBe(offered(id)[1]!.id);
-      expect(seniorSound.choose({} as never, m({ other: 'm2' }))).toBe(offered(id)[0]!.id);
+      expect(seniorSound.choose({ view: VIEW } as never, m({}))).toBe(offered(id)[1]!.id);
+      expect(seniorSound.choose({ view: VIEW } as never, m({ other: 'm2' }))).toBe(offered(id)[0]!.id);
     });
     withRule('director', (id) => {
       const m = (bound: Record<string, string>) => ({ id: 'p', source: 'situation', situationId: id, title: id, text: '', choices: offered(id), bound }) as DirectorMomentSeen;
-      expect(directorSound.choose({} as never, m({}))).toBe(offered(id)[1]!.id);
-      expect(directorSound.choose({} as never, m({ other: 's2' }))).toBe(offered(id)[0]!.id);
+      expect(directorSound.choose({ view: VIEW } as never, m({}))).toBe(offered(id)[1]!.id);
+      expect(directorSound.choose({ view: VIEW } as never, m({ other: 's2' }))).toBe(offered(id)[0]!.id);
     });
     withRule('vp', (id) => {
       const m = (bound: Record<string, string>) => ({ id: 'p', source: 'situation', situationId: id, title: id, text: '', choices: offered(id), bound }) as VpMomentSeen;
-      expect(vpSound.choose({} as never, m({}))).toBe(offered(id)[1]!.id);
-      expect(vpSound.choose({} as never, m({ other: 'd2' }))).toBe(offered(id)[0]!.id);
+      expect(vpSound.choose({ view: VIEW } as never, m({}))).toBe(offered(id)[1]!.id);
+      expect(vpSound.choose({ view: VIEW } as never, m({ other: 'd2' }))).toBe(offered(id)[0]!.id);
     });
   });
 });

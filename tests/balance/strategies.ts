@@ -36,7 +36,8 @@ export const BETTER_CHOICES: Record<string, Entry> = {
   'incident-postmortem': 'fix-the-cause',
   'review-friction': 'separately',
   'promotion-case': 'write-it',
-  'scope-creep': 'trade',
+  // A swap needs good standing; without it, a yes is cheap with runway and a no protects a close deadline.
+  'scope-creep': { choices: ['trade', 'agree', 'decline'], cases: [{ if: { player: 'reputation', atLeast: 3 }, pick: 'trade' }, { if: { role: 'project', weeksToDeadline: { atLeast: 8 } }, pick: 'agree' }], otherwise: 'decline' },
   'scope-creep-later': 'trade',
   'conference-talk-later': 'back',
   'review-friction-later': 'norms',
@@ -73,10 +74,12 @@ export const BETTER_CHOICES: Record<string, Entry> = {
   'senior-reorg-rumour': 'ask-to-share',
   'senior-protected-low-performer': 'plan-with-dates',
   'senior-running-hot': 'help-hand-off',
-  'senior-internal-poach': 'agree-timeline',
+  // A team busy or worse has nobody to lend for months; otherwise the two managers settle when and for how long.
+  'senior-internal-poach': { choices: ['agree-timeline', 'block'], cases: [{ if: { role: 'otherTeam', field: 'stress', atLeast: 2 }, pick: 'block' }], otherwise: 'agree-timeline' },
   'senior-first-hard-conversation': 'sit-in',
   'senior-credit-for-launch': 'name-team',
-  'senior-clash-in-public': 'private-then-together',
+  // A late release can't wait for two days of conversations: decide in public, repair in private.
+  'senior-clash-in-public': { choices: ['private-then-together', 'reply-publicly'], cases: [{ if: { role: 'project', schedule: ['behind', 'overdue'] }, pick: 'reply-publicly' }], otherwise: 'private-then-together' },
   'senior-below-the-bar': 'second-look',
   'senior-borrowed-manager': 'half-time',
   'senior-all-fine': 'ask-what-worries',
@@ -241,7 +244,7 @@ function soundWork(seen: Seen, m: Moment, rested: boolean): string {
 
 /** What a careful line manager does with what they can see; the rules are described in the balance design doc. */
 function soundChoice(seen: Seen, m: Moment): string {
-  if (m.source === 'situation') return pickBetter(BETTER_CHOICES, { situationId: m.situationId ?? '', text: m.text, choices: m.choices, bound: m.bound ?? {} }, seen?.view);
+  if (m.source === 'situation') return pickBetter(BETTER_CHOICES, { situationId: m.situationId ?? '', text: m.text, choices: m.choices, bound: m.bound ?? {} }, seen?.view, seen?.week);
   const rested = seen.view.player.energy >= OKAY;
   const byKind = m.kind !== undefined && Object.hasOwn(SOUND_BY_KIND, m.kind) ? SOUND_BY_KIND[m.kind]! : soundWork;
   return byKind(seen, m, rested);

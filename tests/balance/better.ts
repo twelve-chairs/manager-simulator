@@ -9,13 +9,76 @@ export interface SituationScene {
   bound: Record<string, string>;
 }
 
+/** A test a rule's case makes, on what the screen shows: band numbers 0 to 4, `atLeast` inclusive and `below` exclusive. */
+export type Test =
+  | { role: string; field: 'stress' | 'motivation'; atLeast?: number; below?: number }
+  | { player: 'reputation' | 'energy'; atLeast?: number; below?: number }
+  | { role: string; schedule: ('onSchedule' | 'behind' | 'overdue')[] }
+  | { role: string; weeksToDeadline: { atLeast?: number; below?: number } };
+
 /**
- * A better choice that depends on context: the choices it can pick, and how it picks one from the scene and the level's
- * view, reading nothing a player could not.
+ * A better choice that depends on context, written as data so the harness and the browser playtest play the same one:
+ * the choices it can pick, its cases in order, each a test and the choice it picks, and the choice when none holds.
  */
 export interface Rule {
   choices: string[];
-  pick(scene: SituationScene, view: unknown): string;
+  cases: { if: Test; pick: string }[];
+  otherwise: string;
+}
+
+/** What a rule's tests read: from the level's view in the harness, from the page in the playtest. */
+export interface Reader {
+  band(role: string, field: 'stress' | 'motivation'): number | undefined;
+  player(field: 'reputation' | 'energy'): number | undefined;
+  schedule(role: string): string | undefined;
+  weeksToDeadline(role: string): number | undefined;
+}
+
+const within = (n: number | undefined, r: { atLeast?: number; below?: number }) => n !== undefined && (r.atLeast === undefined || n >= r.atLeast) && (r.below === undefined || n < r.below);
+function holds(t: Test, read: Reader): boolean {
+  if ('player' in t) return within(read.player(t.player), t);
+  if ('field' in t) return within(read.band(t.role, t.field), t);
+  if ('schedule' in t) return t.schedule.includes(read.schedule(t.role) as never);
+  return within(read.weeksToDeadline(t.role), t.weeksToDeadline);
+}
+
+/** The choice of a rule's first case whose test holds, or its default. */
+export function chooseByRule(rule: Rule, read: Reader): string {
+  return rule.cases.find((c) => holds(c.if, read))?.pick ?? rule.otherwise;
+}
+
+/** Finds the object with the given id anywhere in a level's view: a person, team, group, division or project. */
+function findById(view: unknown, id: string): Record<string, unknown> | undefined {
+  if (!view || typeof view !== 'object') return undefined;
+  if (Array.isArray(view)) {
+    for (const x of view) {
+      const found = findById(x, id);
+      if (found) return found;
+    }
+    return undefined;
+  }
+  const o = view as Record<string, unknown>;
+  if (o.id === id) return o;
+  for (const v of Object.values(o)) {
+    const found = findById(v, id);
+    if (found) return found;
+  }
+  return undefined;
+}
+
+/** A reader over the level's view, for the scene's bound roles, as the view shows them. */
+export function viewReader(scene: SituationScene, view: unknown, week?: number): Reader {
+  const of = (role: string) => (scene.bound[role] === undefined ? undefined : findById(view, scene.bound[role]));
+  const num = (x: unknown) => (typeof x === 'number' ? x : undefined);
+  return {
+    band: (role, field) => num(of(role)?.[field]),
+    player: (field) => num(((view as { player?: Record<string, unknown> } | undefined)?.player ?? {})[field]),
+    schedule: (role) => (typeof of(role)?.schedule === 'string' ? (of(role)!.schedule as string) : undefined),
+    weeksToDeadline: (role) => {
+      const due = num(of(role)?.deadlineWeek);
+      return due === undefined || week === undefined ? undefined : due - week;
+    },
+  };
 }
 
 /** A situation's better choice: one choice for every context, or a rule. */
@@ -24,6 +87,8 @@ export type Entry = string | Rule;
 export const isRule = (e: Entry | undefined): e is Rule => typeof e === 'object';
 /** The choices an entry can pick. */
 const picks = (e: Entry) => (isRule(e) ? e.choices : [e]);
+/** The choices a rule's cases and default pick. */
+const picked = (r: Rule) => [...r.cases.map((c) => c.pick), r.otherwise];
 /** The situations that have a better choice: all but onboarding. */
 const graded = (content: readonly Situation[]) => content.filter((s) => !s.id.startsWith('onboarding-'));
 
@@ -39,12 +104,12 @@ export const clearRuleAsks = () => {
  * first offered choice when that one is not offered. Each rule's pick is counted, so a rule that decides nothing shows.
  */
 // @spec BAL-CHOICE-007
-export function pickBetter(table: Readonly<Record<string, Entry>>, scene: SituationScene, view: unknown): string {
+export function pickBetter(table: Readonly<Record<string, Entry>>, scene: SituationScene, view: unknown, week?: number): string {
   const entry = table[scene.situationId];
   let id: string | undefined;
   if (!isRule(entry)) id = entry;
   else {
-    id = entry.pick(scene, view);
+    id = chooseByRule(entry, viewReader(scene, view, week));
     const counts = (asks[scene.situationId] ??= {});
     counts[id] = (counts[id] ?? 0) + 1;
   }
@@ -58,7 +123,7 @@ export function tableProblems(content: readonly Situation[], table: Readonly<Rec
     .filter((s) => {
       const e = table[s.id];
       if (e === undefined) return true;
-      if (isRule(e) && new Set(e.choices).size < 2) return true;
+      if (isRule(e) && (new Set(e.choices).size < 2 || !picked(e).every((id) => e.choices.includes(id)))) return true;
       return !picks(e).every((id) => s.choices.some((c) => c.id === id));
     })
     .map((s) => s.id);

@@ -37,6 +37,15 @@ choices:
   - id: block
     label: Block it
     outcomes:
+      # Busy or worse, as the team's card shows it: a team with nobody to spare for months.
+      - id: protected
+        when: { value: otherTeam.stress, atLeast: 40 }
+        effects:
+          - { type: value, target: manager, field: motivation, amount: -3 }
+          - { type: value, target: otherTeam, field: stress, amount: -2 }
+          - { type: value, target: other, field: trust, amount: 4, historyNote: Had their stretched team spared a loan }
+        aftermath: The loan is off for now. {other} looks relieved; {otherTeam} had nobody to spare this quarter. {manager} grumbles, and takes it.
+        debrief: A busy team can't lend its strongest engineer for months, however keen they are. Saying no, and saying why, protects the people who would have carried the gap.
       - id: blocked
         effects:
           - { type: value, target: manager, field: motivation, amount: -4 }
@@ -46,6 +55,15 @@ choices:
   - id: agree-timeline
     label: Get {manager} and {other} to agree when and for how long
     outcomes:
+      - id: stretched
+        when: { value: otherTeam.stress, atLeast: 40 }
+        effects:
+          - { type: value, target: team, field: stress, amount: -4 }
+          - { type: value, target: otherTeam, field: stress, amount: 6 }
+          - { type: value, target: manager, field: skill, amount: 2, historyNote: Agreed a loan with another manager }
+          - { type: value, target: other, field: trust, amount: -3, historyNote: Agreed to a loan their stretched team could not afford }
+        aftermath: "{other} agrees to the dates because you asked. Three weeks in, {otherTeam} is covering the gap in the evenings."
+        debrief: A timeline settles when a loan happens, not whether the lending team can afford it. With nothing to spare, the cost lands on the people who stay.
       - id: agreed
         effects:
           - { type: value, target: team, field: stress, amount: -4 }
@@ -56,4 +74,4 @@ choices:
         debrief: Getting two managers to agree a timeline makes the trade-off theirs, and teaches them to make the next one without you.
 ---
 
-{manager} has asked one of {other}'s strongest engineers to join {team}'s project for a few months. The engineer is keen. {other} heard about it secondhand.
+{manager} has asked one of {other}'s strongest engineers to join {team}'s project for a few months. The engineer is keen. {other} heard about it secondhand. Whether {otherTeam} has anyone to spare right now is another question.

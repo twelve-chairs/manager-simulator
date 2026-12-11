@@ -1,6 +1,7 @@
 import { expect, type Page, type TestInfo } from '@playwright/test';
 import { realContent } from '../tests/balance/harness';
 import { BETTER_CHOICES } from '../tests/balance/strategies';
+import { chooseByRule, type Entry, type Reader } from '../tests/balance/better';
 import { DIRECTOR_TITLES, LINE_TITLES, SENIOR_TITLES, VP_TITLES, type Level, type Look, type PlayEvent } from './metrics';
 
 /** The save the game keeps in the browser's storage, and its format, as the save component writes them. */
@@ -72,6 +73,8 @@ export interface PlaySummary {
     handover: { choice: string; options: { id: string; trust: string; want: string | null }[] } | null;
     /** Each senior manager moment: the choices offered and the one taken ('settle' for calibration settled on the evidence, null for waiting). */
     seniorChoices: { title: string; offered: string[]; chosen: string | null }[];
+    /** Each situation played by a rule: what the page read for its tests, keyed by test, and the choice it picked (PLAY-RUN-012). */
+    ruleChoices: { title: string; read: Record<string, number | string | null>; picked: string }[];
     /** The director's handover, if the run reached one, as the senior manager's is kept. */
     directorHandover: { choice: string; options: { id: string; trust: string; want: string | null }[] } | null;
     /** Each director moment: the choices offered and the one taken ('fund-bets' for bets funded through their scene, null for waiting). */
@@ -122,19 +125,49 @@ export async function attachSummary(testInfo: TestInfo, name: string, summary: P
  * selects, and every screen is checked as it goes. It is self-contained, because Playwright sends it to the page
  * as source.
  */
-type InPage = Required<PlayOptions> & { titles: { line: string; senior: string[]; director: string[]; vp: string[] }; better: Record<string, string> };
+type InPage = Required<PlayOptions> & { titles: { line: string; senior: string[]; director: string[]; vp: string[] }; better: Record<string, Entry> };
 
-/** The balance harness's better choice for each situation, by the title the page shows it under. */
-export function betterByTitle(): Record<string, string> {
-  const out: Record<string, string> = {};
+/** The balance harness's better choice for each situation, by the title the page shows it under: a choice id, or a rule as data. */
+export function betterByTitle(): Record<string, Entry> {
+  const out: Record<string, Entry> = {};
   for (const s of realContent()) {
     if (!Object.hasOwn(BETTER_CHOICES, s.id)) continue;
     if (Object.hasOwn(out, s.title)) throw new Error(`two situations are titled "${s.title}"; the page cannot tell them apart`);
-    // A rule reads the scene through a function, which cannot reach the page; until the page player can read its context, it plays the rule's first choice.
-    const entry = BETTER_CHOICES[s.id]!;
-    out[s.title] = typeof entry === 'string' ? entry : entry.choices[0]!;
+    out[s.title] = BETTER_CHOICES[s.id]!;
   }
   return out;
+}
+
+/** A reader over what the page read for a rule, keyed as the page records it. */
+const recorded = (read: Record<string, number | string | null>): Reader => {
+  const num = (k: string) => (typeof read[k] === 'number' ? read[k] : undefined);
+  return {
+    band: (role, field) => num(`band:${role}:${field}`),
+    player: (field) => num(`player:${field}`),
+    schedule: (role) => (typeof read[`schedule:${role}`] === 'string' ? (read[`schedule:${role}`] as string) : undefined),
+    weeksToDeadline: (role) => num(`weeks:${role}`),
+  };
+};
+
+/**
+ * The better choice the sound player should have taken at each situation, by title, in the order the page met them:
+ * the table's choice, or, for a rule, the one the harness's own evaluator picks from what the page read, which must be
+ * the one the page picked (PLAY-RUN-012).
+ */
+export function betterChecker(summary: PlaySummary): (title: string) => string | undefined {
+  const table = betterByTitle();
+  const met = new Map<string, string[]>();
+  for (const r of summary.seen.ruleChoices) {
+    const rule = table[r.title];
+    if (!rule || typeof rule === 'string') throw new Error(`"${r.title}" was played as a rule but its entry is not one`);
+    const pick = chooseByRule(rule, recorded(r.read));
+    expect(r.picked, `${r.title}: the page and the harness read ${JSON.stringify(r.read)}`).toBe(pick);
+    met.set(r.title, [...(met.get(r.title) ?? []), pick]);
+  }
+  return (title) => {
+    const entry = table[title];
+    return typeof entry === 'string' || entry === undefined ? entry : met.get(title)?.shift();
+  };
 }
 
 function playInPage(options: InPage): PlaySummary {
@@ -167,7 +200,7 @@ function playInPage(options: InPage): PlaySummary {
     reviews: [],
     career: [],
     violations: [],
-    seen: { finalEvaluations: [], letGoWarnings: [], assigned: [], held: [], edgeWarnings: [], waitedLessons: 0, waitedWithoutLesson: [], endings: [], handover: null, seniorChoices: [], directorHandover: null, directorChoices: [], vpHandover: null, vpChoices: [] },
+    seen: { finalEvaluations: [], letGoWarnings: [], assigned: [], held: [], edgeWarnings: [], waitedLessons: 0, waitedWithoutLesson: [], endings: [], handover: null, seniorChoices: [], ruleChoices: [], directorHandover: null, directorChoices: [], vpHandover: null, vpChoices: [] },
     energyTrail: [],
     events: [],
   };
@@ -399,6 +432,52 @@ function playInPage(options: InPage): PlaySummary {
   /** A band word as the balance harness's band number: 2 is "okay" energy, "busy" stress and "fair" reputation. */
   const bandOf = (kind: keyof typeof BANDS, word: string) => BANDS[kind].indexOf(word.trim());
   const OKAY = 2;
+  const MOTIVATION = ['struggling', 'flat', 'fine', 'good', 'energized'];
+
+  /**
+   * A situation's better choice for the sound player: the table's choice, or, where the entry is a rule, the choice of
+   * its first case whose test holds on the page, or its default, recorded with what the page read. The tests read who
+   * fills each role from the scene's data-bound attribute, and the band words, schedule and deadline from the cards and
+   * header, as the harness's evaluator reads the view (tests/balance/better.ts, whose logic this mirrors).
+   */
+  // @spec PLAY-RUN-012
+  function betterFor(title: string): string | undefined {
+    const entry = options.better[title];
+    if (entry === undefined || typeof entry === 'string') return entry;
+    const bound = new Map((q('[data-scene]')?.dataset.bound ?? '').split(' ').filter(Boolean).map((x) => [x.slice(0, x.indexOf(':')), x.slice(x.indexOf(':') + 1)] as const));
+    const KEYS = ['person', 'team', 'manager', 'group', 'division', 'project', 'senior-manager', 'director', 'outsider'];
+    const card = (role: string) => {
+      const id = bound.get(role);
+      return id === undefined ? null : (qa('[data-panel]').flatMap((panel) => KEYS.map((k) => q(`[data-${k}="${CSS.escape(id)}"]`, panel))).find((x) => x !== null) ?? null);
+    };
+    const read: Record<string, number | string | null> = {};
+    const word = (el: Element | null, field: string) => (el ? (q(`[data-field=${field}]`, el)?.textContent ?? '').trim() : '');
+    const index = (list: string[], w: string) => (list.includes(w) ? list.indexOf(w) : null);
+    const SCHEDULES: Record<string, string> = { 'on schedule': 'onSchedule', behind: 'behind', overdue: 'overdue' };
+    const holds = (t: (typeof entry.cases)[number]['if']): boolean => {
+      const within = (n: number | null, r: { atLeast?: number; below?: number }) => n !== null && (r.atLeast === undefined || n >= r.atLeast) && (r.below === undefined || n < r.below);
+      if ('player' in t) {
+        const n = (read[`player:${t.player}`] ??= index(BANDS[t.player], text(`[data-field=${t.player}]`).trim()));
+        return within(n as number | null, t);
+      }
+      if ('field' in t) {
+        const n = (read[`band:${t.role}:${t.field}`] ??= index(t.field === 'stress' ? BANDS.stress : MOTIVATION, word(card(t.role), t.field)));
+        return within(n as number | null, t);
+      }
+      if ('schedule' in t) {
+        const sch = (read[`schedule:${t.role}`] ??= SCHEDULES[word(card(t.role), 'schedule')] ?? null);
+        return t.schedule.includes(sch as never);
+      }
+      const due = Number(word(card(t.role), 'deadline'));
+      const now = Number(text('[data-field=week]'));
+      // The card shows the deadline as a week number counted from 1, as the header shows the week.
+      const n = (read[`weeks:${t.role}`] ??= Number.isFinite(due) && Number.isFinite(now) && due > 0 && now > 0 ? due - now : null);
+      return within(n as number | null, t.weeksToDeadline);
+    };
+    const picked = entry.cases.find((c) => holds(c.if))?.pick ?? entry.otherwise;
+    summary.seen.ruleChoices.push({ title, read, picked });
+    return picked;
+  }
   /** The stress band from which sound practice gives the most stressed engineer a breather. */
   const BUSY = 2;
 
@@ -412,7 +491,7 @@ function playInPage(options: InPage): PlaySummary {
     const has = (id: string) => by((x) => x === id);
     const rested = bandOf('energy', text('[data-field=energy]')) >= OKAY;
     if (!isLevelMoment(title)) {
-      const better = options.better[title];
+      const better = betterFor(title);
       return (better ? has(better) : null) ?? choices[0] ?? null;
     }
     if (title.startsWith('Final evaluation')) return has('letGo');
@@ -567,7 +646,7 @@ function playInPage(options: InPage): PlaySummary {
     const prefer = (order: string[]) => preferIn(by, order);
     const title = text('[data-scene] [data-part=heading]');
     const situation = !isLevelMoment(title);
-    const better = situation ? options.better[title] : undefined;
+    const better = situation ? betterFor(title) : undefined;
     /** The division calmest as last surveyed, among those the priority's choices name. */
     const calmest = () => {
       const named = choices.filter((c) => (c.dataset.choice ?? '').startsWith('one:')).map((c) => c.dataset.choice!.slice('one:'.length));
@@ -615,7 +694,7 @@ function playInPage(options: InPage): PlaySummary {
     const prefer = (order: string[]) => preferIn(by, order);
     const title = text('[data-scene] [data-part=heading]');
     const situation = !isLevelMoment(title);
-    const better = situation ? options.better[title] : undefined;
+    const better = situation ? betterFor(title) : undefined;
     /** Funds the first bet on offer on the group with the lowest stress, as the group panel shows it. */
     const fundBets = () => {
       const groups = qa('[data-panel=groups] [data-group]').map((g) => ({ id: g.dataset.group!, stress: bandOf('stress', text('[data-field=stress]', g)) }));
@@ -670,7 +749,7 @@ function playInPage(options: InPage): PlaySummary {
   function seniorChoice(choices: HTMLElement[], by: (pred: (id: string) => boolean) => HTMLElement | null): HTMLElement | null {
     const prefer = (order: string[]) => preferIn(by, order);
     const title = text('[data-scene] [data-part=heading]');
-    const better = isLevelMoment(title) ? undefined : options.better[title];
+    const better = isLevelMoment(title) ? undefined : betterFor(title);
     // A situation: its better choice from the table, or the first offered (PLAY-RUN-006).
     const sound = () => {
       if (isLevelMoment(title)) return prefer(SENIOR_SOUND) ?? choices[0] ?? null;
