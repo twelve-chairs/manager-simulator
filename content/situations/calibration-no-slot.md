@@ -41,7 +41,7 @@ choices:
         aftermath: "{engineer} takes it quietly. \"At least you told me before the letter did.\""
         debrief: "Sometimes the curve wins. Telling someone yourself, with the reason, keeps the trust a letter would cost."
   - id: argue
-    label: "Bring {engineer}'s work to the room and argue for an exception: it costs standing, and the room won't grant another for a year"
+    label: "Bring {engineer}'s work to the room and argue for an exception: it costs standing, and for a year after, the room won't grant another"
     availableIf:
       all:
         - { presented: calibration, choice: both, withinWeeks: 40, is: 0 }
