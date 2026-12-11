@@ -1,7 +1,7 @@
 import type { DirectorState } from '../director';
 import type { CareerLevel } from '../../loop/types';
 import { leaderOf } from '../org';
-import type { SimState } from '../../sim';
+import { shown, type SimState } from '../../sim';
 import { setVpHabit } from './core';
 import { VP_TUNING } from './tuning';
 import { goalViews } from './goals';
@@ -48,7 +48,7 @@ const vpQuarters: CareerLevel<VpState> = {
   plan(level, sim, command) {
     if (typeof command !== 'object' || command === null || Array.isArray(command)) return { ok: false, error: 'a planning command must be an object' };
     const { kind, ...habit } = command as { kind?: unknown };
-    if (kind !== 'habit') return { ok: false, error: `unknown planning command ${String(kind)}` };
+    if (kind !== 'habit') return { ok: false, error: `unknown planning command ${shown(kind)}` };
     return setVpHabit(level, sim, habit);
   },
   choose: chooseVp,

@@ -1,4 +1,4 @@
-import { PERFORMANCE_LEVELS, RATINGS, applyEffects, type ChangeLogEntry, type Effect, type Rating, type SimState } from '../../sim';
+import { PERFORMANCE_LEVELS, RATINGS, applyEffects, shown, type ChangeLogEntry, type Effect, type Rating, type SimState } from '../../sim';
 import { caseEffects, casesLine, gaveWay, rememberCases } from './cases';
 import { leadOf } from './core';
 import { remember } from './review';
@@ -332,9 +332,9 @@ function applyMoves(proposed: RatingCounts, moves: CalibrationMove[]): Result<{ 
   for (const move of moves) {
     const from = RATINGS.indexOf(move?.from);
     const to = RATINGS.indexOf(move?.to);
-    if (from < 0 || to < 0) return { ok: false, error: `${String(move?.from)} or ${String(move?.to)} is not a rating` };
+    if (from < 0 || to < 0) return { ok: false, error: `${shown(move?.from)} or ${shown(move?.to)} is not a rating` };
     if (Math.abs(from - to) !== 1) return { ok: false, error: 'heads move one rating at a time' };
-    if (!Number.isInteger(move.count) || move.count < 1 || move.count > final[move.from]) return { ok: false, error: `there are not ${String(move.count)} heads at ${move.from} to move` };
+    if (!Number.isInteger(move.count) || move.count < 1 || move.count > final[move.from]) return { ok: false, error: `there are not ${shown(move.count)} heads at ${move.from} to move` };
     final[move.from] -= move.count;
     final[move.to] += move.count;
     if (to < from) down += move.count;

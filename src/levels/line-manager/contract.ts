@@ -1,4 +1,4 @@
-import type { SimState } from '../../sim';
+import { shown, type SimState } from '../../sim';
 import type { CareerLevel } from '../../loop/types';
 import { isEngineer, subjectValid } from './core';
 import { setHabit } from './habits';
@@ -43,7 +43,7 @@ export const lineManagerLevel: CareerLevel<LineState> = {
     // Commands can come back from a saved run, so their shape is checked rather than trusted.
     if (typeof command !== 'object' || command === null || Array.isArray(command)) return { ok: false, error: 'a planning command must be an object' };
     const c = command as { kind?: unknown; habit?: unknown; value?: unknown };
-    if (c.kind !== 'habit') return { ok: false, error: `unknown planning command ${String(c.kind)}` };
+    if (c.kind !== 'habit') return { ok: false, error: `unknown planning command ${shown(c.kind)}` };
     if (typeof c.habit !== 'string' || typeof c.value !== 'string') return { ok: false, error: 'a habit change names a habit and a setting' };
     return setHabit(level, sim, c.habit as HabitId, c.value);
   },

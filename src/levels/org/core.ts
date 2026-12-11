@@ -1,6 +1,6 @@
 import { NAMES, band } from '../line-manager';
 import { PERSONALITIES } from '../../personalities';
-import { attritionDriver, chanceOver, nextRandom, TUNING as SIM, type Cause, type HistoryEntry, type NewPerson, type SimState, type Want } from '../../sim';
+import { attritionDriver, chanceOver, nextRandom, shown, TUNING as SIM, type Cause, type HistoryEntry, type NewPerson, type SimState, type Want } from '../../sim';
 
 /**
  * Mechanics the levels that run an organization of aggregate units share: the director's groups and the VP's
@@ -104,8 +104,8 @@ type HabitResult<L> = { ok: true; level: L } | { ok: false; error: string };
 export function setHabit<L extends { habits: object }>(level: L, options: Record<string, readonly unknown[]>, command: unknown): HabitResult<L> {
   if (typeof command !== 'object' || command === null) return { ok: false, error: 'a habit change must be an object' };
   const c = command as { habit?: unknown; value?: unknown };
-  if (typeof c.habit !== 'string' || !Object.hasOwn(options, c.habit)) return { ok: false, error: `unknown habit ${String(c.habit)}` };
-  if (!options[c.habit]!.includes(c.value)) return { ok: false, error: `unknown option ${String(c.value)} for ${c.habit}` };
+  if (typeof c.habit !== 'string' || !Object.hasOwn(options, c.habit)) return { ok: false, error: `unknown habit ${shown(c.habit)}` };
+  if (!options[c.habit]!.includes(c.value)) return { ok: false, error: `unknown option ${shown(c.value)} for ${c.habit}` };
   const s = structuredClone(level);
   (s.habits as Record<string, unknown>)[c.habit] = c.value;
   return { ok: true, level: s };

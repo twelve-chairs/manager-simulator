@@ -1,5 +1,5 @@
 import { answerMoved, habitsDid } from './habits-did';
-import { advance, applyEffects, compareCodeUnits, type ChangeLogEntry, type SimState } from '../sim';
+import { advance, applyEffects, compareCodeUnits, shown, type ChangeLogEntry, type SimState } from '../sim';
 import { createEngine, debriefsSince, expireStale, resolveChoice, selectSituations, type DebriefRecord, type Situation, type Timing } from '../situations';
 import { HANDOVER_NOTE } from './handover-note';
 import type { AnyLevel, ApplyResult, Command, Dependencies, Run, WeekMoment } from './types';
@@ -247,7 +247,7 @@ function answerSituation(run: Run, level: AnyLevel, content: Situation[], m: Cur
 function answer(run: Run, level: AnyLevel, content: Situation[], momentId: unknown, choiceId: unknown): Outcome {
   const m = currentMoment(run);
   if (!m) return { ok: false, error: 'no moment of the week is still open' };
-  if (m.id !== momentId) return { ok: false, error: `${String(momentId)} is not the current moment; ${m.id} is` };
+  if (m.id !== momentId) return { ok: false, error: `${shown(momentId)} is not the current moment; ${m.id} is` };
   if (typeof choiceId !== 'string') return { ok: false, error: 'an answer names a choice' };
   const answered = m.source === 'level' ? answerLevel(run, level, m, choiceId) : answerSituation(run, level, content, m, choiceId);
   if (!answered.ok) return answered;
@@ -275,8 +275,8 @@ const ALLOWED: Record<Run['phase'], Command['kind'][]> = {
 export function apply(run: Run, command: Command, content: Situation[], deps: Dependencies): ApplyResult {
   // A run can come from a save, so an unknown phase or level is an error, never an exception.
   const allowed = Object.hasOwn(ALLOWED, run.phase) ? ALLOWED[run.phase] : undefined;
-  if (!allowed) return { ok: false, error: `unknown run phase ${String(run.phase)}`, run };
-  if (!allowed.includes(command?.kind)) return { ok: false, error: `${String(command?.kind)} is not allowed while the run is ${run.phase}`, run };
+  if (!allowed) return { ok: false, error: `unknown run phase ${shown(run.phase)}`, run };
+  if (!allowed.includes(command?.kind)) return { ok: false, error: `${shown(command?.kind)} is not allowed while the run is ${run.phase}`, run };
   const level = deps.levels.find((l) => l.params.id === run.levelId);
   if (!level) return { ok: false, error: `the run's level ${run.levelId} is not among the levels given`, run };
   // Every component returns new states and leaves its inputs unchanged, so the new run shares the simulation, engine and

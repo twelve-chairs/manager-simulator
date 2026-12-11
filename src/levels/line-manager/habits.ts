@@ -1,4 +1,4 @@
-import { TUNING, compareCodeUnits, troubles, type Effect, type SimState } from '../../sim';
+import { TUNING, compareCodeUnits, shown, troubles, type Effect, type SimState } from '../../sim';
 import { action, band, isEngineer, listOf, nameOf, personEffect, playerEffect, projectEffect, teamEngineers, teamProjects } from './core';
 import { STRESS_WORDS } from './goals';
 import { HABIT_CAUSE, LINE_TUNING } from './tuning';
@@ -27,7 +27,7 @@ export const DEFAULT_HABITS: Habits = { nightPages: 'rotation', oneOnOnes: 'fort
 // @spec LINE-HABIT-002, LINE-HABIT-003
 export function setHabit(level: LineState, sim: SimState, habit: HabitId, value: string): LevelResult<{ level: LineState }> {
   // Commands can come back from a saved run, so the habit and value are checked rather than trusted.
-  if (typeof habit !== 'string' || !Object.hasOwn(OPTIONS, habit)) return { ok: false, error: `unknown habit ${String(habit)}` };
+  if (typeof habit !== 'string' || !Object.hasOwn(OPTIONS, habit)) return { ok: false, error: `unknown habit ${shown(habit)}` };
   if (typeof value !== 'string') return { ok: false, error: `${habit}: a habit setting must be a string` };
   const options = OPTIONS[habit];
   if (options === 'engineer') {

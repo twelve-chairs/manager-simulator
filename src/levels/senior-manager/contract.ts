@@ -1,6 +1,6 @@
 import type { LineState } from '../line-manager';
 import type { CareerLevel } from '../../loop/types';
-import type { SimState } from '../../sim';
+import { shown, type SimState } from '../../sim';
 import { RATINGS } from '../../sim';
 import { casesLine } from './cases';
 import { acceptRemaining, calibrateTeam, overCurveLine, settleCurve, type CalibrationMove } from './calibration';
@@ -97,7 +97,7 @@ const seniorMonths: CareerLevel<SeniorState> = {
   plan(level, sim, command) {
     if (typeof command !== 'object' || command === null || Array.isArray(command)) return { ok: false, error: 'a planning command must be an object' };
     const { kind, ...habit } = command as { kind?: unknown };
-    if (kind !== 'habit') return { ok: false, error: `unknown planning command ${String(kind)}` };
+    if (kind !== 'habit') return { ok: false, error: `unknown planning command ${shown(kind)}` };
     return setSeniorHabit(level, sim, habit);
   },
   choose(level, sim, momentId, choiceId) {

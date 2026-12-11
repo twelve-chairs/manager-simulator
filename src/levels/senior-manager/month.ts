@@ -6,7 +6,7 @@ import { periodEndsThisMonth, periodSnapshot, remember } from './review';
 import { acceptRemaining, deliveredRatings, meanStep, settleCurve } from './calibration';
 import { setGoals } from './goals';
 import { monthRecap, snapshotMonth } from './recap';
-import { RATINGS, planOf } from '../../sim';
+import { RATINGS, planOf, shown } from '../../sim';
 import { SENIOR_TUNING } from './tuning';
 import { served } from './wants';
 import type { Oversight, SeniorHabits, SeniorState } from './types';
@@ -32,17 +32,17 @@ export function setSeniorHabit(level: SeniorState, sim: SimState, command: unkno
   const s = structuredClone(level);
   if (c.habit === 'oversight') {
     const managers = s.teamIds.flatMap((t) => managerOf(sim, t) ?? []);
-    if (typeof c.managerId !== 'string' || !managers.includes(c.managerId)) return { ok: false, error: `${String(c.managerId)} is not one of your managers` };
-    if (!OVERSIGHT.has(c.value as string)) return { ok: false, error: `unknown oversight ${String(c.value)}` };
+    if (typeof c.managerId !== 'string' || !managers.includes(c.managerId)) return { ok: false, error: `${shown(c.managerId)} is not one of your managers` };
+    if (!OVERSIGHT.has(c.value as string)) return { ok: false, error: `unknown oversight ${shown(c.value)}` };
     s.habits.oversight[c.managerId] = c.value as Oversight;
     return { ok: true, level: s };
   }
   if (c.habit === 'oneOnOnes' || c.habit === 'backfill' || c.habit === 'skipLevel' || c.habit === 'newWork') {
-    if (!(OPTIONS[c.habit] as readonly unknown[]).includes(c.value)) return { ok: false, error: `unknown option ${String(c.value)} for ${c.habit}` };
+    if (!(OPTIONS[c.habit] as readonly unknown[]).includes(c.value)) return { ok: false, error: `unknown option ${shown(c.value)} for ${c.habit}` };
     (s.habits as unknown as Record<string, unknown>)[c.habit] = c.value;
     return { ok: true, level: s };
   }
-  return { ok: false, error: `unknown habit ${String(c.habit)}` };
+  return { ok: false, error: `unknown habit ${shown(c.habit)}` };
 }
 
 const person = (id: string, field: string, amount: number, ruleId: string): Effect => ({ type: 'value', target: { kind: 'person', id }, field, amount, cause: rule(ruleId) });

@@ -38,7 +38,7 @@ import type {
 
 export * from './types.ts';
 export { TUNING } from './tuning.ts';
-export { attritionDriver, attritionRiskOf, byId, chanceOver, compareCodeUnits, nextRandom, outputFactor, pastCompletions, percentDone, scheduleOf, troubles, type AttritionDriver, type Schedule } from './core.ts';
+export { attritionDriver, attritionRiskOf, byId, chanceOver, compareCodeUnits, nextRandom, outputFactor, pastCompletions, percentDone, scheduleOf, shown, troubles, type AttritionDriver, type Schedule } from './core.ts';
 export {
   applyEffects,
   AGGREGATE_TEAM_FIELDS,

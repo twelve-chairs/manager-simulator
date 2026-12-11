@@ -32,6 +32,26 @@ export function compareCodeUnits(a: string, b: string): number {
   return a > b ? 1 : 0;
 }
 
+/**
+ * Words a value that came from outside the game, such as part of a command in a save, for an error message. Never
+ * throws: `String()` does on an object from JSON whose `toString` is not a function, so only primitives are written out.
+ */
+export function shown(value: unknown): string {
+  switch (typeof value) {
+    case 'string':
+    case 'number':
+    case 'boolean':
+    case 'bigint':
+    case 'undefined':
+      return String(value);
+    case 'object':
+      if (value === null) return 'null';
+      return Array.isArray(value) ? 'a list' : 'an object';
+    default:
+      return `a ${typeof value}`;
+  }
+}
+
 /** Orders records by id, in code-unit order. */
 export const byId = (x: { id: string }, y: { id: string }) => compareCodeUnits(x.id, y.id);
 

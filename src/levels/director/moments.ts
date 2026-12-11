@@ -8,6 +8,7 @@ import {
   overdueProjects,
   PERFORMANCE_LEVELS,
   percentDone,
+  shown,
   type ChangeLogEntry,
   type Effect,
   type SimState,
@@ -423,7 +424,7 @@ function fund(s: DirectorState, sim: SimState, m: DirectorMoment, plan: Record<s
   for (const [offerId, groupId] of entries) {
     const offer = m.offers?.find((o) => o.id === offerId);
     if (!offer) return { ok: false, error: `${offerId} is not on offer` };
-    if (typeof groupId !== 'string' || !s.groupIds.includes(groupId) || !sim.teams[groupId]) return { ok: false, error: `${String(groupId)} is not one of your groups` };
+    if (typeof groupId !== 'string' || !s.groupIds.includes(groupId) || !sim.teams[groupId]) return { ok: false, error: `${shown(groupId)} is not one of your groups` };
     if (!leaderOf(sim, groupId)) return { ok: false, error: `${groupId} has no senior manager to lead a bet` };
     const projectId = nextId(s, 'project', 'bp', sim.projects);
     effects.push({ type: 'startProject', project: { id: projectId, name: offer.name, teamId: groupId, scope: offer.scope, risk: 30, techDebt: 20, deadlineWeek: sim.week + offer.deadlineWeeks }, cause: { kind: 'action', actionId: 'director.bets' } });
