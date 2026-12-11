@@ -1,6 +1,7 @@
 import type { Command } from '../../src/loop';
 import type { DirectorMomentSeen, DirectorSeen, DirectorStrategy } from './director';
 import { BETTER_CHOICES } from './strategies';
+import { pickBetter } from './better';
 import { DIRECTOR_ISSUES } from '../../src/levels/director/moments';
 
 const has = (m: DirectorMomentSeen, id: string) => m.choices.some((c) => c.id === id);
@@ -8,10 +9,7 @@ const first = (m: DirectorMomentSeen) => m.choices[0]?.id ?? 'wait';
 const last = (m: DirectorMomentSeen) => m.choices.at(-1)?.id ?? 'wait';
 const prefer = (m: DirectorMomentSeen, order: string[]) => order.find((id) => has(m, id)) ?? first(m);
 /** A situation's better choice from the table, or its first choice when that one is not offered. */
-const better = (m: DirectorMomentSeen) => {
-  const id = BETTER_CHOICES[m.situationId ?? ''];
-  return id && has(m, id) ? id : first(m);
-};
+const better = (seen: { view?: unknown } | undefined, m: DirectorMomentSeen) => pickBetter(BETTER_CHOICES, { situationId: m.situationId ?? '', text: m.text, choices: m.choices, bound: m.bound ?? {} }, seen?.view);
 
 /** Plan commands that set the director's habits, where they differ from what the view shows. */
 function habits(seen: DirectorSeen, want: Partial<Record<'time' | 'staffMeeting' | 'listeningTour', string>>): Command[] {
@@ -124,7 +122,7 @@ export const sameHandsBets = (seen: DirectorSeen, m: DirectorMomentSeen) => {
 /** Sound practice at the director: the rules in the balance design. */
 // @spec BAL-DIR-004
 function soundChoice(seen: DirectorSeen, m: DirectorMomentSeen): string {
-  if (m.source === 'situation') return better(m);
+  if (m.source === 'situation') return better(seen, m);
   if (m.kind === 'headcount') return soundAsk(m);
   if (m.kind === 'bets') {
     return soundBets(seen, m);

@@ -2,6 +2,7 @@ import { RATINGS, type Rating } from '../../src/sim';
 import type { Command } from '../../src/loop';
 import type { SeniorMoment, SeniorSeen, SeniorStrategy } from './senior';
 import { BETTER_CHOICES } from './strategies';
+import { pickBetter } from './better';
 import { SENIOR_TUNING } from '../../src/levels/senior-manager';
 import { EVERYDAY_ISSUES } from '../../src/levels/senior-manager/moments';
 
@@ -13,10 +14,7 @@ const prefer = (m: SeniorMoment, order: string[]) => order.find((id) => m.choice
 const first = (m: SeniorMoment) => m.choices[0]?.id ?? 'wait';
 const last = (m: SeniorMoment) => m.choices.at(-1)?.id ?? 'wait';
 /** A situation's better choice from the table, or its first choice when that one is not offered. */
-const better = (m: SeniorMoment) => {
-  const id = BETTER_CHOICES[m.situationId ?? ''];
-  return id && m.choices.some((c) => c.id === id) ? id : first(m);
-};
+const better = (seen: { view?: unknown } | undefined, m: SeniorMoment) => pickBetter(BETTER_CHOICES, { situationId: m.situationId ?? '', text: m.text, choices: m.choices, bound: m.bound ?? {} }, seen?.view);
 
 /** Plan commands that set every manager's oversight, and any other habits, where they differ from what the view shows. */
 function habits(seen: SeniorSeen, oversight: string | null, rest: Record<string, string> = {}): Command[] {
@@ -105,7 +103,7 @@ export const seniorContrarian: SeniorStrategy = {
 /** Sound practice at the senior manager: the rules in the balance design. */
 // @spec BAL-SENIOR-008
 function soundChoice(seen: SeniorSeen, m: SeniorMoment): string {
-  if (m.source === 'situation') return better(m);
+  if (m.source === 'situation') return better(seen, m);
   if (overCurve(m)) return 'trim';
   if (m.kind === 'calibration') return settleByCase(m);
   // A problem above the manager is the player's to move: coaching them through it changes nothing.

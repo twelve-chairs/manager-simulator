@@ -1,5 +1,6 @@
 /// <reference types="node" />
 import { describe, expect, it } from 'vitest';
+import { fixedRules, ruleAsks } from './better';
 import { realContent, summarize, table, type Summary } from './harness';
 import { SHARP_VOICES, type VpState } from '../../src/levels/vp';
 import { VP_BALANCE_TUNING, playVpRun, type VpSeen, type VpStrategy } from './vp';
@@ -85,6 +86,12 @@ describe('playing VP runs', () => {
 
 describe('VP balance', { timeout: Math.max(180_000, SEEDS.length * VP_STRATEGIES.length * 2_000) }, () => {
   // @spec BAL-VP-004, BAL-VP-006
+  // @spec BAL-CHOICE-008
+  it('holds every rule sound practice asked often to deciding something', () => {
+    measure();
+    expect(fixedRules(ruleAsks())).toEqual([]);
+  });
+
   it('reports the VP strategies, sound practice with close review outside every check', () => {
     expect(of('sound-review').naive).toBe(false);
     console.log(`\nVP: ${SEEDS.length} seeds per strategy, ${T.quarters} quarters\n${table(measure())}\n`);

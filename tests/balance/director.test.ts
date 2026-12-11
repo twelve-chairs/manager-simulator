@@ -1,5 +1,6 @@
 /// <reference types="node" />
 import { describe, expect, it } from 'vitest';
+import { fixedRules, ruleAsks } from './better';
 import { realContent, summarize, table, type Summary } from './harness';
 import type { DirectorState } from '../../src/levels/director';
 import { DIRECTOR_BALANCE_TUNING, playDirectorRun, type DirectorMomentSeen, type DirectorSeen, type DirectorStrategy } from './director';
@@ -76,6 +77,12 @@ describe('playing director runs', () => {
 
 describe('director balance', { timeout: Math.max(180_000, SEEDS.length * DIRECTOR_STRATEGIES.length * 2_000) }, () => {
   // @spec BAL-DIR-004, BAL-DIR-007
+  // @spec BAL-CHOICE-008
+  it('holds every rule sound practice asked often to deciding something', () => {
+    measure();
+    expect(fixedRules(ruleAsks())).toEqual([]);
+  });
+
   it('reports the director strategies, sound practice with a listening tour outside every check', () => {
     expect(measure().find((s) => s.strategy === 'sound-tour')!.naive).toBe(false);
     console.log(`\nDirector: ${SEEDS.length} seeds per strategy, ${T.quarters} quarters\n${table(measure())}\n`);

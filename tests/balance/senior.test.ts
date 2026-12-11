@@ -1,5 +1,6 @@
 /// <reference types="node" />
 import { describe, expect, it } from 'vitest';
+import { fixedRules, ruleAsks } from './better';
 import { realContent, summarize, table, type Summary } from './harness';
 import { SENIOR_BALANCE_TUNING, playSeniorRun, type SeniorSeen, type SeniorStrategy } from './senior';
 import { SENIOR_STRATEGIES, blindCalibration, settleByCase, settleOnEvidence, seniorContrarian, seniorDelegator, seniorHero, seniorIdle, seniorSound, seniorSoundSkip } from './senior-strategies';
@@ -23,7 +24,7 @@ const naive = () => measure().filter((s) => s.naive);
 describe('playing senior manager runs', () => {
   // @spec BAL-SENIOR-008
   it('answers situations: idle waits, hero and delegator take the first choice, the contrarian the last, sound the better one', () => {
-    const [id, better] = Object.entries(BETTER_CHOICES)[0]!;
+    const [id, better] = Object.entries(BETTER_CHOICES).find(([, e]) => typeof e === 'string') as [string, string];
     const seen = {} as SeniorSeen;
     // level-moment choice ids around the better one, so a strategy's own preferences would show if it used them
     const situation = (ids: string[]): SeniorMoment => ({ id: 'p1', source: 'situation', situationId: id, title: 't', text: 't', choices: ids.map((c) => ({ id: c, label: c })) });
@@ -73,6 +74,12 @@ describe('playing senior manager runs', () => {
 
 describe('senior manager balance', { timeout: Math.max(120_000, SEEDS.length * SENIOR_STRATEGIES.length * 1_000) }, () => {
   // @spec BAL-SENIOR-004, BAL-SENIOR-007
+  // @spec BAL-CHOICE-008
+  it('holds every rule sound practice asked often to deciding something', () => {
+    measure();
+    expect(fixedRules(ruleAsks())).toEqual([]);
+  });
+
   it('reports the senior strategies, sound practice with skip-levels outside every check', () => {
     expect(measure().find((s) => s.strategy === 'sound-skip')!.naive).toBe(false);
     console.log(`\nSenior manager: ${SEEDS.length} seeds per strategy, ${T.months} months\n${table(measure())}\n`);

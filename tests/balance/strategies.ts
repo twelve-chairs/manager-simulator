@@ -1,9 +1,10 @@
 import type { View } from '../../src/levels/line-manager';
 import type { Command } from '../../src/loop';
 import type { Moment, Seen, Strategy } from './harness';
+import { pickBetter, type Entry } from './better';
 
-/** The better choice in each situation, at every career level, as sound practice judges it. Onboarding situations have none. */
-export const BETTER_CHOICES: Record<string, string> = {
+/** The better choice in each situation, at every career level, as sound practice judges it: one choice, or a rule that reads the scene (BAL-CHOICE-007). Onboarding situations have none. */
+export const BETTER_CHOICES: Record<string, Entry> = {
   'flight-risk-1on1': 'ask',
   'flight-risk-1on1-later': 'act',
   'calm-stretch': 'lead',
@@ -240,7 +241,7 @@ function soundWork(seen: Seen, m: Moment, rested: boolean): string {
 
 /** What a careful line manager does with what they can see; the rules are described in the balance design doc. */
 function soundChoice(seen: Seen, m: Moment): string {
-  if (m.source === 'situation') return has(m, BETTER_CHOICES[m.situationId!] ?? '') ? BETTER_CHOICES[m.situationId!]! : first(m);
+  if (m.source === 'situation') return pickBetter(BETTER_CHOICES, { situationId: m.situationId ?? '', text: m.text, choices: m.choices, bound: m.bound ?? {} }, seen?.view);
   const rested = seen.view.player.energy >= OKAY;
   const byKind = m.kind !== undefined && Object.hasOwn(SOUND_BY_KIND, m.kind) ? SOUND_BY_KIND[m.kind]! : soundWork;
   return byKind(seen, m, rested);

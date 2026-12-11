@@ -52,6 +52,8 @@ export interface Moment {
   choices: { id: string; label: string }[];
   /** For a situation: which one it is, so sound practice can look up its better choice. */
   situationId?: string;
+  /** For a situation: the people and teams its scene names, by role (BAL-CHOICE-006). */
+  bound?: Record<string, string>;
   /** For a level moment: its kind, its difficulty band where it has one, and the engineer on call for a page. */
   kind?: LevelMoment['kind'];
   difficulty?: number;
@@ -140,7 +142,8 @@ function momentOf(run: Run, view: View, id: string): Moment {
   const base = { id, source: entry.source, day: entry.day, time: entry.time, title: entry.title };
   if (entry.source === 'situation') {
     const p = run.presented.find((x) => x.id === id)!;
-    return structuredClone({ ...base, text: p.text, choices: p.choices, situationId: p.situationId });
+    // @spec BAL-CHOICE-006
+    return structuredClone({ ...base, text: p.text, choices: p.choices, situationId: p.situationId, bound: p.bindings });
   }
   const m = view.moments.find((x) => x.id === id)!;
   return structuredClone({

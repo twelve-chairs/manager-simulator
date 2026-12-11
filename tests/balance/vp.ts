@@ -38,6 +38,8 @@ export interface VpMomentSeen {
   id: string;
   source: 'level' | 'situation';
   situationId?: string;
+  /** For a situation: the people and teams its scene names, by role (BAL-CHOICE-006). */
+  bound?: Record<string, string>;
   title: string;
   text: string;
   choices: { id: string; label: string }[];
@@ -60,7 +62,8 @@ function momentOf(run: Run, view: VpView, id: string): VpMomentSeen {
   const entry = run.week.find((m) => m.id === id)!;
   if (entry.source === 'situation') {
     const p = run.presented.find((x) => x.id === id)!;
-    return structuredClone({ id, source: 'situation', situationId: p.situationId, title: entry.title, text: p.text, choices: p.choices });
+    // @spec BAL-CHOICE-006
+    return structuredClone({ id, source: 'situation', situationId: p.situationId, title: entry.title, text: p.text, choices: p.choices, bound: p.bindings });
   }
   const m = view.moments.find((x) => x.id === id)!;
   return structuredClone({ id, source: 'level', title: m.title, text: m.text, choices: m.choices, kind: m.kind, ...(m.divisionId && { divisionId: m.divisionId }), ...(m.personId && { personId: m.personId }), ...(m.otherId && { otherId: m.otherId }), ...(m.heads !== undefined && { heads: m.heads }), ...(m.asks && { asks: m.asks }), ...(m.champion && { champion: m.champion }), ...(m.fit && { fit: m.fit }), ...(m.leads && { leads: m.leads }), ...(m.voices && { voices: m.voices }), ...(m.lend && { lend: m.lend }) });

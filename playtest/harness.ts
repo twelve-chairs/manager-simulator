@@ -130,7 +130,9 @@ export function betterByTitle(): Record<string, string> {
   for (const s of realContent()) {
     if (!Object.hasOwn(BETTER_CHOICES, s.id)) continue;
     if (Object.hasOwn(out, s.title)) throw new Error(`two situations are titled "${s.title}"; the page cannot tell them apart`);
-    out[s.title] = BETTER_CHOICES[s.id]!;
+    // A rule reads the scene through a function, which cannot reach the page; until the page player can read its context, it plays the rule's first choice.
+    const entry = BETTER_CHOICES[s.id]!;
+    out[s.title] = typeof entry === 'string' ? entry : entry.choices[0]!;
   }
   return out;
 }

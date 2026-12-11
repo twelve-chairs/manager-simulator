@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { Moment } from './harness';
 import { BALANCE_TUNING, DEPS, playRun, realContent, runScore, summarize, table, type Seen, type Strategy, type Summary } from './harness';
 import { BETTER_CHOICES, STRATEGIES, idle, sound, soundHabits } from './strategies';
+import { fixedRules, freeBetter, lopsided, orderSpread, ruleAsks, ruleShare, tableProblems } from './better';
 
 const CONTENT = realContent();
 const SEEDS = Array.from({ length: Number(process.env.BALANCE_SEEDS ?? 40) }, (_, i) => i + 1);
@@ -105,9 +106,7 @@ describe('better choices', () => {
 
   // @spec BAL-CHOICE-001
   it('names a valid better choice for every situation but onboarding, at every career level', () => {
-    for (const s of graded()) {
-      expect({ situation: s.id, has: s.choices.some((c) => c.id === BETTER_CHOICES[s.id]) }).toEqual({ situation: s.id, has: true });
-    }
+    expect(tableProblems(CONTENT, BETTER_CHOICES)).toEqual([]);
   });
 
   // @spec BAL-CHOICE-003
@@ -117,41 +116,28 @@ describe('better choices', () => {
     }
   });
 
-  type Effect = { type: string; field?: string; amount?: number };
-  /** Which way an effect moves things for the people in it: -1 a cost, 1 a benefit, 0 neither. */
-  const sign = (e: Effect) => {
-    if (e.type !== 'value' || !e.amount) return 0;
-    if (['motivation', 'trust', 'skill', 'progress', 'reputation'].includes(e.field!)) return Math.sign(e.amount);
-    if (['stress', 'attritionRisk', 'risk', 'techDebt'].includes(e.field!)) return -Math.sign(e.amount);
-    return 0;
-  };
-  const effects = (c: { outcomes: { effects: unknown[] }[] }) => c.outcomes.flatMap((o) => o.effects as Effect[]);
-
   // @spec BAL-CHOICE-004
   it('gives every better choice a cost, or an outcome that depends on context', () => {
-    const free = CONTENT.filter((s) => Object.hasOwn(BETTER_CHOICES, s.id)).filter((s) => {
-      const b = s.choices.find((c) => c.id === BETTER_CHOICES[s.id])!;
-      return b.outcomes.length === 1 && !effects(b).some((e) => sign(e) < 0);
-    });
-    expect(free.map((s) => s.id)).toEqual([]);
+    expect(freeBetter(CONTENT, BETTER_CHOICES)).toEqual([]);
   });
 
   // @spec BAL-CHOICE-005
   it('gives every situation another choice with something in its favour', () => {
-    const lopsided = CONTENT.filter((s) => Object.hasOwn(BETTER_CHOICES, s.id)).filter((s) => !s.choices.some((c) => c.id !== BETTER_CHOICES[s.id] && effects(c).some((e) => sign(e) > 0)));
-    expect(lopsided.map((s) => s.id)).toEqual([]);
+    expect(lopsided(CONTENT, BETTER_CHOICES)).toEqual([]);
   });
 
   // @spec BAL-CHOICE-002
   it('keeps the better choice from sitting first, or last, in most of each level’s situations', () => {
-    const levels = [...new Set(CONTENT.flatMap((s) => s.levels))];
-    expect(levels).toEqual(expect.arrayContaining(['line-manager', 'senior-manager']));
-    for (const level of levels) {
-      const listed = CONTENT.filter((s) => s.levels.includes(level) && Object.hasOwn(BETTER_CHOICES, s.id));
-      const at = (pick: (ids: string[]) => string | undefined) => listed.filter((s) => pick(s.choices.map((c) => c.id)) === BETTER_CHOICES[s.id]).length;
-      const half = listed.length / 2;
-      expect({ level, first: at((ids) => ids[0]) <= half, last: at((ids) => ids.at(-1)) <= half }).toEqual({ level, first: true, last: true });
-    }
+    const spread = orderSpread(CONTENT, BETTER_CHOICES);
+    expect(Object.keys(spread)).toEqual(expect.arrayContaining(['line-manager', 'senior-manager']));
+    for (const [level, n] of Object.entries(spread)) expect({ level, first: n.first <= n.of / 2, last: n.last <= n.of / 2 }).toEqual({ level, first: true, last: true });
+  });
+
+  // @spec BAL-CHOICE-009
+  it('reports, for each level, how many better choices are rules', () => {
+    const share = ruleShare(CONTENT, BETTER_CHOICES);
+    console.log(`\nBetter choices by context: ${Object.entries(share).map(([level, n]) => `${level} ${n.rules} of ${n.of}`).join(', ')}\n`);
+    expect(Object.keys(share)).toEqual(expect.arrayContaining(['line-manager', 'senior-manager', 'director', 'vp']));
   });
 });
 
@@ -189,6 +175,12 @@ describe('balance', { timeout: Math.max(120_000, SEEDS.length * STRATEGIES.lengt
   });
 
   // @spec BAL-CHECK-001
+  // @spec BAL-CHOICE-008
+  it('holds every rule sound practice asked often to deciding something', () => {
+    measure();
+    expect(fixedRules(ruleAsks())).toEqual([]);
+  });
+
   it('rewards sound practice over every naive strategy', () => {
     for (const n of naive()) expect({ vs: n.strategy, margin: of('sound').score - n.score >= BALANCE_TUNING.scoreMargin }).toEqual({ vs: n.strategy, margin: true });
   });

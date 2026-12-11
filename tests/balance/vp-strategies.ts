@@ -1,16 +1,14 @@
 import { SHARP_VOICES } from '../../src/levels/vp';
 import type { Command } from '../../src/loop';
 import { BETTER_CHOICES } from './strategies';
+import { pickBetter } from './better';
 import type { VpMomentSeen, VpSeen, VpStrategy } from './vp';
 
 const has = (m: VpMomentSeen, id: string) => m.choices.some((c) => c.id === id);
 const first = (m: VpMomentSeen) => m.choices[0]?.id ?? 'wait';
 const last = (m: VpMomentSeen) => m.choices.at(-1)?.id ?? 'wait';
 const prefer = (m: VpMomentSeen, order: string[]) => order.find((id) => has(m, id)) ?? first(m);
-const better = (m: VpMomentSeen) => {
-  const id = BETTER_CHOICES[m.situationId ?? ''];
-  return id && has(m, id) ? id : first(m);
-};
+const better = (seen: { view?: unknown } | undefined, m: VpMomentSeen) => pickBetter(BETTER_CHOICES, { situationId: m.situationId ?? '', text: m.text, choices: m.choices, bound: m.bound ?? {} }, seen?.view);
 
 /** Plan commands that set the VP's habits, where they differ from what the view shows. */
 function habits(seen: VpSeen, want: Partial<Record<'firstTeam' | 'directors', string>>): Command[] {
@@ -121,7 +119,7 @@ function vpPeerAsk(seen: VpSeen, m: VpMomentSeen): string {
 /** Sound practice at the VP: the rules in the balance design. */
 // @spec BAL-VP-004
 function soundChoice(seen: VpSeen, m: VpMomentSeen): string {
-  if (m.source === 'situation') return better(m);
+  if (m.source === 'situation') return better(seen, m);
   if (m.kind === 'priority') return vpSoundLead(seen, m);
   if (m.kind === 'planning' && m.heads !== undefined) return vpSoundAsk(m);
   if (m.kind === 'cuts') return cutFrom(m);

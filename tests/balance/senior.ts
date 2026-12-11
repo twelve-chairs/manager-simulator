@@ -35,6 +35,8 @@ export interface SeniorMoment {
   source: 'level' | 'situation';
   /** For a situation: which one it is, so sound practice can look up its better choice. */
   situationId?: string;
+  /** For a situation: the people and teams its scene names, by role (BAL-CHOICE-006). */
+  bound?: Record<string, string>;
   title: string;
   text: string;
   choices: { id: string; label: string }[];
@@ -103,7 +105,8 @@ function momentOf(run: Run, view: SeniorView, id: string): SeniorMoment {
   const entry = run.week.find((m) => m.id === id)!;
   if (entry.source === 'situation') {
     const p = run.presented.find((x) => x.id === id)!;
-    return structuredClone({ id, source: 'situation', situationId: p.situationId, title: entry.title, text: p.text, choices: p.choices });
+    // @spec BAL-CHOICE-006
+    return structuredClone({ id, source: 'situation', situationId: p.situationId, title: entry.title, text: p.text, choices: p.choices, bound: p.bindings });
   }
   const m = view.moments.find((x) => x.id === id)!;
   return structuredClone({ id, source: 'level', title: m.title, text: m.text, choices: m.choices, kind: m.kind, ...(m.calibration && { calibration: m.calibration }), ...(m.curve !== undefined && { curve: m.curve }), ...(m.teamId && { teamId: m.teamId }) });
