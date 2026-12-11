@@ -8,7 +8,7 @@ import type { Run } from '../loop';
 import { RATINGS, type Rating } from '../sim';
 import { RATING_TONES, bandWord } from './bands';
 import { h, type Child } from './dom';
-import { headsChangeLine, headsLostLine, heldBy, lateness, quitLine, shareWord } from './text';
+import { headsChangeLine, headsLostLine, heldBy, lateness, quitLine, shareWord, leaderName } from './text';
 
 /** Whose account of a team the card shows: the player's own look, its manager's report, or what the player hears. */
 function sourceOf(t: SeniorView['teams'][number], managers: ReadonlyMap<string, { name: string }>): string {
@@ -419,7 +419,7 @@ function recap(run: Run, value: unknown): { changes: Child; routine: Child } {
     changes: [
       quiet ? h('p', { 'data-part': 'recap-quiet', class: 'quiet' }, 'A quiet month.') : null,
       part('recap-shipped', 'Shipped', shipped.map((p) => h('li', {}, `${p.name} shipped ${lateness(p.weeksLate)} (${p.team})${p.byRule ? ', given by your rule' : ''}.`))),
-      part('recap-left', 'Who left', [...quits.map((q) => h('li', { 'data-manager': q.personId }, quitLine(q))), ...lost.map((x) => h('li', { 'data-team': x.teamId }, headsLostLine({ ...x, because: c.pushedBy?.[x.teamId]?.[x.cause], held })))]),
+      part('recap-left', 'Who left', [...quits.map((q) => h('li', { 'data-manager': q.personId }, quitLine(q))), ...lost.map((x) => h('li', { 'data-team': x.teamId }, headsLostLine({ ...x, because: c.pushedBy?.[x.teamId]?.[x.cause], leader: c.pushedBy?.[x.teamId]?.leader, leaderName: leaderName(run, x.teamId), held })))]),
       part('recap-managers', 'Your managers', c.managers.map((m) => h('li', { 'data-manager': m.id }, h('strong', {}, m.changes.length ? `${m.name}: ${m.changes.join(' and ')}.` : `${m.name}.`), m.notes.length ? ` ${m.notes.join('. ')}.` : ''))),
       // @spec SENIOR-RECAP-013: a team more stressed says what raised it
       part('recap-teams', 'Your teams', c.teams.map((t) => h('li', { 'data-team': t.id }, `${t.name}: ${t.changes.map((x) => (x === 'more stressed' && c.pushedBy?.[t.id]?.stress.length ? `more stressed (${c.pushedBy[t.id]!.stress.join(', ')})` : x)).join(' and ')}.`))),

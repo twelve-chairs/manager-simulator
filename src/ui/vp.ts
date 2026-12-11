@@ -5,7 +5,7 @@ import { bandWord } from './bands';
 import { h, type Child } from './dom';
 import { SCHEDULE_WORDS, careerLines, dueWords, forecastAfter, habitControls as habitControlsOf, habitsPanel, promisesOnHabit, headcountChips, leaderCard, leaderChips, leaderLine, outsiderChip, peopleStrip, personChip, playerChips, plural, recapPart, sharedMeasureValue, stayChoices, timelinesFor, trustChips, trustLines, turnWords, unitCard, orgLastTurn, type Timelined, panelHead } from './org';
 import { championCard, fitLines, headcount } from './director';
-import { headsChangeLine, headsLostLine, heldBy, lossesAheadLine, lossTrendLine, quitLine, shareWord, slipLine, watchAhead } from './text';
+import { headsChangeLine, headsLostLine, heldBy, lossesAheadLine, lossTrendLine, quitLine, shareWord, slipLine, watchAhead, leaderName } from './text';
 import type { Chip, LevelRenderer, MomentDetails, ScreenContext } from './app';
 
 /** The VP's How to play topics. */
@@ -49,7 +49,7 @@ const habitControls = (ctx: ScreenContext, withHelp: boolean): Child =>
 function plan(v: VpView, due: (deadlineWeek: number) => string, timelined: Timelined | null): Child {
   const p = v.plan;
   const division = new Map(v.divisions.map((d) => [d.id, d.name]));
-  const heads = p.given === null ? 'The year is not planned yet.' : `${p.arrived} of ${p.given} new heads have arrived.`;
+  const heads = p.given === null ? 'The year is not planned yet.' : `${p.arrived} of ${p.given} new heads have arrived${p.arrived < p.given ? `; the other ${p.given - p.arrived} arrive by the year’s end` : ''}.`;
   const pr = p.priority;
   const { fold, forecast } = pr && timelined ? timelined({ id: pr.projectId }) : { fold: null, forecast: null };
   return h(
@@ -194,9 +194,9 @@ function recap(run: Run, value: unknown): { changes: Child; routine: Child } {
   return {
     changes: [
       quiet ? h('p', { 'data-part': 'recap-quiet', class: 'quiet' }, 'A quiet quarter.') : null,
-      recapPart('recap-left', 'Who left', [...quits.map((q) => h('li', { 'data-director': q.personId }, quitLine(q))), ...lost.map((x) => h('li', { 'data-division': x.divisionId }, headsLostLine({ ...x, because: c.pushedBy?.[x.divisionId]?.[x.cause], held })))]),
+      recapPart('recap-left', 'Who left', [...quits.map((q) => h('li', { 'data-director': q.personId }, quitLine(q))), ...lost.map((x) => h('li', { 'data-division': x.divisionId }, headsLostLine({ ...x, because: c.pushedBy?.[x.divisionId]?.[x.cause], leader: c.pushedBy?.[x.divisionId]?.leader, leaderName: leaderName(run, x.divisionId), held })))]),
       recapPart('recap-trend', 'Over the last year', trend.map((x) => h('li', { 'data-division': x.id }, lossTrendLine(x)))),
-      recapPart('recap-ahead', 'Who may leave', ahead.map((x) => h('li', { 'data-division': x.id }, lossesAheadLine({ ...x, held })))),
+      recapPart('recap-ahead', 'Who may leave', ahead.map((x) => h('li', { 'data-division': x.id }, lossesAheadLine({ ...x, leaderName: leaderName(run, x.id), held })))),
       watch ? h('div', { 'data-part': 'recap-watch', class: 'watch', 'data-division': watch.id }, h('h3', { 'data-part': 'recap-watch-label' }, 'Watch'), h('p', { 'data-part': 'recap-watch-text' }, watch.text)) : null,
       // @spec UI-FIRST-001
       recapPart('recap-first', 'Your first team', c.firstTeam ? [h('li', {}, c.firstTeam)] : []),

@@ -113,7 +113,9 @@ describe('the VP’s week screen', () => {
     if (scene(root) === 'reaction') click(root, '[data-action=continue]');
     for (let i = 0; i < 10 && !/company priority/i.test(text(root, '[data-scene] [data-part=heading]')); i++) click(root, '[data-action=wait]');
     click(root, '[data-choice^="one:"]');
-    expect(text(root, '[data-panel=plan] [data-field=heads]')).toMatch(/^0 of \d+ new heads have arrived/);
+    const heads = text(root, '[data-panel=plan] [data-field=heads]');
+    const given = Number(/^0 of (\d+)/.exec(heads)?.[1]);
+    expect(heads).toBe(`0 of ${given} new heads have arrived; the other ${given} arrive by the year’s end.`);
     // @spec UI-WEEK-016
     expect(text(root, '[data-panel=plan] [data-field=priority]')).toMatch(/done, due quarter \d+ · /);
     expect(text(root, '[data-panel=plan] [data-field=stake]')).toMatch(/stake/);
@@ -236,6 +238,24 @@ describe('the VP’s week screen', () => {
     const up = document.createElement('div');
     for (const c of [vpRenderer.recap(run, { changes: more, routine: { habits: [], goals: [] } }).changes].flat(3)) if (c instanceof Node) up.append(c);
     expect(text(up, '[data-part=recap-leadership] li')).toBe('One trusts you more.');
+  });
+
+  // @spec UI-VP-023
+  it('says what moved the leadership team’s trust most, before what wins it back', () => {
+    const run = vp(4);
+    const l = lvl(run);
+    const [p1] = l.peerIds as [string];
+    const leadership = [
+      { id: l.ceoId, name: 'Ceo', change: 'trusts you less', because: ['the company priority'] },
+      { id: p1, name: 'One', change: 'trusts you more', because: ['annual planning', 'a leadership dispute'] },
+    ];
+    const changes = { directors: [], survey: null, heads: [], cut: 0, priority: [], leadership, lossesAhead: [] };
+    const box = document.createElement('div');
+    for (const c of [vpRenderer.recap(run, { changes, routine: { habits: [], goals: [] } }).changes].flat(3)) if (c instanceof Node) box.append(c);
+    expect($$(box, '[data-part=recap-leadership] li').map((x) => x.textContent)).toEqual([
+      'Ceo trusts you less, mostly from the company priority. Delivering what you promised at planning, landing the company priority and settling disputes on company need win it back.',
+      'One trusts you more, mostly from annual planning and a leadership dispute.',
+    ]);
   });
 
   // @spec UI-WEEK-003, UI-WEEK-007
@@ -382,6 +402,18 @@ describe('the VP’s moments', () => {
     for (const c of [vpRenderer.recap(r, { changes, routine: { habits: [], goals: [] } }).changes].flat(3)) if (c instanceof Node) ahead.append(c);
     expect(text(ahead, '[data-part=recap-ahead] li')).toBe('Core: people are talking about leaving. At this rate, about 9 go next quarter.');
     expect(ahead.querySelector('[data-part=recap-quiet]')).toBeNull();
+  });
+
+  // @spec UI-QUIT-007
+  it('names the director a division’s motivation sits with, and the habit that grows them', () => {
+    const r = vp(6);
+    const division = lvl(r).divisionIds[0]!;
+    const director = r.sim.people[(r.sim.teams[division]!.leader as { id: string }).id]!.name;
+    const by = `how ${director} runs it`;
+    const box = document.createElement('div');
+    const changes = { directors: [], survey: null, heads: [], cut: 0, priority: [], leadership: [], lossesAhead: [{ id: division, name: 'Core', count: 3, cause: 'motivation' as const, because: [by], leader: by }] };
+    for (const c of [vpRenderer.recap(r, { changes, routine: { habits: [], goals: [] } }).changes].flat(3)) if (c instanceof Node) box.append(c);
+    expect(text(box, '[data-part=recap-ahead] li')).toBe(`Core: people are talking about leaving. At this rate, about 3 go next quarter. Mostly it’s motivation, not workload. Nothing else lately pushed it down: it sits where ${director} holds it. Growing them, with the Set direction and step back habit once they are capable, or a stronger director, lifts it.`);
   });
 });
 

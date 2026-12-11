@@ -24,11 +24,12 @@ import {
   vpScorecard,
   vpView,
   type VpMoment,
+  type VpRecap,
   type VpState,
 } from '../../../src/levels/vp';
 import { apply as applyCommand, newRun, type Dependencies, type Run } from '../../../src/loop';
 import { conductReview } from '../../../src/review';
-import { TUNING as SIM, applyEffects, attritionRiskOf, type SimState } from '../../../src/sim';
+import { TUNING as SIM, applyEffects, attritionRiskOf, type ChangeLogEntry, type SimState } from '../../../src/sim';
 import { CONTENT } from '../../loop/fixtures';
 import { realContent } from '../../balance/harness';
 import { vp } from './fixtures';
@@ -904,6 +905,49 @@ describe('the recap', () => {
     expect(r.recap.changes.heads.every((h) => h.change >= 0)).toBe(true);
     expect(r.recap.routine.habits[0]).toBe('You put your function first.');
     expect(r.recap.changes.leadership.every((u) => ['trusts you more', 'trusts you less'].includes(u.change))).toBe(true);
+  });
+
+  // @spec VP-RECAP-016
+  it('says what moved each leadership team member’s trust most during the quarter', () => {
+    const { level: l0, sim: s0 } = vp(3);
+    const [p1, p2] = l0.peerIds as [string, string];
+    const sim = structuredClone(s0);
+    // beside a band edge, so the quarter's moves cross it: the CEO just under, the peers just over
+    sim.people[l0.ceoId]!.trust = 59.5;
+    for (const id of [p1, p2]) sim.people[id]!.trust = 60.5;
+    const leadershipFirst = { ...l0, habits: { ...l0.habits, firstTeam: 'leadership' as const } };
+    const trust = (id: string, amount: number, cause: ChangeLogEntry['cause']): ChangeLogEntry => ({ cause, target: { kind: 'person', id }, field: 'trust', before: 0, after: amount });
+    // what played since the last recap: p2's dispute went against them, and annual planning moved the CEO by less than a point
+    const begun = vpLevel.beginWeek(leadershipFirst, sim);
+    const advanced = vpLevel.afterAdvance(begun, sim, [trust(p2, -12, { kind: 'action', actionId: 'vp.dispute' }), trust(l0.ceoId, 0.5, { kind: 'rule', ruleId: 'vp.planning' })]).level;
+    sim.people[p2]!.trust -= 12;
+    const e = vpLevel.endWeek(advanced, sim);
+    if (!e.ok) throw new Error(e.error);
+    const said = Object.fromEntries((e.recap as VpRecap).changes.leadership.map((u) => [u.id, u]));
+    // the habit raised the CEO by 3; planning, under a point, is not named
+    expect(said[l0.ceoId]).toMatchObject({ change: 'trusts you more', because: ['putting the leadership team first'] });
+    // p1's ask, left waiting, is refused as the quarter ends, which costs more than the habit gave: only what lowered it is named
+    expect(said[p1]).toMatchObject({ change: 'trusts you less', because: ['a peer’s ask'] });
+    // p2 fell on balance too, from the dispute
+    expect(said[p2]).toMatchObject({ change: 'trusts you less', because: ['a leadership dispute'] });
+    // and with the function first, the same habit is named for what it does
+    const edge = structuredClone(s0);
+    for (const id of [p1, p2]) edge.people[id]!.trust = 60.5;
+    const functionFirst = vpLevel.endWeek(vpLevel.beginWeek(l0, edge), edge);
+    if (!functionFirst.ok) throw new Error(functionFirst.error);
+    const fell = (functionFirst.recap as VpRecap).changes.leadership.filter((u) => u.change === 'trusts you less');
+    expect(fell.map((u) => u.id).sort()).toEqual([p1, p2].sort());
+    for (const u of fell) expect(u.because).toContain('putting your function first');
+  });
+
+  // @spec VP-RECAP-015
+  it('says how many of the year’s heads have arrived, and that the rest arrive by the year’s end', () => {
+    const { level, sim } = vp(3);
+    const planned = { ...structuredClone(level), year: { quarter: 1, given: 9, arrived: 0, due: [3, 2, 2, 2], askedMore: false } } as VpState;
+    const first = ok(endQuarter(planned, sim));
+    expect(first.recap.routine.habits).toContain("3 of the year's 9 new heads have arrived; the other 6 arrive by the year's end.");
+    const all = { ...structuredClone(planned), year: { ...planned.year!, arrived: 7, due: [2] } } as VpState;
+    expect(ok(endQuarter(all, sim)).recap.routine.habits).toContain("9 of the year's 9 new heads have arrived.");
   });
 });
 

@@ -86,7 +86,7 @@ const DIRECTOR_CAUSES: Record<string, string> = {
   'director.finalEvaluation': 'a final evaluation',
 };
 
-export const directorLevel: CareerLevel<DirectorState> = withUsualAnswers(withCauses(directorQuarters, { units: (l) => l.groupIds, words: DIRECTOR_CAUSES, slips: true, farLateWeeks: DIRECTOR_TUNING.trouble.replanWeeks }), {
+export const directorLevel: CareerLevel<DirectorState> = withUsualAnswers(withCauses(directorQuarters, { units: (l) => l.groupIds, words: DIRECTOR_CAUSES, leader: 'director.drift', slips: true, farLateWeeks: DIRECTOR_TUNING.trouble.replanWeeks }), {
   cards: { review: { name: 'The quarterly review' } },
   offered: (level, sim, m) => (m.kind === 'review' ? reviewChoices(level, sim) : m.choices),
 });

@@ -30,7 +30,7 @@ export interface VpRecap {
     peers?: string[];
     /** What the CEO made of promises they heard of. */
     promises?: string[];
-    leadership: { id: string; name: string; change: string }[];
+    leadership: { id: string; name: string; change: string; because?: string[] }[];
     /** What came of what was said at an all-hands: the division named this quarter, or an earlier one come back. */
     hands?: { named?: { divisionId: string; name: string; motivation: number }; cameBack?: NonNullable<VpState['cameBack']> };
     /** Divisions expected to lose people next quarter if their risk stays where it is. */
@@ -49,6 +49,10 @@ export interface VpRecap {
 
 const FIRST_TEAM = { function: 'You put your function first.', leadership: 'You put the leadership team first.' } as const;
 const DIRECTORS = { stepBack: 'You set direction and gave your directors room.', review: 'You reviewed your directors’ plans closely.' } as const;
+
+/** How many of the year's heads have arrived, and that the rest arrive by the year's end, since all of them do. */
+// @spec VP-RECAP-015
+const yearHeads = (y: { arrived: number; given: number }) => `${y.arrived} of the year's ${y.given} new heads have arrived${y.arrived < y.given ? `; the other ${y.given - y.arrived} arrive by the year's end` : ''}.`;
 
 /** The quarter's recap: what changed since it began, then the routine. */
 // @spec VP-RECAP-001, VP-CUT-005, VP-RECAP-004
@@ -77,7 +81,7 @@ export function quarterRecap(level: VpState, sim: SimState, start: VpQuarterStar
     if (was === undefined || was === u.trust) return [];
     return [{ id: u.id, name: u.name, change: u.trust > was ? 'trusts you more' : 'trusts you less' }];
   });
-  const habits = [FIRST_TEAM[level.habits.firstTeam], DIRECTORS[level.habits.directors], ...(level.year ? [`${level.year.arrived} of the year's ${level.year.given} new heads have arrived.`] : []), ...(level.routineHands ? [level.routineHands] : [])];
+  const habits = [FIRST_TEAM[level.habits.firstTeam], DIRECTORS[level.habits.directors], ...(level.year ? [yearHeads(level.year)] : []), ...(level.routineHands ? [level.routineHands] : [])];
   // @spec VP-HANDS-012
   const n = view.divisions.find((g) => g.id === level.named);
   const hands = n || level.cameBack ? { ...(n && { named: { divisionId: n.id, name: n.name, motivation: n.motivation } }), ...(level.cameBack && { cameBack: level.cameBack }) } : undefined;

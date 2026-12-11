@@ -13,6 +13,7 @@ import type { VpMoment, VpState } from './types';
 import { vpView } from './view';
 import { withUsualAnswers } from '../org/usual';
 import { withCauses } from '../org/causes';
+import { withTrustCauses } from './trust';
 
 /** Whether a moment can still be answered: what it is about is still there for its choices to act on. */
 function answerable(level: VpState, sim: SimState, m: VpMoment): boolean {
@@ -84,7 +85,7 @@ const VP_CAUSES: Record<string, string> = {
   'vp.finalEvaluation': 'a final evaluation',
 };
 
-export const vpLevel: CareerLevel<VpState> = withUsualAnswers(withCauses(vpQuarters, { units: (l) => l.divisionIds, words: VP_CAUSES, slips: true, farLateWeeks: VP_TUNING.farLateWeeks }), {
+export const vpLevel: CareerLevel<VpState> = withUsualAnswers(withCauses(withTrustCauses(vpQuarters), { units: (l) => l.divisionIds, words: VP_CAUSES, leader: 'vp.drift', slips: true, farLateWeeks: VP_TUNING.farLateWeeks }), {
   cards: {
     dispute: { name: 'Leadership disputes', answers: { company: 'Settle it on what the company needs', function: 'Side with your function', trade: 'Broker a trade' } },
     // @spec VP-USUAL-002

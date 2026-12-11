@@ -76,6 +76,52 @@ describe('what pushed a unit toward losing people', () => {
   });
 
   // @spec DIR-RECAP-009, VP-RECAP-007, SENIOR-RECAP-011
+  it('names the leader’s running of a unit with the leader’s name, and marks it as the leader’s', () => {
+    const words = { a: 'the cuts', drift: 'how its director runs it' };
+    const led = {
+      teams: { g1: { id: 'g1', name: 'Onboarding', leader: { kind: 'person', id: 'p1' } }, g2: { id: 'g2', name: 'Mobile', leader: null } },
+      people: { p1: { id: 'p1', name: 'Ilya Castellano', status: 'active' } },
+    } as unknown as SimState;
+    const drift = (id: string, before: number, after: number): ChangeLogEntry => ({ cause: { kind: 'rule', ruleId: 'drift' }, target: { kind: 'team', id }, field: 'motivation', before, after });
+    const run = (log: ChangeLogEntry[], unit = 'g1') => {
+      const inner = fakeLevel([], log, 'motivation');
+      const e = withCauses(inner, { units: (l) => l.units, words, leader: 'drift' }).endWeek({ units: ['g1', 'g2'] }, led);
+      if (!e.ok) throw new Error(e.error);
+      const changes = (e.recap as { changes: { lossesAhead: { because?: string[]; leader?: string }[]; pushedBy: Record<string, { motivation: string[]; leader?: string }> } }).changes;
+      return { ahead: { ...changes.lossesAhead[0]!, id: undefined }, pushed: changes.pushedBy[unit] };
+    };
+    // only the leader's running: named, and marked
+    const only = run([drift('g1', 60, 52)]);
+    expect(only.ahead).toMatchObject({ because: ['how Ilya Castellano runs it'], leader: 'how Ilya Castellano runs it' });
+    expect(only.pushed).toMatchObject({ motivation: ['how Ilya Castellano runs it'], leader: 'how Ilya Castellano runs it' });
+    // one cause among others: still named, still marked, in the list
+    const among = run([entry('g1', 'motivation', 60, 50, 'a'), drift('g1', 50, 46)]);
+    expect(among.ahead).toMatchObject({ because: ['the cuts', 'how Ilya Castellano runs it'], leader: 'how Ilya Castellano runs it' });
+    // not among the causes: no mark
+    expect(run([entry('g1', 'motivation', 60, 50, 'a')]).ahead.leader).toBeUndefined();
+    // a unit with no leader keeps the level's own words
+    expect(run([drift('g2', 60, 52)], 'g2').pushed).toMatchObject({ motivation: ['how its director runs it'], leader: 'how its director runs it' });
+  });
+
+  // @spec DIR-RECAP-009, VP-RECAP-007, SENIOR-RECAP-011
+  it('names the leader’s running of a unit at the senior manager, director and VP levels', () => {
+    const check = <L extends { moved?: Moved }>(lvl: CareerLevel<L>, start: { level: L; sim: SimState }, unit: string, ruleId: string) => {
+      const leader = start.sim.teams[unit]!.leader!;
+      const name = start.sim.people[(leader as { id: string }).id]!.name;
+      const l = lvl.afterAdvance(lvl.beginWeek(start.level, start.sim), start.sim, [{ cause: { kind: 'rule', ruleId }, target: { kind: 'team', id: unit }, field: 'motivation', before: 60, after: 50 }]).level;
+      const e = lvl.endWeek(l, start.sim);
+      if (!e.ok) throw new Error(e.error);
+      expect((e.recap as { changes: { pushedBy: Record<string, unknown> } }).changes.pushedBy[unit]).toMatchObject({ motivation: [`how ${name} runs it`], leader: `how ${name} runs it` });
+    };
+    const s = senior(3);
+    check(seniorManagerLevel, s, s.level.teamIds[0]!, 'senior.drift');
+    const d = director(3);
+    check(directorLevel, d, d.level.groupIds[0]!, 'director.drift');
+    const v = vp(3);
+    check(vpLevel, v, v.level.divisionIds[0]!, 'vp.drift');
+  });
+
+  // @spec DIR-RECAP-009, VP-RECAP-007, SENIOR-RECAP-011
   it('is part of the director and VP levels, starting empty and remembering their units', () => {
     const check = <L extends { moved?: Moved }>(lvl: CareerLevel<L>, start: { level: L; sim: SimState }, unit: string) => {
       const e = lvl.endWeek(lvl.beginWeek(start.level, start.sim), start.sim);

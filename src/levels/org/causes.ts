@@ -1,12 +1,13 @@
 import type { CareerLevel } from '../../loop/types';
 import { behindScheduleProjects, compareCodeUnits, overdueProjects, type Cause, type ChangeLogEntry, type SimState } from '../../sim';
+import { leaderOf } from './core';
 import { farPastDate } from './moments';
 
 /** For each unit, how much each cause moved its motivation and stress since the last recap. */
 export type Moved = Record<string, Record<string, { motivation: number; stress: number }>>;
 
 /** For each unit, the causes that lowered its motivation most and those that raised its stress most, in words. */
-export type PushedBy = Record<string, { motivation: string[]; stress: string[] }>;
+export type PushedBy = Record<string, { motivation: string[]; stress: string[]; leader?: string }>;
 
 /** Since the last recap, by cause: progress each unit's projects lost, and heads each unit lost. */
 export type Slowed = { progress: Record<string, Record<string, number>>; heads: Record<string, Record<string, number>> };
@@ -27,7 +28,7 @@ export interface Slip {
 const SLOW_WORDS: Record<string, string> = { 'rule.setbacks': 'setbacks' };
 
 /** A unit the recap expects to lose people, as the levels report it. */
-type Ahead = { id: string; cause: 'motivation' | 'stress'; because?: string[] };
+type Ahead = { id: string; cause: 'motivation' | 'stress'; because?: string[]; leader?: string };
 
 /** The words a level gives the causes of its units' changes, by action or rule id. */
 export interface CauseWords<L> {
@@ -37,6 +38,8 @@ export interface CauseWords<L> {
   slips?: boolean;
   /** Weeks past its deadline beyond which a late project is named every recap, with those weeks. */
   farLateWeeks?: number;
+  /** The cause that is a unit's leader's own running of it: named with the leader's name, and marked as the leader's. */
+  leader?: string;
 }
 
 const keyOf = (c: Cause) => (c.kind === 'action' ? c.actionId : c.kind === 'rule' ? c.ruleId : 'situation');
@@ -107,14 +110,30 @@ export function causesOf(moved: Moved, ahead: Ahead, words: Record<string, strin
     .map((x) => words[x.key] ?? (x.key === 'situation' ? 'something you answered' : 'the quarter’s work'));
 }
 
+/**
+ * The words for a unit's causes, the leader's running of it named with its leader's name while it has one; and that
+ * word, so a recap can tell the leader's cause from the rest.
+ */
+function unitWords(words: Record<string, string>, leaderKey: string | undefined, sim: SimState, unitId: string): { words: Record<string, string>; leader?: string } {
+  if (!leaderKey) return { words };
+  const id = sim.teams ? leaderOf(sim, unitId) : null;
+  const name = id ? sim.people[id]?.name : undefined;
+  const leader = name ? `how ${name} runs it` : words[leaderKey];
+  return leader ? { words: { ...words, [leaderKey]: leader }, leader } : { words };
+}
+
+/** The leader's word, when it is among the causes named. */
+const marked = (named: readonly string[], leader: string | undefined) => (leader && named.includes(leader) ? { leader } : {});
+
 /** Every unit's causes for each driver of losing people, leaving out the units with none. */
 // @spec DIR-RECAP-017, VP-RECAP-011, SENIOR-RECAP-011
-export function pushedBy(moved: Moved, units: readonly string[], words: Record<string, string>): PushedBy {
+export function pushedBy(moved: Moved, units: readonly string[], words: Record<string, string>, sim?: SimState, leaderKey?: string): PushedBy {
   const out: PushedBy = {};
   for (const id of units) {
-    const motivation = causesOf(moved, { id, cause: 'motivation' }, words);
-    const stress = causesOf(moved, { id, cause: 'stress' }, words);
-    if (motivation.length || stress.length) out[id] = { motivation, stress };
+    const w = sim ? unitWords(words, leaderKey, sim, id) : { words };
+    const motivation = causesOf(moved, { id, cause: 'motivation' }, w.words);
+    const stress = causesOf(moved, { id, cause: 'stress' }, w.words);
+    if (motivation.length || stress.length) out[id] = { motivation, stress, ...marked([...motivation, ...stress], w.leader) };
   }
   return out;
 }
@@ -153,11 +172,12 @@ export function withCauses<L extends { moved?: Moved; slowed?: Slowed; lateBefor
       const recap = e.recap as { changes?: { lossesAhead?: Ahead[] } };
       if (!recap.changes) return { ...e, level: { ...e.level, moved: {} } };
       const ahead = recap.changes.lossesAhead?.map((x) => {
-        const because = causesOf(moved, x, config.words);
-        return because.length ? { ...x, because } : x;
+        const w = unitWords(config.words, config.leader, e.sim, x.id);
+        const because = causesOf(moved, x, w.words);
+        return because.length ? { ...x, because, ...marked(because, w.leader) } : x;
       });
       const units = config.units(level);
-      const changes = { ...recap.changes, ...(ahead && { lossesAhead: ahead }), pushedBy: pushedBy(moved, units, config.words) };
+      const changes = { ...recap.changes, ...(ahead && { lossesAhead: ahead }), pushedBy: pushedBy(moved, units, config.words, e.sim, config.leader) };
       // What the week's end slowed is kept with the rest, for the recap to tell once the turn has played.
       return { ...e, level: { ...e.level, moved: {}, ...(config.slips && { slowed: recordSlowing(level.slowed, units, e.log, e.sim) }) }, recap: { ...recap, changes } };
     },

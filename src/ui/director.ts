@@ -5,7 +5,7 @@ import type { Run } from '../loop';
 import { band } from '../levels/line-manager';
 import { bandWord } from './bands';
 import { h, type Child } from './dom';
-import { askFacts, askHistory, headsChangeLine, headsLostLine, heldBy, lossesAheadLine, lossTrendLine, quitLine, shareWord, slipLine, watchAhead } from './text';
+import { askFacts, askHistory, headsChangeLine, headsLostLine, heldBy, lossesAheadLine, lossTrendLine, quitLine, shareWord, slipLine, watchAhead, leaderName } from './text';
 import { SCHEDULE_WORDS, careerLines, dueWords, forecastAfter, habitControls as habitControlsOf, habitsPanel, promisesOnHabit, headcountChips, leaderCard, leaderChips, leaderLine, outsiderChip, peopleStrip, personChip, playerChips, plural, recapPart, sharedMeasureValue, stayChoices, timelinesFor, trustChips, trustLines, turnWords, unitCard, orgLastTurn, panelHead } from './org';
 import type { Chip, LevelRenderer, MomentDetails, ScreenContext } from './app';
 
@@ -275,9 +275,9 @@ function recap(run: Run, value: unknown): { changes: Child; routine: Child } {
   return {
     changes: [
       quiet ? h('p', { 'data-part': 'recap-quiet', class: 'quiet' }, 'A quiet quarter.') : null,
-      part('recap-left', 'Who left', [...quits.map((q) => h('li', { 'data-senior-manager': q.personId }, quitLine(q))), ...lost.map((x) => h('li', { 'data-group': x.groupId }, headsLostLine({ ...x, because: c.pushedBy?.[x.groupId]?.[x.cause], held })))]),
+      part('recap-left', 'Who left', [...quits.map((q) => h('li', { 'data-senior-manager': q.personId }, quitLine(q))), ...lost.map((x) => h('li', { 'data-group': x.groupId }, headsLostLine({ ...x, because: c.pushedBy?.[x.groupId]?.[x.cause], leader: c.pushedBy?.[x.groupId]?.leader, leaderName: leaderName(run, x.groupId), held })))]),
       part('recap-trend', 'Over the last year', trend.map((x) => h('li', { 'data-group': x.id }, lossTrendLine(x)))),
-      part('recap-ahead', 'Who may leave', ahead.map((x) => h('li', { 'data-group': x.id }, lossesAheadLine({ ...x, held })))),
+      part('recap-ahead', 'Who may leave', ahead.map((x) => h('li', { 'data-group': x.id }, lossesAheadLine({ ...x, leaderName: leaderName(run, x.id), held })))),
       watch ? h('div', { 'data-part': 'recap-watch', class: 'watch', 'data-group': watch.id }, h('h3', { 'data-part': 'recap-watch-label' }, 'Watch'), h('p', { 'data-part': 'recap-watch-text' }, watch.text)) : null,
       // @spec UI-FIRST-001
       // @spec UI-DIR-020

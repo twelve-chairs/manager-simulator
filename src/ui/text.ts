@@ -1,4 +1,6 @@
 import type { ProgressCause, ProjectMove } from '../levels/line-manager';
+import { leaderOf } from '../levels/org';
+import type { Run } from '../loop';
 import type { AttritionDriver } from '../sim';
 import { bandWord } from './bands';
 /**
@@ -87,27 +89,45 @@ export function askHistory(a: { last?: { promised: string; held: boolean; kept: 
 const GROWS: Record<string, string> = {
   manager: 'by coaching rather than stepping in',
   'senior manager': 'by coaching them through trouble or pairing them with a capable peer',
-  director: 'by stepping back once they are capable',
+  director: 'with the Set direction and step back habit once they are capable',
 };
 
+/** The name of a unit's leader while it has one in post. */
+export function leaderName(run: Run, unitId: string): string | undefined {
+  const id = leaderOf(run.sim, unitId);
+  return id ? run.sim.people[id]?.name : undefined;
+}
+
+/** Says where a unit's motivation sits: given the leader's name, if it has one, and whether their running of it was named. */
+export type Held = (name: string | undefined, byLeader: boolean) => string;
+
 /**
- * Motivation no one thing pushed down lately sits where the unit's leader holds it: the lever is the leader, so say so
- * rather than leave "motivation" with nothing to act on. How to grow them is said once a recap: the first call gives
- * the whole sentence, later ones only where it sits.
+ * Motivation nothing but its leader pushed down lately sits where the leader holds it: the lever is the leader, so say
+ * so, by name, rather than leave "motivation" with nothing to act on. How to grow them is said once a recap: the first
+ * call gives it, later ones only where it sits.
  */
 // @spec UI-QUIT-007
-export function heldBy(leader: 'manager' | 'senior manager' | 'director'): () => string {
+export function heldBy(leader: 'manager' | 'senior manager' | 'director'): Held {
   let told = false;
-  return () => {
-    const where = ` Nothing lately pushed it down: it sits where its ${leader} holds it.`;
+  return (name, byLeader) => {
+    const where = ` Nothing${byLeader ? ' else' : ''} lately pushed it down: it sits where ${name ?? `its ${leader}`} holds it.`;
     if (told) return where;
     told = true;
-    return `${where} Growing them, ${GROWS[leader]}, or a stronger one, lifts it.`;
+    return `${where} Growing them, ${GROWS[leader]}, or a stronger ${leader}, lifts it.`;
   };
 }
 
-/** The held-by sentence, for a line motivation drives with no cause named. */
-const heldLine = (x: { cause?: string; because?: string[]; held?: () => string }) => (x.cause === 'motivation' && !x.because?.length && x.held ? x.held() : '');
+/** What a loss line says of a unit's leader: its name, the level's word for their running of it, and the held-by sentence. */
+type Led = { cause?: string; because?: string[]; leader?: string; leaderName?: string; held?: Held };
+
+/** Whether the only cause named is the leader's running of the unit. */
+const byLeaderOnly = (x: Led) => x.because?.length === 1 && x.because[0] === x.leader;
+
+/** The causes, unless they are only the leader's running of it, which the held-by sentence says instead. */
+const fromLine = (x: Led, words: string) => (x.because?.length && !(x.held && x.cause === 'motivation' && byLeaderOnly(x)) ? ` ${words} ${x.because.join(' and ')}.` : '');
+
+/** The held-by sentence, for a line motivation drives with no cause named, or only the leader's. */
+const heldLine = (x: Led) => (x.cause === 'motivation' && x.held && (!x.because?.length || byLeaderOnly(x)) ? x.held(x.leaderName, byLeaderOnly(x)) : '');
 
 /**
  * The recap's one line ahead at the director and the VP: the unit expected to lose the most people next quarter (the
@@ -123,9 +143,9 @@ export function watchAhead(ahead: readonly { id: string; name: string; count: nu
 
 /** A unit expected to lose people next quarter, as its leader would say it. */
 // @spec UI-QUIT-003
-export function lossesAheadLine(x: { name: string; count: number; cause?: 'motivation' | 'stress'; because?: string[]; held?: () => string }): string {
+export function lossesAheadLine(x: { name: string; count: number; cause?: 'motivation' | 'stress' } & Led): string {
   const why = x.cause === 'stress' ? ' Mostly it’s the strain.' : x.cause === 'motivation' ? ' Mostly it’s motivation, not workload.' : '';
-  const from = x.because?.length ? ` Most of it came from ${x.because.join(' and ')}.` : '';
+  const from = fromLine(x, 'Most of it came from');
   return `${x.name}: people are talking about leaving. At this rate, about ${x.count} go next quarter.${why}${from}${heldLine(x)}`;
 }
 
@@ -141,11 +161,11 @@ export function slipLine(x: { name: string; unit: string; overdue: boolean; late
 
 /** A unit that lost heads: how many, how many of them the player would have kept, and what drove its losses. */
 // @spec UI-QUIT-006
-export function headsLostLine(x: { name: string; count: number; regretted: number; cause: AttritionDriver; named?: string[]; because?: string[]; held?: () => string }): string {
+export function headsLostLine(x: { name: string; count: number; regretted: number; cause: AttritionDriver; named?: string[] } & Led): string {
   const names = x.named ?? [];
   const who = !names.length ? '' : names.length === x.count ? `: ${names.join(' and ')}` : `, ${names.join(' and ')} among them`;
   const lost = `${x.name} lost ${x.count} engineer${x.count === 1 ? '' : 's'}${who}`;
-  const why = (x.cause === 'stress' ? ' Mostly it was the strain.' : ' Mostly it was motivation, not workload.') + (x.because?.length ? ` Most of it came from ${x.because.join(' and ')}.` : '') + heldLine(x);
+  const why = (x.cause === 'stress' ? ' Mostly it was the strain.' : ' Mostly it was motivation, not workload.') + fromLine(x, 'Most of it came from') + heldLine(x);
   if (x.regretted === 0) return `${lost}.${why}`;
   if (x.count === 1) return `${lost}, one you'd have kept.${why}`;
   const kept = x.regretted === 1 ? '1 of them one' : `${x.regretted} of them ones`;

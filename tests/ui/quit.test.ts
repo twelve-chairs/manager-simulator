@@ -41,16 +41,22 @@ describe('who left', () => {
   });
 
   // @spec UI-QUIT-007
-  it('says, of motivation no one thing pushed down, that it sits where the unit’s leader holds it, and how to grow them once a recap', () => {
+  it('says, of motivation nothing but its leader pushed down, that it sits where the leader holds it, and how to grow them once a recap', () => {
     const held = heldBy('director');
-    const full = ' Nothing lately pushed it down: it sits where its director holds it. Growing them, by stepping back once they are capable, or a stronger one, lifts it.';
-    const short = ' Nothing lately pushed it down: it sits where its director holds it.';
+    const lever = ' Growing them, with the Set direction and step back habit once they are capable, or a stronger director, lifts it.';
+    const by = 'how Ilya Castellano runs it';
+    // a cause list that holds more than the leader stays a list
     expect(headsLostLine({ name: 'Search', count: 1, regretted: 0, cause: 'motivation', because: ['the cut'], held })).toBe('Search lost 1 engineer. Mostly it was motivation, not workload. Most of it came from the cut.');
+    expect(headsLostLine({ name: 'Search', count: 1, regretted: 0, cause: 'motivation', because: ['the cut', by], leader: by, leaderName: 'Ilya Castellano', held })).toBe(`Search lost 1 engineer. Mostly it was motivation, not workload. Most of it came from the cut and ${by}.`);
     expect(headsLostLine({ name: 'Search', count: 1, regretted: 0, cause: 'stress', held })).toBe('Search lost 1 engineer. Mostly it was the strain.');
-    expect(headsLostLine({ name: 'Search', count: 1, regretted: 0, cause: 'motivation', because: [], held })).toBe(`Search lost 1 engineer. Mostly it was motivation, not workload.${full}`);
-    expect(lossesAheadLine({ name: 'Ledger', count: 2, cause: 'motivation', held })).toBe(`Ledger: people are talking about leaving. At this rate, about 2 go next quarter. Mostly it’s motivation, not workload.${short}`);
-    expect(lossesAheadLine({ name: 'Ledger', count: 2, cause: 'motivation', held: heldBy('senior manager') })).toMatch(/Growing them, by coaching them through trouble or pairing them with a capable peer, or a stronger one, lifts it\.$/);
-    expect(lossesAheadLine({ name: 'Ledger', count: 2, cause: 'motivation', held: heldBy('manager') })).toMatch(/Growing them, by coaching rather than stepping in, or a stronger one, lifts it\.$/);
+    // only the leader's running: in place of the cause, where they hold it, and the lever the first time
+    expect(headsLostLine({ name: 'Search', count: 1, regretted: 0, cause: 'motivation', because: [by], leader: by, leaderName: 'Ilya Castellano', held })).toBe(`Search lost 1 engineer. Mostly it was motivation, not workload. Nothing else lately pushed it down: it sits where Ilya Castellano holds it.${lever}`);
+    // no cause at all, and later in the same recap: where it sits, without the lever
+    expect(lossesAheadLine({ name: 'Ledger', count: 2, cause: 'motivation', leaderName: 'Lena Varga', held })).toBe('Ledger: people are talking about leaving. At this rate, about 2 go next quarter. Mostly it’s motivation, not workload. Nothing lately pushed it down: it sits where Lena Varga holds it.');
+    // a unit with no leader
+    expect(headsLostLine({ name: 'Edge', count: 1, regretted: 0, cause: 'motivation', held: heldBy('director') })).toBe(`Edge lost 1 engineer. Mostly it was motivation, not workload. Nothing lately pushed it down: it sits where its director holds it.${lever}`);
+    expect(lossesAheadLine({ name: 'Ledger', count: 2, cause: 'motivation', held: heldBy('senior manager') })).toMatch(/Growing them, by coaching them through trouble or pairing them with a capable peer, or a stronger senior manager, lifts it\.$/);
+    expect(lossesAheadLine({ name: 'Ledger', count: 2, cause: 'motivation', held: heldBy('manager') })).toMatch(/Growing them, by coaching rather than stepping in, or a stronger manager, lifts it\.$/);
   });
 });
 

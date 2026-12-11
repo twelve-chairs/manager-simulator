@@ -147,7 +147,7 @@ const SENIOR_CAUSES: Record<string, string> = {
 
 /** The senior manager level with usual answers for its recurring cards. */
 // @spec SENIOR-USUAL-001, SENIOR-USUAL-002, SENIOR-USUAL-006
-export const seniorManagerLevel: CareerLevel<SeniorState> = withUsualAnswers(withCauses(seniorMonths, { units: (l) => l.teamIds, words: SENIOR_CAUSES }), {
+export const seniorManagerLevel: CareerLevel<SeniorState> = withUsualAnswers(withCauses(seniorMonths, { units: (l) => l.teamIds, words: SENIOR_CAUSES, leader: 'senior.drift' }), {
   cards: {
     approval: { name: 'Approval requests' },
     calibrationPrep: { name: 'Ratings being drafted' },

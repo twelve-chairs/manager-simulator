@@ -113,6 +113,8 @@ export interface VpQuarterStart {
 export interface VpState {
   /** What moved each unit's motivation and stress since the last recap, by cause. */
   moved?: Moved;
+  /** What moved each leadership team member's trust since the last recap, by cause (VP-RECAP-016). */
+  trustMoved?: Record<string, Record<string, number>>;
   /** Since the last recap, what slowed each project and cost each unit heads, by cause (DIR-RECAP-019, VP-RECAP-013). */
   slowed?: Slowed;
   /** The projects late at the last recap. */
