@@ -6,7 +6,7 @@ import { setVpHabit } from './core';
 import { VP_TUNING } from './tuning';
 import { goalViews } from './goals';
 import { handoverChoices, takeOver } from './handover';
-import { beginQuarter, chooseVp } from './moments';
+import { beginQuarter, chooseVp, offeredNow } from './moments';
 import { endQuarter } from './quarter';
 import { VP_LEVEL, afterAdvanceVp, assessVp, vpScorecard } from './review';
 import type { VpMoment, VpState } from './types';
@@ -84,5 +84,11 @@ const VP_CAUSES: Record<string, string> = {
 };
 
 export const vpLevel: CareerLevel<VpState> = withUsualAnswers(withCauses(vpQuarters, { units: (l) => l.divisionIds, words: VP_CAUSES, slips: true, farLateWeeks: VP_TUNING.farLateWeeks }), {
-  cards: { dispute: { name: 'Leadership disputes', answers: { company: 'Settle it on what the company needs', function: 'Side with your function', trade: 'Broker a trade' } } },
+  cards: {
+    dispute: { name: 'Leadership disputes', answers: { company: 'Settle it on what the company needs', function: 'Side with your function', trade: 'Broker a trade' } },
+    // @spec VP-USUAL-002
+    allHands: { name: 'The all-hands', answers: { plain: 'Thank the whole function', truth: 'Tell them what is hard', celebrate: 'Celebrate the wins', short: 'Keep it short' } },
+  },
+  // The all-hands offers what the quarter holds: a usual answer for a quiet quarter is not among a hard quarter's choices.
+  offered: (level, sim, moment) => offeredNow(level, sim, moment as VpMoment),
 });

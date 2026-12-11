@@ -190,6 +190,21 @@ describe('the levels’ usual answers', () => {
     expect(offeredIds(directorLevel.view({ ...withReview, usual: twiceRunning('review', off) }, s), 'r1').some((id) => id.endsWith(FROM_NOW_ON))).toBe(false);
   });
 
+  // @spec VP-USUAL-002
+  it('the VP offers one for the all-hands, and never gives it where the card does not offer that answer', () => {
+    const { level: l, sim: s } = vp(3);
+    const hands = (choices: { id: string; label: string }[]) => ({ id: 'h1', kind: 'allHands', week: 12, day: 4, time: 'afternoon', status: 'open', title: 'The all-hands', text: 'You speak to the function.', choices } as unknown as VpMoment);
+    const quiet = [{ id: 'plain', label: 'Thank the whole function for the quarter, naming no division: nobody is passed over' }, { id: 'short', label: 'Keep it short' }];
+    const view = (choices: typeof quiet, usual: UsualState) => vpLevel.view({ ...l, moments: [hands(choices)], usual }, s) as View;
+    expect(view(quiet, twiceRunning('allHands', 'plain')).moments[0]!.choices.map((c) => c.id)).toContain(`plain${FROM_NOW_ON}`);
+    const usual: UsualState = { streak: {}, usual: { allHands: { choiceId: 'plain', words: 'Thank the whole function' } }, cost: {} };
+    expect(vpLevel.moments({ ...l, moments: [hands(quiet)], usual }, s).map((m) => m.id)).not.toContain('h1');
+    expect(view(quiet, usual).usual).toEqual([{ kind: 'allHands', card: 'The all-hands', answer: 'Thank the whole function' }]);
+    // A quarter with hard news (here, cuts asked for) offers other choices: the usual answer is not among them, so the card comes to the player.
+    const cuts = { ...hands(quiet), id: 'c1', kind: 'cuts', status: 'answered' } as unknown as VpMoment;
+    expect(vpLevel.moments({ ...l, moments: [cuts, hands(quiet)], usual }, s).map((m) => m.id)).toContain('h1');
+  });
+
   // @spec VP-USUAL-001
   it('the VP offers one for leadership disputes, named without the peer', () => {
     const { level: l, sim: s } = vp(3);

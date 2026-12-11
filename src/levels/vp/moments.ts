@@ -539,7 +539,7 @@ const HANDLERS: Record<VpMoment['kind'], (ctx: Ctx) => Handled> = {
 };
 
 /** What a moment offers as things stand now. */
-function offeredNow(s: VpState, sim: SimState, m: VpMoment): { id: string; label: string }[] {
+export function offeredNow(s: VpState, sim: SimState, m: VpMoment): { id: string; label: string }[] {
   switch (m.kind) {
     case 'allHands':
       return allHandsChoices(s, sim);

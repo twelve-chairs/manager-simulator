@@ -52,7 +52,7 @@ The level then converts the run as the director level's handover does, one step 
 
 ### Usual answers
 
-A leadership dispute takes a usual answer as the senior manager's recurring cards do (see the senior manager level's *Usual answers*), given at the quarter's end, whichever peer it is with.
+A leadership dispute takes a usual answer as the senior manager's recurring cards do (see the senior manager level's *Usual answers*), given at the quarter's end, whichever peer it is with. So does the all-hands: most quarters it has no hard news, and players gave it the same answer each time and called it a choice that changed nothing. A quarter with hard news offers different choices from one without, so a usual answer for a quiet quarter is never given in a hard one; that all-hands comes to the player.
 
 ## How Directors Shape Their Divisions
 

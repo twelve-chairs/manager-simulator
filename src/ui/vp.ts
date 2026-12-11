@@ -18,7 +18,7 @@ export const VP_HELP_TOPICS = [
   { id: 'peers', title: 'What peers owe', text: 'A peer may ask to borrow people. Lend them for something and it is owed to you until you need it; some peers repay whatever happens, others only while they trust you. Their cards say what they owe and how they have kept their word.' },
   { id: 'energy', title: 'Energy', text: 'Your energy falls with what you take on yourself. Two quarters in a row at the edge and you burn out.' },
   { id: 'reviews', title: 'Reviews', text: 'Every two quarters your CEO reviews you: the company’s priorities, delivery, retention, your divisions’ health and the leadership team’s confidence in you. From your third review on, two of your reviews in a row rated exceeds or better get you promoted. After three years without one, the run ends.' },
-  { id: 'usual', title: 'Usual answers', text: 'Give a leadership dispute the same answer twice running, and it offers to make that answer your usual one. A usual answer is given for you at the quarter’s end and listed in the recap, until it costs you something you can see; then the card comes back to you. Your habits lists your usual answers, and you can drop any of them there.' },
+  { id: 'usual', title: 'Usual answers', text: 'Give a leadership dispute or the all-hands the same answer twice running, and it offers to make that answer your usual one. A usual answer is given for you at the quarter’s end and listed in the recap, until it costs you something you can see; then the card comes back to you. Your habits lists your usual answers, and you can drop any of them there.' },
 ] as const;
 
 const PANEL_HELP = {
