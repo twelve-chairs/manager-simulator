@@ -347,21 +347,27 @@ export function callBack(level: LineState, sim: SimState, personId: string, onNi
 }
 
 /**
- * The one memory a recap brings up: across the team, the most recent entry from before this week and within the
- * callback window whose note the table holds and nothing has called back (ties broken by engineer id); recorded in the
- * level as called back.
+ * The one memory a recap brings up, across the team, from entries before this week and within the callback window
+ * whose note the table holds and nothing has called back: the oldest a situation caused, so a small call is brought up
+ * before it ages out, or else the most recent of the rest (ties broken by engineer id); recorded in the level as
+ * called back.
  */
 // @spec LINE-RECAP-006
 export function recallInRecap(level: LineState, sim: SimState, engineers: readonly string[]): (Recalled & { personId: string }) | null {
   const since = sim.week - LINE_TUNING.callbackWeeks;
-  let best: { personId: string; week: number; note: string } | null = null;
+  let situation: { personId: string; week: number; note: string } | null = null;
+  let routine: { personId: string; week: number; note: string } | null = null;
   for (const personId of [...engineers].sort(compareCodeUnits)) {
     for (const entry of sim.people[personId]?.history ?? []) {
       if (entry.week < since || entry.week >= sim.week || !entry.note || !Object.hasOwn(CALLBACKS, entry.note)) continue;
       if (level.calledBack.includes(keyOf(personId, entry.week, entry.note))) continue;
-      if (!best || entry.week > best.week) best = { personId, week: entry.week, note: entry.note };
+      const found = { personId, week: entry.week, note: entry.note };
+      if (entry.cause.kind === 'situation') {
+        if (!situation || entry.week < situation.week) situation = found;
+      } else if (!routine || entry.week > routine.week) routine = found;
     }
   }
+  const best = situation ?? routine;
   if (!best) return null;
   level.calledBack.push(keyOf(best.personId, best.week, best.note));
   return { personId: best.personId, ...recall(best.personId, sim.people[best.personId]!.name, best.note) };

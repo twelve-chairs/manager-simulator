@@ -20,8 +20,8 @@ committing, check the changed segments are coherent:
   `docs/intent/**/*-specs.md` file:
 
   ```bash
-  ids=$(grep -rhoE '\*\*[A-Z]+(-[A-Z]+)*-[0-9]{3}\*\*' docs/intent | tr -d '*' | sort -u)
-  for id in $(grep -rhoE '@spec [A-Z0-9, -]+' src tests | grep -oE '[A-Z]+(-[A-Z]+)*-[0-9]{3}' | sort -u); do
+  ids=$(grep -rhoE '\*\*[A-Z][A-Z0-9]*(-[A-Z0-9]+)*-[0-9]{3}\*\*' docs/intent | tr -d '*' | sort -u)
+  for id in $(grep -rhoE '@spec [A-Z0-9, -]+' src tests | grep -oE '[A-Z][A-Z0-9]*(-[A-Z0-9]+)*-[0-9]{3}' | sort -u); do
     echo "$ids" | grep -qx "$id" || echo "dangling: $id"
   done
   ```

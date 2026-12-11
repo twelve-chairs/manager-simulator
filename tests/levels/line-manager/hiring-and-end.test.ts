@@ -455,6 +455,36 @@ describe('recap', () => {
     expect(end(q.level, q.sim).recap.recalled ?? null).toBeNull();
   });
 
+  // @spec LINE-RECAP-006
+  it("recalls the oldest of a situation's memories first, ahead of newer routine ones", () => {
+    const q = quietRun(1);
+    const [a, b] = engineers(q.sim) as [string, string];
+    const routine = { kind: 'rule' as const, ruleId: 'test' };
+    const situation = (situationId: string) => ({ kind: 'situation' as const, situationId, choiceId: 'test' });
+    const hotel = 'You signed off their hotel as an exception';
+    const meeting = 'Got a meeting dropped by asking';
+    const nightPage = 'Handled a night page alone';
+    const sim = patch(q.sim, (s) => {
+      s.week = 10;
+      s.people[a]!.history.push({ week: 3, cause: situation('expense-outside-policy'), note: hotel });
+      s.people[b]!.history.push({ week: 5, cause: situation('calm-ceremony'), note: meeting });
+      s.people[a]!.history.push({ week: 9, cause: routine, note: nightPage });
+    });
+    const line = (who: string, note: string) => CALLBACKS[note]!.replaceAll('{name}', sim.people[who]!.name);
+    // the oldest situation memory, though a routine one is more recent
+    const first = end(q.level, sim);
+    expect(first.recap.recalled?.personId).toBe(a);
+    expect(first.recap.recalled?.text.startsWith(line(a, hotel))).toBe(true);
+    // then the next situation memory, still ahead of the night page
+    const second = end(first.level, patch(sim, (s) => (s.week = 11)));
+    expect(second.recap.recalled?.personId).toBe(b);
+    expect(second.recap.recalled?.text.startsWith(line(b, meeting))).toBe(true);
+    // with no situation memory left, the most recent routine one
+    const third = end(second.level, patch(sim, (s) => (s.week = 12)));
+    expect(third.recap.recalled?.personId).toBe(a);
+    expect(third.recap.recalled?.text.startsWith(line(a, nightPage))).toBe(true);
+  });
+
   // @spec LINE-RECAP-002
   it('names a night page backed up as a moment as the cause of a stress band that rose', () => {
     const q = quietRun(1);
