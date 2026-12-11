@@ -446,7 +446,7 @@ describe('the header while the recap shows', () => {
   });
 
   // @spec UI-WEEK-041
-  it('puts what the review counts in the recap after the level’s first turn and before a review with goals still open, and not otherwise', () => {
+  it('puts what the review counts in the recap after the level’s first turn and in the turn before a review, and not otherwise', () => {
     const first = answerAndEnd(playing());
     const counts = (run: Run) => makeApp({ run }).root.querySelector('[data-part=recap-changes] [data-part=recap-review-counts]');
     expect(scene(makeApp({ run: first }).root)).toBe('recap');
@@ -459,8 +459,15 @@ describe('the header while the recap shows', () => {
     later.levelStartWeek = first.levelStartWeek - 5;
     (later.level as LineState).goalsAhead = undefined;
     expect(counts(later), 'a turn mid-period').toBeNull();
+    // Goals still open a few turns before the review no longer bring it: the turn before the review does, goals met or not.
     (later.level as LineState).goalsAhead = { weeks: 3, goals: [{ text: 'Keep everyone on the team', progress: 'Nobody has quit' }] };
-    expect(counts(later), 'before the review, with a goal open').not.toBeNull();
+    expect(counts(later), 'three turns before the review').toBeNull();
+    (later.level as LineState).goalsAhead = undefined;
+    // The week whose recap is the last before the review: the header counts one week to it.
+    const at = (week: number) => Object.assign(structuredClone(later), { sim: { ...structuredClone(later.sim), week } });
+    const weeks = Array.from({ length: 13 }, (_, i) => later.sim.week + i);
+    const before = at(weeks.find((w) => text(makeApp({ run: at(w) }).root, '[data-field=weeks-to-review]') === '1')!);
+    expect(counts(before), 'the turn before the review').not.toBeNull();
   });
 
   // @spec UI-WEEK-001, UI-WEEK-011

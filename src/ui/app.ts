@@ -1186,10 +1186,13 @@ export function createApp(root: HTMLElement, options: AppOptions) {
   function recapView(run: Run, renderer: LevelRenderer, open: boolean): Child {
     if (!run.lastWeek) return null;
     // @spec UI-WEEK-041
-    // What the review counts, where it is read: after the level's first turn, and in the turn before a review with goals still open.
+    // What the review counts, where it is read: after the level's first turn, and in the turn before every review, so a
+    // player who met their goals still sees what the review will score.
     const found = levelOf(run);
     const firstTurn = run.sim.week === run.levelStartWeek + STEP[renderer.turn];
-    const countsPart = found && (firstTurn || goalsAheadPart(run, renderer)) ? reviewCounts(found.level, run, renderer, found.level.view(run.level, run.sim), 'recap-review-counts') : null;
+    const toReview = weeksToReview(run, options.deps);
+    const reviewNext = toReview !== undefined && toReview <= STEP[renderer.turn];
+    const countsPart = found && (firstTurn || reviewNext) ? reviewCounts(found.level, run, renderer, found.level.view(run.level, run.sim), 'recap-review-counts') : null;
     const outcome = (m: WeekMoment) => (m.status === 'answered' ? (m.text ?? '') : (MOMENT_OUTCOMES[m.status] ?? ''));
     const part = renderer.recap(run, run.lastWeek.recap);
     const promises = promisesPart(run, renderer, found ? found.level.view(run.level, run.sim) : undefined);
