@@ -15,7 +15,9 @@ export interface Arrow {
 // Each segment before the last must be followed by a hyphen, so the final three digits can be read only one way and
 // a near miss fails without backtracking through every split of the segments.
 const SPEC_LINE = /^- \[([x D])\] \*\*([A-Z][A-Z0-9]*(?:-[A-Z0-9]+(?=-))*-\d{3})\*\*/gm;
-const SPEC_ID = /[A-Z][A-Z0-9]*(?:-[A-Z0-9]+(?=-))*-\d{3}/g;
+// An @spec line lists IDs separated by commas and spaces; each is checked whole, so no search restarts inside a run of
+// capitals.
+const SPEC_ID = /^[A-Z][A-Z0-9]*(?:-[A-Z0-9]+(?=-))*-\d{3}$/;
 const CITATION = /@spec ([A-Z0-9, -]+)/g;
 
 function files(dir: string, keep: (name: string) => boolean): string[] {
@@ -41,7 +43,7 @@ export function readArrow(root: string): Arrow {
   for (const dir of ['src', 'tests', 'e2e', 'playtest']) {
     for (const f of files(join(root, dir), (n) => /\.(ts|tsx)$/.test(n))) {
       for (const m of readFileSync(f, 'utf8').matchAll(CITATION)) {
-        for (const id of m[1]!.match(SPEC_ID) ?? []) {
+        for (const id of m[1]!.split(/[ ,]+/).filter((t) => SPEC_ID.test(t))) {
           if (!cited.has(id)) cited.set(id, relative(root, f));
           if (dir !== 'src') tested.add(id);
         }
