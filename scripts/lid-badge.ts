@@ -12,8 +12,10 @@ export interface Arrow {
   tested: Set<string>;
 }
 
-const SPEC_LINE = /^- \[([x D])\] \*\*([A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*-\d{3})\*\*/gm;
-const SPEC_ID = /[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*-\d{3}/g;
+// Each segment before the last must be followed by a hyphen, so the final three digits can be read only one way and
+// a near miss fails without backtracking through every split of the segments.
+const SPEC_LINE = /^- \[([x D])\] \*\*([A-Z][A-Z0-9]*(?:-[A-Z0-9]+(?=-))*-\d{3})\*\*/gm;
+const SPEC_ID = /[A-Z][A-Z0-9]*(?:-[A-Z0-9]+(?=-))*-\d{3}/g;
 const CITATION = /@spec ([A-Z0-9, -]+)/g;
 
 function files(dir: string, keep: (name: string) => boolean): string[] {
