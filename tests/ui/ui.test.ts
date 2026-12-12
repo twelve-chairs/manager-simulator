@@ -1123,7 +1123,7 @@ describe('line manager panels', () => {
   });
 
   // @spec UI-WEEK-048
-  it('names in one line the habits that did as last week, shows the rest, and puts the detail in the whole week', () => {
+  it('shows among what changed only the habits that did something new, and every habit’s line in the whole week', () => {
     const r = structuredClone(answerAndEnd(playing()));
     const did = (names: string[]) => [
       { habit: '1:1s', moved: [{ field: 'trust' as const, up: true, names }, { field: 'stress' as const, up: true, names: ['you'] }] },
@@ -1132,8 +1132,8 @@ describe('line manager panels', () => {
     r.lastWeek!.habitsDid = did(['Ada']);
     r.lastWeek!.habitsDidBefore = did(['Wen', 'Rosa']);
     const root = makeApp({ run: r }).root;
-    const shown = $(root, '[data-part=recap-changes] [data-part=recap-habits-did]');
-    expect($$(shown, 'li').map((li) => li.textContent)).toEqual(['As last week: 1:1s, Ceremonies.']);
+    // every habit did as last week: nothing among what changed, not even the heading
+    expect(root.querySelector('[data-part=recap-changes] [data-part=recap-habits-did]')).toBeNull();
     const folded = $(root, '[data-part=recap-whole-week] [data-part=recap-habits-did]');
     expect(text(folded, 'h3')).toBe('What your habits did');
     expect($$(folded, 'li').map((li) => li.textContent)).toEqual(['1:1s: Ada trusts you more; it cost you energy.', 'Ceremonies: A and B are more motivated.']);
@@ -1143,7 +1143,7 @@ describe('line manager panels', () => {
       [{ habit: '1:1s', moved: [{ field: 'trust' as const, up: false, names: ['Ada'] }, { field: 'stress' as const, up: true, names: ['you'] }] }, did([])[1]!],
       [did(['Ada'])[0]!],
     ];
-    // Each habit that did something new is shown in full, the ones that did as last week named after it, and every line in the whole week.
+    // Each habit that did something new is shown in full, nothing names the ones that did as last week, and every line is in the whole week.
     const shownWith = (before: (typeof changed)[number] | undefined) => {
       const x = structuredClone(r);
       x.lastWeek!.habitsDidBefore = before;
@@ -1151,9 +1151,9 @@ describe('line manager panels', () => {
       const folded = app.querySelector<HTMLElement>('[data-part=recap-whole-week] [data-part=recap-habits-did]');
       return { shown: $$($(app, '[data-part=recap-changes] [data-part=recap-habits-did]'), 'li').map((li) => li.textContent), folded: folded ? $$(folded, 'li').length : 0 };
     };
-    expect(shownWith(changed[0])).toEqual({ shown: ['1:1s: Ada trusts you more; it cost you energy.', 'As last week: Ceremonies.'], folded: 2 });
-    expect(shownWith(changed[1])).toEqual({ shown: ['1:1s: Ada trusts you more; it cost you energy.', 'As last week: Ceremonies.'], folded: 2 });
-    expect(shownWith(changed[2])).toEqual({ shown: ['Ceremonies: A and B are more motivated.', 'As last week: 1:1s.'], folded: 2 });
+    expect(shownWith(changed[0])).toEqual({ shown: ['1:1s: Ada trusts you more; it cost you energy.'], folded: 2 });
+    expect(shownWith(changed[1])).toEqual({ shown: ['1:1s: Ada trusts you more; it cost you energy.'], folded: 2 });
+    expect(shownWith(changed[2])).toEqual({ shown: ['Ceremonies: A and B are more motivated.'], folded: 2 });
     expect(shownWith(undefined)).toEqual({ shown: ['1:1s: Ada trusts you more; it cost you energy.', 'Ceremonies: A and B are more motivated.'], folded: 0 });
   });
 

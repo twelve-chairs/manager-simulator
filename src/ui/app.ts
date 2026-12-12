@@ -378,17 +378,17 @@ const asBefore = (d: HabitDid, before: HabitDid[] | undefined) => {
 
 /**
  * What the level's habits did in the turn just ended: among what changed, the line of each habit that did something new,
- * then one line naming those that did as the turn before; when any did, every line in the whole turn as well.
+ * and nothing for those that did as the turn before; when any did, every line in the whole turn.
  */
 // @spec UI-WEEK-039, UI-WEEK-048
-function habitsDidParts(did: HabitDid[], before: HabitDid[] | undefined, turn: string): { shown: HTMLElement | null; folded: HTMLElement | null } {
+function habitsDidParts(did: HabitDid[], before: HabitDid[] | undefined): { shown: HTMLElement | null; folded: HTMLElement | null } {
   const said = did.map((d) => ({ d, line: habitDidLine(d) })).filter((x) => x.line);
   if (!said.length) return { shown: null, folded: null };
   const part = (items: string[]) => h('div', { 'data-part': 'recap-habits-did' }, h('h3', {}, 'What your habits did'), h('ul', {}, items.map((l) => h('li', {}, l))));
   const same = said.filter((x) => asBefore(x.d, before));
   if (!same.length) return { shown: part(said.map((x) => x.line)), folded: null };
   const fresh = said.filter((x) => !same.includes(x)).map((x) => x.line);
-  return { shown: part([...fresh, `As last ${turn}: ${same.map((x) => x.d.habit).join(', ')}.`]), folded: part(said.map((x) => x.line)) };
+  return { shown: fresh.length ? part(fresh) : null, folded: part(said.map((x) => x.line)) };
 }
 
 const VERDICT_WORDS: Record<Verdict, string> = { above: 'better than its target', at: 'on target', below: 'worse than its target' };
@@ -1215,7 +1215,7 @@ export function createApp(root: HTMLElement, options: AppOptions) {
     const isWatch = (c: unknown) => c instanceof HTMLElement && c.dataset.part === 'recap-watch';
     const flat = [changes].flat(3);
     const watchPart = flat.find(isWatch) ?? null;
-    const habits = habitsDidParts(run.lastWeek.habitsDid ?? [], run.lastWeek.habitsDidBefore, renderer.turn);
+    const habits = habitsDidParts(run.lastWeek.habitsDid ?? [], run.lastWeek.habitsDidBefore);
     const changesBeforeWatch = flat.filter((c) => !isWatch(c));
     return h(
       'div',

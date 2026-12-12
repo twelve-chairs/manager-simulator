@@ -76,23 +76,27 @@ export function fallBack(s: LineState, sim: SimState): string[] {
 
 /**
  * The recap's line for a breather: a week's recovery rarely moves a band, so it says it takes a few weeks to show, and
- * later how many weeks it has run and how the engineer's stress has moved since it began. Mutates `s`.
+ * later how many weeks it has run and how the engineer's stress has moved since it began. What a breather does is said
+ * the first time a run's recap names one, and not again: it otherwise came back almost every week. Mutates `s`.
  */
-// @spec LINE-HABIT-021
+// @spec LINE-HABIT-021, LINE-HABIT-027
 function breatherLine(s: LineState, sim: SimState, id: string): string {
   const stress = sim.people[id]!.stress;
   if (s.breatherFrom?.id !== id) s.breatherFrom = { id, week: sim.week, stress };
   const from = s.breatherFrom;
   const name = nameOf(sim, id);
   const head = `${name} had a breather`;
+  const explain = !s.breatherTold;
+  s.breatherTold = true;
   const body = 'no routine work or night pages, and time to recover. The projects moved a little slower for it.';
-  if (from.week === sim.week) return `${head}: ${body} It takes a few weeks to show.`;
+  if (from.week === sim.week) return explain ? `${head}: ${body} It takes a few weeks to show.` : `${head}. It takes a few weeks to show.`;
   const was = STRESS_WORDS[band(from.stress)]!;
   const now = STRESS_WORDS[band(stress)]!;
   let moved = `Their stress is still ${now}, as it was when it began.`;
   if (band(stress) < band(from.stress)) moved = `Their stress has eased from ${was} to ${now}.`;
   else if (band(stress) > band(from.stress)) moved = `Their stress has risen from ${was} to ${now} even so.`;
-  return `${head}, ${sim.week - from.week + 1} weeks running: ${body} ${moved}${breatherPace(s, sim, id, from)}`;
+  const weeks = `${head}, ${sim.week - from.week + 1} weeks running`;
+  return `${explain ? `${weeks}: ${body}` : `${weeks}.`} ${moved}${breatherPace(s, sim, id, from)}`;
 }
 
 /** How long a breather has to go at its pace so far, or that something adds as much as it takes off, and what. */

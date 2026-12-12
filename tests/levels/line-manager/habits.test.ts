@@ -492,4 +492,25 @@ describe('ceremonies and growth focus', () => {
     const moved = nextWeek(habit(w.level, w.sim, 'breather', b), w.sim);
     expect(moved.recap.breather).toMatch(/takes a few weeks to show/);
   });
+
+  // @spec LINE-HABIT-027
+  it('says what a breather does only the first time a run’s recap names one', () => {
+    const { level, sim } = quietRun(1);
+    const [a, b] = engineers(sim) as [string, string];
+    const does = 'no routine work or night pages, and time to recover. The projects moved a little slower for it.';
+    const s = patch(sim, (st) => {
+      st.people[a]!.stress = 70;
+      st.people[b]!.stress = 70;
+      for (const p of Object.values(st.projects)) p.deadlineWeek += 26;
+    });
+    const first = nextWeek(habit(level, s, 'breather', a), s);
+    expect(first.recap.breather).toBe(`${s.people[a]!.name} had a breather: ${does} It takes a few weeks to show.`);
+    // the same breather a week on: its progress, without the explanation
+    const again = nextWeek(first.level, patch(first.sim, (st) => (st.people[a]!.stress = 70)));
+    expect(again.recap.breather).toMatch(new RegExp(`^${s.people[a]!.name} had a breather, 2 weeks running\\. Their stress is still strained`));
+    expect(again.recap.breather).not.toContain('no routine work');
+    // a breather for someone else: who had it, and that it takes a few weeks, without the explanation
+    const moved = nextWeek(habit(again.level, again.sim, 'breather', b), again.sim);
+    expect(moved.recap.breather).toBe(`${s.people[b]!.name} had a breather. It takes a few weeks to show.`);
+  });
 });
