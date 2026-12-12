@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { directorLevel } from '../../src/levels/director';
 import { lineManagerLevel } from '../../src/levels/line-manager';
 import { seniorManagerLevel } from '../../src/levels/senior-manager';
-import { VP_TUNING as T, vpLevel, type VpState } from '../../src/levels/vp';
+import { VP_TUNING as T, vpLevel, vpView, type VpState } from '../../src/levels/vp';
 import { PROMISES } from '../../src/levels/promises';
 import { newRun, type Dependencies, type Run } from '../../src/loop';
 import { BAND_WORDS } from '../../src/ui/bands';
@@ -152,6 +152,43 @@ describe('the VP’s week screen', () => {
     const cuts = enter(show(cut, 'c').root);
     expect($$(cuts, '[data-detail=cuts] [data-voice]')).toHaveLength(3);
     expect(text(cuts, '[data-detail=cuts] .facts')).toMatch(/\d+ people, .+ and .+ at the survey\.$/);
+  });
+
+  // @spec UI-DIR-029, UI-VP-024
+  it('carries each ask’s facts at annual planning, and each possible lead’s for the company priority, in data-facts attributes', () => {
+    const run = structuredClone(vp(4));
+    for (const p of Object.values(run.sim.projects)) if (p.status === 'active') p.deadlineWeek = run.sim.week - 1;
+    const begun = vpLevel.beginWeek({ ...lvl(run), moments: [] }, run.sim);
+    const show = (level: VpState, id: string) => makeApp({ run: { ...run, level, week: [{ source: 'level' as const, id, day: 0, time: 'morning' as const, title: 'x', status: 'open' as const }] }, deps: all() });
+    const enter = (root: HTMLElement) => { if (scene(root) !== 'moment') click(root, '[data-action=start-week]'); return root; };
+    const view = vpView(begun, run.sim);
+    const facts = (el: HTMLElement) => JSON.parse(el.dataset.facts ?? 'null') as Record<string, unknown>;
+    const planning = view.moments.find((m) => m.kind === 'planning')!;
+    const asked = enter(show(begun, planning.id).root);
+    const rows = $$(asked, '[data-detail=asks] [data-ask]');
+    expect(rows.map((r) => r.dataset.ask)).toEqual(planning.asks!.map((a) => a.groupId));
+    rows.forEach((r, i) => {
+      const a = planning.asks![i]!;
+      expect(facts(r)).toEqual({ kind: a.kind, size: a.size, stress: a.stress, motivation: a.motivation, projects: a.projects, behind: a.behind, lost: a.lost, joined: a.joined, ...(a.last && { last: { held: a.last.held, kept: a.last.kept, made: a.last.made } }), ...(a.refused !== undefined && { refused: a.refused }) });
+    });
+    const priority = view.moments.find((m) => m.kind === 'priority')!;
+    const led = enter(show(begun, priority.id).root);
+    const leads = $$(led, '[data-detail=priority] [data-field=fit] li');
+    const fitted = (priority.leads ?? []).filter((l) => priority.fit![l.groupId]);
+    expect(leads).toHaveLength(fitted.length);
+    leads.forEach((li, i) => {
+      const l = fitted[i]!;
+      const wants = priority.champion?.id === l.id;
+      expect(facts(li)).toEqual({
+        groupId: l.groupId,
+        id: l.id,
+        fit: priority.fit![l.groupId],
+        wants,
+        ...(wants && priority.champion?.claims && { claims: priority.champion.claims }),
+        ledLast: priority.choices.find((c) => c.id === `one:${l.groupId}`)?.label.includes('second running') ?? false,
+      });
+    });
+    expect(text(led, '[data-scene]')).not.toContain('"fit"');
   });
 
   // @spec UI-VP-017

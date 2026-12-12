@@ -1,9 +1,8 @@
 import { expect, test } from '@playwright/test';
-import { attachSummary, betterChecker, firstSeedThatReaches, watch } from './harness';
+import { attachSummary, betterChecker, firstSeedThatReaches, soundPickProblems, watch } from './harness';
 import { momentKind } from './metrics';
 
 const TRUST = ['wary', 'guarded', 'neutral', 'trusting', 'loyal'];
-const SOUND = ['plan', 'together', 'once', 'truth', 'promote', 'letGo'];
 
 // At phone width, so every level's screens are checked for sideways scrolling as they are played.
 // @spec PLAY-RUN-001, PLAY-RUN-010, PLAY-RUN-011, UI-VP-013
@@ -25,24 +24,20 @@ test('a sound player promoted to VP hands over by the rule and plays sound pract
   if (growers.length) expect(growers.filter((o) => TRUST.indexOf(o.trust) === best).map((o) => o.id)).toContain(choice);
   else expect(choice).toBe('hire');
 
-  // Every VP moment answered by sound practice; the priority and disputes depend on what the cards show, so any sound answer passes.
+  // Every situation answered by its better choice; every one of the level's own moments, calibration included, as the
+  // balance harness's sound practice for the level answers it, run on the page from what the page shows.
   expect(summary.seen.vpChoices.length).toBeGreaterThan(0);
   // @spec PLAY-RUN-012: a rule's better choice is the one the harness's evaluator picks from what the page read
   const better = betterChecker(summary);
+  let own = 0;
   for (const { title, offered, chosen } of summary.seen.vpChoices) {
-    const kind = momentKind(title, 'vp');
-    if (kind === 'Company priority') {
-      expect(chosen, title).toMatch(/^one:/);
+    if (momentKind(title, 'vp') !== null) {
+      own++;
       continue;
     }
-    if (kind === 'Leadership dispute') {
-      expect(['trade', 'company']).toContain(chosen);
-      continue;
-    }
-    const situationBetter = kind === null ? better(title) : undefined;
-    const situationPick = situationBetter && offered.includes(situationBetter) ? situationBetter : offered[0];
-    const preferred = kind === null ? situationPick : (SOUND.find((id) => offered.includes(id)) ?? offered[0]);
-    expect(chosen, `${title}: offered ${offered.join(', ')}`).toBe(preferred);
+    const situationBetter = better(title);
+    expect(chosen, `${title}: offered ${offered.join(', ')}`).toBe(situationBetter && offered.includes(situationBetter) ? situationBetter : offered[0]);
   }
+  expect(soundPickProblems(summary, 'vp', own)).toEqual([]);
   expect(summary.ending).toMatch(/VP|burned out|managed out|promoted past the top/);
 });

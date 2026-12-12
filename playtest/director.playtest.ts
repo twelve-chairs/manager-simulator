@@ -1,9 +1,8 @@
 import { expect, test } from '@playwright/test';
-import { attachSummary, betterChecker, firstSeedThatReaches, watch } from './harness';
+import { attachSummary, betterChecker, firstSeedThatReaches, soundPickProblems, watch } from './harness';
 import { momentKind } from './metrics';
 
 const TRUST = ['wary', 'guarded', 'neutral', 'trusting', 'loyal'];
-const SOUND = ['replan', 'coach', 'pair', 'promote', 'letGo', 'splitPromote', 'merge', 'straight'];
 
 // @spec PLAY-RUN-001, PLAY-RUN-009, UI-DIR-016
 test('a sound player promoted to director hands over by the rule and plays sound practice through the quarters', async ({ page }, testInfo) => {
@@ -23,24 +22,20 @@ test('a sound player promoted to director hands over by the rule and plays sound
   if (growers.length) expect(growers.filter((o) => TRUST.indexOf(o.trust) === best).map((o) => o.id)).toContain(choice);
   else expect(choice).toBe('hire');
 
-  // Every director moment answered by sound practice: bets funded through their scene, situations by the table.
+  // Every situation answered by its better choice; every one of the level's own moments, calibration included, as the
+  // balance harness's sound practice for the level answers it, run on the page from what the page shows.
   expect(summary.seen.directorChoices.length).toBeGreaterThan(0);
   // @spec PLAY-RUN-012: a rule's better choice is the one the harness's evaluator picks from what the page read
   const better = betterChecker(summary);
+  let own = 0;
   for (const { title, offered, chosen } of summary.seen.directorChoices) {
-    if (momentKind(title, 'director') === 'Strategy bets') {
-      expect(chosen).toBe('fund-bets');
+    if (momentKind(title, 'director') !== null) {
+      own++;
       continue;
     }
-    // A peer's ask: negotiate with a trusting peer, agree otherwise; which one depends on the card, so either is sound.
-    if (momentKind(title, 'director') === 'Peer ask') {
-      expect(['negotiate', 'agree']).toContain(chosen);
-      continue;
-    }
-    const situationBetter = momentKind(title, 'director') === null ? better(title) : undefined;
-    const situationPick = situationBetter && offered.includes(situationBetter) ? situationBetter : offered[0];
-    const preferred = momentKind(title, 'director') === null ? situationPick : (SOUND.find((id) => offered.includes(id)) ?? offered[0]);
-    expect(chosen, `${title}: offered ${offered.join(', ')}`).toBe(preferred);
+    const situationBetter = better(title);
+    expect(chosen, `${title}: offered ${offered.join(', ')}`).toBe(situationBetter && offered.includes(situationBetter) ? situationBetter : offered[0]);
   }
+  expect(soundPickProblems(summary, 'director', own)).toEqual([]);
   expect(summary.ending).toMatch(/director|burned out|managed out|promoted past the top/);
 });

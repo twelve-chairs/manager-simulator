@@ -288,7 +288,8 @@ function calibration(ctx: ScreenContext, moment: SeniorView['moments'][number]):
           : null,
         // Whose the last one is, and their manager's word for them.
         // @spec UI-SENIOR-016
-        entry.case ? h('p', { 'data-field': 'case' }, `The last top rating it earned is ${entry.case.name}’s.${entry.case.voice ? ` ${manager?.name ?? 'Their manager'}: ${entry.case.voice}` : ''}`) : null,
+        // @spec UI-SENIOR-028: what the manager's words say the case rests on, as data for tooling; without their words, the scene doesn't say
+        entry.case ? h('p', { 'data-field': 'case', ...(entry.case.voice && { 'data-facts': JSON.stringify({ ground: entry.case.ground }) }) }, `The last top rating it earned is ${entry.case.name}’s.${entry.case.voice ? ` ${manager?.name ?? 'Their manager'}: ${entry.case.voice}` : ''}`) : null,
         // The team's two moves, beside what they act on.
         h('div', { class: 'calib-actions' },
         // The cut itself, in one move: one earned top rating fewer here.

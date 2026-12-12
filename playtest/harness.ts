@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import { expect, type Page, type TestInfo } from '@playwright/test';
 import { realContent } from '../tests/balance/harness';
 import { BETTER_CHOICES } from '../tests/balance/strategies';
@@ -82,14 +83,57 @@ export interface PlaySummary {
     /** The VP's handover and moments, kept as the director's are. */
     vpHandover: { choice: string; options: { id: string; trust: string; want: string | null }[] } | null;
     vpChoices: { title: string; offered: string[]; chosen: string | null }[];
+    /** Each answer sound practice gave above the line manager, from the balance harness's strategy run on the page, and what was pressed for it. */
+    soundPicks: { level: 'senior' | 'director' | 'vp'; title: string; pick: string | null; pressed: string | null }[];
   };
   energyTrail: string[];
   /** What the player read, clicked and saw, in order, for the success-metric scorecard (playtest/metrics.ts). */
   events: PlayEvent[];
 }
 
+/**
+ * How a run's sound practice above the line manager went against the balance harness's strategy run on the page: one
+ * answer for each of the level's own moments the run met, each carried out as asked (a choice pressed, bets funded
+ * through their scene, calibration settled, or the moment let wait). Empty when every one was.
+ */
+// @spec PLAY-RUN-006, PLAY-RUN-009, PLAY-RUN-010
+export function soundPickProblems(summary: PlaySummary, level: 'senior' | 'director' | 'vp', levelMoments: number): string[] {
+  const picks = summary.seen.soundPicks.filter((p) => p.level === level);
+  const problems = picks.length === levelMoments ? [] : [`${picks.length} answers from sound practice for ${levelMoments} of the level's own moments`];
+  for (const p of picks) {
+    const asked = p.pick === null || p.pick === 'wait' ? null : p.pick.startsWith('fund:') ? 'fund-bets' : p.pick.startsWith('settle:') ? 'settle' : p.pick;
+    if (p.pressed !== asked) problems.push(`${p.title}: sound practice answered ${p.pick}, the page pressed ${p.pressed}`);
+  }
+  return problems;
+}
+
+let pageSoundScript: Promise<string> | undefined;
+/**
+ * The balance harness's sound practice for the upper levels, with the page reading that feeds it (page-sound.ts),
+ * built once into a script that sets `window.__pageSound`, so the page plays the balance design's rules themselves.
+ */
+// @spec PLAY-RUN-006, PLAY-RUN-009, PLAY-RUN-010
+export function pageSoundBundle(): Promise<string> {
+  pageSoundScript ??= (async () => {
+    const { build } = await import('vite');
+    const built = await build({
+      configFile: false,
+      logLevel: 'silent',
+      root: fileURLToPath(new URL('..', import.meta.url)),
+      build: { write: false, minify: false, lib: { entry: fileURLToPath(new URL('./page-sound.ts', import.meta.url)), formats: ['iife'], name: '__pageSound' } },
+    });
+    const output = (Array.isArray(built) ? built[0] : built) as { output: { type: string; code?: string }[] };
+    const chunk = output.output.find((o) => o.type === 'chunk');
+    if (!chunk?.code) throw new Error('page-sound did not build');
+    return `${chunk.code}\nglobalThis.__pageSound = __pageSound;`;
+  })();
+  return pageSoundScript;
+}
+
 /** Plays a run in the page, from wherever it is, checking every screen; see `playInPage`. */
-export function play(page: Page, options: PlayOptions): Promise<PlaySummary> {
+export async function play(page: Page, options: PlayOptions): Promise<PlaySummary> {
+  // Evaluated through the browser's tooling, so the page's script policy, which rightly forbids it, does not apply.
+  await page.evaluate(await pageSoundBundle());
   const args: InPage = {
     strategy: options.strategy,
     seed: options.seed,
@@ -202,7 +246,7 @@ function playInPage(options: InPage): PlaySummary {
     reviews: [],
     career: [],
     violations: [],
-    seen: { finalEvaluations: [], letGoWarnings: [], assigned: [], held: [], edgeWarnings: [], waitedLessons: 0, waitedWithoutLesson: [], endings: [], handover: null, seniorChoices: [], ruleChoices: [], directorHandover: null, directorChoices: [], vpHandover: null, vpChoices: [] },
+    seen: { finalEvaluations: [], letGoWarnings: [], assigned: [], held: [], edgeWarnings: [], waitedLessons: 0, waitedWithoutLesson: [], endings: [], handover: null, seniorChoices: [], ruleChoices: [], directorHandover: null, directorChoices: [], vpHandover: null, vpChoices: [], soundPicks: [] },
     energyTrail: [],
     events: [],
   };
@@ -425,6 +469,43 @@ function playInPage(options: InPage): PlaySummary {
     }
   };
 
+  type UpperLevel = 'senior' | 'director' | 'vp';
+  type PageSound = { pageSound: (level: UpperLevel, root?: ParentNode) => { habits: { key: string; value: string }[]; choice: string | null } };
+  /** The balance harness's sound practice at an upper level, run on the page from what it shows (page-sound.ts). */
+  // @spec PLAY-RUN-006, PLAY-RUN-009, PLAY-RUN-010
+  const balanceSound = (level: UpperLevel) => {
+    const loaded = (globalThis as unknown as { __pageSound?: PageSound }).__pageSound;
+    if (!loaded) throw new Error('the balance harness’s sound practice was not loaded into the page');
+    return loaded.pageSound(level, document);
+  };
+  /** Sets each habit sound practice sets, through the habits panel's own controls. */
+  const setHabits = (habits: { key: string; value: string }[]) => {
+    for (const { key, value } of habits) {
+      const select = q(`[data-panel=habits] [data-habit="${key}"]`) as HTMLSelectElement | null;
+      if (select && select.value !== value) {
+        select.value = value;
+        select.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+    }
+  };
+  /** Carries out sound practice's answer on the page: the choice's button, or bets funded through their scene. */
+  const carryOut = (level: UpperLevel, title: string, by: (pred: (id: string) => boolean) => HTMLElement | null): HTMLElement | null => {
+    const pick = balanceSound(level).choice;
+    let pressed: HTMLElement | null = null;
+    if (pick?.startsWith('fund:')) {
+      for (const [offer, group] of Object.entries(JSON.parse(pick.slice('fund:'.length)) as Record<string, string>)) {
+        // Each pick redraws the scene, so each select is found afresh.
+        const select = q(`[data-scene] [data-offer="${offer}"] select`) as HTMLSelectElement | null;
+        if (!select) continue;
+        select.value = group;
+        select.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+      pressed = q('[data-scene] [data-action=fund-bets]');
+    } else if (pick && pick !== 'wait') pressed = by((x) => x === pick);
+    summary.seen.soundPicks.push({ level, title, pick, pressed: pressed?.dataset.choice ?? pressed?.dataset.action ?? null });
+    return pressed;
+  };
+
   const BANDS = {
     stress: ['calm', 'steady', 'busy', 'strained', 'overwhelmed'],
     skill: ['learning', 'developing', 'capable', 'strong', 'expert'],
@@ -556,9 +637,13 @@ function playInPage(options: InPage): PlaySummary {
   // @spec PLAY-RUN-007
   let habitsWeek = '';
   function soundHabits() {
-    // @spec PLAY-RUN-010
-    if (levelOn() === 'vp' && ['sound', 'mixed'].includes(options.strategy)) setHabit('firstTeam', /leadership/i);
-    if (levelOn() !== 'line' || !['sound', 'mixed'].includes(options.strategy)) return;
+    if (!['sound', 'mixed'].includes(options.strategy)) return;
+    // Above the line manager, the habits the balance harness's sound practice sets for the level (PLAY-RUN-006, PLAY-RUN-009, PLAY-RUN-010).
+    const level = levelOn();
+    if (level !== 'line') {
+      setHabits(balanceSound(level).habits);
+      return;
+    }
     const week = text('[data-field=week]');
     if (week === habitsWeek) return;
     habitsWeek = week;
@@ -643,36 +728,16 @@ function playInPage(options: InPage): PlaySummary {
     return null;
   };
 
-  /** Sound practice at the VP, in order of preference among the choices a moment offers (PLAY-RUN-010). */
-  const VP_SOUND = ['plan', 'together', 'once', 'truth', 'plain', 'promote', 'letGo'];
+  /** Sound practice at the VP: a situation's better choice, and the balance harness's VP sound practice for the level's own moments (PLAY-RUN-010). */
   // @spec PLAY-RUN-010
   function vpChoice(choices: HTMLElement[], by: (pred: (id: string) => boolean) => HTMLElement | null): HTMLElement | null {
     const prefer = (order: string[]) => preferIn(by, order);
     const title = text('[data-scene] [data-part=heading]');
     const situation = !isLevelMoment(title);
     const better = situation ? betterFor(title) : undefined;
-    /** The division calmest as last surveyed, among those the priority's choices name. */
-    const calmest = () => {
-      const named = choices.filter((c) => (c.dataset.choice ?? '').startsWith('one:')).map((c) => c.dataset.choice!.slice('one:'.length));
-      const stress = (id: string) => bandOf('stress', text(`[data-panel=divisions] [data-division="${id}"] [data-field=stress]`));
-      const id = [...named].sort((a, b) => stress(a) - stress(b) || (a < b ? -1 : 1))[0];
-      return id ? by((x) => x === `one:${id}`) : prefer(['spread']);
-    };
-    /** A dispute: a trade with a peer whose card shows trusting or better, the company's answer otherwise. */
-    const dispute = () => {
-      const name = /^(.+) disagrees$/.exec(title)?.[1] ?? '';
-      const card = qa('[data-panel=leadership] [data-outsider]').find((c) => text('[data-field=name]', c) === name);
-      const trust = ['wary', 'guarded', 'neutral', 'trusting', 'loyal'].indexOf(card ? text('[data-field=trust]', card) : '');
-      return (trust >= 3 ? by((x) => x === 'trade') : null) ?? by((x) => x === 'company');
-    };
     const sound = (): HTMLElement | null => {
       if (situation) return (better ? by((x) => x === better) : null) ?? choices[0] ?? null;
-      if (title === 'The company priority') return calmest();
-      if (title.endsWith(' disagrees')) return dispute();
-      // A division losing people: lift its heart when low motivation drives it, ease its load when the strain does.
-      if (/^People in .+ are looking around$/.test(title)) return by((x) => x === (text('[data-scene]').includes('Mostly it’s the strain.') ? 'ease' : 'listen'));
-      // A division that shipped is named first; thanking the whole function is for a quarter when none did.
-      return prefer(VP_SOUND.filter((x) => x !== 'plain')) ?? by((x) => x.startsWith('spotlight:')) ?? prefer(['plain']) ?? choices[0] ?? null;
+      return carryOut('vp', title, by);
     };
     switch (options.strategy) {
       case 'hero':
@@ -691,38 +756,16 @@ function playInPage(options: InPage): PlaySummary {
     }
   }
 
-  /** Sound practice at the director, in order of preference among the choices a moment offers (PLAY-RUN-009). */
-  const DIRECTOR_SOUND = ['replan', 'coach', 'pair', 'promote', 'letGo', 'splitPromote', 'merge', 'straight'];
+  /** Sound practice at the director: a situation's better choice, and the balance harness's director sound practice for the level's own moments (PLAY-RUN-009). */
   // @spec PLAY-RUN-009
   function directorChoice(choices: HTMLElement[], by: (pred: (id: string) => boolean) => HTMLElement | null): HTMLElement | null {
     const prefer = (order: string[]) => preferIn(by, order);
     const title = text('[data-scene] [data-part=heading]');
     const situation = !isLevelMoment(title);
     const better = situation ? betterFor(title) : undefined;
-    /** Funds the first bet on offer on the group with the lowest stress, as the group panel shows it. */
-    const fundBets = () => {
-      const groups = qa('[data-panel=groups] [data-group]').map((g) => ({ id: g.dataset.group!, stress: bandOf('stress', text('[data-field=stress]', g)) }));
-      const calmest = [...groups].sort((a, b) => a.stress - b.stress || (a.id < b.id ? -1 : 1))[0];
-      const picker = q('[data-scene] [data-offer] select') as HTMLSelectElement | null;
-      if (!calmest || !picker) return prefer(['none']);
-      picker.value = calmest.id;
-      // A group with no senior manager can't be given one.
-      if (picker.value !== calmest.id) return prefer(['none']);
-      picker.dispatchEvent(new Event('change', { bubbles: true }));
-      return q('[data-action=fund-bets]');
-    };
-    /** A peer's ask: negotiate with a peer whose card shows trusting or better, agree otherwise. */
-    const peerAsk = () => {
-      if (!by((x) => x === 'negotiate')) return null;
-      const name = /^(.+) needs something$/.exec(title)?.[1] ?? '';
-      const card = qa('[data-panel=upward] [data-outsider]').find((c) => text('[data-field=name]', c) === name);
-      const trust = ['wary', 'guarded', 'neutral', 'trusting', 'loyal'].indexOf(card ? text('[data-field=trust]', card) : '');
-      return by((x) => x === (trust >= 3 ? 'negotiate' : 'agree'));
-    };
     const sound = () => {
       if (situation) return (better ? by((x) => x === better) : null) ?? choices[0] ?? null;
-      if (q('[data-scene] [data-detail=bets]')) return fundBets();
-      return peerAsk() ?? prefer(DIRECTOR_SOUND) ?? choices[0] ?? null;
+      return carryOut('director', title, by);
     };
     switch (options.strategy) {
       case 'hero':
@@ -745,8 +788,7 @@ function playInPage(options: InPage): PlaySummary {
     }
   }
 
-  /** Sound practice at the senior manager, in order of preference among the choices a moment offers (PLAY-RUN-006). */
-  const SENIOR_SOUND = ['coach', 'move', 'agree', 'give', 'evidence', 'promoteFromTeam', 'letGo'];
+  /** The naive players' preferences at the senior manager, among the choices a moment offers. */
   const SENIOR_HERO = ['stepIn', 'decide', 'give', 'approve', 'promoteFromTeam', 'letGo'];
   const SENIOR_DELEGATE = ['letThem', 'acceptAll', 'approve', 'hire', 'letRun', 'oneMorePeriod'];
   // @spec PLAY-RUN-006
@@ -754,9 +796,9 @@ function playInPage(options: InPage): PlaySummary {
     const prefer = (order: string[]) => preferIn(by, order);
     const title = text('[data-scene] [data-part=heading]');
     const better = isLevelMoment(title) ? undefined : betterFor(title);
-    // A situation: its better choice from the table, or the first offered (PLAY-RUN-006).
+    // A situation: its better choice from the table, or the first offered; the level's own moments as the balance harness's senior manager sound practice answers them (PLAY-RUN-006).
     const sound = () => {
-      if (isLevelMoment(title)) return prefer(SENIOR_SOUND) ?? choices[0] ?? null;
+      if (isLevelMoment(title)) return carryOut('senior', title, by);
       return (better ? by((x) => x === better) : null) ?? choices[0] ?? null;
     };
     switch (options.strategy) {
@@ -780,24 +822,26 @@ function playInPage(options: InPage): PlaySummary {
     }
   }
 
-  /** Settles calibration on the evidence: every head moved, a rating at a time, to what its team delivered. */
-  function settleOnEvidence() {
-    for (const table of qa('[data-scene] [data-calibration]')) {
-      const team = table.dataset.calibration!;
-      for (let i = 0; i < 60; i++) {
-        const t = q(`[data-scene] [data-calibration="${team}"]`)!;
-        const RATINGS = ['below', 'partial', 'meets', 'exceeds', 'outstanding'];
-        const count = (attr: string, r: string) => Number(text(`[${attr}=${r}]`, t));
-        // The highest rating proposed above its delivery gives a head to the rating below; a lenient proposal only ever runs high.
-        const over = [...RATINGS].reverse().find((r) => count('data-proposed', r) > count('data-delivered', r));
-        if (!over) break;
-        const below = RATINGS[RATINGS.indexOf(over) - 1];
-        const move = below ? q(`[data-move="${team}:${over}:${below}"]`) : null;
-        if (!move) break;
-        move.click();
+  /**
+   * Settles calibration as the balance harness's senior manager sound practice settles it (PLAY-RUN-006): each team's
+   * heads moved, one rating at a time, through the scene's own move buttons, then settled, letting the room trim when
+   * the settlement still stands over the curve. False when sound practice answers the scene with a choice instead.
+   */
+  // @spec PLAY-RUN-006
+  function settleBySound(title: string): boolean {
+    const pick = balanceSound('senior').choice;
+    if (!pick?.startsWith('settle:')) return false;
+    const plan = JSON.parse(pick.slice('settle:'.length)) as Record<string, { from: string; to: string; count: number }[]>;
+    for (const [team, moves] of Object.entries(plan)) {
+      for (const move of moves) {
+        // Each move redraws the scene, so its button is found afresh.
+        for (let i = 0; i < move.count; i++) q(`[data-scene] [data-move="${team}:${move.from}:${move.to}"]`)?.click();
       }
     }
-    press(q('[data-action=settle]'), true);
+    const settle = q('[data-scene] [data-action=settle][data-then=trim]') ?? q('[data-scene] [data-action=settle]');
+    summary.seen.soundPicks.push({ level: 'senior', title, pick, pressed: settle?.dataset.action ?? null });
+    press(settle, true);
+    return true;
   }
 
   if (options.strategy === 'decline' || options.strategy === 'waiter') setHabit('oneOnOnes', /every week|weekly/i);
@@ -941,8 +985,8 @@ function playInPage(options: InPage): PlaySummary {
     return options.until === 'letGoWarning' ? stopAt('letGoWarning') : undefined;
   }
 
-  /** Calibration, settled on the evidence by every player who plays sound practice for it. */
-  const settlesOnEvidence = () => senior() && q('[data-scene] [data-calibration]') !== null && ['sound', 'mixed', 'waiter'].includes(options.strategy);
+  /** Calibration, settled as sound practice settles it by every player who plays sound practice for it. */
+  const settlesBySound = () => senior() && q('[data-scene] [data-calibration]') !== null && ['sound', 'mixed', 'waiter'].includes(options.strategy);
 
   function momentStep(): Next {
     const title = text('[data-scene] [data-part=heading]');
@@ -951,10 +995,10 @@ function playInPage(options: InPage): PlaySummary {
     const offered = qa('[data-scene] [data-choice]').map((c) => c.dataset.choice ?? '');
     // left on the senior manager's calibration, for a check of the screen as it stands
     if (options.until === 'calibration' && senior() && q('[data-scene] [data-calibration]')) return stopAt('calibration');
-    if (settlesOnEvidence()) {
+    const week0 = runWeek();
+    if (settlesBySound() && settleBySound(title)) {
       summary.seen.seniorChoices.push({ title, offered, chosen: 'settle' });
-      const week = runWeek();
-      settleOnEvidence();
+      const week = week0;
       log.push({ kind: 'answer', week, title, reaction: q('[data-scene] [data-part=reaction]')?.textContent ?? null, chips: qa('[data-scene] [data-chip]').map((c) => c.textContent ?? ''), notes: [] });
       return 'next';
     }

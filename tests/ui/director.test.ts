@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest';
-import { leaderOf, DIRECTOR_TUNING as T, directorLevel, type DirectorState } from '../../src/levels/director';
+import { leaderOf, DIRECTOR_TUNING as T, directorLevel, directorView, type DirectorState } from '../../src/levels/director';
 import { lineManagerLevel } from '../../src/levels/line-manager';
 import { seniorManagerLevel } from '../../src/levels/senior-manager';
 import { newRun, type Dependencies, type Run } from '../../src/loop';
@@ -439,5 +439,55 @@ describe('the director recap on trust', () => {
       'One trusts you less. Agreeing to what a peer asks, or funding a bet they want done, wins it back.',
       'Two trusts you more.',
     ]);
+  });
+});
+
+/** What a scripted player reads from a `data-facts` attribute. */
+const facts = (el: HTMLElement) => JSON.parse(el.dataset.facts ?? 'null') as Record<string, unknown>;
+type AskShown = NonNullable<ReturnType<typeof directorView>['moments'][number]['asks']>[number];
+/** An ask's facts as the view holds them, for comparing with what the scene carries. */
+const askFactsOf = (a: AskShown) => ({
+  kind: a.kind, size: a.size, stress: a.stress, motivation: a.motivation, projects: a.projects, behind: a.behind, lost: a.lost, joined: a.joined,
+  ...(a.last && { last: { held: a.last.held, kept: a.last.kept, made: a.last.made } }),
+  ...(a.refused !== undefined && { refused: a.refused }),
+});
+
+describe('the director’s facts for tooling', () => {
+  // @spec UI-DIR-029
+  it('carries each ask’s facts in a data-facts attribute, shown to no one', () => {
+    const run = askingRun(4);
+    const m = directorView(lvl(run), run.sim).moments.find((x) => x.kind === 'headcount')!;
+    const { root } = makeApp({ run, deps: all() });
+    if (scene(root) !== 'moment') click(root, '[data-action=start-week]');
+    const rows = $$(root, '[data-detail=asks] [data-ask]');
+    expect(rows.map((r) => r.dataset.ask)).toEqual(m.asks!.map((a) => a.groupId));
+    rows.forEach((r, i) => expect(facts(r)).toEqual(askFactsOf(m.asks![i]!)));
+    expect(text(root, '[data-scene]')).not.toContain('"kind"');
+  });
+
+  // @spec UI-DIR-030
+  it('carries each bet’s facts in a data-facts attribute: its size and deadline, who wants it and what they claim, and who could lead it', () => {
+    const run = structuredClone(director(4));
+    for (const p of Object.values(run.sim.projects)) if (p.status === 'active') p.progress = p.scope - 1;
+    run.level = directorLevel.beginWeek({ ...lvl(run), moments: [] }, run.sim);
+    const card = lvl(run).moments.find((x) => x.kind === 'bets')!;
+    run.week = [{ source: 'level', id: card.id, day: 0, time: 'morning', title: card.title, status: 'open' }];
+    const m = directorView(lvl(run), run.sim).moments.find((x) => x.id === card.id)!;
+    const { root } = makeApp({ run, deps: all() });
+    if (scene(root) !== 'moment') click(root, '[data-action=start-week]');
+    const offers = $$(root, '[data-offer]');
+    expect(offers.map((o) => o.dataset.offer)).toEqual(m.offers!.map((o) => o.id));
+    for (const o of offers) {
+      const id = o.dataset.offer!;
+      const offer = m.offers!.find((x) => x.id === id)!;
+      const c = m.champions?.[id];
+      expect(facts(o)).toEqual({
+        deadlineWeeks: offer.deadlineWeeks,
+        quarters: m.quarters?.[id],
+        champion: c ? { id: c.id, peer: c.peer, ...(c.claims && { claims: c.claims }) } : null,
+        fit: m.fit?.[id] ?? {},
+        leads: (m.leads ?? []).map((l) => ({ groupId: l.groupId, id: l.id, leading: l.leading })),
+      });
+    }
   });
 });

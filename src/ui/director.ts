@@ -110,10 +110,24 @@ function planSums(m: { asks?: AskView[]; planned?: number; heads?: number }): Ch
   return shown.length ? h('dl', { 'data-detail': 'plan-sums', class: 'plan-sums' }, shown.map(([label, n]) => h('div', {}, h('dt', {}, label), h('dd', {}, String(n))))) : null;
 }
 
+/**
+ * What an ask's words state, as data for tooling that no one is shown: what it is for (its voice says so), its size,
+ * the group's mood bands as last seen, its projects and how many are behind, heads lost and gained, and how the
+ * leader's promises have held.
+ */
+// @spec UI-DIR-029
+export function askData(a: AskView): string {
+  return JSON.stringify({
+    kind: a.kind, size: a.size, stress: a.stress, motivation: a.motivation, projects: a.projects, behind: a.behind, lost: a.lost, joined: a.joined,
+    ...(a.last && { last: { held: a.last.held, kept: a.last.kept, made: a.last.made } }),
+    ...(a.refused !== undefined && { refused: a.refused }),
+  });
+}
+
 export function headcount(m: { settled?: string[]; asks?: AskView[]; planned?: number; heads?: number }): Child {
   const settled = m.settled?.length ? h('div', { 'data-detail': 'settled' }, h('h3', {}, 'Since the last planning'), h('ul', {}, m.settled.map((line) => h('li', {}, line)))) : null;
   return h('div', {}, settled, planSums(m), h('ul', { 'data-detail': 'asks', class: 'asks' }, (m.asks ?? []).map((a) =>
-    h('li', { 'data-ask': a.groupId },
+    h('li', { 'data-ask': a.groupId, 'data-facts': askData(a) },
       h('strong', {}, `${a.lead}, ${a.group}: asks for ${a.size}`), ' ',
       h('span', { 'data-field': 'voice' }, a.voice),
       h('p', { 'data-field': 'facts', class: 'facts' }, askFacts(a)),
@@ -167,6 +181,22 @@ export function championCard(c: Champion | undefined, work = 'bet'): Child {
     championLine(c, work) ? h('p', { 'data-field': 'claim', class: 'facts' }, championLine(c, work)) : null);
 }
 
+/**
+ * What a bet's scene states, as data for tooling that no one is shown: its deadline and its size in quarters, who wants
+ * it and what they claim, and for each group how well it could carry it and what its senior manager leads already.
+ */
+// @spec UI-DIR-030
+function betData(m: DirectorView['moments'][number], o: NonNullable<DirectorView['moments'][number]['offers']>[number]): string {
+  const c = m.champions?.[o.id];
+  return JSON.stringify({
+    deadlineWeeks: o.deadlineWeeks,
+    quarters: m.quarters?.[o.id],
+    champion: c ? { id: c.id, peer: c.peer, ...(c.claims && { claims: c.claims }) } : null,
+    fit: m.fit?.[o.id] ?? {},
+    leads: (m.leads ?? []).map((l) => ({ groupId: l.groupId, id: l.id, leading: l.leading })),
+  });
+}
+
 /** Strategy bets: each offer, with someone to lead it or none. */
 // @spec UI-DIR-008
 function bets(ctx: ScreenContext, m: DirectorView['moments'][number]): Child {
@@ -185,7 +215,7 @@ function bets(ctx: ScreenContext, m: DirectorView['moments'][number]): Child {
     { 'data-detail': 'bets', class: 'bets' },
     h('p', { 'data-part': 'bet-capacity', class: 'help' }, 'Whoever wanted a bet drives it; whoever didn’t ask leads it slower, and so does anyone leading two. A strained group carries a bet slowly; a peer who trusts you speeds the work that touches their organization.'),
     (m.offers ?? []).map((o) =>
-      h('div', { 'data-offer': o.id, class: 'offer' },
+      h('div', { 'data-offer': o.id, 'data-facts': betData(m, o), class: 'offer' },
         h('strong', { 'data-field': 'name' }, o.name),
         h('p', { 'data-field': 'due' }, dueLine(o.deadlineWeeks), o.peerId ? touches(o.peerId) : ''),
         // @spec UI-DIR-008

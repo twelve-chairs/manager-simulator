@@ -96,7 +96,25 @@ function panels(ctx: ScreenContext): Child {
 // @spec UI-VP-014, UI-VP-015, UI-VP-016
 function momentDetail(v: VpView, m: VpView['moments'][number]): Child {
   if (m.asks?.length) return headcount(m);
-  if (m.fit) return h('div', { 'data-detail': 'priority' }, championCard(m.champion, 'company priority'), h('ul', { 'data-field': 'fit', class: 'facts' }, fitLines(m.leads ?? [], m.fit).map((line) => h('li', {}, line))));
+  if (m.fit) {
+    const fit = m.fit;
+    const leads = (m.leads ?? []).filter((l) => fit[l.groupId]);
+    const lines = fitLines(leads, fit);
+    // @spec UI-VP-024: what each possible lead's line states, as data for tooling that no one is shown
+    const data = (l: (typeof leads)[number]) => {
+      const wants = m.champion?.id === l.id;
+      return JSON.stringify({
+        groupId: l.groupId,
+        id: l.id,
+        fit: fit[l.groupId],
+        wants,
+        ...(wants && m.champion?.claims && { claims: m.champion.claims }),
+        // the choice to give it to them says so
+        ledLast: m.choices.find((c) => c.id === `one:${l.groupId}`)?.label.includes('second running') ?? false,
+      });
+    };
+    return h('div', { 'data-detail': 'priority' }, championCard(m.champion, 'company priority'), h('ul', { 'data-field': 'fit', class: 'facts' }, leads.map((l, i) => h('li', { 'data-lead': l.groupId, 'data-facts': data(l) }, lines[i]))));
+  }
   // @spec UI-VP-018
   const asked = m.kind === 'peerAsk' ? v.divisions.find((d) => d.id === m.divisionId) : undefined;
   if (asked) {

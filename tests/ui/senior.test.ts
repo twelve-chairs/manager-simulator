@@ -346,6 +346,30 @@ describe('how a manager rates', () => {
   });
 });
 
+describe('calibration’s facts for tooling', () => {
+  // @spec UI-SENIOR-028
+  it('carries what a case rests on in a data-facts attribute when its manager’s words say it, and none without them', () => {
+    let run = senior(7);
+    run = endWeeks(run, 5, both('continue'));
+    const calibrationId = level(run).moments.find((m) => m.kind === 'calibration')!.id;
+    while (run.week.find((m) => m.status === 'open')?.id !== calibrationId) run = step(run, { kind: 'wait' }, both('continue'));
+    const moment = level(run).moments.find((m) => m.id === calibrationId)!;
+    // one case with its manager's words and one without, whatever the seed drew
+    const shaped = structuredClone(run);
+    const entries = level(shaped).moments.find((m) => m.id === calibrationId)!.calibration!;
+    entries[0]!.case = { name: 'Ada', ground: 'leaving', voice: '“I’m worried about Ada.”' };
+    entries[1]!.case = { name: 'Ben', ground: 'waits', voice: '' };
+    const { root } = makeApp({ run: shaped, deps: both('continue') });
+    if (scene(root) === 'recap') click(root, '[data-action=close-recap]');
+    if (scene(root) === 'opening') click(root, '[data-action=start-week]');
+    const caseOf = (teamId: string) => $(root, `[data-calibration="${teamId}"] [data-field=case]`);
+    expect(JSON.parse(caseOf(entries[0]!.teamId).dataset.facts ?? 'null')).toEqual({ ground: 'leaving' });
+    expect(caseOf(entries[1]!.teamId).dataset.facts).toBeUndefined();
+    expect(text(root, '[data-scene]')).not.toContain('"ground"');
+    expect(moment.calibration!.length).toBeGreaterThan(1);
+  });
+});
+
 describe('the curve in words', () => {
   // @spec UI-SENIOR-013
   it('says the gap to the curve in words, counts up to ten spelled out', () => {
