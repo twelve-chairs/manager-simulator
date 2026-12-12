@@ -202,9 +202,16 @@ function jobsOf(events: PlayEvent[]): Job[] {
   });
 }
 
-/** The looks recorded before event `index`, in its window ending at `week`. */
+/**
+ * The looks recorded before event `index` in its warning window: the four weeks ending at `week`, and every look of the
+ * last turn shown before that week. Above the line manager the page is looked at once a month or quarter, so the turn
+ * before is the last screen the player saw; at the line manager it falls inside the four weeks.
+ */
+// @spec PLAY-TRACE-007
 function windowBefore(events: PlayEvent[], index: number, week: number): Look[] {
-  return events.slice(0, index).filter(isLook).filter((l) => l.week > week - WINDOW_WEEKS && l.week <= week);
+  const looks = events.slice(0, index).filter(isLook);
+  const lastTurn = looks.reduce((latest, l) => (l.week < week && l.week > latest ? l.week : latest), -Infinity);
+  return looks.filter((l) => (l.week > week - WINDOW_WEEKS && l.week <= week) || l.week === lastTurn);
 }
 
 /** What scoreRun gathers from the events in one pass, in the order they were recorded. */

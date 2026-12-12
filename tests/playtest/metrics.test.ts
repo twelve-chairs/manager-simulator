@@ -141,9 +141,30 @@ describe('bad outcomes can be traced', () => {
     expect(scoreRun(1, [look(1), ended('x')]).trace.burnout).toBeNull();
   });
 
+  // @spec PLAY-TRACE-007
+  it('reaches back to the last turn shown, when a turn is longer than four weeks, and no further', () => {
+    const behind = (name: string) => ({ name, schedule: 'behind', risk: 'low' });
+    // A quarterly review: the quarter's only screen is twelve weeks before it.
+    const quarterly = scoreRun(1, [look(177, { projects: [behind('Search')] }), review(189, 'partial'), ended('x')]);
+    expect(quarterly.trace.lowRatings).toEqual([{ week: 189, warned: true }]);
+    // Only the last turn: a warning two quarters back does not count.
+    const older = scoreRun(1, [look(150, { projects: [behind('Search')] }), look(177), review(189, 'partial'), ended('x')]);
+    expect(older.trace.lowRatings).toEqual([{ week: 189, warned: false }]);
+    // A project first shown overdue at a quarter's start, behind on the quarter before's screen.
+    const overdue = scoreRun(1, [look(200, { projects: [behind('Search')] }), look(213, { projects: [{ name: 'Search', schedule: 'overdue', risk: 'low' }] }), ended('x')]);
+    expect(overdue.trace.overdue).toEqual([{ name: 'Search', week: 213, warned: true }]);
+    // The burnout warning at a quarter's start, energy tired on the quarter before's screen.
+    const burnout = scoreRun(1, [look(200, { energy: 'tired' }), look(213, { energy: 'at the edge', burnout: true }), ended('x')]);
+    expect(burnout.trace.burnout).toEqual({ week: 213, warned: true });
+    // Weekly screens: the window is the four weeks, as before.
+    const weekly = scoreRun(1, [look(8, { projects: [behind('Search')] }), look(9), look(10), look(11), look(12), review(13, 'partial'), ended('x')]);
+    expect(weekly.trace.lowRatings).toEqual([{ week: 13, warned: false }]);
+  });
+
   // @spec PLAY-TRACE-005
   it('reports the share of quits, low ratings, overdue projects and burnout warnings that had a warning sign', () => {
-    const a = scoreRun(1, [look(13, { people: [person('Ada', 'flat')] }), review(13, 'below'), look(26), review(26, 'partial'), ended('x')]);
+    // A quiet screen the turn before the second review, so its warning window holds no sign (PLAY-TRACE-007).
+    const a = scoreRun(1, [look(13, { people: [person('Ada', 'flat')] }), review(13, 'below'), look(25), look(26), review(26, 'partial'), ended('x')]);
     const b = scoreRun(2, [look(1, { energy: 'tired' }), look(2, { burnout: true, people: [] }), ended('x', [{ name: 'Ada', reason: 'quit' }])]);
     const card = scorecard('first-timer', [a, b]);
     expect(card.trace).toEqual({ quits: 0, lowRatings: 0.5, overdue: null, burnout: 1 });
