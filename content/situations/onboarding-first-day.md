@@ -20,4 +20,4 @@ choices:
         debrief: "Your review reads delivery, retention, team health and the quarter's goals. Your habits and what you do in each moment are how you move them."
 ---
 
-Your manager stops by on your first morning. "The team's yours now. Your habits handle the routine: who takes the night pages, how often you hold 1:1s, who signs off approvals. The rest comes to you, a few moments a week. Deal with what matters, and let some things wait. What wears you down is what you take on yourself, so watch your energy."
+Your manager stops by on your first morning. "The team's yours now. Your habits handle the routine: who takes the night pages, how often you hold 1:1s, who signs off approvals. The rest comes to you, a few moments a week. Deal with what matters, and let some things wait. What wears you down is what you take on yourself, so watch your energy. You're reviewed every quarter. Promotion opens at your third review, and from then on two reviews in a row rated exceeds or better gets you the next job."

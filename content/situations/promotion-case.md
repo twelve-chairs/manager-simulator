@@ -81,4 +81,4 @@ choices:
         debrief: "Putting off someone already outstanding tells them their growth isn't a priority. They notice, and some leave."
 ---
 
-{engineer} asks, carefully, whether you think they're ready for the next level. A case takes evenings to write, and the committee passes only the outstanding.
+{engineer} asks, carefully, whether you think they're ready for the next level. A case takes evenings to write, and the promotion committee passes only engineers already rated outstanding.
