@@ -3,20 +3,21 @@ import { RATING_WORDS, action, band, calmRisk, generateProject, isEngineer, name
 import { recallInRecap } from './callbacks';
 import { setGoals } from './goals';
 import { STRESS_CAUSE_WORDS } from './stress';
-import { MOST_STRESSED, approverOf, breatherOf, fallBack, habitEffects } from './habits';
+import { MOST_STRESSED, approverOf, breatherOf, fallBack, freeRestedBreather, habitEffects } from './habits';
 import { LOW, addMoments, backupEngineer, giveAsChosen, oneMoreQuarter } from './moments';
 import { DELEGATE, HABIT_CAUSE, LINE_TUNING, ROUTINE_KINDS } from './tuning';
 import { EXPIRED, WORK_LABELS, arriveWork, consequence, intakeWaiting, tallyProgress, teamStretched } from './work';
 import type { LevelResult, LineState, Recap, StressCause, WeekResult } from './types';
 
 /** Starts a week: work arrives, the period's goals are set if it is new, and the week's moments are made. */
-// @spec LINE-MOMENT-001, LINE-GOAL-001, LINE-HIRE-002, LINE-HABIT-004
+// @spec LINE-MOMENT-001, LINE-GOAL-001, LINE-HIRE-002, LINE-HABIT-004, LINE-HABIT-022
 export function beginWeek(level: LineState, sim: SimState): LineState {
   const s = structuredClone(level);
   reconcileVacancies(s, sim);
   // Someone who left between weeks stops being named at once, so the habits shown are the habits that apply.
   s.habitNotes = fallBack(s, sim);
   if (s.habits.breather === MOST_STRESSED) s.autoBreather = breatherOf(s, sim);
+  s.habitNotes.push(...freeRestedBreather(s, sim));
   arriveWork(s, sim);
   setGoals(s, sim);
   s.weekStart = {

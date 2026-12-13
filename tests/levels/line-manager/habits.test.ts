@@ -418,10 +418,12 @@ describe('ceremonies and growth focus', () => {
     // set over someone already resting, it keeps them
     expect(breatherOf(habit(habit(level, s, 'breather', a), s, 'breather', 'mostStressed'), s)).toBe(a);
     const calm = patch(passed, (st) => (st.people[b]!.stress = 30));
-    const ended = end(beginWeek(begun, calm), calm);
+    const next = beginWeek(begun, calm);
+    expect(breatherOf(next, calm)).toBe(a);
+    const ended = end(next, calm);
     expect(ended.level.habits.breather).toBe('mostStressed');
-    expect(ended.recap.habitChanges.some((l) => l.endsWith('is rested, their stress steady, so the breather goes next to whoever is most stressed.'))).toBe(true);
-    expect(ended.recap.breather).toBeUndefined();
+    expect(ended.recap.habitChanges.filter((l) => l.endsWith('is rested, their stress steady, so the breather goes next to whoever is most stressed.'))).toHaveLength(1);
+    expect(ended.recap.breather).toMatch(new RegExp(`^${calm.people[a]!.name} had a breather`));
     expect(breatherOf(ended.level, calm)).toBe(a);
     // nobody while nobody is busy, and no one who has left
     const steady = patch(s, (st) => engineers(st).forEach((id) => (st.people[id]!.stress = 39)));
@@ -447,6 +449,26 @@ describe('ceremonies and growth focus', () => {
     // still busy, it stays
     const busy = patch(sim, (st) => (st.people[a]!.stress = 50));
     expect(end(habit(level, busy, 'breather', a), busy).level.habits.breather).toBe(a);
+  });
+
+  // @spec LINE-HABIT-022
+  it('frees a rested engineer’s breather as the week begins, before the rota is drawn', () => {
+    const { level, sim } = quietRun(1);
+    const people = engineers(sim);
+    const a = people[sim.week % people.length]!;
+    const named = habit(level, sim, 'breather', a);
+    const rested = patch(sim, (st) => (st.people[a]!.stress = 30));
+    const begun = beginWeek(named, rested);
+    expect(begun.habits.breather).toBe('nobody');
+    expect(breatherOf(begun, rested)).toBeUndefined();
+    // back on the rota that same week
+    expect(onCallEngineer(begun, rested)).toBe(a);
+    const ended = end(begun, rested);
+    expect(ended.recap.habitChanges.filter((l) => /is rested, their stress steady, so the breather is free for someone else\./.test(l))).toHaveLength(1);
+    expect(ended.recap.breather).toBeUndefined();
+    // still busy as the week begins, it stays
+    const busy = patch(sim, (st) => (st.people[a]!.stress = 50));
+    expect(beginWeek(named, busy).habits.breather).toBe(a);
   });
 
   // @spec LINE-HABIT-021
@@ -489,8 +511,34 @@ describe('ceremonies and growth focus', () => {
     expect(line(w)).toMatch(/At this pace, about 2 more weeks until they’re rested\.$/);
     // moved to someone else, it starts over
     const b = engineers(sim)[1]!;
-    const moved = nextWeek(habit(w.level, w.sim, 'breather', b), w.sim);
+    const strainedB = patch(w.sim, (st) => (st.people[b]!.stress = 70));
+    const moved = nextWeek(habit(w.level, strainedB, 'breather', b), strainedB);
     expect(moved.recap.breather).toMatch(/takes a few weeks to show/);
+  });
+
+  // @spec LINE-HABIT-021
+  it('says a breather takes a few weeks only when one week’s recovery will not rest them', () => {
+    const { level, sim } = quietRun(1);
+    const a = engineers(sim)[0]!;
+    const name = sim.people[a]!.name;
+    const at = (stress: number) => {
+      const s = patch(sim, (st) => {
+        st.people[a]!.stress = stress;
+        for (const p of Object.values(st.projects)) p.deadlineWeek += 26;
+      });
+      return nextWeek(habit({ ...level, breatherTold: true }, s, 'breather', a), s).recap.breather;
+    };
+    const edge = LINE_TUNING.bandEdges[1]!;
+    const r = LINE_TUNING.habits.breatherRecovery;
+    // just inside busy: a week rests them
+    expect(at(edge + r - 1)).toBe(`${name} had a breather.`);
+    // further in: a week leaves them busy
+    expect(at(edge + r)).toBe(`${name} had a breather. It takes a few weeks to show.`);
+    // the first time in a run, the explanation without the timing
+    const s = patch(sim, (st) => (st.people[a]!.stress = edge + 1));
+    expect(nextWeek(habit(level, s, 'breather', a), s).recap.breather).toBe(
+      `${name} had a breather: no routine work or night pages, and time to recover. The projects moved a little slower for it.`,
+    );
   });
 
   // @spec LINE-HABIT-027

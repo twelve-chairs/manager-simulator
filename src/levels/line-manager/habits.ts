@@ -89,7 +89,11 @@ function breatherLine(s: LineState, sim: SimState, id: string): string {
   const explain = !s.breatherTold;
   s.breatherTold = true;
   const body = 'no routine work or night pages, and time to recover. The projects moved a little slower for it.';
-  if (from.week === sim.week) return explain ? `${head}: ${body} It takes a few weeks to show.` : `${head}. It takes a few weeks to show.`;
+  if (from.week === sim.week) {
+    // Most engineers given a breather are only just busy, and one week rests them; only further in does it take weeks.
+    const slow = band(stress - LINE_TUNING.habits.breatherRecovery) >= BUSY ? ' It takes a few weeks to show.' : '';
+    return explain ? `${head}: ${body}${slow}` : `${head}.${slow}`;
+  }
   const was = STRESS_WORDS[band(from.stress)]!;
   const now = STRESS_WORDS[band(stress)]!;
   let moved = `Their stress is still ${now}, as it was when it began.`;
@@ -139,6 +143,30 @@ export function breatherOf(level: LineState, sim: SimState): string | undefined 
   if (breather === NOBODY.breather) return undefined;
   if (breather !== MOST_STRESSED) return isEngineer(level, sim, breather) ? breather : undefined;
   return level.autoBreather !== undefined && isEngineer(level, sim, level.autoBreather) ? level.autoBreather : mostStressed(level, sim);
+}
+
+/**
+ * Frees the breather from an engineer who is rested, so it lasts until it has done its work and no longer: a named one
+ * back to nobody, whoever is most stressed on to the next. Mutates `s`; returns the recap's line, a habit that changed.
+ */
+function freeBreather(s: LineState, sim: SimState, id: string, stress: number): string {
+  const follows = s.habits.breather === MOST_STRESSED;
+  if (follows) delete s.autoBreather;
+  else s.habits.breather = NOBODY.breather;
+  return `${nameOf(sim, id)} is rested, their stress ${STRESS_WORDS[band(stress)]}, so the breather ${follows ? 'goes next to whoever is most stressed' : 'is free for someone else'}.`;
+}
+
+/**
+ * As a week begins, frees the breather from an engineer already rested, before the week's night pages and routine work
+ * are handed out, so a rested engineer is not held off the rota for a week while nobody else recovers. Mutates `s`.
+ */
+// @spec LINE-HABIT-022
+export function freeRestedBreather(s: LineState, sim: SimState): string[] {
+  const resting = breatherOf(s, sim);
+  if (!resting || band(sim.people[resting]!.stress) > 1) return [];
+  const line = freeBreather(s, sim, resting, sim.people[resting]!.stress);
+  if (s.habits.breather === MOST_STRESSED) s.autoBreather = breatherOf(s, sim);
+  return [line];
 }
 
 /** Engineers due a 1:1 this week under the cadence. */
@@ -193,14 +221,10 @@ export function habitEffects(s: LineState, sim: SimState): { effects: Effect[]; 
 
   // @spec LINE-HABIT-020, LINE-HABIT-022
   let resting = breatherOf(s, sim);
-  // Rested, as the week begins: the breather frees itself, so it lasts until it has done its work and no longer.
+  // Named partway through a week to someone rested as it began: no breather for them this week.
   const began = resting ? (s.weekStart.week === sim.week ? s.weekStart.people[resting]?.stress : undefined) ?? sim.people[resting]!.stress : undefined;
   if (resting && began !== undefined && band(began) <= 1) {
-    // A habit that changed, shown at once, not folded into the week's routine.
-    const follows = s.habits.breather === MOST_STRESSED;
-    changes.push(`${nameOf(sim, resting)} is rested, their stress ${STRESS_WORDS[band(began)]}, so the breather ${follows ? 'goes next to whoever is most stressed' : 'is free for someone else'}.`);
-    if (follows) delete s.autoBreather;
-    else s.habits.breather = NOBODY.breather;
+    changes.push(freeBreather(s, sim, resting, began));
     resting = undefined;
   }
   if (resting) {
