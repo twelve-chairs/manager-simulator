@@ -1018,6 +1018,32 @@ describe('goals, the scorecard and reviews', () => {
     expect(goalStatus(goal, set, sim).progress).toBe(`${Math.floor((100 * p.progress) / p.scope)}% done`);
   });
 
+  // @spec VP-GOAL-004, VP-END-003, VP-GOAL-001
+  it('sets the regretted-attrition target from the function’s size as the period began, and agrees with the goal on how many is too many', () => {
+    const { level, sim } = vp(10);
+    const begun = beginQuarter(level, sim);
+    const heads = begun.divisionIds.reduce((n, d) => n + sim.teams[d]!.aggregate!.headcount, 0);
+    expect(begun.periodHeads).toBe(heads);
+    const R = T.regretted;
+    const tol = T.review_targets.regrettedAttrition.tolerance;
+    for (const periodHeads of [40, 100, 140, 200]) {
+      const l = { ...begun, periodHeads };
+      const target = Math.max(R.floor, Math.floor(periodHeads * R.perHead));
+      expect(assessVp(l, sim).measures.find((x) => x.id === 'regrettedAttrition')!.target).toBe(target);
+      // the measure is below target exactly when the goal is missed: more than the goal's limit
+      const goal = l.goals.find((g) => g.kind === 'fewRegretted')!;
+      for (const lost of [target + tol, target + tol + 1]) {
+        const lose = { ...l, regretted: [{ week: sim.week, count: lost }] };
+        const later = { ...sim, week: sim.week + 1 };
+        const below = assessVp(lose, later).measures.find((x) => x.id === 'regrettedAttrition')!;
+        const missed = !goalStatus(goal, lose, later).achieved;
+        expect(missed).toBe(lost > target + tol);
+        expect(below.value > below.target + below.tolerance).toBe(missed);
+      }
+      expect(goalStatus(goal, l, sim).text).toBe(`Lose no more than ${target + tol} of the people you would want to keep`);
+    }
+  });
+
   // @spec VP-END-001, VP-END-002, VP-END-003
   it('steps thirteen weeks, reviews every two quarters, and scores priorities, the function’s health and the leadership team’s confidence', () => {
     const { level, sim } = vp(10);

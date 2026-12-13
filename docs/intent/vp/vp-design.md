@@ -95,7 +95,7 @@ The recap also brings back one thing someone remembers, at most: a person in or 
 ## Scorecard, Reviews and the End of the Level
 
 - **Cadence**: a turn is a quarter of thirteen weeks. Reviews come every two quarters, after the second, fourth and so on, counting from the start of this level.
-- **Scorecard**: business outcomes (company priorities landed against the priorities whose results came in during the period, and projects shipped on time); the function's health (regretted attrition, and the divisions' motivation and stress as surveyed); and the leadership team's confidence (the CEO's trust, and the peers' average trust in the player). The period's goals are added as measures.
+- **Scorecard**: business outcomes (company priorities landed against the priorities whose results came in during the period, and projects shipped on time); the function's health (regretted attrition, and the divisions' motivation and stress as surveyed); the regretted-attrition target, and the goal's limit with it, follow the function's size as each period begins, one person in twenty and never fewer than five, since the function grows with the heads it is given and shrinks with attrition and cuts, and a fixed number fits only the size it was set for; and the leadership team's confidence (the CEO's trust, and the peers' average trust in the player). The period's goals are added as measures.
 - **Promotion**: possible from the third review (quarter 6), when the performance review rates the player highly enough twice in a row. The VP is the top of the ladder, so a promotion here ends the run as completed.
 - **The last review**: the sixth, at quarter 12. A player not promoted there has stayed a VP, and the run ends.
 - **Burnout**: two quarters in a row ending at the edge.
@@ -126,6 +126,7 @@ Committing to this level changes other segments, each walked through its own des
 
 | Decision | Chosen | Alternatives Considered | Rationale |
 |---|---|---|---|
+| Regretted attrition's target | A share of the function's headcount as the period begins, one in twenty, with a floor of five | A fixed five, set for three divisions of about fifty | Measured over sound practice and every naive strategy, a function of about 130 to 150 heads lost six to eight people it would have kept each period whatever the player did, so the fixed target was missed about half the time on chance alone, nearly as often by good play as by neglect. The director's target follows the organization's size for the same reason. |
 | The level's main game | The leadership team and the function | A board and a market; a run of crises | See the decision doc: the leadership team makes executive politics central while still played through people, and keeps the game about engineering management. |
 | Size of the function | Three divisions | Two; four or more | Three directors are few enough to know as characters, as three senior managers are at the third level. Org design was the director's duty and is not repeated. |
 | Who leads the old organization | The player chooses: one of their senior managers, or an outside hire | Always an outside hire | Mirrors the earlier handovers; growing a senior manager into a director is a choice with consequences the player can trace. |

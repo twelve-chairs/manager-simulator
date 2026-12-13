@@ -60,6 +60,7 @@ function emptyState(director: DirectorState, week: number): VpState {
     leaderlessEnds: {},
     goals: [],
     periodStart: week,
+    periodHeads: 0,
     knownRatings: {},
     regretted: [],
     headsLost: [],

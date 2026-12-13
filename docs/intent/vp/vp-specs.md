@@ -161,9 +161,10 @@ The bands a value is shown in are the line manager level's five bands of a 0–1
 
 ## Goals
 
-- [x] **VP-GOAL-001**: When a review period begins, the VP level shall set two or three goals for it from the function's state, drawn from: land the half's company priority, keep regretted attrition to at most a tuned number, keep a named peer's trust at *trusting* or better, and bring a named division out of the *strained* band at the next survey.
+- [x] **VP-GOAL-001**: When a review period begins, the VP level shall set two or three goals for it from the function's state, drawn from: land the half's company priority, keep regretted attrition to at most the period's limit (VP-GOAL-004), keep a named peer's trust at *trusting* or better, and bring a named division out of the *strained* band at the next survey.
 - [x] **VP-GOAL-002**: When the player's view is requested, the VP level shall show each goal with its progress, a goal about the people the player would want to keep saying that it counts this review period, and the company priority's goal, while its project is complete by its deadline but the quarter has not ended, saying "Done: it lands when the quarter ends".
 - [x] **VP-GOAL-003**: When the level is assessed for a review, the VP level shall add each of the period's goals as a measure, scored as achieved or missed.
+- [x] **VP-GOAL-004**: When a review period begins, the VP level shall record the function's headcount, the heads of its divisions, and take as the period's regretted-attrition target the larger of `regretted.floor` and that headcount times `regretted.perHead`, rounded down, and as the regretted-attrition goal's limit that target plus the measure's tolerance.
 
 ## Recap
 
@@ -188,7 +189,7 @@ The bands a value is shown in are the line manager level's five bands of a 0–1
 
 - [x] **VP-END-001**: The VP level shall advance the simulation thirteen weeks per turn.
 - [x] **VP-END-002**: The VP level shall be reviewed every two quarters, at quarters 2, 4, 6, 8, 10 and 12 of the level.
-- [x] **VP-END-003**: When the scorecard is requested, the VP level shall report business outcomes (company priorities landed against the priorities whose results came in during the period, and none when no result came in, and projects completed by their deadline), the function's health (regretted attrition, its target agreeing with the regretted-attrition goal's limit, and the divisions' average motivation and stress as last surveyed), and the leadership team's confidence (the CEO's trust in the player and the peers' average trust in the player), each against a tuned target.
+- [x] **VP-END-003**: When the scorecard is requested, the VP level shall report business outcomes (company priorities landed against the priorities whose results came in during the period, and none when no result came in, and projects completed by their deadline), the function's health (regretted attrition, against the period's target (VP-GOAL-004), agreeing with the regretted-attrition goal's limit, so that a period the goal calls missed is below target, and the divisions' average motivation and stress as last surveyed), and the leadership team's confidence (the CEO's trust in the player and the peers' average trust in the player), each against a tuned target.
 - [x] **VP-END-004**: When the level is assessed for a review, the VP level shall report whether promotion is possible, which it is from the third review (quarter 6) on, how many reviews remain until it is, and how many reviews it has left after this one, its last being at quarter 12.
 - [x] **VP-END-005**: When the level is assessed for a review, the VP level shall report that it is the level's last review at the sixth review (quarter 12), and not before.
 - [x] **VP-END-006**: When the simulation has advanced, if the player's stress has been at or above the line manager level's burnout threshold at the end of two consecutive quarters, then the VP level shall report that the player has burned out.

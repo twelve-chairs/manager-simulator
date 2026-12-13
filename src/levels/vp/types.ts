@@ -218,6 +218,8 @@ export interface VpState {
   /** When the review comes at the end of the coming turn: the period's goals not yet met, and the weeks left, for the recap. */
   goalsAhead?: { weeks: number; goals: { text: string; progress: string }[] };
   periodStart: number;
+  /** The function's heads as the review period began, which its regretted-attrition target is a share of. */
+  periodHeads: number;
   /** Each division's rating counts as the level last saw them, so heads lost from them can be counted. */
   knownRatings: Record<string, RatingCounts>;
   /** Heads rated meets or better that left, by the week they left. */

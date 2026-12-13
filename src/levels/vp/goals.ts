@@ -4,8 +4,21 @@ import { quarterOf } from './core';
 import { VP_TUNING as T } from './tuning';
 import type { VpGoal, VpState } from './types';
 
+/** The heads of the function's divisions. */
+const headsOf = (level: VpState, sim: SimState) => level.divisionIds.reduce((n, d) => n + (sim.teams[d]?.aggregate?.headcount ?? 0), 0);
+
+/**
+ * The period's regretted-attrition target: a share of the function's heads as the period began, never below the floor,
+ * since the function grows with the heads it is given and shrinks with attrition and cuts.
+ */
+// @spec VP-GOAL-004
+export const regrettedTarget = (level: VpState) => Math.max(T.regretted.floor, Math.floor(level.periodHeads * T.regretted.perHead));
+
+/** The most people you would have kept that a period may lose and still meet the goal: the review's own limit. */
+export const regrettedMost = (level: VpState) => regrettedTarget(level) + T.review_targets.regrettedAttrition.tolerance;
+
 /** Sets the review period's goals from the function's state: few regretted losses, and up to two more where they fit. */
-// @spec VP-GOAL-001
+// @spec VP-GOAL-001, VP-GOAL-004
 export function setGoals(level: VpState, sim: SimState) {
   const goals: Omit<VpGoal, 'id' | 'week'>[] = [{ kind: 'fewRegretted' }];
   const strained = level.divisionIds.filter((g) => sim.teams[g] && band(sim.teams[g].aggregate!.stress) >= 3).sort((a, b) => sim.teams[b]!.aggregate!.stress - sim.teams[a]!.aggregate!.stress)[0];
@@ -16,6 +29,7 @@ export function setGoals(level: VpState, sim: SimState) {
   if (peer) goals.push({ kind: 'peerTrust', personId: peer });
   level.goals = goals.slice(0, 3).map((g) => ({ ...g, id: `vg${++level.counters.goal}`, week: sim.week }));
   level.periodStart = sim.week;
+  level.periodHeads = headsOf(level, sim);
 }
 
 type GoalStatus = { text: string; progress: string; achieved: boolean };
@@ -23,7 +37,8 @@ type GoalStatus = { text: string; progress: string; achieved: boolean };
 function regrettedStatus(goal: VpGoal, level: VpState): GoalStatus {
   const left = level.regretted.filter((r) => r.week >= goal.week).reduce((n, r) => n + r.count, 0);
   const people = left === 1 ? 'person' : 'people';
-  return { text: `Lose no more than ${T.goalRegrettedMost} of the people you would want to keep`, progress: left ? `${left} ${people} you'd have kept left this period` : 'Nobody you would keep has left this period', achieved: left <= T.goalRegrettedMost };
+  const most = regrettedMost(level);
+  return { text: `Lose no more than ${most} of the people you would want to keep`, progress: left ? `${left} ${people} you'd have kept left this period` : 'Nobody you would keep has left this period', achieved: left <= most };
 }
 
 function unstrainStatus(goal: VpGoal, level: VpState, sim: SimState): GoalStatus {

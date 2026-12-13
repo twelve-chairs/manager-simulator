@@ -72,12 +72,15 @@ export const VP_TUNING = {
   allHands: { truthMotivation: 4, celebrateMotivation: 4, caughtMotivation: 9, spotlightMotivation: 8, spotlightTrust: 5, spotlightOthers: 2, warnedMotivation: 3, routineMotivation: 2 },
   /** A director promoted from the division: management skill, trust, and the division's skill lost. */
   newDirector: { promotedSkill: [35, 55] as const, promotedTrust: 65, promoteSkill: 2 },
-  /** The most people you would have kept that a period may lose and still meet the CEO's goal: the review's own target. */
-  goalRegrettedMost: 6,
+  /**
+   * Regretted losses a review period may hold and still be on target, per head in the function as the period begins,
+   * and never fewer than the floor: a function of about 140 heads loses six to eight people it would have kept a period.
+   */
+  regretted: { perHead: 0.05, floor: 5 },
   review_targets: {
     prioritiesLanded: { target: 0.5, tolerance: 0.3 },
     projectsOnTime: { target: 1, tolerance: 1 },
-    // Three divisions of about fifty: on target up to the regretted-attrition goal's limit, so the measure and the goal agree.
+    // The target is the period's own (regrettedTarget); on target up to the regretted-attrition goal's limit, so the measure and the goal agree.
     regrettedAttrition: { target: 5, tolerance: 1 },
     motivation: { target: 60, tolerance: 10 },
     stress: { target: 45, tolerance: 10 },

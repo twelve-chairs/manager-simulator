@@ -3,7 +3,7 @@ import { LINE_TUNING, quitsIn, type Quit } from '../line-manager';
 import { headsLostSince, knownRatings, lossTrend, regrettedSince, rememberRisk } from '../org';
 import type { AttritionDriver, SimState } from '../../sim';
 import type { Assessment, Measure } from '../../review';
-import { goalStatus } from './goals';
+import { goalStatus, regrettedTarget } from './goals';
 import { settleYear } from './leads';
 import { settlePriority } from './priority';
 import { VP_TUNING as T } from './tuning';
@@ -106,7 +106,7 @@ export function assessVp(level: VpState, sim: SimState): Assessment {
     measures: [
       ...(card.business.prioritiesLanded !== null ? [measure('prioritiesLanded', card.business.prioritiesLanded, 'higher')] : []),
       measure('projectsOnTime', card.business.projectsOnTime, 'higher'),
-      measure('regrettedAttrition', card.health.regretted, 'lower'),
+      { ...measure('regrettedAttrition', card.health.regretted, 'lower'), target: regrettedTarget(level) },
       measure('motivation', card.health.motivation, 'higher'),
       measure('stress', card.health.stress, 'lower'),
       measure('ceoConfidence', card.confidence.ceo, 'higher'),
