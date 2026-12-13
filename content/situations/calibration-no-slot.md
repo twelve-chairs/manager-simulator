@@ -56,7 +56,7 @@ choices:
           - { type: value, target: engineer, field: trust, amount: 4, historyNote: You argued for them in calibration }
           - { type: value, target: player, field: reputation, amount: -3 }
           - { type: value, target: player, field: stress, amount: 4 }
-        aftermath: "The room grumbles, then gives {engineer} the rating. Someone else's curve absorbs it."
+        aftermath: "The room grumbles, then gives {engineer} the rating. Someone else's curve absorbs it, and the room will remember it at the next calibration."
         debrief: "An exception to the curve takes a reputation the room already trusts, and spends some of it."
       - id: no-exception
         effects:
@@ -100,4 +100,4 @@ choices:
         debrief: "Trading one person's rating for another's makes the curve someone you manage. People notice who paid."
 ---
 
-Calibration is this week, and the curve is tighter than last quarter: there's no top rating left for your team. {engineer} had a quarter that earns one, and will be rated solid unless something gives. You could argue for an exception, which the room grants only to a manager with an excellent reputation, or make room by rating {other} lower.
+Calibration is this week, and the curve is tighter than last quarter: there's no top rating left for your team. {engineer} had a quarter that earns one, and will be rated solid unless something gives. You could argue for an exception, which the room grants only to a manager with an excellent reputation, or make room by rating {other} lower. The room remembers an argument: make one now, and for a year after it won't grant you another.

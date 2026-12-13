@@ -153,7 +153,11 @@ function freeBreather(s: LineState, sim: SimState, id: string, stress: number): 
   const follows = s.habits.breather === MOST_STRESSED;
   if (follows) delete s.autoBreather;
   else s.habits.breather = NOBODY.breather;
-  return `${nameOf(sim, id)} is rested, their stress ${STRESS_WORDS[band(stress)]}, so the breather ${follows ? 'goes next to whoever is most stressed' : 'is free for someone else'}.`;
+  // @spec LINE-HABIT-028
+  // Players who named someone re-pointed it by hand each time it freed; the setting that does so is said once a run.
+  const tip = !follows && !s.mostStressedTold ? ' Set it to whoever is most stressed and it moves on by itself.' : '';
+  if (tip) s.mostStressedTold = true;
+  return `${nameOf(sim, id)} is rested, their stress ${STRESS_WORDS[band(stress)]}, so the breather ${follows ? 'goes next to whoever is most stressed' : 'is free for someone else'}.${tip}`;
 }
 
 /**

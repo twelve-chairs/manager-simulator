@@ -49,6 +49,8 @@ export interface LevelMoment {
   refs?: string[];
   /** The engineer on call, for an on-call moment. */
   personId?: string;
+  /** For an on-call moment: the engineer a backup on the rota would have been, when the moment says so (LINE-MOMENT-017). */
+  backupId?: string;
   week: number;
   /** 0 is Monday, 4 is Friday. */
   day: number;
@@ -119,6 +121,10 @@ export interface LineState {
   breatherFrom?: { id: string; week: number; stress: number } | null;
   /** Whether a recap has said what a breather does, which it says only the first time it names one. */
   breatherTold?: boolean;
+  /** Whether an on-call moment has named the backup who would have covered it, which one says only once a run. */
+  backupTold?: boolean;
+  /** Whether a recap has said the breather can follow whoever is most stressed, which it says only once a run. */
+  mostStressedTold?: boolean;
   /** Person id to the want the player learned at a 1:1, and the week. */
   learnedWants: Record<string, { want: Want; week: number }>;
   /** Project id to the week it completed. */

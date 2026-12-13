@@ -21,7 +21,11 @@ export function onCallEngineer(level: LineState, sim: SimState): string | undefi
 /** Under a backup, the most skilled engineer other than the one on call, if any. */
 // @spec LINE-HABIT-011
 export function backupEngineer(level: LineState, sim: SimState, onCall: string): string | undefined {
-  if (level.habits.nightPages !== 'backup') return undefined;
+  return level.habits.nightPages === 'backup' ? strongestOther(level, sim, onCall) : undefined;
+}
+
+/** The most skilled engineer other than the one on call and the one on a breather: who a backup would be. */
+function strongestOther(level: LineState, sim: SimState, onCall: string): string | undefined {
   const resting = breatherOf(level, sim);
   return teamEngineers(level, sim)
     .filter((id) => id !== onCall && id !== resting)
@@ -204,8 +208,21 @@ function addNightPages(b: WeekBuilder) {
   }
   for (const [i, item] of pages.filter((p) => !b.covered.has(p.id)).entries()) {
     if (b.room <= 0) break;
-    b.make({ kind: 'onCall', ref: item.id, personId: onCall, day: i % 5, time: 'night', choices: structuredClone(ON_CALL_CHOICES) });
+    b.make({ kind: 'onCall', ref: item.id, personId: onCall, day: i % 5, time: 'night', choices: structuredClone(ON_CALL_CHOICES), ...backupHint(s, sim, onCall, item.difficulty) });
   }
+}
+
+/**
+ * The backup who would have kept a page from reaching the player, named once a run: the night page answered the same way
+ * is the decision players most called repetitive, and the habit that takes it off them the one they did not find.
+ */
+// @spec LINE-MOMENT-017
+function backupHint(s: LineState, sim: SimState, onCall: string, difficulty: number): { backupId?: string } {
+  if (s.backupTold || (s.habits.nightPages !== 'rotation' && s.habits.nightPages !== 'seniors')) return {};
+  const would = strongestOther(s, sim, onCall);
+  if (!would || band(sim.people[would]!.skill) < band(difficulty)) return {};
+  s.backupTold = true;
+  return { backupId: would };
 }
 
 /** Check-ins for projects due one, then interviews for open vacancies. */

@@ -121,7 +121,9 @@ export function describeMoment(level: LineState, sim: SimState, m: LevelMoment):
   if (m.kind === 'onCall') {
     const about = item ? subjectName(sim, item) : '';
     const text = item ? pick(NIGHT_PAGE, item) : NIGHT_PAGE[0]!;
-    return { title: 'Night page', text: text.replaceAll('{project}', about).replaceAll('{person}', nameOf(sim, m.personId!)), ...(item && { difficulty: band(item.difficulty) }) };
+    // @spec LINE-MOMENT-017
+    const backup = m.backupId ? ` With a backup on the night pages rota, ${nameOf(sim, m.backupId)} would have been on this page with them, and it wouldn't have reached you.` : '';
+    return { title: 'Night page', text: text.replaceAll('{project}', about).replaceAll('{person}', nameOf(sim, m.personId!)) + backup, ...(item && { difficulty: band(item.difficulty) }) };
   }
   return item ? describeWork(sim, item) : { title: 'Work', text: '' };
 }

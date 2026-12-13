@@ -72,7 +72,7 @@ choices:
           - { type: value, target: other, field: trust, amount: 4, historyNote: You argued for them in calibration }
           - { type: value, target: player, field: reputation, amount: -4 }
           - { type: value, target: player, field: stress, amount: 4 }
-        aftermath: "It takes the whole afternoon and some of your standing in the room, but both ratings hold. Another manager's engineer takes the drop instead."
+        aftermath: "It takes the whole afternoon and some of your standing in the room, but both ratings hold. Another manager's engineer takes the drop instead, and the room will remember it at the next calibration."
         debrief: "Winning both spends goodwill you will want back next quarter. The curve doesn't grow; someone else's person paid for it."
       - id: both-lost
         effects:
@@ -120,4 +120,4 @@ choices:
         debrief: "Arguing for everyone can leave you with no one. Without the standing to win both, the room settles it, and both lose."
 ---
 
-Calibration is this week. The curve leaves room for one more top rating from your team, and both {engineer} and {other} had a quarter that earns it. Whoever doesn't get it will be rated solid, and will know someone chose. Arguing for both spends your standing with the other managers: with a good or excellent reputation the room will hold both, and below that it gives the top rating to neither.
+Calibration is this week. The curve leaves room for one more top rating from your team, and both {engineer} and {other} had a quarter that earns it. Whoever doesn't get it will be rated solid, and will know someone chose. Arguing for both spends your standing with the other managers: with a good or excellent reputation the room will hold both, and below that it gives the top rating to neither. The room remembers, too: argue this quarter, and for a year after it will hold another top rating you argue for only on an excellent reputation.

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { LINE_TUNING, lineManagerLevel as L, view, type LineState } from '../../../src/levels/line-manager';
 import type { SimState } from '../../../src/sim';
-import { begin, choose, end, patch, projects, quietRun, withItem } from './fixtures';
+import { begin, choose, end, engineers, patch, projects, quietRun, withItem } from './fixtures';
 
 const C = () => LINE_TUNING.checkIn;
 
@@ -137,6 +137,28 @@ describe('what a check-in and a night page say', () => {
     expect(text).toContain('overdue');
     expect(text).not.toContain('behind');
     expect(text).not.toContain('or at risk');
+  });
+
+  // @spec LINE-MOMENT-017
+  it('names, the first time in a run, the backup who would have kept a page from reaching the player', () => {
+    const q = quietRun(1);
+    const p = projects(q.sim)[0]!;
+    const people = engineers(q.sim);
+    const onCall = people[q.sim.week % people.length]!;
+    const strong = people.find((id) => id !== onCall)!;
+    const sim = patch(q.sim, (st) => (st.people[strong]!.skill = 85));
+    const page = (l: LineState, n: number) => withItem(l, { id: `page-${n}`, kind: 'onCall', subject: { kind: 'project', id: p }, size: 8, difficulty: 90, lastWeek: sim.week }).level;
+    const hint = `With a backup on the night pages rota, ${sim.people[strong]!.name} would have been on this page with them, and it wouldn't have reached you.`;
+    const first = begin(page(q.level, 0), sim);
+    expect(textOf(first, sim, 'onCall').endsWith(` ${hint}`)).toBe(true);
+    expect(first.backupTold).toBe(true);
+    // once a run
+    const again = begin(page({ ...first, moments: [], items: [] }, 1), sim);
+    expect(textOf(again, sim, 'onCall')).not.toContain('With a backup');
+    // nobody else reaches it: no hint, and nothing told
+    const weak = begin(page(q.level, 2), q.sim);
+    expect(textOf(weak, q.sim, 'onCall')).not.toContain('With a backup');
+    expect(weak.backupTold).toBeFalsy();
   });
 
   // @spec LINE-MOMENT-005

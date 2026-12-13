@@ -451,6 +451,23 @@ describe('ceremonies and growth focus', () => {
     expect(end(habit(level, busy, 'breather', a), busy).level.habits.breather).toBe(a);
   });
 
+  // @spec LINE-HABIT-028
+  it('says, the first time a named breather frees itself, that whoever is most stressed moves it on by itself', () => {
+    const { level, sim } = quietRun(1);
+    const a = engineers(sim)[0]!;
+    const rested = patch(sim, (st) => (st.people[a]!.stress = 30));
+    const tip = 'Set it to whoever is most stressed and it moves on by itself.';
+    const first = end(beginWeek(habit(level, sim, 'breather', a), rested), rested);
+    expect(first.recap.habitChanges.find((l) => l.includes('is rested'))).toMatch(new RegExp(`is free for someone else\\. ${tip}$`));
+    const second = end(beginWeek(habit(first.level, sim, 'breather', a), rested), rested);
+    expect(second.recap.habitChanges.find((l) => l.includes('is rested'))).toMatch(/is free for someone else\.$/);
+    // following the most stressed, it already moves on by itself
+    const auto = patch(sim, (st) => (st.people[a]!.stress = 50));
+    const followed = beginWeek(habit(level, auto, 'breather', 'mostStressed'), auto);
+    const freed = end(beginWeek(followed, rested), rested);
+    expect(freed.recap.habitChanges.join(' ')).not.toContain(tip);
+  });
+
   // @spec LINE-HABIT-022
   it('frees a rested engineer’s breather as the week begins, before the rota is drawn', () => {
     const { level, sim } = quietRun(1);
