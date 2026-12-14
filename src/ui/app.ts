@@ -180,6 +180,12 @@ export function cameFromWords(from: NonNullable<WeekMoment['cameFrom']>, week: n
   return `${from.title}, ${ago}, where you chose “${from.choice}”`;
 }
 
+/** What an open situation goes back to, said before it is answered, as its reaction will say it. */
+function situationCameFrom(run: Run, momentId: string, turn: keyof typeof TURN_LENGTH): Child {
+  const from = run.presented.find((x) => x.id === momentId)?.cameFrom;
+  return from ? h('p', { 'data-part': 'came-from', class: 'came-from' }, `This goes back to ${cameFromWords(from, run.sim.week, turn)}.`) : null;
+}
+
 /** Weeks in the level's turns, rounded: "13 weeks", "6 months", "2 quarters". */
 const TURN_LENGTH = { week: 1, month: 4, quarter: 13 } as const;
 export function timeWords(weeks: number, turn: keyof typeof TURN_LENGTH): string {
@@ -1159,6 +1165,8 @@ export function createApp(root: HTMLElement, options: AppOptions) {
           heading(details?.title ?? m.title),
           lastTurnLine(run, renderer),
           h('p', { 'data-part': 'text' }, emphasis(details?.text ?? '')),
+          // @spec UI-WEEK-053
+          situationCameFrom(run, m.id, renderer.turn),
           details?.detail ?? null,
           h(
             'div',

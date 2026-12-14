@@ -145,6 +145,7 @@ Each turn, the turn loop asks the engine for situations for the active career le
 6. When the draw selected nothing and the turn loop reports that the level has no moment this turn, selects one situation marked `quietWeek`, drawn at random by `weight`, if any can be bound. A turn with nothing in it is the one a quiet-week situation is for, and one is enough to make it a turn.
 7. Places each selected situation in the week: on its `day` and at its `time` when the situation sets them, and otherwise on a day drawn by the engine's generator, in the morning or afternoon (a night is only ever authored, since it means someone was woken).
 8. Records each selected situation as presented in the current game week and as **open** until it is resolved.
+9. Gives each presentation that depends on an earlier situation through its roles what it goes back to, as resolving one says it (see *Resolving a Choice*), so the player can weigh the earlier choice while making this one rather than learn of the link only afterwards. Only the roles count here: the choice and the outcome that would decide it are not yet known.
 
 The engine's randomness comes from its own seeded generator, held in the engine's state, not from the simulation's. Adding, removing or editing situation content then changes which situations appear but never the simulation's own random rolls (who quits, which projects suffer setbacks).
 

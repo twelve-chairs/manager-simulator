@@ -566,7 +566,7 @@ describe('the scene', () => {
     expect(makeApp({ run: endWeeks(r, 1) }).root.querySelector('[data-part=recap-new-goals]')).toBeNull();
   });
 
-  // @spec UI-WEEK-042
+  // @spec UI-WEEK-042, UI-WEEK-053
   it('says what an answered situation goes back to, in the reaction and under What came back in the recap', () => {
     const content = [sit({ id: 'first', title: 'First' }), sit({ id: 'later', title: 'Later', roles: [{ name: 'engineer', kind: 'person', where: { presented: 'first', choice: 'talk', atLeast: 1 } }] })];
     const go = (r: Run, command: Command) => { const x = apply(r, command, content, DEPS); if (!x.ok) throw new Error(x.error); return x.run; };
@@ -581,6 +581,9 @@ describe('the scene', () => {
     if (scene(root) === 'recap') click(root, '[data-action=close-recap]');
     if (scene(root) === 'before-monday') click(root, '[data-action=start-week]');
     expect($(root, '[data-scene]').dataset.moment).toBe(current(r)!.id);
+    // @spec UI-WEEK-053: said before it is answered too, under the scene's text
+    const before = r.presented.find((p) => p.id === current(r)!.id)!.cameFrom!;
+    expect(text(root, '[data-scene] [data-part=came-from]')).toBe(`This goes back to ${cameFromWords(before, r.sim.week, 'week')}.`);
     click(root, '[data-scene] [data-choice]');
     const state = app.state();
     const answered = state.screen === 'run' ? state.run.week.find((x) => x.cameFrom)! : undefined;

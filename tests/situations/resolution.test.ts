@@ -243,6 +243,18 @@ describe('applying an outcome', () => {
     expect(spaced.debrief.cameFrom).toBeUndefined();
   });
 
+  // @spec SIT-SEL-018
+  it('says, as it presents a situation that needs an earlier one, what it goes back to', () => {
+    const first = presented(talk(), 4);
+    const done = expectResolved(resolve(first.eng, first.sim, first.situations, first.presentation, 'talk'));
+    const later = (where: Condition) => sit({ id: 'talk-later', roles: [{ name: 'engineer', kind: 'person', where: c({ all: [ONLY_E1, where] }) }], choices: [{ id: 'ok', label: 'OK', outcomes: [{ id: 'fine', effects: [], aftermath: 'Fine.', debrief: 'Fine.' }] }] });
+    // The earlier situation is in the content, but no longer drawn.
+    const shown = (where: Condition) => select(done.engine, patch(done.sim, (x) => (x.week = 10)), [{ ...talk(), levels: ['elsewhere'] }, later(where)]).presented[0]!;
+    expect(shown(c({ presented: 'talk-it-out', atLeast: 1 })).cameFrom).toEqual({ situationId: 'talk-it-out', title: talk().title, week: 4, choice: 'Talk to e1' });
+    // a condition that asks for none is spacing, not a cause
+    expect(shown(c({ presented: 'talk-it-out', withinWeeks: 2, is: 0 })).cameFrom).toBeUndefined();
+  });
+
   // @spec SIT-RES-007
   it('reports a batch the core rejects and changes nothing', () => {
     // t2 already has a leader, so the core refuses a new one; validation cannot know who leads a team

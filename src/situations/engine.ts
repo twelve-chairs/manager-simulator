@@ -137,7 +137,7 @@ export function selectSituations(
     if (onlyIfEmpty && (presented.length > 0 || levelMoments > 0)) continue;
     while (pool.length > 0 && presented.length < upTo) {
       const [situation] = pool.splice(pickWeighted(s, pool), 1) as [Situation];
-      const p = present(s, sim, situation, boundPeople, timing);
+      const p = present(s, sim, situation, boundPeople, timing, situations);
       if (p) presented.push(p);
     }
   }
@@ -149,7 +149,8 @@ export function selectSituations(
  * Binds a drawn situation's roles and opens it, or returns nothing when its roles cannot be bound or it offers no choice.
  * Its people are then bound for the rest of the selection.
  */
-function present(s: EngineState, sim: SimState, situation: Situation, boundPeople: Set<string>, timing: Timing): Presentation | undefined {
+// @spec SIT-SEL-018
+function present(s: EngineState, sim: SimState, situation: Situation, boundPeople: Set<string>, timing: Timing, situations: Situation[]): Presentation | undefined {
   const bindings = bind(s, sim, situation, boundPeople, timing);
   if (!bindings) return undefined;
 
@@ -170,7 +171,10 @@ function present(s: EngineState, sim: SimState, situation: Situation, boundPeopl
   const id = `presentation-${s.presentationCount}`;
   s.open.push({ id, situationId: situation.id, week: sim.week, bindings });
   for (const p of people) boundPeople.add(p);
-  return { id, situationId: situation.id, bindings: { ...bindings }, day: 0, time: 'morning', text: render(situation.text, sim, bindings, kinds), choices };
+  // What it goes back to, so the earlier choice can be weighed while making this one: only the roles are known yet.
+  const from = earlierFor(s, situation.roles.flatMap((r) => earlierIn(r.where)), bindings, sim.week);
+  const cameFrom = from && cameFromWords(sim, situations, s, from);
+  return { id, situationId: situation.id, bindings: { ...bindings }, day: 0, time: 'morning', text: render(situation.text, sim, bindings, kinds), choices, ...(cameFrom && { cameFrom }) };
 }
 
 /** Gives each presented situation its day and time. Placed only once the selection is made, so authoring a situation's time never changes which situations are selected. */
@@ -257,11 +261,15 @@ function earlierIn(condition: Condition | undefined): EarlierRef[] {
  */
 // @spec SIT-RES-012
 function cameFromOf(engine: EngineState, situation: Situation, choice: Situation['choices'][number], outcome: Situation['choices'][number]['outcomes'][number], open: OpenPresentation): DebriefRecord['cameFrom'] {
-  const refs = [...earlierIn(outcome.when), ...earlierIn(choice.availableIf), ...situation.roles.flatMap((r) => earlierIn(r.where))];
+  return earlierFor(engine, [...earlierIn(outcome.when), ...earlierIn(choice.availableIf), ...situation.roles.flatMap((r) => earlierIn(r.where))], open.bindings, open.week);
+}
+
+/** The latest resolved debrief, up to `week`, of the first of these earlier situations that has one; for a person's history, one they were in. */
+function earlierFor(engine: EngineState, refs: { situationId: string; role?: string }[], bindings: Record<string, string>, week: number): DebriefRecord['cameFrom'] {
   for (const ref of refs) {
-    const person = ref.role !== undefined ? open.bindings[ref.role] : undefined;
+    const person = ref.role !== undefined ? bindings[ref.role] : undefined;
     const found = engine.debriefs.filter(
-      (d) => d.situationId === ref.situationId && d.status === 'resolved' && d.choiceId !== undefined && d.week <= open.week && (person === undefined || Object.values(d.bindings).includes(person)),
+      (d) => d.situationId === ref.situationId && d.status === 'resolved' && d.choiceId !== undefined && d.week <= week && (person === undefined || Object.values(d.bindings).includes(person)),
     ).at(-1);
     if (found) return { situationId: found.situationId, week: found.week, choiceId: found.choiceId! };
   }

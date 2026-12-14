@@ -139,6 +139,8 @@ export interface Presentation {
   time: TimeOfDay;
   text: string;
   choices: { id: string; label: string }[];
+  /** What it goes back to, when its roles need an earlier situation (SIT-SEL-018). */
+  cameFrom?: CameFrom;
 }
 
 export type ResolveResult =
