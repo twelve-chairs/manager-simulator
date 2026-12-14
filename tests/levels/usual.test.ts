@@ -211,6 +211,23 @@ describe('the levels’ usual answers', () => {
     expect(offeredIds(directorLevel.view({ ...dr.level, moments: [replace], usual: twiceRunning('surfaced', 'replace') } as never, dr.sim), 't1').some((id) => id.endsWith(FROM_NOW_ON))).toBe(false);
   });
 
+  // @spec SENIOR-USUAL-007, DIR-USUAL-002
+  it('lets a card that can never be usual neither count toward the run of answers nor break it', () => {
+    // A card offering nothing as usual, as a friction that came back does.
+    const never = withUsualAnswers(fake, { cards: { ask: { name: 'Asks' } }, offered: (l, _s, m) => (m.title === 'Came back' ? [] : m.choices) });
+    let l: Fake = start;
+    const answer = (title: string, choiceId: string) => {
+      const b = never.beginWeek(l, sim);
+      const card = { ...b, moments: b.moments.map((m) => ({ ...m, title })) };
+      l = ok(never.endWeek(ok(never.choose(card, sim, card.moments[0]!.id, choiceId)).level, sim)).level;
+    };
+    answer('An ask', 'yes');
+    answer('Came back', 'no');
+    answer('An ask', 'yes');
+    const b = never.beginWeek(l, sim);
+    expect((never.view(b, sim) as View).moments[0]!.choices.map((c) => c.id)).toContain(`yes${FROM_NOW_ON}`);
+  });
+
   // @spec VP-USUAL-002
   it('the VP offers one for the all-hands, and never gives it where the card does not offer that answer', () => {
     const { level: l, sim: s } = vp(3);

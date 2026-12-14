@@ -70,7 +70,7 @@ function whatFell(log: ChangeLogEntry[], sim: SimState): string | undefined {
  * Lets the player make an answer they gave a recurring card twice running their usual answer: the card is then
  * answered for them at the turn's end, until the answer lowers a band they see or they ask to answer it each time.
  */
-// @spec SENIOR-USUAL-001, SENIOR-USUAL-002, SENIOR-USUAL-003, SENIOR-USUAL-004, SENIOR-USUAL-005
+// @spec SENIOR-USUAL-001, SENIOR-USUAL-002, SENIOR-USUAL-003, SENIOR-USUAL-004, SENIOR-USUAL-005, SENIOR-USUAL-007, DIR-USUAL-002
 export function withUsualAnswers<L extends { usual?: UsualState; moments: Card[] }>(inner: CareerLevel<L>, config: UsualCards<L>): CareerLevel<L> {
   const stateOf = (level: L): UsualState => level.usual ?? empty();
   const offered = (level: L, sim: SimState, m: Card) => config.offered?.(level, sim, m) ?? m.choices;
@@ -113,7 +113,9 @@ export function withUsualAnswers<L extends { usual?: UsualState; moments: Card[]
       const made = usual && m ? offerable(level, sim, m) : undefined;
       if (usual && made?.id !== base) return { ok: false, error: `${choiceId} is not on offer` };
       const r = inner.choose(level, sim, momentId, base);
-      if (!r.ok || !m || !config.cards[m.kind]) return r;
+      // A card that can never be answered as usual (a friction that came back) is a different question: its answer
+      // neither counts toward the run that offers a usual answer nor breaks it.
+      if (!r.ok || !m || !config.cards[m.kind] || offered(level, sim, m).length === 0) return r;
       // Whether the card offered to make this answer usual, before the answer is counted.
       const offeredUsual = offerable(level, sim, m);
       const st = structuredClone(stateOf(r.level));

@@ -6,7 +6,7 @@ import { CALLBACKS, LINE_TUNING, NAMES, WORK_KINDS, beginWeek, chooseMoment, set
 import { recall } from '../../../src/levels/line-manager/callbacks';
 import { workChoices } from '../../../src/levels/line-manager/work';
 import type { Person, SimState } from '../../../src/sim';
-import { begin, choose, end, engineers, expectRefused, momentFor, patch, projects, quietRun, run, seeds, teamOf, withItem } from './fixtures';
+import { begin, choose, end, engineers, expectRefused, habit, momentFor, patch, projects, quietRun, run, seeds, teamOf, withItem } from './fixtures';
 
 /** Average number of work items of a kind arriving in one week, over many seeds, for a state shaped by `shape`. */
 function arrivals(kind: WorkItem['kind'], shape: (s: SimState) => void, n = 60): number {
@@ -278,7 +278,8 @@ describe('on-call moments', () => {
     const p = project(quietRun(1).sim).id;
     const out = paged(30);
     const mo = momentFor(out.level, out.id);
-    expect(mo.choices.map((c) => c.id)).toEqual(['rollBack', 'backUp', 'takeOver', 'leave']);
+    // With nobody backing the rota up, the standing answer is offered too (LINE-MOMENT-020).
+    expect(mo.choices.map((c) => c.id)).toEqual(['rollBack', 'backUp', 'backUpRota', 'takeOver', 'leave']);
     expect(mo.personId).toBe(out.onCall);
     expect(paged(90).level.moments.filter((m) => m.kind === 'onCall')).toEqual([]);
     const leftOut = choose(out.level, out.sim, mo.id, 'leave');
@@ -291,6 +292,33 @@ describe('on-call moments', () => {
     expect(backed.sim.player.stress).toBeGreaterThan(out.sim.player.stress);
     expect(leftOut.sim.player.stress).toBe(out.sim.player.stress);
     expect(leftOut.sim.people[out.onCall]!.stress).toBeGreaterThan(out.sim.people[out.onCall]!.stress);
+  });
+
+  // @spec LINE-MOMENT-020
+  it('offers to back them up and put a backup on the rota from now on, which sets the habit and says so', () => {
+    const out = paged(30);
+    const mo = momentFor(out.level, out.id);
+    expect(mo.choices.find((c) => c.id === 'backUpRota')?.label).toBe('Back them up, and put a backup on the rota from now on');
+    const once = choose(out.level, out.sim, mo.id, 'backUp');
+    const rota = choose(out.level, out.sim, mo.id, 'backUpRota');
+    // the page itself goes as backing them up does
+    expect(rota.sim).toEqual(once.sim);
+    expect(rota.level.habits.nightPages).toBe('backup');
+    expect(end(rota.level, rota.sim).recap.habitChanges).toContain('Night pages now have a backup on the rota.');
+    // with a backup already on the rota, or the player taking pages, it is not offered
+    for (const setting of ['backup', 'me']) {
+      const q = quietRun(1);
+      const l = habit(q.level, q.sim, 'nightPages', setting);
+      const { level, id } = withItem(l, { kind: 'onCall', subject: project(q.sim), size: 8, difficulty: 99, lastWeek: q.sim.week });
+      const made = begin(level, patch(q.sim, (s) => engineers(s).forEach((e) => (s.people[e]!.skill = 10))));
+      for (const m of made.moments.filter((x) => x.ref === id)) expect(m.choices.some((c) => c.id === 'backUpRota'), setting).toBe(false);
+    }
+    // seniors on call alone get the offer too
+    const q = quietRun(1);
+    const seniors = habit(q.level, q.sim, 'nightPages', 'seniors');
+    const weak = patch(q.sim, (s) => engineers(s).forEach((e) => (s.people[e]!.skill = 10)));
+    const page = withItem(seniors, { kind: 'onCall', subject: project(q.sim), size: 8, difficulty: 99, lastWeek: q.sim.week });
+    expect(momentFor(begin(page.level, weak), page.id).choices.some((c) => c.id === 'backUpRota')).toBe(true);
   });
 
   // @spec LINE-WORK-012

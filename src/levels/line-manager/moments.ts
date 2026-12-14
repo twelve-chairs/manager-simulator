@@ -68,6 +68,13 @@ const ON_CALL_CHOICES: MomentChoice[] = [
   { id: 'leave', label: 'Leave it to them' },
 ];
 
+/** A night page's choices: while nobody backs up the engineer on call, backing them up can also put a backup on the rota. */
+// @spec LINE-MOMENT-020
+function onCallChoices(s: LineState): MomentChoice[] {
+  const alone = s.habits.nightPages === 'rotation' || s.habits.nightPages === 'seniors';
+  return ON_CALL_CHOICES.flatMap((c) => (c.id === 'backUp' && alone ? [{ ...c }, { id: 'backUpRota', label: 'Back them up, and put a backup on the rota from now on' }] : [{ ...c }]));
+}
+
 function interviewChoices(level: LineState, sim: SimState): MomentChoice[] {
   return [
     { id: 'self', label: 'Interview yourself' },
@@ -208,7 +215,7 @@ function addNightPages(b: WeekBuilder) {
   }
   for (const [i, item] of pages.filter((p) => !b.covered.has(p.id)).entries()) {
     if (b.room <= 0) break;
-    b.make({ kind: 'onCall', ref: item.id, personId: onCall, day: i % 5, time: 'night', choices: structuredClone(ON_CALL_CHOICES), ...backupHint(s, sim, onCall, item.difficulty) });
+    b.make({ kind: 'onCall', ref: item.id, personId: onCall, day: i % 5, time: 'night', choices: onCallChoices(s), ...backupHint(s, sim, onCall, item.difficulty) });
   }
 }
 
@@ -463,7 +470,12 @@ function pickOnCall({ s, sim, moment, choiceId, effects }: Pick, item: WorkItem,
     effects.push(playerEffect('stress', item.size, cause));
     return said(reaction('takeOver', thing, sim.people[id]));
   }
-  if (choiceId === 'backUp') {
+  // @spec LINE-MOMENT-020
+  if (choiceId === 'backUpRota') {
+    s.habits = { ...s.habits, nightPages: 'backup' };
+    s.habitNotes = [...s.habitNotes, 'Night pages now have a backup on the rota.'];
+  }
+  if (choiceId === 'backUp' || choiceId === 'backUpRota') {
     effects.push(playerEffect('stress', W.backUpStress, cause), personEffect(id, 'stress', W.delegateStress, cause, { note: 'Handled a night page with you' }));
     if (short) effects.push(personEffect(id, 'skill', W.stretchSkill, cause), ...consequence(item, LINE_TUNING.reducedConsequence, FELL_SHORT));
     return said(reaction('backUp', thing, sim.people[id]), id);

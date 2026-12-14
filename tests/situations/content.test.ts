@@ -761,3 +761,10 @@ describe('a process the player fixed', () => {
     for (const target of ['engineer', 'other']) expect(effects.find((e) => e.type === 'value' && e.target === target && e.field === 'motivation'), target).toMatchObject({ wantTags: { serves: ['recognition'] }, historyNote: 'Had their part in a launch written up by name' });
   });
 });
+
+describe('scenes that come once', () => {
+  // @spec LINE-MOMENT-019
+  it('lets two weeks off mid-crunch come once a run', () => {
+    expect(realContent().find((s) => s.id === 'leave-in-crunch')!.once).toBe(true);
+  });
+});

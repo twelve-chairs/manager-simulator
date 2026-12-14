@@ -93,6 +93,8 @@ All four kinds are reported as the share of events that had a warning sign. Quit
 
 Reported: the share of answered moments that show at least one chip (a band that moved, a person who left or joined, or a new memory note), and the share of memory notes that a choice added and that are still on the person's card two weeks later, which is how the game lets people bring past choices up.
 
+Small choices are texture. A quiet week's situations (an expense, a meeting's format, an intern, a tool someone built) are there so the job reads as a manager's week, and each moves a person a little, says so in a chip and the recap, and often comes back as a follow-up that names the earlier choice. Players, and AI players most of all, still say such choices did not matter, because no number they watch moved. That answer is expected, and is not by itself a reason to change the game; a human session that finds the same is.
+
 ### It feels like a game, not a test
 
 No proxy can tell a game from a test, so nothing here is checked. Reported, as the shape a session has:
