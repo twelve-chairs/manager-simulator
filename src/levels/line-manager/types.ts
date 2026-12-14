@@ -139,6 +139,10 @@ export interface LineState {
   routineWork: Record<string, string>;
   /** Work the habit gave to whoever had waited longest for it this week, by item, to resolve at the week's end. */
   waitedWork?: Record<string, string>;
+  /** A project's design reviews or customer requests the player said they would take on themselves until someone has room. */
+  takenOn?: { projectId: string; kind: 'designReview' | 'customerRequest' }[];
+  /** This week's items the player takes on with no moment, under a take-on, to resolve at the week's end. */
+  takenWork?: string[];
   /** Project id to the week the player last answered a design review on it, and its tech debt band then. */
   reviewAnswered?: Record<string, { week: number; band: number }>;
   /** The week the player last answered a customer request other than by pushing back. */

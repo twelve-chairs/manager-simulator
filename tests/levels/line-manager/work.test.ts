@@ -153,7 +153,8 @@ describe('work moments', () => {
       s.projects[project(s).id]!.techDebt = 0;
     });
     const [, b, c] = engineers(sim);
-    expect(momentFor(level, id).choices.map((x) => x.id)).toEqual(['self', `give:${b}`, `give:${c}`, 'pushBack']);
+    // Everyone whose skill reaches it is strained, so taking the project's reviews on is offered too (LINE-WORK-030).
+    expect(momentFor(level, id).choices.map((x) => x.id)).toEqual(['self', `give:${b}`, `give:${c}`, 'takeOn', 'pushBack']);
 
     const intake = withItem(quietRun(1).level, { kind: 'workIntake', subject: { kind: 'team', id: teamOf(sim) } });
     expect(momentFor(begin(intake.level, sim), intake.id).choices.map((x) => x.id)).toEqual(['take', 'decline']);
@@ -799,6 +800,91 @@ describe('design reviews piling up', () => {
     const pushed = choose(level, sim, id, 'pushBack');
     expect(pushed.level.items.filter((i) => i.kind === 'designReview')).toHaveLength(3);
     expect(pushed.level.moments.find((m) => m.id === id)!.status).toBe('answered');
+  });
+});
+
+describe('taking a stretched team’s work on yourself', () => {
+  /** A team all strained, a project whose reviews are not routine, and one item of `kind` on it as a moment. */
+  function stretched(kind: 'designReview' | 'customerRequest' = 'designReview', shape: (s: SimState) => void = () => {}) {
+    const q = quietRun(1);
+    const p = projects(q.sim)[0]!;
+    const sim = patch(q.sim, (s) => {
+      for (const id of engineers(s)) Object.assign(s.people[id]!, { stress: 70, skill: 70 });
+      s.projects[p]!.techDebt = 70;
+      s.player.stress = 10;
+      shape(s);
+    });
+    const added = withItem(q.level, { kind, subject: { kind: 'project', id: p }, size: 5, difficulty: 50, lastWeek: sim.week + 2 });
+    return { level: begin(added.level, sim), sim, id: added.id, p, name: sim.projects[p]!.name };
+  }
+  const cost = Math.round(5 * LINE_TUNING.work.selfStressPerSize);
+
+  // @spec LINE-WORK-030
+  it('offers to take the project’s reviews or requests on yourself, after the engineers, when everyone who could take it is strained', () => {
+    const { level, id, name } = stretched();
+    const ids = momentFor(level, id).choices.map((c) => c.id);
+    const take = momentFor(level, id).choices.find((c) => c.id === 'takeOn');
+    expect(take?.label).toBe(`Take ${name}'s design reviews yourself until someone has room`);
+    expect(ids.indexOf('takeOn')).toBeGreaterThan(ids.findLastIndex((c) => c.startsWith('give:')));
+    const request = stretched('customerRequest');
+    expect(momentFor(request.level, request.id).choices.find((c) => c.id === 'takeOn')?.label).toBe(`Take ${request.name}'s customer requests yourself until someone has room`);
+    // someone able to take it who isn't strained: no offer
+    const roomy = stretched('designReview', (s) => (s.people[engineers(s)[0]!]!.stress = 30));
+    expect(momentFor(roomy.level, roomy.id).choices.some((c) => c.id === 'takeOn')).toBe(false);
+    // nobody whose skill reaches it: no offer either
+    const short = stretched('designReview', (s) => engineers(s).forEach((e) => (s.people[e]!.skill = 10)));
+    expect(momentFor(short.level, short.id).choices.some((c) => c.id === 'takeOn')).toBe(false);
+  });
+
+  // @spec LINE-WORK-031
+  it('does this one as doing it yourself would, and records the project’s kind of work as yours', () => {
+    const { level, sim, id, p } = stretched();
+    const self = choose(level, sim, momentFor(level, id).id, 'self');
+    const took = choose(level, sim, momentFor(level, id).id, 'takeOn');
+    expect(took.sim.player.stress).toBe(self.sim.player.stress);
+    expect(took.level.items.some((i) => i.id === id)).toBe(false);
+    expect(took.level.ownAnswers?.self).toContain(sim.week);
+    expect(took.level.takenOn).toEqual([{ projectId: p, kind: 'designReview' }]);
+  });
+
+  // @spec LINE-WORK-032
+  it('does the project’s later reviews yourself at the week’s end, with no moment, and says so', () => {
+    const { level, sim, id, p, name } = stretched();
+    const took = choose(level, sim, momentFor(level, id).id, 'takeOn');
+    const other = projects(sim)[1];
+    let next = withItem({ ...took.level, moments: [] }, { kind: 'designReview', subject: { kind: 'project', id: p }, size: 5, difficulty: 50, lastWeek: sim.week + 2 });
+    const later = next.id;
+    if (other) next = withItem(next.level, { kind: 'designReview', subject: { kind: 'project', id: other }, size: 5, difficulty: 50, lastWeek: sim.week + 2 });
+    const l = begin(next.level, took.sim);
+    expect(l.moments.some((m) => m.ref === later)).toBe(false);
+    if (other) expect(l.moments.some((m) => m.ref === next.id)).toBe(true);
+    const fresh = { ...l, energySpent: 0, ownAnswers: { self: [], smaller: [] } };
+    const ended = end(fresh, took.sim);
+    // the same week without it, and with a choice that cost energy, so no rest either way
+    const without = end({ ...fresh, energySpent: 1, items: fresh.items.filter((i) => i.id !== later), takenWork: [] }, took.sim);
+    // what doing it costs, no more (no repeat stress) and no less (no rest that week)
+    expect(ended.sim.player.stress - without.sim.player.stress).toBe(cost);
+    expect(ended.level.ownAnswers?.self).toContain(took.sim.week);
+    expect(ended.level.items.some((i) => i.id === later)).toBe(false);
+    expect(ended.recap.habits).toContain(`You took 1 design review on ${name} yourself, until someone has room.`);
+  });
+
+  // @spec LINE-WORK-033
+  it('hands the work back as a week begins with someone below strained, and drops it when the project ends', () => {
+    const { level, sim, id, p, name } = stretched();
+    const took = choose(level, sim, momentFor(level, id).id, 'takeOn');
+    const eased = patch(took.sim, (s) => (s.people[engineers(s)[1]!]!.stress = 30));
+    const begun = beginWeek({ ...took.level, moments: [] }, eased);
+    expect(begun.takenOn ?? []).toEqual([]);
+    expect(begun.habitNotes).toContain(`${eased.people[engineers(eased)[1]!]!.name} has room again, so ${name}'s design reviews go back to the team.`);
+    // still strained, still yours
+    const still = beginWeek({ ...took.level, moments: [] }, took.sim);
+    expect(still.takenOn).toEqual([{ projectId: p, kind: 'designReview' }]);
+    // the project done: dropped, with nothing said
+    const done = patch(took.sim, (s) => (s.projects[p]!.status = 'completed'));
+    const after = beginWeek({ ...took.level, moments: [] }, done);
+    expect(after.takenOn ?? []).toEqual([]);
+    expect(after.habitNotes.some((n) => n.includes('go back to the team'))).toBe(false);
   });
 });
 

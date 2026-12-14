@@ -249,6 +249,21 @@ function giveLabel(level: LineState, sim: SimState, id: string, item: WorkItem):
   return `Give it to ${name}: their ${ORDINALS[n] ?? `${n + 1}th`} ${WORK_LABELS[item.kind]} in ${LINE_TUNING.repeat.weeks} weeks, and it wears on them more than it grows them`;
 }
 
+/** Whether everyone on the team whose skill reaches an item is strained, with at least one such engineer. */
+export function onlyStrainedCanTake(level: LineState, sim: SimState, item: WorkItem): boolean {
+  const able = teamEngineers(level, sim).filter((id) => band(sim.people[id]!.skill) >= band(item.difficulty));
+  return able.length > 0 && able.every((id) => band(sim.people[id]!.stress) >= LINE_TUNING.strainedBand);
+}
+
+/** Taking a project's reviews or requests on yourself, offered when they reach the player only because the team is stretched. */
+// @spec LINE-WORK-030
+function takeOnChoice(level: LineState, sim: SimState, item: WorkItem): MomentChoice[] {
+  if ((item.kind !== 'designReview' && item.kind !== 'customerRequest') || item.subject.kind !== 'project') return [];
+  const project = sim.projects[item.subject.id];
+  if (!project || !onlyStrainedCanTake(level, sim, item)) return [];
+  return [{ id: 'takeOn', label: `Take ${project.name}'s ${WORK_LABELS[item.kind]}s yourself until someone has room` }];
+}
+
 /** The choices a work moment offers: do it, a safe pair of hands, a stretch, or push back; take or decline for work intake. */
 // @spec LINE-WORK-002, LINE-WORK-021
 export function workChoices(level: LineState, sim: SimState, item: WorkItem): MomentChoice[] {
@@ -265,6 +280,7 @@ export function workChoices(level: LineState, sim: SimState, item: WorkItem): Mo
   return [
     { id: 'self', label: ownLabel(level, sim, 'self', 'Do it yourself') },
     ...[safe, stretch, waiting].filter((id): id is string => id !== undefined).map((id) => ({ id: `give:${id}`, label: giveLabel(level, sim, id, item) })),
+    ...takeOnChoice(level, sim, item),
     ...trade(level, sim, item),
     { id: 'pushBack', label: 'Push back' },
   ];

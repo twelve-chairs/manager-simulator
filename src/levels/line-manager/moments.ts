@@ -300,6 +300,18 @@ function assignWaitedWork(b: WeekBuilder) {
   }
 }
 
+/** Reviews and requests the player took on for a project, that the team gave nobody, are the player's, with no moment. */
+// @spec LINE-WORK-032
+function assignTakenWork(b: WeekBuilder) {
+  const { s } = b;
+  const taken = s.takenOn ?? [];
+  s.takenWork = b
+    .open(['designReview', 'customerRequest'])
+    .filter((i) => !b.covered.has(i.id) && taken.some((t) => t.kind === i.kind && i.subject.kind === 'project' && t.projectId === i.subject.id))
+    .map((i) => i.id);
+  for (const id of s.takenWork) b.covered.add(id);
+}
+
 /** Gives a work item to an engineer as a work moment's choice would, for a habit that gives it with no moment. */
 export function giveAsChosen(s: LineState, sim: SimState, item: WorkItem, id: string, effects: Effect[]): boolean {
   const picked = pickGive({ s, sim, moment: { id: '', kind: 'work', ref: item.id, week: sim.week, day: 0, time: 'morning', choices: [], status: 'open' }, choiceId: `give:${id}`, effects }, item, WORK_LABELS[item.kind]);
@@ -338,6 +350,7 @@ export function addMoments(s: LineState, sim: SimState) {
   addNightPages(b);
   addCheckInsAndInterviews(b);
   assignRoutineWork(b);
+  assignTakenWork(b);
   addPilingReviews(b);
   addWork(b);
 }
@@ -464,7 +477,7 @@ type WorkPick = (c: Pick, item: WorkItem, thing: string) => Picked;
 
 /** Records a smaller change, or work done yourself, in the week it was given. Mutates `s`. */
 // @spec LINE-WORK-024
-function recordAnswer(s: LineState, week: number, answer: OwnAnswer) {
+export function recordAnswer(s: LineState, week: number, answer: OwnAnswer) {
   const own = s.ownAnswers ?? { smaller: [], self: [] };
   s.ownAnswers = { ...own, [answer]: [...own[answer].filter((w) => week - w < LINE_TUNING.repeat.weeks), week] };
 }
@@ -475,6 +488,17 @@ const pickSelf: WorkPick = ({ s, sim, moment, effects }, item, thing) => {
   effects.push(playerEffect('stress', Math.round(item.size * LINE_TUNING.work.selfStressPerSize) + again, action(DO_IT_YOURSELF)));
   recordAnswer(s, sim.week, 'self');
   return said(reaction('self', thing));
+};
+
+/** Does this one yourself, and the project's later ones of its kind until someone on the team has room. */
+// @spec LINE-WORK-031
+const pickTakeOn: WorkPick = (c, item, thing) => {
+  const picked = pickSelf(c, item, thing);
+  if (!picked.ok || item.subject.kind !== 'project' || (item.kind !== 'designReview' && item.kind !== 'customerRequest')) return picked;
+  const taken = { projectId: item.subject.id, kind: item.kind };
+  const others = (c.s.takenOn ?? []).filter((t) => t.projectId !== taken.projectId || t.kind !== taken.kind);
+  c.s.takenOn = [...others, taken];
+  return said(`${picked.text} Until someone has room, ${c.sim.projects[taken.projectId]!.name}'s ${thing}s are yours.`);
 };
 
 // @spec LINE-WORK-026, LINE-WORK-027
@@ -541,7 +565,7 @@ const pickDecline: WorkPick = ({ s, sim, effects }, item, thing) => {
 };
 
 /** Choices on a work item, by choice id; any other id hands the work to an engineer. Every one but pushing back resolves the item. */
-const WORK_PICKS: Record<string, WorkPick> = { self: pickSelf, payDown: pickPayDown, smaller: pickSmaller, take: pickTake, decline: pickDecline };
+const WORK_PICKS: Record<string, WorkPick> = { self: pickSelf, takeOn: pickTakeOn, payDown: pickPayDown, smaller: pickSmaller, take: pickTake, decline: pickDecline };
 
 function pickWork(c: Pick, momentId: string): Picked {
   const { s, sim, moment, choiceId } = c;

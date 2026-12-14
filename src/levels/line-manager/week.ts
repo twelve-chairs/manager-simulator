@@ -4,10 +4,26 @@ import { recallInRecap } from './callbacks';
 import { setGoals } from './goals';
 import { STRESS_CAUSE_WORDS } from './stress';
 import { MOST_STRESSED, approverOf, breatherOf, fallBack, freeRestedBreather, habitEffects } from './habits';
-import { LOW, addMoments, backupEngineer, giveAsChosen, oneMoreQuarter } from './moments';
-import { DELEGATE, HABIT_CAUSE, LINE_TUNING, ROUTINE_KINDS } from './tuning';
+import { LOW, addMoments, backupEngineer, giveAsChosen, oneMoreQuarter, recordAnswer } from './moments';
+import { DELEGATE, DO_IT_YOURSELF, HABIT_CAUSE, LINE_TUNING, ROUTINE_KINDS } from './tuning';
 import { EXPIRED, WORK_LABELS, arriveWork, consequence, intakeWaiting, tallyProgress, teamStretched } from './work';
 import type { LevelResult, LineState, Recap, StressCause, WeekResult } from './types';
+
+/**
+ * Ends the player's take-ons once someone off a breather has room, saying so, and drops those whose project is no longer
+ * active. Mutates `s`; returns what the recap says.
+ */
+// @spec LINE-WORK-033
+function endTakeOns(s: LineState, sim: SimState): string[] {
+  const active = new Set(teamProjects(s, sim));
+  const taken = (s.takenOn ?? []).filter((t) => active.has(t.projectId));
+  const resting = breatherOf(s, sim);
+  const roomy = teamEngineers(s, sim)
+    .filter((id) => id !== resting && band(sim.people[id]!.stress) < LINE_TUNING.strainedBand)
+    .sort((a, b) => sim.people[a]!.stress - sim.people[b]!.stress || (a < b ? -1 : 1))[0];
+  s.takenOn = roomy ? [] : taken;
+  return roomy ? taken.map((t) => `${nameOf(sim, roomy)} has room again, so ${sim.projects[t.projectId]!.name}'s ${WORK_LABELS[t.kind]}s go back to the team.`) : [];
+}
 
 /** Starts a week: work arrives, the period's goals are set if it is new, and the week's moments are made. */
 // @spec LINE-MOMENT-001, LINE-GOAL-001, LINE-HIRE-002, LINE-HABIT-004, LINE-HABIT-022
@@ -18,6 +34,7 @@ export function beginWeek(level: LineState, sim: SimState): LineState {
   s.habitNotes = fallBack(s, sim);
   if (s.habits.breather === MOST_STRESSED) s.autoBreather = breatherOf(s, sim);
   s.habitNotes.push(...freeRestedBreather(s, sim));
+  s.habitNotes.push(...endTakeOns(s, sim));
   arriveWork(s, sim);
   setGoals(s, sim);
   s.weekStart = {
@@ -189,6 +206,26 @@ function routineWork({ s, sim, effects, recap, signed }: WeekEnd) {
   s.routineWork = {};
 }
 
+// @spec LINE-WORK-032
+// Work the player took on for a project, done by them as doing it yourself is: no repeat stress, and no rest that week.
+function takenWork({ s, sim, week, effects, recap, signed }: WeekEnd) {
+  const done = new Map<string, number>();
+  for (const item of s.items.filter((i) => (s.takenWork ?? []).includes(i.id) && !signed.has(i.id))) {
+    effects.push(playerEffect('stress', Math.round(item.size * LINE_TUNING.work.selfStressPerSize), action(DO_IT_YOURSELF)));
+    recordAnswer(s, week, 'self');
+    s.energySpent += 1;
+    signed.add(item.id);
+    const key = `${item.kind} ${item.subject.id}`;
+    done.set(key, (done.get(key) ?? 0) + 1);
+  }
+  for (const [key, n] of done) {
+    const [kind, project] = key.split(' ') as [keyof typeof WORK_LABELS, string];
+    const label = WORK_LABELS[kind];
+    recap.habits.push(`You took ${plural(n, label)} on ${sim.projects[project]?.name ?? project} yourself, until someone has room.`);
+  }
+  s.takenWork = [];
+}
+
 // @spec LINE-HABIT-024
 // Work the habit gave to whoever had waited longest, given as the work moment's choice would give it.
 function waitedWork({ s, sim, effects, recap, signed }: WeekEnd) {
@@ -324,6 +361,7 @@ export function endWeek(level: LineState, sim: SimState): LevelResult<WeekResult
   routineNightPages(w);
   routineWork(w);
   waitedWork(w);
+  takenWork(w);
   playerPages(w);
   s.items = s.items.filter((i) => !w.signed.has(i.id));
   const habits = habitEffects(s, sim);
