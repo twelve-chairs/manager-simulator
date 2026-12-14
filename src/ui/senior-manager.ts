@@ -476,6 +476,14 @@ const PROMISE_KEEPS: Record<string, string> = {
   "stay:stability": "their team stays below strained",
 };
 
+/** What would make a stay promise hold, by the habit and setting the habits panel names. */
+const PROMISE_FIX: Record<string, (name: string) => string> = {
+  'stay:growth': (name) => `set Oversight of ${name} to “Coaching” under Your habits`,
+  'stay:autonomy': (name) => `set Oversight of ${name} to “Hands-off” under Your habits`,
+  'stay:recognition': () => 'set 1:1s with your managers to “Weekly” or “Fortnightly” under Your habits',
+  'stay:stability': (name) => `coach ${name} through their team's trouble, or step in`,
+};
+
 /** Said while the moves stand over the curve, so the player knows the exception is chosen with the settlement. */
 export const OVER_CURVE_NEXT = ' Settle over it, and choose here whether to argue for an exception or let the room trim to the curve.';
 /** The same when the room would not hold an exception. */
@@ -556,5 +564,6 @@ export const seniorManagerRenderer: LevelRenderer = {
   measureValue,
   measureLever: (id) => MEASURE_LEVERS[id],
   promiseKeeps: (kindId) => PROMISE_KEEPS[kindId],
+  promiseFix: (kindId, name) => PROMISE_FIX[kindId]?.(name),
   career,
 };

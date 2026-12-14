@@ -358,6 +358,14 @@ const PROMISE_KEEPS: Record<string, string> = {
   "stay:stability": "their group stays below strained",
 };
 
+/** What would make a stay promise hold, by the habit and setting the habits panel names. */
+const PROMISE_FIX: Record<string, string> = {
+  'stay:growth': 'set Where your time goes to “Your organization” or “Balanced” under Your habits',
+  'stay:autonomy': 'set Where your time goes to “Balanced” or “The room above” under Your habits',
+  'stay:recognition': 'set Staff meeting to “Weekly” under Your habits',
+  'stay:stability': 'coach their group through its trouble, or take the decision yourself',
+};
+
 const MEASURE_LEVERS: Record<string, string> = {
   betsLanded: "fund a bet on a group with room, and put heads behind it; a strained group carries one slowly, and a peer who trusts you speeds it",
   projectsOnTime: "groups deliver what they can carry; heads placed where the work is, and calm groups, speed it",
@@ -404,5 +412,6 @@ export const directorRenderer: LevelRenderer = {
   measureValue,
   measureLever: (id) => MEASURE_LEVERS[id],
   promiseKeeps: (kindId) => PROMISE_KEEPS[kindId],
+  promiseFix: (kindId) => PROMISE_FIX[kindId],
   career,
 };

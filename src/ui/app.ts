@@ -136,6 +136,8 @@ export interface LevelRenderer {
   measureValue(view: unknown, id: string, value: number): string | undefined;
   /** What keeps a kind of promise at this level (a stay conversation's, by the want it serves), for the recap's promise line. */
   promiseKeeps?(kindId: string): string | undefined;
+  /** For a stay promise that does not hold now: what would make it hold, by the habit and setting that serve it (UI-PROMISE-008). */
+  promiseFix?(kindId: string, name: string): string | undefined;
   /** What moves one of the level's measures, for the review to say beside a measure that held the rating back. */
   measureLever(id: string, view?: unknown): string | undefined;
   /** The level's lines of the career summary at the end of a run. */
@@ -556,7 +558,9 @@ function promisesPart(run: Run, renderer: LevelRenderer, view?: unknown): { part
     ...p.open.map((x) => {
       const keeps = renderer.promiseKeeps?.(x.kindId);
       // @spec UI-PROMISE-007
-      const not = keeps && holdsNow(view, x.personId, x.kindId) === false ? " Right now it doesn't." : '';
+      // @spec UI-PROMISE-008
+      const fix = renderer.promiseFix?.(x.kindId, x.name);
+      const not = keeps && holdsNow(view, x.personId, x.kindId) === false ? ` Right now it doesn't${fix ? `: to make it hold, ${fix}` : ''}.` : '';
       return h('li', { 'data-promise': 'open', 'data-person': x.personId }, `${x.name}: ${x.promise}, promised ${weeks(x.weeksAgo)} ago.${holdsWhile(keeps)}${not}`);
     }),
   ];

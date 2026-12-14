@@ -262,6 +262,14 @@ const PROMISE_KEEPS: Record<string, string> = {
   "stay:stability": "their division stays below strained",
 };
 
+/** What would make a stay promise hold, by the habit and setting the habits panel names. */
+const PROMISE_FIX: Record<string, string> = {
+  'stay:growth': 'set How you lead your directors to “Set direction and step back” under Your habits',
+  'stay:autonomy': 'set How you lead your directors to “Set direction and step back” under Your habits',
+  'stay:recognition': 'set Your first team to “Your function” under Your habits, or name their division at the all-hands',
+  'stay:stability': 'give their division more heads at planning, keep its people rather than lending them, or leave it out of the company priority',
+};
+
 const MEASURE_LEVERS: Record<string, string> = {
   prioritiesLanded: "carry the company priority: reviewing your directors' plans closely speeds it, and asking for more than you deliver is remembered",
   projectsOnTime: "divisions deliver what they can carry; a calm division carries more",
@@ -306,5 +314,6 @@ export const vpRenderer: LevelRenderer = {
   measureValue,
   measureLever: (id) => MEASURE_LEVERS[id],
   promiseKeeps: (kindId) => PROMISE_KEEPS[kindId],
+  promiseFix: (kindId) => PROMISE_FIX[kindId],
   career,
 };

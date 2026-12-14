@@ -317,7 +317,7 @@ describe('the VP’s week screen', () => {
     expect($$(root, '[data-panel=habits] [data-part=resting] li').map((x) => x.textContent)).toEqual([`${run.sim.people[id]!.name}: ${kind.promise}, while your function comes first, or your all-hands speaks to its work.`]);
   });
 
-  // @spec UI-PROMISE-007
+  // @spec UI-PROMISE-007, UI-PROMISE-008
   it('says when what keeps a promise does not hold right now, in the habits panel and the recap', () => {
     const at = (firstTeam: VpState['habits']['firstTeam']) => {
       const run = structuredClone(vp(4));
@@ -334,7 +334,7 @@ describe('the VP’s week screen', () => {
     };
     const off = at('leadership');
     expect(text(off.root, '[data-panel=habits] [data-part=resting] li')).toBe(`${off.who}: ${off.promise}, while your function comes first, or your all-hands speaks to its work; right now it doesn't.`);
-    expect(text(off.root, '[data-part=recap-promises] [data-promise=open]')).toMatch(/It holds while your function comes first, or your all-hands speaks to its work\. Right now it doesn't\.$/);
+    expect(text(off.root, '[data-part=recap-promises] [data-promise=open]')).toMatch(/It holds while your function comes first, or your all-hands speaks to its work\. Right now it doesn't: to make it hold, set Your first team to “Your function” under Your habits, or name their division at the all-hands\.$/);
     const on = at('function');
     expect(text(on.root, '[data-panel=habits] [data-part=resting] li')).toBe(`${on.who}: ${on.promise}, while your function comes first, or your all-hands speaks to its work.`);
     expect(text(on.root, '[data-part=recap-promises] [data-promise=open]')).not.toContain('Right now');

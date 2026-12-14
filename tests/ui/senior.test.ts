@@ -478,6 +478,14 @@ describe('calibration over the curve', () => {
 });
 
 describe('the senior manager renderer', () => {
+  // @spec UI-PROMISE-008
+  it('says what would make a stay promise hold, by the habit and setting that serve it', () => {
+    expect(seniorManagerRenderer.promiseFix?.('stay:growth', 'Ada')).toBe('set Oversight of Ada to “Coaching” under Your habits');
+    expect(seniorManagerRenderer.promiseFix?.('stay:autonomy', 'Ada')).toBe('set Oversight of Ada to “Hands-off” under Your habits');
+    expect(seniorManagerRenderer.promiseFix?.('stay:recognition', 'Ada')).toBe('set 1:1s with your managers to “Weekly” or “Fortnightly” under Your habits');
+    expect(seniorManagerRenderer.promiseFix?.('stay:stability', 'Ada')).toBe("coach Ada through their team's trouble, or step in");
+  });
+
   // @spec UI-WEEK-019
   it('shows a manager a choice added stress to, without moving their band, as a heavier week', () => {
     const run = senior(8);

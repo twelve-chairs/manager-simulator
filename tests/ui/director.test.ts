@@ -10,6 +10,16 @@ import { endWeeks, step, stubReview } from '../loop/fixtures';
 import { $, $$, CONTENT, click, makeApp, select, text } from './fixtures';
 import { askFacts, askHistory, lossTrendLine } from '../../src/ui/text';
 
+describe('director promises', () => {
+  // @spec UI-PROMISE-008
+  it('says what would make a stay promise hold, by the habit and setting that serve it', () => {
+    expect(directorRenderer.promiseFix?.('stay:growth', 'Kofi')).toBe('set Where your time goes to “Your organization” or “Balanced” under Your habits');
+    expect(directorRenderer.promiseFix?.('stay:autonomy', 'Kofi')).toBe('set Where your time goes to “Balanced” or “The room above” under Your habits');
+    expect(directorRenderer.promiseFix?.('stay:recognition', 'Kofi')).toBe('set Staff meeting to “Weekly” under Your habits');
+    expect(directorRenderer.promiseFix?.('stay:stability', 'Kofi')).toBe('coach their group through its trouble, or take the decision yourself');
+  });
+});
+
 describe('director chips', () => {
   // @spec UI-WEEK-019
   it('shows a senior manager a choice added stress to, without moving their band, as a heavier week', () => {
