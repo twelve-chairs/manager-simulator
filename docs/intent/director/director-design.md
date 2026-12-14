@@ -56,7 +56,7 @@ The level then converts the run: the player's teams are folded into one group le
 
 ### Usual answers
 
-The quarterly review takes a usual answer as the senior manager's recurring cards do (see the senior manager level's *Usual answers*), given at the quarter's end. A review whose choices change with the quarter (something in trouble, a group that earned credit) offers the usual answer only when it is on offer, and is the player's to answer otherwise.
+The quarterly review takes a usual answer as the senior manager's recurring cards do (see the senior manager level's *Usual answers*), given at the quarter's end. A review whose choices change with the quarter (something in trouble, a group that earned credit) offers the usual answer only when it is on offer, and is the player's to answer otherwise. A listening tour's friction ("What {group} told you") takes one the same way, on the same terms as the senior manager's skip-level: only while the player has not answered that friction before, so one that comes back because their answer did not hold is theirs again. Replacing the senior manager is never a usual answer: a person is not replaced by rule.
 
 ## How Senior Managers Shape Their Groups
 

@@ -142,6 +142,8 @@ export interface DirectorMoment {
   offers?: BetOffer[];
   /** A problem the listening tour surfaced: which one, so its answer knows whether it sits above the senior manager. */
   issue?: string;
+  /** A surfaced problem the player answered before that came back unsettled, so it is never answered as usual. */
+  cameBack?: boolean;
   /** A group in trouble: what is wrong, so its answers act on that. */
   trouble?: TroubleKind;
   /** A group in trouble again after coaching: the capable senior manager offered to pair with its own. */

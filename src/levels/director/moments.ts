@@ -223,6 +223,7 @@ function betsListeningAndTrouble(s: DirectorState, sim: SimState, asks: readonly
       groupId: x.groupId,
       personId: lead,
       issue: issue.key,
+      ...(again && before.answer !== 'heard' && { cameBack: true }),
       title: again && before.answer !== 'heard' ? `What ${group} told you again` : `What ${group} told you`,
       text: again && before.answer === 'heard'
         ? `On your listening tour, people in ${group} told you ${issue.text}. They first raised it in quarter ${quarterOf(s, { ...sim, week: before.week })}. ${name(sim, lead)} has had it since, and it isn't settled.`

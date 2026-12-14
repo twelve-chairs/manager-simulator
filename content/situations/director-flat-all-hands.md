@@ -27,7 +27,7 @@ choices:
         effects:
           - { type: value, target: player, field: stress, amount: -2 }
           - { type: value, target: lead, field: stress, amount: -2 }
-          - { type: value, target: lead, field: motivation, amount: -3 }
+          - { type: value, target: lead, field: motivation, amount: -3, historyNote: Sat through another all-hands of slides }
         aftermath: "The next all-hands has more slides, and takes you no time to prepare. Fewer people turn their cameras on."
         debrief: An efficient all-hands that nobody listens to costs an hour and teaches the organization to tune out.
   - id: cancel
@@ -36,7 +36,7 @@ choices:
       - id: cancelled
         effects:
           - { type: value, target: player, field: stress, amount: -3 }
-          - { type: value, target: lead, field: motivation, amount: -4 }
+          - { type: value, target: lead, field: motivation, amount: -4, historyNote: Saw the all-hands cancelled }
           - { type: value, target: player, field: reputation, amount: -2 }
         aftermath: "Nobody misses it at first, and you have the hour back. Then a rumour fills the gap."
         debrief: Cancelling the one meeting the whole organization shares leaves rumour to do its job.

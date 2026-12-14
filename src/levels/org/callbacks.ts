@@ -14,6 +14,23 @@ export interface Recalled {
  * a written situation, keyed by the memory's note.
  */
 export const UPPER_CALLBACKS: Readonly<Record<string, string>> = {
+  "Mentored an intern themselves": "{name} mentions the intern they mentored has started answering other people's questions.",
+  "Had an intern place for their team turned down": "{name} mentions another group's intern shipped something good.",
+  "Saw last summer's intern come back": "\"Our intern from last summer reviewed my code today,\" says {name}. \"Carefully.\"",
+  "Handed intern mentoring to an engineer": "{name} says the engineer who mentored the intern has started mentoring the new hires too.",
+  "Took an intern after turning one down": "{name} says the team got the hang of hosting an intern by August.",
+  "Mentored an intern themselves again": "{name} mentions, tiredly, that the interns still come to them first.",
+  "Lost the intern place their team had made work": "{name} mentions their old intern is doing well, in another group.",
+  "Had an intern place turned down again": "{name} no longer mentions interns when recruiting asks.",
+  "Sat through another all-hands of slides": "{name} says their group calls the all-hands \"the slides\".",
+  "Saw the all-hands cancelled": "{name} mentions a rumour their group heard. It started where the all-hands used to be.",
+  "Helped set up a rotation of groups at the all-hands": "\"Every group wants its turn at the all-hands now,\" says {name}.",
+  "Got a turn at the all-hands at last": "{name} says their group still talks about the demo they gave.",
+  "Helped restart the all-hands": "{name} says the all-hands is filling up again, slowly.",
+  "Watched you answer the rumour in the open": "{name} says their group stopped repeating the rumour after you answered it.",
+  "Sat in an all-hands of questions": "{name} mentions their group would rather show its work than watch you answer questions.",
+  "Kept carrying the all-hands demos": "{name} asks whether someone else could get the groups ready for the next all-hands.",
+  "Heard the all-hands is not coming back": "{name} mentions their group hears the organization's news last.",
   'Had you listen to their group around them': '{name} asks, carefully, whether you plan to talk to their group without them again.',
   'Shared a hard survey with their group and acted on it': '"They still bring up that we showed them the survey," says {name}. "And that something changed."',
   'Was shown the trade-off and chose': '{name} starts a request with what it would cost. They learned that from you.',

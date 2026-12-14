@@ -190,6 +190,27 @@ describe('the levels’ usual answers', () => {
     expect(offeredIds(directorLevel.view({ ...withReview, usual: twiceRunning('review', off) }, s), 'r1').some((id) => id.endsWith(FROM_NOW_ON))).toBe(false);
   });
 
+  // @spec SENIOR-USUAL-007, DIR-USUAL-002
+  it('the senior manager and the director offer one for a friction they are told, never for one that came back after their answer', () => {
+    const choices = [{ id: 'coach', label: 'Raise it with the manager and coach them through it' }, { id: 'stepIn', label: 'Fix it yourself' }, { id: 'letThem', label: 'Leave it with the manager' }];
+    const card = (cameBack: boolean) => ({ id: 't1', kind: 'surfaced', week: 0, day: 0, time: 'morning', status: 'open', title: 'What Search told you', text: 'Your engineers told you something.', choices, ...(cameBack && { cameBack: true }) });
+    const usual: UsualState = { streak: {}, usual: { surfaced: { choiceId: 'coach', words: 'Raise it with the manager and coach them through it' } }, cost: {} };
+    const sm = senior(3);
+    const dr = director(3);
+    for (const [lvl, l, s] of [[seniorManagerLevel, sm.level, sm.sim], [directorLevel, dr.level, dr.sim]] as const) {
+      const at = (cameBack: boolean, u: UsualState) => ({ ...l, moments: [card(cameBack)], usual: u }) as never;
+      // told for the first time: offered, and once usual, answered for the player
+      expect(offeredIds((lvl as CareerLevel<never>).view(at(false, twiceRunning('surfaced', 'coach')), s), 't1')).toContain(`coach${FROM_NOW_ON}`);
+      expect((lvl as CareerLevel<never>).moments(at(false, usual), s).map((m) => m.id)).not.toContain('t1');
+      // came back after the player's own answer: theirs again, and never offered as usual
+      expect(offeredIds((lvl as CareerLevel<never>).view(at(true, twiceRunning('surfaced', 'coach')), s), 't1').some((id) => id.endsWith(FROM_NOW_ON))).toBe(false);
+      expect((lvl as CareerLevel<never>).moments(at(true, usual), s).map((m) => m.id)).toContain('t1');
+    }
+    // the director never makes replacing a senior manager usual
+    const replace = { ...card(false), choices: [...choices, { id: 'replace', label: 'Replace them' }] };
+    expect(offeredIds(directorLevel.view({ ...dr.level, moments: [replace], usual: twiceRunning('surfaced', 'replace') } as never, dr.sim), 't1').some((id) => id.endsWith(FROM_NOW_ON))).toBe(false);
+  });
+
   // @spec VP-USUAL-002
   it('the VP offers one for the all-hands, and never gives it where the card does not offer that answer', () => {
     const { level: l, sim: s } = vp(3);

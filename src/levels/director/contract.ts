@@ -87,6 +87,15 @@ const DIRECTOR_CAUSES: Record<string, string> = {
 };
 
 export const directorLevel: CareerLevel<DirectorState> = withUsualAnswers(withCauses(directorQuarters, { units: (l) => l.groupIds, words: DIRECTOR_CAUSES, leader: 'director.drift', slips: true, farLateWeeks: DIRECTOR_TUNING.trouble.replanWeeks }), {
-  cards: { review: { name: 'The quarterly review' } },
-  offered: (level, sim, m) => (m.kind === 'review' ? reviewChoices(level, sim) : m.choices),
+  cards: {
+    review: { name: 'The quarterly review' },
+    // @spec DIR-USUAL-002
+    surfaced: { name: 'What a listening tour told you', answers: { coach: 'Coach them through it', decide: 'Take it on yourself' } },
+  },
+  // A friction that came back after the player's own answer did not hold is theirs again, and replacing someone is never done by rule.
+  offered(level, sim, m) {
+    if (m.kind === 'review') return reviewChoices(level, sim);
+    if (m.kind !== 'surfaced') return m.choices;
+    return level.moments.find((x) => x.id === m.id)?.cameBack ? [] : m.choices.filter((c) => c.id !== 'replace');
+  },
 });

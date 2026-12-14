@@ -6,6 +6,7 @@ import { createEngine, resolveChoice, selectSituations, type Situation } from '.
 import { realContent } from '../balance/harness';
 import { director } from '../levels/director/fixtures';
 import { engineers, projects } from '../levels/line-manager/fixtures';
+import { senior } from '../levels/senior-manager/fixtures';
 import { vp } from '../levels/vp/fixtures';
 
 /** A calm line manager's team at week 30, every project on track with time to spare. */
@@ -33,6 +34,10 @@ const CASES: { level: string; first: string; sim: () => SimState; skip?: string[
   { level: 'line-manager', first: 'calm-training', sim: calmTeam },
   // Approving it quietly is followed by the precedent it set instead.
   { level: 'line-manager', first: 'expense-outside-policy', sim: calmTeam, skip: ['approve-quietly'] },
+  { level: 'line-manager', first: 'calm-tool', sim: calmTeam },
+  { level: 'line-manager', first: 'calm-customer-visit', sim: calmTeam },
+  { level: 'senior-manager', first: 'senior-calm-intern', sim: () => ({ ...structuredClone(senior(2).sim), week: 30 }) },
+  { level: 'director', first: 'director-flat-all-hands', sim: () => ({ ...structuredClone(director(2).sim), week: 30 }) },
   { level: 'director', first: 'director-open-plan-move', sim: () => ({ ...structuredClone(director(2).sim), week: 30 }) },
   { level: 'director', first: 'director-staff-meeting-leak', sim: () => ({ ...structuredClone(director(2).sim), week: 30 }) },
   { level: 'vp', first: 'vp-keynote', sim: () => ({ ...structuredClone(vp(1).sim), week: 30 }) },
@@ -42,7 +47,7 @@ const people = (s: Situation, bindings: Record<string, string>, first: Situation
   s.roles.filter((r) => r.kind === 'person' && first.roles.some((f) => f.name === r.name && f.kind === 'person')).map((r) => [r.name, bindings[r.name]]);
 
 describe('small choices that come back', () => {
-  // @spec LINE-MOMENT-015, DIR-MOMENT-019, VP-MOMENT-009
+  // @spec LINE-MOMENT-015, SENIOR-MOMENT-043, DIR-MOMENT-019, VP-MOMENT-009
   it('follows each with a scene a quarter on, once, about the same people, whose every choice turns on what was chosen the first time', () => {
     const content = realContent();
     for (const c of CASES) {

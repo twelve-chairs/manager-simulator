@@ -99,6 +99,18 @@ export const CALLBACKS: Readonly<Record<string, string>> = {
   'Was given time to polish a tool they built': '{name} mentions their tool has had its first contribution from outside the team.',
   'Had a tool they built shared with their name on it': '"Someone in another office thanked me for the tool," says {name}. "By name."',
   'Was asked to keep to the roadmap after building a tool': "{name} uses their tool every day. They don't mention building another.",
+  "Set up their tool for another team": "\"The other team filed their first bug against my tool,\" says {name}. They sound pleased about it.",
+  "Got to dust off the tool they were asked to shelve": "{name} has started on the next tool. This time they show you the first sketch.",
+  "Saw another team pick up their tool": "{name} mentions, in passing, how many teams run their tool now.",
+  "Watched another team struggle with their tool": "{name} still winces when someone mentions the other team and the tool.",
+  "Saw their tool turned down a second time": "{name} hasn't built anything outside the roadmap since the tool. They say so when asked.",
+  "Heard their tool was kept to the team": "{name} notices the other team's version of the tool, and says nothing.",
+  "Was the customer's first call after their visit": "\"The customer sent me a photo of the screen without the sticky note,\" says {name}.",
+  "Took a customer call cold": "{name} asks whether they can go along next time sales visits a customer.",
+  "Got a customer's problem as a ticket": "{name} closes another vague ticket and wonders aloud what the customer meant.",
+  "Saw a customer they met turned into a ticket": "{name} mentions the customer from the visit. They never heard how the ticket ended.",
+  "Heard about the customer second-hand again": "{name} reads your customer notes, as they always do now, and asks no questions.",
+  "Watched you take a customer call they could have taken": "{name} mentions they knew that customer. You took the call anyway.",
   'Told finance what the course they chose had taught them': '{name} shows a newer engineer something from the course they picked.',
   'Had to tell finance the training budget went back': '{name} brings up the training budget that went back. "Half of it next year, finance said."',
   'Led a clean-up of the code': '"The code is easier to work in since the clean-up," says {name}. "Worth the slip."',
@@ -163,6 +175,9 @@ export const CALLBACKS: Readonly<Record<string, string>> = {
 
 /** Memories a person holds for the player: bringing one up raises their trust. */
 const HELD_FOR: ReadonlySet<string> = new Set([
+  "Set up their tool for another team",
+  "Got to dust off the tool they were asked to shelve",
+  "Was the customer's first call after their visit",
   'Handled a night page with you',
   'You backed them on a call with an angry customer',
   'Walked the team through their outage',
@@ -241,6 +256,11 @@ const HELD_FOR: ReadonlySet<string> = new Set([
 
 /** Memories a person holds against the player: bringing one up lowers their trust. */
 const HELD_AGAINST: ReadonlySet<string> = new Set([
+  "Saw their tool turned down a second time",
+  "Saw a customer they met turned into a ticket",
+  "Heard about the customer second-hand again",
+  "Watched you take a customer call they could have taken",
+  "Heard their tool was kept to the team",
   'Faced an angry customer alone',
   'Was asked to explain the outage alone',
   'Was rated down to make room for a colleague',

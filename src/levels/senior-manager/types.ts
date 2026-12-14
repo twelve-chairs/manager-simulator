@@ -111,6 +111,8 @@ export interface SeniorMoment {
   offer?: 'launch' | 'handover' | 'own';
   /** For a surfaced problem: which problem it is, so the answer can be recorded against it. */
   issue?: string;
+  /** For a surfaced problem: the player answered it before and it came back unsettled, so it is never answered as usual. */
+  cameBack?: boolean;
   /** For calibration: each team's proposal. */
   calibration?: CalibrationEntry[];
   /** For calibration: the most top ratings the group may hold. */

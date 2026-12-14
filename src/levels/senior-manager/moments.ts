@@ -315,6 +315,7 @@ function troubleDraft(s: SeniorState, sim: SimState, t: string, issue: { key: st
     kind: 'surfaced',
     teamId: t,
     issue: issue.key,
+    ...(again && before.answer !== 'heard' && { cameBack: true }),
     title: again && before.answer !== 'heard' ? `What ${name(sim, t)} told you again` : `What ${name(sim, t)} told you`,
     text: again && before.answer === 'heard'
       ? `${when}, ${name(sim, t)}'s engineers told you ${issue.text}.${listened ? ` They first raised it in month ${raised}.` : ''} ${manager} has had it since, and it isn't settled.`

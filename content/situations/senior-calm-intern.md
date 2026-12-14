@@ -35,7 +35,7 @@ choices:
     outcomes:
       - id: manager-mentored
         effects:
-          - { type: value, target: manager, field: stress, amount: 4 }
+          - { type: value, target: manager, field: stress, amount: 4, historyNote: Mentored an intern themselves }
           - { type: value, target: manager, field: motivation, amount: 2 }
           - { type: value, target: team, field: motivation, amount: 1 }
         aftermath: "The intern learns a lot from {manager}, who spends the summer a little more stretched than usual."
@@ -46,6 +46,7 @@ choices:
       - id: declined
         effects:
           - { type: value, target: team, field: motivation, amount: -1 }
+          - { type: value, target: manager, field: motivation, amount: 0, historyNote: Had an intern place for their team turned down }
         aftermath: "Another group takes the place. {team} ships on schedule, as it would have anyway."
         debrief: "Turning down a growth chance a calm team could afford keeps it focused and keeps its engineers from learning to teach."
 ---

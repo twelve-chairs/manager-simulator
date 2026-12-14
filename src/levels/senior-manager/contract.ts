@@ -146,15 +146,18 @@ const SENIOR_CAUSES: Record<string, string> = {
 };
 
 /** The senior manager level with usual answers for its recurring cards. */
-// @spec SENIOR-USUAL-001, SENIOR-USUAL-002, SENIOR-USUAL-006
+// @spec SENIOR-USUAL-001, SENIOR-USUAL-002, SENIOR-USUAL-006, SENIOR-USUAL-007
 export const seniorManagerLevel: CareerLevel<SeniorState> = withUsualAnswers(withCauses(seniorMonths, { units: (l) => l.teamIds, words: SENIOR_CAUSES, leader: 'senior.drift' }), {
   cards: {
     approval: { name: 'Approval requests' },
     calibrationPrep: { name: 'Ratings being drafted' },
     newWork: { name: 'New work for the group', answers: { give: 'Give it to the team with nothing on' } },
+    surfaced: { name: 'What a skip-level told you', answers: { coach: 'Raise it with the manager and coach them', stepIn: 'Fix it yourself', letThem: 'Leave it with the manager' } },
   },
   // Whether a strained team takes on more is the decision new work exists for: giving it to that team is never usual.
   offered(level, sim, moment) {
+    // A friction that came back after the player's own answer did not hold is the decision that card exists for.
+    if (level.moments.find((m) => m.id === moment.id)?.cameBack) return [];
     const teamId = level.moments.find((m) => m.id === moment.id)?.teamId;
     const stress = teamId ? sim.teams[teamId]?.aggregate?.stress : undefined;
     const strained = moment.kind === 'newWork' && stress !== undefined && band(stress) >= SENIOR_TUNING.strainedBand;

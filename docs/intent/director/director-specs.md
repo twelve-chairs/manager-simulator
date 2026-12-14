@@ -73,7 +73,7 @@ The bands a value is shown in are the line manager level's five bands of a 0–1
 - [x] **DIR-MOMENT-011**: When the player answers a problem the listening tour surfaced, the director level shall apply it as a group in trouble's answer, except that coaching the senior manager through a friction beyond what they can settle alone shall not ease the group's stress, still raising their skill as coaching does, and its reaction shall say the problem was not theirs to fix.
 - [x] **DIR-MOMENT-007**: The situation content tagged for the director level shall contain no effect that lowers an aggregate team's headcount.
 - [x] **DIR-MOMENT-012**: Each situation tagged for the director level shall be marked `once` or have a `cooldownWeeks` of at least 156, so that none comes twice in the level's three years.
-- [x] **DIR-MOMENT-019**: The director situations `director-open-plan-move` and `director-staff-meeting-leak` shall each have a follow-up, its id being that situation's id followed by `-later`, marked `once`, presented only once the first was answered and from 13 weeks after the first was presented, binding as its senior manager only one who remembers being in the first, and each of whose choices has an outcome that differs by which choice was made in the first.
+- [x] **DIR-MOMENT-019**: The director situations `director-open-plan-move`, `director-staff-meeting-leak` and `director-flat-all-hands` shall each have a follow-up, its id being that situation's id followed by `-later`, marked `once`, presented only once the first was answered and from 13 weeks after the first was presented, binding as its senior manager only one who remembers being in the first, and each of whose choices has an outcome that differs by which choice was made in the first.
 
 ## Headcount
 
@@ -121,6 +121,7 @@ The bands a value is shown in are the line manager level's five bands of a 0–1
 - [x] **DIR-QBR-003**: When the player leads with the wins, the director level shall raise the player's reputation by a tuned amount and record each project or bet in trouble as left out; when the next quarter ends with a left-out project or bet still in trouble or failed, it shall lower the executive's trust and the player's reputation by tuned amounts larger than telling it straight would have cost, and clear it.
 - [x] **DIR-QBR-004**: When the player promises more, the director level shall raise the player's reputation by a tuned amount multiply the stakes of every funded bet by a tuned factor, and record each project or bet in trouble as left out (DIR-QBR-003).
 - [x] **DIR-USUAL-001**: The director level shall keep usual answers for the quarterly review as the senior manager level does (SENIOR-USUAL-001 to SENIOR-USUAL-005), offering one only while the review offers that answer, and giving it at the quarter's end.
+- [x] **DIR-USUAL-002**: The director level shall keep usual answers for a listening tour's friction, the card "What {group} told you", as DIR-USUAL-001 does for the quarterly review, and shall neither answer with a usual answer, nor offer to make an answer usual, a friction the player answered before that came back unsettled; and shall never make replacing the senior manager a usual answer.
 
 ## Peers
 
