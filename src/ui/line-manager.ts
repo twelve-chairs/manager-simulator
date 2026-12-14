@@ -8,7 +8,8 @@ import { forecastAfter, peopleStrip, personChip, restlessSign, timelinesFor, pan
 import { moveBar } from './recap-art';
 import { face } from './faces';
 import { lateness, moveLine, quitLine, shareWord } from './text';
-import type { Chip, LevelRenderer, MomentDetails, ProjectShift, ScreenContext } from './app';
+import type { Chip, LevelRenderer, MomentDetails, PersonShift, ProjectShift, ScreenContext } from './app';
+import { nudgeChips } from './chips';
 
 /** Each habit's name, what it does, and its settings' labels; engineer-naming habits list the team after the first. */
 const HABITS: Record<HabitId, { label: string; what: string; options: Record<string, string> }> = {
@@ -170,7 +171,7 @@ function moment(ctx: ScreenContext, momentId: string): MomentDetails | undefined
 
 /** A chip per band that moved between two views, per person who left or joined, and per new memory note on someone with no band chip. */
 // @spec UI-WEEK-008, UI-WEEK-010
-function chips(before: unknown, after: unknown, rose: (personId: string) => boolean = () => false, shift: ProjectShift = () => 0): Chip[] {
+function chips(before: unknown, after: unknown, moved: PersonShift = () => 0, shift: ProjectShift = () => 0): Chip[] {
   const a = before as View;
   const b = after as View;
   const out: Chip[] = [];
@@ -186,8 +187,8 @@ function chips(before: unknown, after: unknown, rose: (personId: string) => bool
     }
     move(`person:${p.id}:motivation`, p.name, p.motivation, q.motivation, true, 'more motivated', 'less motivated');
     move(`person:${p.id}:stress`, p.name, p.stress, q.stress, false, 'more stressed', 'less stressed');
-    // A cost too small to move a band is still a cost, as the player's own energy spent is.
-    if (p.stress === q.stress && rose(p.id)) out.push({ key: `person:${p.id}:heavier`, text: `${p.name}: a heavier week`, tone: 'bad' });
+    // A change too small to move a band is still a change, as the player's own energy spent is.
+    nudgeChips('person', p, { stress: p.stress !== q.stress, motivation: p.motivation !== q.motivation }, moved, out);
     const banded = p.motivation !== q.motivation || p.stress !== q.stress;
     if (!banded && q.notes > p.notes && q.lastNote) out.push({ key: `person:${p.id}:note`, text: `${p.name}: ${q.lastNote}`, tone: 'neutral' });
   }

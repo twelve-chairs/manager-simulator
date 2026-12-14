@@ -1,8 +1,8 @@
 import { percentDone } from '../sim';
-import { headcountWords, moverInto } from './chips';
+import { headcountWords, moverInto, nudgeChips } from './chips';
 import { bandWord } from './bands';
 import { h, type Child } from './dom';
-import type { Chip, ScreenContext } from './app';
+import type { Chip, PersonShift, ScreenContext } from './app';
 import { promisesAt } from '../levels/promises';
 import { face } from './faces';
 import { icon } from './icons';
@@ -304,8 +304,8 @@ export const recapPart = (name: string, title: string, items: Child[]) => (items
 /** A recap line for a leader: their changes, then their notes. */
 export const leaderLine = (m: { name: string; changes: string[]; notes: string[] }) => [h('strong', {}, m.changes.length ? `${m.name}: ${m.changes.join(' and ')}.` : `${m.name}.`), m.notes.length ? ` ${m.notes.join('. ')}.` : ''];
 
-/** Chips for each leader whose motivation, stress or management skill moved a band. */
-export function leaderChips(a: LeaderCard[], b: LeaderCard[], prefix: string, rose: (personId: string) => boolean, out: Chip[]) {
+/** Chips for each leader whose motivation, stress or management skill moved a band, and for what moved below the bands. */
+export function leaderChips(a: LeaderCard[], b: LeaderCard[], prefix: string, moved: PersonShift, out: Chip[]) {
   const move = moverInto(out);
   const leads = new Map(b.map((m) => [m.id, m]));
   for (const m of a) {
@@ -313,7 +313,7 @@ export function leaderChips(a: LeaderCard[], b: LeaderCard[], prefix: string, ro
     if (!n) continue;
     move(`${prefix}:${m.id}:motivation`, m.name, m.motivation, n.motivation, true, 'more motivated', 'less motivated');
     move(`${prefix}:${m.id}:stress`, m.name, m.stress, n.stress, false, 'more stressed', 'less stressed');
-    if (m.stress === n.stress && rose(m.id)) out.push({ key: `${prefix}:${m.id}:heavier`, text: `${m.name}: a heavier week`, tone: 'bad' });
+    nudgeChips(prefix, m, { stress: m.stress !== n.stress, motivation: m.motivation !== n.motivation }, moved, out);
     move(`${prefix}:${m.id}:skill`, m.name, m.skill, n.skill, true, 'a better leader', 'a weaker leader');
   }
 }

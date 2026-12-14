@@ -483,9 +483,23 @@ describe('the senior manager renderer', () => {
     const run = senior(8);
     const view = seniorView(level(run), run.sim);
     const m = view.managers[0]!;
-    const chips = seniorManagerRenderer.chips(view, view, (id) => id === m.id);
+    const chips = seniorManagerRenderer.chips(view, view, (id, field) => (id === m.id && field === 'stress' ? 1 : 0));
     expect(chips).toContainEqual({ key: `manager:${m.id}:heavier`, text: `${m.name}: a heavier week`, tone: 'bad' });
-    expect(seniorManagerRenderer.chips(view, view, () => false).some((c) => c.key.endsWith(':heavier'))).toBe(false);
+    expect(seniorManagerRenderer.chips(view, view, () => 0).some((c) => c.key.endsWith(':heavier'))).toBe(false);
+  });
+
+  // @spec UI-WEEK-050, UI-WEEK-051, UI-WEEK-052
+  it('shows a manager a choice eased, motivated or won over, without moving their bands', () => {
+    const run = senior(8);
+    const view = seniorView(level(run), run.sim);
+    const m = view.managers[0]!;
+    const up = seniorManagerRenderer.chips(view, view, (id, field) => (id !== m.id ? 0 : field === 'stress' ? -1 : 1));
+    expect(up).toContainEqual({ key: `manager:${m.id}:lighter`, text: `${m.name}: a lighter week`, tone: 'good' });
+    expect(up).toContainEqual({ key: `manager:${m.id}:motivation-moved`, text: `${m.name}: a little more motivated`, tone: 'good' });
+    expect(up).toContainEqual({ key: `manager:${m.id}:trust`, text: `${m.name}: trusts you more`, tone: 'good' });
+    const down = seniorManagerRenderer.chips(view, view, (id, field) => (id === m.id && field !== 'stress' ? -1 : 0));
+    expect(down).toContainEqual({ key: `manager:${m.id}:motivation-moved`, text: `${m.name}: a little less motivated`, tone: 'bad' });
+    expect(down).toContainEqual({ key: `manager:${m.id}:trust`, text: `${m.name}: trusts you less`, tone: 'bad' });
   });
 
   // @spec UI-SENIOR-006

@@ -6,7 +6,7 @@ import { h, type Child } from './dom';
 import { SCHEDULE_WORDS, careerLines, dueWords, forecastAfter, habitControls as habitControlsOf, habitsPanel, promisesOnHabit, headcountChips, leaderCard, leaderChips, leaderLine, outsiderChip, peopleStrip, personChip, playerChips, plural, recapPart, sharedMeasureValue, stayChoices, timelinesFor, trustChips, trustLines, turnWords, unitCard, orgLastTurn, type Timelined, panelHead } from './org';
 import { championCard, fitLines, headcount } from './director';
 import { headsChangeLine, headsLostLine, heldBy, lossesAheadLine, lossTrendLine, quitLine, shareWord, slipLine, watchAhead, leaderName } from './text';
-import type { Chip, LevelRenderer, MomentDetails, ScreenContext } from './app';
+import type { Chip, LevelRenderer, MomentDetails, PersonShift, ScreenContext } from './app';
 
 /** The VP's How to play topics. */
 // @spec UI-VP-011
@@ -156,11 +156,11 @@ function moment(ctx: ScreenContext, momentId: string): MomentDetails | undefined
 
 /** A chip per band that moved, per change in a division's headcount, and for the company priority's schedule. */
 // @spec UI-VP-007
-function chips(before: unknown, after: unknown, rose: (personId: string) => boolean = () => false): Chip[] {
+function chips(before: unknown, after: unknown, moved: PersonShift = () => 0): Chip[] {
   const a = before as VpView;
   const b = after as VpView;
   const out: Chip[] = [];
-  leaderChips(a.directors, b.directors, 'dr', rose, out);
+  leaderChips(a.directors, b.directors, 'dr', moved, out);
   headcountChips(a.divisions, b.divisions, 'division', out);
   trustChips(a.leadership, b.leadership, out);
   const was = a.plan.priority;

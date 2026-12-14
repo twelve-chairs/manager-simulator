@@ -7,7 +7,7 @@ import { bandWord } from './bands';
 import { h, type Child } from './dom';
 import { askFacts, askHistory, headsChangeLine, headsLostLine, heldBy, lossesAheadLine, lossTrendLine, quitLine, shareWord, slipLine, watchAhead, leaderName } from './text';
 import { SCHEDULE_WORDS, careerLines, dueWords, forecastAfter, habitControls as habitControlsOf, habitsPanel, promisesOnHabit, headcountChips, leaderCard, leaderChips, leaderLine, outsiderChip, peopleStrip, personChip, playerChips, plural, recapPart, sharedMeasureValue, stayChoices, timelinesFor, trustChips, trustLines, turnWords, unitCard, orgLastTurn, panelHead } from './org';
-import type { Chip, LevelRenderer, MomentDetails, ScreenContext } from './app';
+import type { Chip, LevelRenderer, MomentDetails, PersonShift, ScreenContext } from './app';
 
 
 /** What crediting a group at the review did: its senior manager took it back, and how motivated the group is now. */
@@ -265,11 +265,11 @@ function betChips(a: DirectorView, b: DirectorView, out: Chip[]) {
 
 /** A chip per band that moved, per change in a group's headcount, and per bet whose schedule changed. */
 // @spec UI-DIR-010
-function chips(before: unknown, after: unknown, rose: (personId: string) => boolean = () => false): Chip[] {
+function chips(before: unknown, after: unknown, moved: PersonShift = () => 0): Chip[] {
   const a = before as DirectorView;
   const b = after as DirectorView;
   const out: Chip[] = [];
-  leaderChips(a.seniorManagers, b.seniorManagers, 'sm', rose, out);
+  leaderChips(a.seniorManagers, b.seniorManagers, 'sm', moved, out);
   headcountChips(a.groups, b.groups, 'group', out);
   trustChips(a.upward, b.upward, out);
   betChips(a, b, out);

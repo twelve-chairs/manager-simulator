@@ -705,6 +705,51 @@ describe('the scene', () => {
     expect(second.querySelector(`[data-chip="person:${who}:heavier"]`)).toBeNull();
   });
 
+  // @spec UI-WEEK-050, UI-WEEK-051, UI-WEEK-052
+  it('shows a person a choice eased, motivated or won over, or the reverse, without moving their bands', () => {
+    const effects = (sign: number) => (['stress', 'motivation', 'trust'] as const).map((field) => ({ type: 'value' as const, target: 'engineer', field, amount: (field === 'stress' ? -sign : sign) * 3 }));
+    const kindness = sit({
+      id: 'kindness',
+      priority: 'urgent',
+      choices: [
+        { id: 'kind', label: 'Back {engineer}', outcomes: [{ id: 'backed', effects: effects(1), aftermath: 'You back them.', debrief: 'Backing helps.' }] },
+        { id: 'harsh', label: 'Overrule {engineer}', outcomes: [{ id: 'overruled', effects: effects(-1), aftermath: 'You overrule them.', debrief: 'Overruling costs.' }] },
+      ],
+    });
+    const content = [kindness];
+    const at = (value: number, choice: string) => {
+      const r = structuredClone(waitUntil(newRun(1, content, DEPS), 'situation', DEPS, content));
+      for (const p of Object.values(r.sim.people)) Object.assign(p, { stress: value, motivation: value, trust: value });
+      const { root, app } = makeApp({ run: r, content });
+      click(root, `[data-scene] [data-choice="${choice}"]`);
+      const state = app.state();
+      const after = state.screen === 'run' ? state.run.sim.people : {};
+      const who = Object.keys(after).find((id) => after[id]!.trust !== value)!;
+      return { root, who, name: r.sim.people[who]!.name };
+    };
+    const chip = (root: ParentNode, key: string) => root.querySelector<HTMLElement>(`[data-scene] [data-chip="${key}"]`);
+    const kind = at(50, 'kind');
+    expect(chip(kind.root, `person:${kind.who}:lighter`)?.textContent).toBe(`${kind.name}: a lighter week`);
+    expect(chip(kind.root, `person:${kind.who}:lighter`)?.dataset.tone).toBe('good');
+    expect(chip(kind.root, `person:${kind.who}:motivation-moved`)?.textContent).toBe(`${kind.name}: a little more motivated`);
+    expect(chip(kind.root, `person:${kind.who}:motivation-moved`)?.dataset.tone).toBe('good');
+    expect(chip(kind.root, `person:${kind.who}:trust`)?.textContent).toBe(`${kind.name}: trusts you more`);
+    expect(chip(kind.root, `person:${kind.who}:trust`)?.dataset.tone).toBe('good');
+    const harsh = at(50, 'harsh');
+    expect(chip(harsh.root, `person:${harsh.who}:heavier`)?.textContent).toBe(`${harsh.name}: a heavier week`);
+    expect(chip(harsh.root, `person:${harsh.who}:motivation-moved`)?.textContent).toBe(`${harsh.name}: a little less motivated`);
+    expect(chip(harsh.root, `person:${harsh.who}:motivation-moved`)?.dataset.tone).toBe('bad');
+    expect(chip(harsh.root, `person:${harsh.who}:trust`)?.textContent).toBe(`${harsh.name}: trusts you less`);
+    expect(chip(harsh.root, `person:${harsh.who}:trust`)?.dataset.tone).toBe('bad');
+    // a band that moves says so in its own chip, and only there
+    const edge = at(41, 'kind');
+    expect(chip(edge.root, `person:${edge.who}:stress`)).not.toBeNull();
+    expect(chip(edge.root, `person:${edge.who}:lighter`)).toBeNull();
+    const top = at(59, 'kind');
+    expect(chip(top.root, `person:${top.who}:motivation`)).not.toBeNull();
+    expect(chip(top.root, `person:${top.who}:motivation-moved`)).toBeNull();
+  });
+
   // @spec UI-WEEK-044
   it('shows standing spent or gained, with the band it is still in, when a choice moves no reputation band', () => {
     const costly = sit({

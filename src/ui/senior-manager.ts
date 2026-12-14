@@ -2,7 +2,7 @@ import { draftObject } from './drafts';
 import { dueWords, peopleStrip, personChip, projectLine, promisesOnHabit, restingPromises, restlessSign, stayChoices, timelinesFor, turnWords, usualAnswers, panelHead } from './org';
 import { face } from './faces';
 import { icon, pips } from './icons';
-import { headcountWords, moverInto } from './chips';
+import { headcountWords, moverInto, nudgeChips } from './chips';
 import { SENIOR_TUNING, headsLostLastMonth, quitLastMonth, shippedLastMonth, type CalibrationEntry, type ManagerView, type SeniorRecap, type SeniorState, type SeniorView } from '../levels/senior-manager';
 import type { Run } from '../loop';
 import { RATINGS, type Rating } from '../sim';
@@ -15,7 +15,7 @@ function sourceOf(t: SeniorView['teams'][number], managers: ReadonlyMap<string, 
   if (t.truth) return 'as you saw it';
   return t.managerId ? `as ${managers.get(t.managerId)?.name ?? 'their manager'} tells it` : 'as you hear it';
 }
-import type { Chip, LevelRenderer, MomentDetails, ScreenContext } from './app';
+import type { Chip, LevelRenderer, MomentDetails, PersonShift, ScreenContext } from './app';
 
 /** The senior manager's How to play topics. */
 // @spec UI-HELP-001
@@ -360,7 +360,7 @@ function moment(ctx: ScreenContext, momentId: string): MomentDetails | undefined
   return { title: m.title, text: m.text, choices: m.choices.map((c) => ({ ...c, note: note(manager) })) };
 }
 
-function managerChips(a: SeniorView, b: SeniorView, rose: (personId: string) => boolean, out: Chip[]) {
+function managerChips(a: SeniorView, b: SeniorView, moved: PersonShift, out: Chip[]) {
   const move = moverInto(out);
   const managers = new Map(b.managers.map((m) => [m.id, m]));
   for (const m of a.managers) {
@@ -368,7 +368,7 @@ function managerChips(a: SeniorView, b: SeniorView, rose: (personId: string) => 
     if (!n) continue;
     move(`manager:${m.id}:motivation`, m.name, m.motivation, n.motivation, true, 'more motivated', 'less motivated');
     move(`manager:${m.id}:stress`, m.name, m.stress, n.stress, false, 'more stressed', 'less stressed');
-    if (m.stress === n.stress && rose(m.id)) out.push({ key: `manager:${m.id}:heavier`, text: `${m.name}: a heavier week`, tone: 'bad' });
+    nudgeChips('manager', m, { stress: m.stress !== n.stress, motivation: m.motivation !== n.motivation }, moved, out);
     move(`manager:${m.id}:skill`, m.name, m.skill, n.skill, true, 'a better manager', 'a weaker manager');
   }
 }
@@ -388,11 +388,11 @@ function teamChips(a: SeniorView, b: SeniorView, out: Chip[]) {
 
 /** A chip per band that moved for a manager, a team as shown, or the player, and per change in a team's headcount. */
 // @spec UI-SENIOR-007
-function chips(before: unknown, after: unknown, rose: (personId: string) => boolean = () => false): Chip[] {
+function chips(before: unknown, after: unknown, moved: PersonShift = () => 0): Chip[] {
   const a = before as SeniorView;
   const b = after as SeniorView;
   const out: Chip[] = [];
-  managerChips(a, b, rose, out);
+  managerChips(a, b, moved, out);
   teamChips(a, b, out);
   const move = moverInto(out);
   move('player:energy', 'You', a.player.energy, b.player.energy, true, 'more energy', 'less energy');

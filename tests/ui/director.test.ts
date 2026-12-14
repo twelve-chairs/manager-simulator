@@ -14,8 +14,17 @@ describe('director chips', () => {
   // @spec UI-WEEK-019
   it('shows a senior manager a choice added stress to, without moving their band, as a heavier week', () => {
     const view = { seniorManagers: [{ id: 'sm1', name: 'Kofi Mensah', motivation: 2, stress: 2, skill: 2 }], groups: [], upward: [], bets: [], player: { energy: 3, reputation: 3 } };
-    const chips = directorRenderer.chips(view, view, (id) => id === 'sm1');
+    const chips = directorRenderer.chips(view, view, (id, field) => (id === 'sm1' && field === 'stress' ? 1 : 0));
     expect(chips).toContainEqual({ key: 'sm:sm1:heavier', text: 'Kofi Mensah: a heavier week', tone: 'bad' });
+  });
+
+  // @spec UI-WEEK-050, UI-WEEK-051, UI-WEEK-052
+  it('shows a senior manager a choice eased, motivated or won over, without moving their bands', () => {
+    const view = { seniorManagers: [{ id: 'sm1', name: 'Kofi Mensah', motivation: 2, stress: 2, skill: 2 }], groups: [], upward: [], bets: [], player: { energy: 3, reputation: 3 } };
+    const chips = directorRenderer.chips(view, view, (id, field) => (id !== 'sm1' ? 0 : field === 'stress' ? -1 : 1));
+    expect(chips).toContainEqual({ key: 'sm:sm1:lighter', text: 'Kofi Mensah: a lighter week', tone: 'good' });
+    expect(chips).toContainEqual({ key: 'sm:sm1:motivation-moved', text: 'Kofi Mensah: a little more motivated', tone: 'good' });
+    expect(chips).toContainEqual({ key: 'sm:sm1:trust', text: 'Kofi Mensah: trusts you more', tone: 'good' });
   });
 });
 
