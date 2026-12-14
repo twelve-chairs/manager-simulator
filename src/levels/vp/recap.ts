@@ -25,7 +25,6 @@ export interface VpRecap {
     /** Heads who joined or left, apart from cuts. */
     heads: { divisionId: string; name: string; change: number }[];
     cut: number;
-    priority: string[];
     /** What peers did about what they owed. */
     peers?: string[];
     /** What the CEO made of promises they heard of. */
@@ -73,9 +72,6 @@ export function quarterRecap(level: VpState, sim: SimState, start: VpQuarterStar
     const change = was === undefined ? 0 : g.headcount - was + cutBy(g.id);
     return change !== 0 ? [{ divisionId: g.id, name: g.name, change }] : [];
   });
-  // What landed or failed is told once the quarter has played (VP-RECAP-009).
-  const late = view.plan.priority?.schedule === 'onSchedule' ? null : view.plan.priority;
-  const priority = late ? [`${late.name}${late.lead ? `, which ${late.lead} leads,` : ''} is ${late.schedule === 'overdue' ? 'overdue' : 'behind'}`] : [];
   const leadership = view.leadership.flatMap((u) => {
     const was = start.trust[u.id];
     if (was === undefined || was === u.trust) return [];
@@ -88,5 +84,5 @@ export function quarterRecap(level: VpState, sim: SimState, start: VpQuarterStar
   // @spec VP-RECAP-006
   const quarter = Math.round((sim.week - level.startWeek) / T.weeksPerQuarter);
   const first = quarter % T.formerEveryQuarters === 0 ? firstTeamLine(sim, level.firstTeam, quarter / T.formerEveryQuarters, sim.week - T.formerEveryQuarters * T.weeksPerQuarter) : undefined;
-  return { changes: { directors, survey, heads, cut, priority, leadership, lossesAhead: lossesAhead(sim, level.divisionIds, T.weeksPerQuarter), ...(hands && { hands }), ...(level.promisesTold?.length && { promises: level.promisesTold }), ...(level.peersTold?.length && { peers: level.peersTold }), ...(first && { firstTeam: first.line }) }, routine: { habits } };
+  return { changes: { directors, survey, heads, cut, leadership, lossesAhead: lossesAhead(sim, level.divisionIds, T.weeksPerQuarter), ...(hands && { hands }), ...(level.promisesTold?.length && { promises: level.promisesTold }), ...(level.peersTold?.length && { peers: level.peersTold }), ...(first && { firstTeam: first.line }) }, routine: { habits } };
 }

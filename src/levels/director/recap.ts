@@ -70,10 +70,8 @@ export function quarterRecap(level: DirectorState, sim: SimState, start: Quarter
     return change !== 0 ? [{ groupId: g.id, name: g.name, change }] : [];
   });
   const reorganized = moves.map((m) => ({ from: m.fromName, to: m.toName, count: m.count, kind: m.kind }));
-  const bets = [
-    ...level.betResults.filter((r) => r.week >= start.week).map((r) => `${sim.projects[r.projectId]?.name ?? 'A bet'} ${r.landed ? 'landed' : r.late ? 'shipped too late to land' : 'failed'}${r.leadId && sim.people[r.leadId] ? ` under ${sim.people[r.leadId]!.name}` : ''}`),
-    ...view.bets.filter((b) => b.schedule !== 'onSchedule').map((b) => `${b.name}${b.lead ? `, which ${b.lead} leads,` : ''} is ${b.schedule === 'overdue' ? 'overdue' : 'behind'}`),
-  ];
+  // What is behind is asked after the quarter has played (DIR-RECAP-021).
+  const bets = level.betResults.filter((r) => r.week >= start.week).map((r) => `${sim.projects[r.projectId]?.name ?? 'A bet'} ${r.landed ? 'landed' : r.late ? 'shipped too late to land' : 'failed'}${r.leadId && sim.people[r.leadId] ? ` under ${sim.people[r.leadId]!.name}` : ''}`);
   const upward = view.upward.flatMap((u) => {
     const was = start.trust[u.id];
     if (was === undefined || was === u.trust) return [];
@@ -97,3 +95,13 @@ export function quarterRecap(level: DirectorState, sim: SimState, start: Quarter
   return { changes: { seniorManagers, survey, heads, moved: reorganized, bets, upward, ...(first && { firstTeam: first.line }), ...(credited && { credited }), lossesAhead: lossesAhead(sim, level.groupIds, T.weeksPerQuarter), ...(level.promisesTold?.length && { promises: level.promisesTold }), ...(level.heard?.length && { heard: level.heard }) }, routine: { habits } };
 }
 
+/**
+ * The bets behind or overdue as the quarter's advance left them, asked after it: told as the quarter ended, before it
+ * was played, a bet that caught up or finished read as behind beside its own card.
+ */
+// @spec DIR-RECAP-021
+export function betsBehind(level: DirectorState, sim: SimState): string[] {
+  return directorView(level, sim)
+    .bets.filter((b) => !b.done && b.schedule !== 'onSchedule')
+    .map((b) => `${b.name}${b.lead ? `, which ${b.lead} leads,` : ''} is ${b.schedule === 'overdue' ? 'overdue' : 'behind'}`);
+}

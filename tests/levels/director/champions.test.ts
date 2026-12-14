@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DIRECTOR_TUNING as T, beginQuarter, chooseDirector, directorView, endQuarter, headsLostLastQuarter, leaderOf, type BetOffer, type DirectorState } from '../../../src/levels/director';
+import { DIRECTOR_TUNING as T, beginQuarter, betsBehind, chooseDirector, directorView, endQuarter, headsLostLastQuarter, leaderOf, type BetOffer, type DirectorState } from '../../../src/levels/director';
 import { carryable, championVoice, claimed, drawChampions, leadership } from '../../../src/levels/director/champions';
 import { leaverVoice, namedLeavers } from '../../../src/levels/director/asks';
 import { PERSONALITIES } from '../../../src/personalities';
@@ -185,6 +185,22 @@ describe('giving a bet to someone', () => {
     expect(tardy.level.betResults.at(-1)).toMatchObject({ landed: false, late: true });
     expect(tardy.sim.people[me]!.history.some((h) => h.note === 'Led Atlas, and it shipped too late')).toBe(true);
     expect(tardy.recap.changes.bets).toContain(`Atlas shipped too late to land under ${c.sim.people[me]!.name}`);
+  });
+
+  // @spec DIR-RECAP-021
+  it('says a bet is behind as the quarter left it, never one done and waiting to land, and not at the quarter’s end', () => {
+    const funded = answer(card(), 0);
+    const id = funded.level.bets[0]!.projectId;
+    const late = structuredClone(funded.sim);
+    late.week = late.projects[id]!.deadlineWeek - 1;
+    late.projects[id]!.progress = 0;
+    const lead = directorView(funded.level, late).bets[0]!.lead;
+    expect(betsBehind(funded.level, late)).toEqual([`Atlas${lead ? `, which ${lead} leads,` : ''} is behind`]);
+    const done = structuredClone(late);
+    done.projects[id]!.status = 'completed';
+    expect(betsBehind(funded.level, done)).toEqual([]);
+    const ended = ok(endQuarter({ ...funded.level, moments: [] }, late));
+    expect(ended.recap.changes.bets.some((b) => b.includes('is behind') || b.includes('is overdue'))).toBe(false);
   });
 });
 

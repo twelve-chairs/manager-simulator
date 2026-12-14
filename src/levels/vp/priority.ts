@@ -4,6 +4,7 @@ import { quarterOf } from './core';
 import { priorityOutcome } from './leads';
 import { VP_TUNING as T } from './tuning';
 import type { VpState } from './types';
+import { vpView } from './view';
 
 const value = (kind: 'person', id: string, field: string, amount: number, ruleId: string): Effect => ({ type: 'value', target: { kind, id }, field, amount, cause: rule(ruleId) });
 const reputation = (amount: number, ruleId: string): Effect => ({ type: 'value', target: { kind: 'player' }, field: 'reputation', amount, cause: rule(ruleId) });
@@ -61,4 +62,16 @@ export function priorityLastQuarter(s: VpState, sim: SimState): string[] {
       const lead = r.leadId ? sim.people[r.leadId] : undefined;
       return `${sim.projects[r.projectId]?.name ?? 'The company priority'} ${what}${lead ? ` under ${lead.name}` : ''}: your standing and your CEO’s trust ${r.landed ? 'rise' : 'fall'}`;
     });
+}
+
+/**
+ * The company priority behind or overdue as the quarter's advance left it, unless it came out this quarter: told as the
+ * quarter ended, before it was played, a priority that caught up or finished read as behind beside its own card.
+ */
+// @spec VP-RECAP-017
+export function priorityBehind(s: VpState, sim: SimState): string[] {
+  if (priorityLastQuarter(s, sim).length) return [];
+  const p = vpView(s, sim).plan.priority;
+  if (!p || p.schedule === 'onSchedule' || sim.projects[p.projectId]?.status === 'completed') return [];
+  return [`${p.name}${p.lead ? `, which ${p.lead} leads,` : ''} is ${p.schedule === 'overdue' ? 'overdue' : 'behind'}`];
 }

@@ -1,5 +1,5 @@
 import { percentDone } from '../sim';
-import { headsLostLastQuarter, lossTrendLastQuarter, priorityLastQuarter, quitLastQuarter, vpPromisesSettled, type VpRecap, type VpState, type VpView } from '../levels/vp';
+import { headsLostLastQuarter, lossTrendLastQuarter, priorityBehind, priorityLastQuarter, quitLastQuarter, vpPromisesSettled, type VpRecap, type VpState, type VpView } from '../levels/vp';
 import type { Run } from '../loop';
 import { bandWord } from './bands';
 import { h, type Child } from './dom';
@@ -204,8 +204,8 @@ function recap(run: Run, value: unknown): { changes: Child; routine: Child } {
   const trend = lossTrendLastQuarter(run.level as VpState, run.sim);
   const said = handsLines(c.hands);
   const results = priorityLastQuarter(run.level as VpState, run.sim);
-  // Settled, it is no longer merely behind.
-  const priority = results.length ? results : c.priority;
+  // @spec VP-RECAP-017: settled, it is no longer merely behind
+  const priority = results.length ? results : priorityBehind(run.level as VpState, run.sim);
   const promises = [...vpPromisesSettled(run.level as VpState, run.sim).map((p) => p.text), ...(c.promises ?? [])];
   const slipped = c.slipped ?? [];
   const quiet = !(c.firstTeam || c.recalled || said.length || trend.length || c.directors.length || c.survey || c.heads.length || c.cut || quits.length || lost.length || priority.length || c.leadership.length || ahead.length || promises.length || c.peers?.length || slipped.length);

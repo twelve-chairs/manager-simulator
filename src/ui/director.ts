@@ -1,6 +1,6 @@
 import { percentDone } from '../sim';
 import { draftObject } from './drafts';
-import { type AskView, DIRECTOR_TUNING, headsLostLastQuarter, lossTrendLastQuarter, promisesSettled, quitLastQuarter, type DirectorRecap, type DirectorState, type BetFit, type DirectorView } from '../levels/director';
+import { type AskView, DIRECTOR_TUNING, betsBehind, headsLostLastQuarter, lossTrendLastQuarter, promisesSettled, quitLastQuarter, type DirectorRecap, type DirectorState, type BetFit, type DirectorView } from '../levels/director';
 import type { Run } from '../loop';
 import { band } from '../levels/line-manager';
 import { bandWord } from './bands';
@@ -298,10 +298,12 @@ function recap(run: Run, value: unknown): { changes: Child; routine: Child } {
   // @spec UI-QUIT-008: the one line ahead, which the shell puts last
   const watch = watchAhead(ahead, { motivation: "Time with your organization lifts a group's motivation, and a stronger senior manager keeps it there.", stress: 'Coaching or taking the decision on a group in trouble eases its strain, and new heads add to it for a quarter.' });
   const trend = lossTrendLastQuarter(run.level as DirectorState, run.sim);
+  // @spec DIR-RECAP-021
+  const bets = [...c.bets, ...betsBehind(run.level as DirectorState, run.sim)];
   const heard = c.heard ?? [];
   const promises = [...promisesSettled(run.level as DirectorState, run.sim).map((p) => p.text), ...(c.promises ?? [])];
   const slipped = c.slipped ?? [];
-  const quiet = !(c.firstTeam || c.recalled || trend.length || c.seniorManagers.length || c.survey || c.heads.length || moved.length || quits.length || lost.length || c.bets.length || c.upward.length || ahead.length || heard.length || promises.length || slipped.length);
+  const quiet = !(c.firstTeam || c.recalled || trend.length || c.seniorManagers.length || c.survey || c.heads.length || moved.length || quits.length || lost.length || bets.length || c.upward.length || ahead.length || heard.length || promises.length || slipped.length);
   return {
     changes: [
       quiet ? h('p', { 'data-part': 'recap-quiet', class: 'quiet' }, 'A quiet quarter.') : null,
@@ -323,7 +325,7 @@ function recap(run: Run, value: unknown): { changes: Child; routine: Child } {
       // @spec UI-DIR-022
       part('recap-promises', 'Promises made for heads', promises.map((line) => h('li', {}, line))),
       part('recap-moved', 'Reorganized', moved.map((m) => h('li', {}, m.kind === 'split' ? `${m.from} split: ${m.count} moved to ${m.to}.` : `${m.from} merged into ${m.to}: ${m.count} moved.`))),
-      part('recap-bets', 'Bets', c.bets.map((line) => h('li', {}, `${line}.`))),
+      part('recap-bets', 'Bets', bets.map((line) => h('li', {}, `${line}.`))),
       // @spec UI-DIR-026
       part('recap-slipped', 'What slipped', slipped.map((x) => h('li', { 'data-group': x.unitId, 'data-project': x.projectId }, slipLine(x)))),
       // @spec UI-DIR-028

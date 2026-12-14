@@ -387,18 +387,17 @@ describe('the VP’s moments', () => {
     expect(scene(root)).toBe('recap');
     expect(text(root, '[data-part=recap-whole-week] summary')).toBe('The whole quarter');
     const r = vp(6);
-    const changes = { directors: [], survey: null, heads: [], cut: 7, priority: ['Atlas landed'], leadership: [] };
+    const changes = { directors: [], survey: null, heads: [], cut: 7, leadership: [] };
     const shown = vpRenderer.recap(r, { changes, routine: { habits: [], goals: [] } });
     const box = document.createElement('div');
     for (const c of [shown.changes].flat(3)) if (c instanceof Node) box.append(c);
     expect(text(box, '[data-part=recap-cut] li')).toBe('7 heads cut.');
-    expect(text(box, '[data-part=recap-priority] li')).toBe('Atlas landed.');
-    // a result from the quarter just played stands in place of what the quarter's end said of it
+    // the priority's result is the quarter just played's, asked after the advance (VP-RECAP-009, VP-RECAP-017)
     const settled = structuredClone(r);
     const pid = Object.keys(settled.sim.projects)[0]!;
     (settled.level as VpState).priorityResults = [{ week: settled.sim.week - T.weeksPerQuarter, projectId: pid, landed: true }];
     const told = document.createElement('div');
-    for (const c of [vpRenderer.recap(settled, { changes: { ...changes, priority: ['Atlas is behind'] }, routine: { habits: [], goals: [] } }).changes].flat(3)) if (c instanceof Node) told.append(c);
+    for (const c of [vpRenderer.recap(settled, { changes, routine: { habits: [], goals: [] } }).changes].flat(3)) if (c instanceof Node) told.append(c);
     expect($$(told, '[data-part=recap-priority] li').map((x) => x.textContent)).toEqual([`${settled.sim.projects[pid]!.name} landed: your standing and your CEO’s trust rise.`]);
     // a division that lost people, by name, with how many you'd have kept
     const d = (r.level as VpState).divisionIds[0]!;

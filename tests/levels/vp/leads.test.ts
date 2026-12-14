@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { takeOver as directorTakeOver } from '../../../src/levels/director';
-import { VP_TUNING as T, afterAdvanceVp, priorityLastQuarter, beginQuarter, chooseVp, endQuarter, makeCut, takeOver, vpPromisesSettled, vpView, type VpMoment, type VpState } from '../../../src/levels/vp';
+import { VP_TUNING as T, afterAdvanceVp, priorityBehind, priorityLastQuarter, beginQuarter, chooseVp, endQuarter, makeCut, takeOver, vpPromisesSettled, vpView, type VpMoment, type VpState } from '../../../src/levels/vp';
 import { arrivals, backYear, cutVoices, drawLead, givenUp, priorityFit, priorityPace } from '../../../src/levels/vp/leads';
 import type { Ask, HeadPromise } from '../../../src/levels/director';
 import { leaderOf } from '../../../src/levels/org';
@@ -222,6 +222,25 @@ describe('who leads the company priority', () => {
     const shown = vpView({ ...c.level, priorityResults: failed.level.priorityResults }, failed.sim).moments[0]!.champion!;
     expect(shown.led).toMatchObject({ landed: 0, of: 1, last: { name: 'Atlas', landed: false } });
     expect(vpView(r.level, r.sim).plan.priority!.lead).toBe(who);
+  });
+
+  // @spec VP-RECAP-017
+  it('says the priority is behind as the quarter left it, unless it is done or came out this quarter, and not at the quarter’s end', () => {
+    const c = card();
+    const [me] = c.leads as [string];
+    const r = ok(chooseVp(c.level, c.sim, 'm', `one:${c.level.divisionIds[0]}`));
+    const id = r.level.priority!.projectId;
+    const late = structuredClone(r.sim);
+    late.week = late.projects[id]!.deadlineWeek - 1;
+    late.projects[id]!.progress = 0;
+    expect(priorityBehind(r.level, late)).toEqual([`Atlas, which ${c.sim.people[me]!.name} leads, is behind`]);
+    const done = structuredClone(late);
+    done.projects[id]!.status = 'completed';
+    expect(priorityBehind(r.level, done)).toEqual([]);
+    const settled = { ...r.level, priorityResults: [{ week: late.week - T.weeksPerQuarter, projectId: id, landed: false }] };
+    expect(priorityBehind(settled, late)).toEqual([]);
+    const ended = ok(endQuarter({ ...r.level, moments: [] }, late));
+    expect(JSON.stringify(ended.recap)).not.toMatch(/is behind|is overdue/);
   });
 });
 

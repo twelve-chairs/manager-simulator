@@ -9,7 +9,7 @@ export { DIRECTOR_LEVEL, afterAdvanceDirector, assessDirector, directorScorecard
 export { endQuarter, setDirectorHabit } from './quarter';
 export { DIRECTOR_ISSUES, beginQuarter, chooseDirector, headcountGiven } from './moments';
 export { goalStatus, setGoals } from './goals';
-export { quarterRecap, type DirectorRecap } from './recap';
+export { betsBehind, quarterRecap, type DirectorRecap } from './recap';
 export { directorLevel } from './contract';
 export { askBias, drawAsks, hearPromises, nextLine, promiseWords, promisesSettled, settlePromises, standing } from './asks';
 export { championVoice, claimed } from './champions';
