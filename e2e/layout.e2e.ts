@@ -235,7 +235,7 @@ test('the review screen sits on a card over the dimmed, blurred page, its save t
 
 // @spec UI-LAYOUT-019
 test('on a phone the review fits the width, its rating scale included', async ({ page }) => {
-  await page.setViewportSize({ width: 360, height: 800 });
+  await page.setViewportSize({ width: 320, height: 800 });
   await firstMoment(page);
   for (let i = 0; i < 200 && (await page.locator('[data-screen=review]').count()) === 0; i++) {
     await page.locator('[data-action=end-week], [data-action=close-recap], [data-action=start-week], [data-action=continue], [data-action=finish-week]').first().click();
@@ -246,7 +246,7 @@ test('on a phone the review fits the width, its rating scale included', async ({
 
 // @spec UI-LAYOUT-019
 test('on a phone the end of a career that reached VP fits the width: four steps and a long row of reviews', async ({ page }) => {
-  await page.setViewportSize({ width: 360, height: 800 });
+  await page.setViewportSize({ width: 320, height: 800 });
   await firstMoment(page);
   // The ended screen as a run to the top draws it, and a review's rating scale, under the game's own stylesheet.
   await page.evaluate(() => {

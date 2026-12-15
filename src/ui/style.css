@@ -442,6 +442,13 @@ th, td { text-align: left; padding: 0.3rem 0.5rem; border-bottom: 1px solid var(
 .rating-scale span { text-align: center; font-size: 0.78rem; color: var(--muted); padding-top: 14px; position: relative; }
 .rating-scale span::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 8px; border-radius: 4px; background: var(--line); }
 .rating-scale span[data-reached] { color: var(--ink); font-weight: 700; }
+/* On a phone the five words share the width equally, smaller, and a long one may hyphenate rather than widen the page. */
+@media (max-width: 30rem) {
+  .rating-scale { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 3px; }
+  .rating-scale span { font-size: 0.66rem; hyphens: auto; overflow-wrap: anywhere; }
+  /* and the measures' value and verdict wrap, so the table can narrow to the screen */
+  .review .measures td.result > [data-field=value], .review .measures td.verdict, td.verdict { white-space: normal; }
+}
 .rating-scale span[data-reached]::before { height: 10px; top: -1px; }
 .rating-scale span[data-reached][data-tone=low]::before, .rating-marks [data-tone=low] { background: var(--bad); }
 .rating-scale span[data-reached][data-tone=mid]::before, .rating-marks [data-tone=mid] { background: var(--accent); }
