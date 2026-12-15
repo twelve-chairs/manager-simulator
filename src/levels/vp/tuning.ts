@@ -76,7 +76,7 @@ export const VP_TUNING = {
    * Regretted losses a review period may hold and still be on target, per head in the function as the period begins,
    * and never fewer than the floor: a function of about 140 heads loses six to eight people it would have kept a period.
    */
-  regretted: { perHead: 0.05, floor: 5 },
+  regretted: { perHead: 0.045, floor: 5 },
   review_targets: {
     prioritiesLanded: { target: 0.5, tolerance: 0.3 },
     projectsOnTime: { target: 1, tolerance: 1 },
