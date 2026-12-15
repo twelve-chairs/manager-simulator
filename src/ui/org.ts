@@ -197,8 +197,8 @@ export function personChip(ctx: ScreenContext, p: { id: string; name: string; mo
 
 /** The chip of someone above or beside the player: their face by trust, their role and their trust in words. */
 // @spec UI-DIR-004, UI-DIR-021, UI-VP-003
-export function outsiderChip(ctx: ScreenContext, u: OutsiderCard, roles: { executive: string; peer: string }, account?: string[]): HTMLDetailsElement {
-  return chipOf(ctx, u, { mouth: u.trust }, `${roles[u.role]} · ${bandWord('trust', u.trust)}`, outsiderCard(u, roles, account));
+export function outsiderChip(ctx: ScreenContext, u: OutsiderCard, roles: { executive: string; peer: string }, account?: string[], winBack?: Record<string, string>): HTMLDetailsElement {
+  return chipOf(ctx, u, { mouth: u.trust }, `${roles[u.role]} · ${bandWord('trust', u.trust)}`, outsiderCard(u, roles, account, winBack));
 }
 
 function chipOf(ctx: ScreenContext, p: { id: string; name: string }, look: { mouth: number; stress?: number; restless?: boolean }, words: string, card: Child): HTMLDetailsElement {
@@ -270,13 +270,19 @@ export interface OutsiderCard {
 }
 
 /** Someone above or beside the player: their role in words, how much they trust the player, their want and memory. */
-export function outsiderCard(u: OutsiderCard, roles: { executive: string; peer: string }, account?: string[]): Child {
+/** The trust band from which someone above or beside the player is trusting, below which their card says what wins them back. */
+const TRUSTING = 3;
+
+// @spec UI-VP-025
+export function outsiderCard(u: OutsiderCard, roles: { executive: string; peer: string }, account?: string[], winBack?: Record<string, string>): Child {
+  const lever = winBack && u.trust < TRUSTING ? winBack[u.role] : undefined;
   return h(
     'article',
     { 'data-outsider': u.id, class: 'person' },
     face(u, { mouth: u.trust }),
     h('div', { class: 'who' }, h('strong', { 'data-field': 'name' }, u.name), h('span', { class: 'role' }, h('span', { 'data-field': 'role' }, roles[u.role]), ' · ', h('span', { 'data-field': 'personality' }, u.personality ?? ''))),
     h('p', { class: 'facts' }, 'Trusts you: ', h('span', { 'data-field': 'trust' }, bandWord('trust', u.trust)), ' · wants ', h('span', { 'data-field': 'want' }, u.want)),
+    lever ? h('p', { 'data-field': 'win-back', class: 'facts' }, lever) : null,
     u.memory.length ? h('ul', { 'data-part': 'memory', class: 'memory' }, u.memory.map((note) => h('li', {}, note))) : null,
     account ? h('ul', { 'data-field': 'account', class: 'account' }, account.map((line) => h('li', {}, line))) : null,
   );

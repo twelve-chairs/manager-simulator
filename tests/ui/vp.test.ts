@@ -277,6 +277,19 @@ describe('the VP’s week screen', () => {
     expect(text(up, '[data-part=recap-leadership] li')).toBe('One trusts you more.');
   });
 
+  // @spec UI-VP-025
+  it('says on the card of someone above or beside the player who is less than trusting what wins them back', () => {
+    const lever = (trust: number) => {
+      const run = structuredClone(vp(4));
+      const peer = lvl(run).peerIds[0]!;
+      run.sim.people[peer]!.trust = trust;
+      const { root } = makeApp({ run, deps: all() });
+      return root.querySelector(`[data-panel=leadership] [data-outsider="${peer}"] [data-field=win-back]`)?.textContent;
+    };
+    expect(lever(45)).toBe('Putting the leadership team first, or lending them people, wins it back.');
+    expect(lever(70)).toBeUndefined();
+  });
+
   // @spec UI-VP-023
   it('says what moved the leadership team’s trust most, before what wins it back', () => {
     const run = vp(4);

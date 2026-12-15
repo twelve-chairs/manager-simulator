@@ -87,7 +87,7 @@ function panels(ctx: ScreenContext): Child {
       v.divisions.map(division)),
     peopleStrip('directors', 'Your directors', null, led.map((m) => personChip(ctx, m, leaderCard(m, 'data-director', 'director')))),
     // @spec UI-VP-018
-    peopleStrip('leadership', 'The leadership team', PANEL_HELP.leadership, v.leadership.map((u) => outsiderChip(ctx, u, { executive: 'your CEO', peer: 'a peer VP' }, u.account))),
+    peopleStrip('leadership', 'The leadership team', PANEL_HELP.leadership, v.leadership.map((u) => outsiderChip(ctx, u, { executive: 'your CEO', peer: 'a peer VP' }, u.account, VP_WIN_BACK))),
     habitsPanel(ctx, PANEL_HELP.habits, habitControls(ctx, false), PROMISE_KEEPS),
   ];
 }

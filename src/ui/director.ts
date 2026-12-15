@@ -91,7 +91,7 @@ function panels(ctx: ScreenContext): Child {
       panelHead('Your groups', PANEL_HELP.groups),
       v.groups.map(group)),
     peopleStrip('senior-managers', 'Your senior managers', null, led.map((m) => personChip(ctx, m, leaderCard(m, 'data-senior-manager', 'senior manager')))),
-    peopleStrip('upward', 'Above and beside you', PANEL_HELP.upward, v.upward.map((u) => outsiderChip(ctx, u, { executive: 'your executive', peer: 'a peer director' }))),
+    peopleStrip('upward', 'Above and beside you', PANEL_HELP.upward, v.upward.map((u) => outsiderChip(ctx, u, { executive: 'your executive', peer: 'a peer director' }, undefined, DIRECTOR_WIN_BACK))),
     habitsPanel(ctx, PANEL_HELP.habits, habitControls(ctx, false), PROMISE_KEEPS),
   ];
 }

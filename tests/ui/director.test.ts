@@ -510,3 +510,17 @@ describe('the director’s facts for tooling', () => {
     }
   });
 });
+
+describe('above and beside you', () => {
+  // @spec UI-VP-025
+  it('says on the card of the executive, while less than trusting, what wins them back', () => {
+    const at = (trust: number) => {
+      const run = structuredClone(director(3));
+      const exec = lvl(run).executiveId;
+      run.sim.people[exec]!.trust = trust;
+      return makeApp({ run, deps: all() }).root.querySelector(`[data-panel=upward] [data-outsider="${exec}"] [data-field=win-back]`)?.textContent;
+    };
+    expect(at(20)).toBe('Straight quarterly reviews, kept promises for heads and bets that land win it back.');
+    expect(at(85)).toBeUndefined();
+  });
+});
