@@ -437,7 +437,8 @@ th, td { text-align: left; padding: 0.3rem 0.5rem; border-bottom: 1px solid var(
 .outcome[data-outcome=continue] .icon { color: var(--good); }
 .outcome[data-outcome=managedOut] .icon { color: var(--bad); }
 .outcome[data-outcome=stayed] .icon { color: var(--muted); }
-.rating-scale { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; max-width: 34rem; margin: 0.2rem 0 1rem; }
+/* @spec UI-LAYOUT-019: each word takes at least what it needs, so the longest never spills on a phone. */
+.rating-scale { display: grid; grid-template-columns: repeat(5, minmax(min-content, 1fr)); gap: 4px; max-width: 34rem; margin: 0.2rem 0 1rem; }
 .rating-scale span { text-align: center; font-size: 0.78rem; color: var(--muted); padding-top: 14px; position: relative; }
 .rating-scale span::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 8px; border-radius: 4px; background: var(--line); }
 .rating-scale span[data-reached] { color: var(--ink); font-weight: 700; }
@@ -455,7 +456,7 @@ td.verdict { white-space: nowrap; }
 /* The career in pictures: the levels climbed as steps, each line with its icon, each level's part under its own heading.
    @spec UI-END-005, UI-END-006 */
 /* The end at a glance: how it ended, the climb and Start a new run beside the career; the last week under both. @spec UI-END-007 */
-.ended-grid { display: grid; gap: 1rem 2.5rem; align-items: start; margin-bottom: 1rem; }
+.ended-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem 2.5rem; align-items: start; margin-bottom: 1rem; }
 @media (min-width: 60rem) { .ended-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
 .ended-main > .primary { margin-top: 0.2rem; padding: 11px 28px; }
 .ended .career h2 { margin-top: 0; }
@@ -477,6 +478,13 @@ td.verdict { white-space: nowrap; }
 .career-ladder li[data-ending=burnout], .career-ladder li[data-ending=managedOut] { border-top-color: var(--bad); }
 .career-ladder li[data-ending=burnout] .icon, .career-ladder li[data-ending=managedOut] .icon { color: var(--bad); }
 .career-ladder li[data-ending=completed] .icon { color: var(--good); }
+/* On a phone four steps share the width: tighter steps, and a rung's name may break rather than spill. */
+@media (max-width: 30rem) {
+  .career-ladder { gap: 4px; }
+  .career-ladder li { padding: 6px 6px; }
+  .career-ladder li strong { font-size: 0.8rem; overflow-wrap: anywhere; hyphens: auto; }
+  .career-ladder li span { font-size: 0.75rem; }
+}
 .career ul { padding-left: 0; }
 .career li.with-icon { list-style: none; margin: 3px 0; }
 .career li.with-icon > .icon { width: 16px; height: 16px; color: var(--muted); vertical-align: -3px; margin-right: 8px; }
@@ -514,7 +522,7 @@ td.verdict { white-space: nowrap; }
 .skill-pips span { width: 6px; height: 6px; border-radius: 50%; border: 1px solid var(--muted); }
 .skill-pips span[data-on=true] { background: var(--accent); border-color: var(--accent); }
 .stranger { display: inline-flex; width: 44px; height: 44px; border-radius: 50%; align-items: center; justify-content: center; background: var(--line); color: var(--muted); font-family: var(--display); font-size: 1.4rem; font-weight: 700; }
-.rating-marks { display: inline-flex; gap: 4px; margin-left: 10px; vertical-align: middle; }
+.rating-marks { display: inline-flex; flex-wrap: wrap; gap: 4px; margin-left: 10px; vertical-align: middle; }
 /* The reviews at this level, under the promotion line. @spec UI-WEEK-038 */
 .reviews-here { margin: 0.5rem 0 0; font-size: 0.86rem; color: var(--muted); }
 .rating-marks span { width: 14px; height: 14px; border-radius: 3px; }

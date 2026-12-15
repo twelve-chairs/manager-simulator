@@ -233,6 +233,39 @@ test('the review screen sits on a card over the dimmed, blurred page, its save t
   expect(await page.locator('#app > .save').evaluate((x) => Number(getComputedStyle(x).zIndex))).toBeGreaterThan(s.z);
 });
 
+// @spec UI-LAYOUT-019
+test('on a phone the review fits the width, its rating scale included', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await firstMoment(page);
+  for (let i = 0; i < 200 && (await page.locator('[data-screen=review]').count()) === 0; i++) {
+    await page.locator('[data-action=end-week], [data-action=close-recap], [data-action=start-week], [data-action=continue], [data-action=finish-week]').first().click();
+  }
+  await expect(page.locator('[data-screen=review] [data-part=rating-scale]')).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});
+
+// @spec UI-LAYOUT-019
+test('on a phone the end of a career that reached VP fits the width: four steps and a long row of reviews', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await firstMoment(page);
+  // The ended screen as a run to the top draws it, and a review's rating scale, under the game's own stylesheet.
+  await page.evaluate(() => {
+    const el = (tag: string, attrs: Record<string, string>, ...kids: (Node | string)[]) => {
+      const e = document.createElement(tag);
+      for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+      e.append(...kids);
+      return e;
+    };
+    const rungs = [['Line manager', '40 weeks'], ['Senior manager', '18 months'], ['Director', '12 quarters'], ['VP', '6 quarters']];
+    const ladder = el('ol', { class: 'career-ladder' }, ...rungs.map(([n, t], i) => el('li', { 'data-step': String(i) }, el('strong', {}, n!), el('span', {}, t!))));
+    const marks = el('span', { class: 'rating-marks' }, ...Array.from({ length: 14 }, () => el('span', { 'data-tone': 'high' })));
+    const career = el('div', { class: 'career' }, el('ul', {}, el('li', {}, 'Reviews: exceeds, exceeds, outstanding, meets, exceeds, exceeds, outstanding ', marks)));
+    const scale = el('div', { class: 'rating-scale' }, ...['below', 'partial', 'meets', 'exceeds', 'outstanding'].map((w) => el('span', {}, w)));
+    document.querySelector('#app')!.append(el('section', { 'data-screen': 'ended', class: 'ended' }, el('div', { class: 'ended-grid' }, el('div', { class: 'ended-main' }, ladder, scale), career)));
+  });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});
+
 // @spec UI-LAYOUT-017
 test('a press outside an open pop-over closes it, and a press on another pop-over’s button opens that one', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
