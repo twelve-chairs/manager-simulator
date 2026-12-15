@@ -154,7 +154,9 @@ describe('the page', () => {
     const input = $(root, '[data-input=import]') as HTMLInputElement;
     expect(input.hidden).toBe(true);
     let opened = 0;
-    input.click = () => void opened++;
+    input.click = () => {
+      opened++;
+    };
     click(root, '[data-action=load]');
     expect(opened).toBe(1);
     expect(text(root, '[data-action=begin]')).toBe('Start a new game');

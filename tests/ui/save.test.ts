@@ -204,7 +204,9 @@ describe('saving', () => {
     const input = $(panel, '[data-input=import]') as HTMLInputElement;
     expect(input.hidden).toBe(true);
     let opened = 0;
-    input.click = () => void opened++;
+    input.click = () => {
+      opened++;
+    };
     click(panel, '[data-action=load]');
     expect(opened).toBe(1);
   });
