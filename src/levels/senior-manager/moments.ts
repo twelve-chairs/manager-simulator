@@ -336,14 +336,14 @@ function hearIssue(s: SeniorState, sim: SimState, t: string, issue: { key: strin
 }
 
 /** Why a team's manager escalates: strain, people about to leave, or a project slipping; none when nothing is wrong. */
-function escalationReason(s: SeniorState, sim: SimState, t: string, behind: ReadonlySet<string>): { why: string; projectId?: string } | undefined {
+function escalationReason(s: SeniorState, sim: SimState, t: string, behind: ReadonlySet<string>): { why: string; about: string; projectId?: string } | undefined {
   const a = sim.teams[t]!.aggregate!;
-  if (band(a.stress) >= 3) return { why: 'their team is stretched thin' };
-  if (band(a.attritionRisk) >= 3) return { why: 'they think people are about to leave' };
+  if (band(a.stress) >= 3) return { why: 'their team is stretched thin', about: 'stretched' };
+  if (band(a.attritionRisk) >= 3) return { why: 'they think people are about to leave', about: 'leaving' };
   const slipping = activeProjects(sim, t).find((p) => behind.has(p.id));
   if (!slipping) return undefined;
   const due = monthNumber(s, slipping.deadlineWeek);
-  return { why: `${slipping.name} is slipping: ${percentDone(slipping)}% done, due month ${due}, ${monthsLeft(due - monthNumber(s, sim.week))}`, projectId: slipping.id };
+  return { why: `${slipping.name} is slipping: ${percentDone(slipping)}% done, due month ${due}, ${monthsLeft(due - monthNumber(s, sim.week))}`, about: slipping.id, projectId: slipping.id };
 }
 
 /** How long until a deadline, in months, the level's turns. */
@@ -360,12 +360,17 @@ function escalationDrafts(s: SeniorState, sim: SimState, surfaced: ReadonlySet<s
   for (const t of s.teamIds.filter((x) => !surfaced.has(x) && leadOf(s, sim, x))) {
     const reason = escalationReason(s, sim, t, behind);
     if (!reason) continue;
+    // @spec SENIOR-MOMENT-044
+    // An answered escalation gets the rest of a quarter to show what the answer did; a slip whose coaching failed comes back at once, while stepping in can still help.
+    const answered = s.escalated?.[t]?.[reason.about];
+    const failedCoaching = reason.projectId !== undefined && (s.coachedSlips?.[reason.projectId] ?? 0) > 0;
+    if (answered !== undefined && !failedCoaching && monthNumber(s, sim.week) - monthNumber(s, answered) <= T.escalationRestMonths) continue;
     // @spec SENIOR-MOMENT-042
     const coached = reason.projectId ? (s.coachedSlips?.[reason.projectId] ?? 0) : 0;
     const who = managerName(s, sim, t);
     const what = reason.projectId ? sim.projects[reason.projectId]!.name : '';
     const failed = coached === 0 ? '' : coached === 1 ? ` You coached ${who} on ${what} last time, and it kept slipping.` : ` You've coached ${who} on ${what} ${coached} times, and it kept slipping.`;
-    drafts.push({ kind: 'escalation', teamId: t, ...(reason.projectId && { projectId: reason.projectId }), title: `${who} needs help`, text: `${who} comes to you: ${reason.why}.${failed}`, choices: CHOICES.escalation });
+    drafts.push({ kind: 'escalation', teamId: t, about: reason.about, ...(reason.projectId && { projectId: reason.projectId }), title: `${who} needs help`, text: `${who} comes to you: ${reason.why}.${failed}`, choices: CHOICES.escalation });
   }
   const health = (t: string) => sim.teams[t]!.aggregate!;
   const byStress = [...s.teamIds].sort((x, y) => health(y).stress - health(x).stress);
@@ -608,6 +613,7 @@ function pickTrouble(c: Pick): Picked {
   const { sim, choiceId, effects, t, m, who } = c;
   const skill = m ? band(sim.people[m]!.skill) : 0;
   rememberIssue(c, skill);
+  if (c.moment.kind === 'escalation' && c.moment.about) c.s.escalated = { ...c.s.escalated, [t]: { ...c.s.escalated?.[t], [c.moment.about]: sim.week } };
   // @spec SENIOR-MOMENT-024
   const slip = c.moment.kind === 'escalation' && c.moment.projectId ? slipRecovery(c, skill) : null;
   if (slip) return slip;

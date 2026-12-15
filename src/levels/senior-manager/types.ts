@@ -111,6 +111,8 @@ export interface SeniorMoment {
   offer?: 'launch' | 'handover' | 'own';
   /** For a surfaced problem: which problem it is, so the answer can be recorded against it. */
   issue?: string;
+  /** For an escalation: what it is about (`stretched`, `leaving`, or the slipping project's id), so the answer can be recorded against it. */
+  about?: string;
   /** For a surfaced problem: the player answered it before and it came back unsettled, so it is never answered as usual. */
   cameBack?: boolean;
   /** For calibration: each team's proposal. */
@@ -212,6 +214,8 @@ export interface SeniorState {
   restructured: boolean;
   /** Per project id: how many times running the player coached its manager on it without pulling it back. */
   coachedSlips?: Record<string, number>;
+  /** Per team id, then per problem (`stretched`, `leaving`, or a slipping project's id): the week the player last answered an escalation about it. */
+  escalated?: Record<string, Record<string, number>>;
   /** Months the restructuring has been let wait. */
   restructureWaited?: number;
   /** Per team id: the week a manager hired from outside starts leading it; until then the team is leaderless. */

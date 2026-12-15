@@ -419,6 +419,37 @@ describe('a month’s moments', () => {
     expect(pulled.e?.text ?? '').not.toMatch(/kept slipping\.$/);
   });
 
+  // @spec SENIOR-MOMENT-044
+  it('gives an answered escalation two months to show before the same team brings the same problem again', () => {
+    const { level, sim } = calm(2);
+    const later = edit(sim, (s) => (s.week += 12));
+    const l = beginMonth(level, later);
+    const e = l.moments.filter((m) => m.kind === 'escalation').find((m) => m.projectId)!;
+    const p = later.projects[e.projectId!]!;
+    // far from its deadline, so coaching pulls it back and SENIOR-MOMENT-042 remembers nothing
+    const far = edit(later, (s) => (s.projects[p.id]!.deadlineWeek = s.week + T.urgentWeeks + 40));
+    const answered = answer(l, far, e, 'coach');
+    const ended = endMonth(answered.level, answered.sim);
+    if (!ended.ok) throw new Error(ended.error);
+    const about = (months: number) =>
+      beginMonth(structuredClone(ended.level), edit(answered.sim, (s) => (s.week += months * T.weeksPerMonth))).moments.find((m) => m.kind === 'escalation' && m.projectId === p.id);
+    expect(about(1)).toBeUndefined();
+    expect(about(T.escalationRestMonths)).toBeUndefined();
+    expect(about(T.escalationRestMonths + 1)).toBeDefined();
+    // a team stretched thin, once answered, waits the same two months
+    const stretched = edit(later, (s) => (s.teams[e.teamId!]!.aggregate!.stress = 90));
+    const ls = beginMonth(level, stretched);
+    const es = ls.moments.find((m) => m.kind === 'escalation' && m.teamId === e.teamId)!;
+    expect(es.text).toMatch(/stretched thin/);
+    const done = answer(ls, stretched, es, 'letThem');
+    const endS = endMonth(done.level, done.sim);
+    if (!endS.ok) throw new Error(endS.error);
+    const strain = (months: number) =>
+      beginMonth(structuredClone(endS.level), edit(done.sim, (s) => { s.week += months * T.weeksPerMonth; s.teams[e.teamId!]!.aggregate!.stress = 90; })).moments.find((m) => m.kind === 'escalation' && m.teamId === e.teamId);
+    expect(strain(1)).toBeUndefined();
+    expect(strain(T.escalationRestMonths + 1)?.text).toMatch(/stretched thin/);
+  });
+
   // @spec SENIOR-MOMENT-024
   it('lets stepping in pull a slipping project back at once, and coaching only while there is time before its deadline', () => {
     const { level, sim } = calm(2);

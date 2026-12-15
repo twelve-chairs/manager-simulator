@@ -65,6 +65,8 @@ export const SENIOR_TUNING = {
   stepInEnergy: 6,
   /** A project an escalation names as slipping: how near its deadline coaching can no longer pull it back, and the share of its scope stepping in recovers, or coaching and leaving it with a capable manager recover when there is time. */
   urgentWeeks: 8,
+  /** Months an answered escalation's problem waits before the same team brings it again: the rest of a quarter. */
+  escalationRestMonths: 2,
   stepInRecovery: 0.15,
   coachRecovery: 0.1,
   /** Reputation it costs to take a problem above the manager to your own manager. */
