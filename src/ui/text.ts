@@ -58,11 +58,11 @@ export function headsChangeLine(x: { name: string; change: number }): string {
   return `${x.name}: ${change}.`;
 }
 
-/** A team that lost engineers in the month just played, and how many of them the player would have kept. */
-/** A unit's losses over the last four quarters and where its risk is heading. */
+/** A unit's losses over the last four quarters, where its risk is heading, and what that risk alone takes in a year. */
 // @spec UI-QUIT-004
-export function lossTrendLine(x: { name: string; byQuarter: number[]; total: number; risk: 'rising' | 'falling' | 'steady'; band?: number }): string {
-  const level = x.band === undefined ? '' : x.risk === 'steady' ? ` at ${bandWord('risk', x.band)}` : `, now ${bandWord('risk', x.band)}`;
+export function lossTrendLine(x: { name: string; byQuarter: number[]; total: number; risk: 'rising' | 'falling' | 'steady'; band?: number; perYear?: number }): string {
+  const perYear = x.perYear === undefined ? '' : x.perYear < 1 ? ', fewer than one a year at its size' : `, about ${x.perYear} a year at its size`;
+  const level = x.band === undefined ? '' : (x.risk === 'steady' ? ` at ${bandWord('risk', x.band)}` : `, now ${bandWord('risk', x.band)}`) + perYear;
   const risk = `its risk of losing people is ${{ rising: 'rising', falling: 'falling', steady: 'holding' }[x.risk]}${level}`;
   return `${x.name} has lost ${x.total} over the last four quarters (${x.byQuarter.join(', ')}, oldest first), and ${risk}.`;
 }

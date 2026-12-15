@@ -136,7 +136,8 @@ export const RISK_TREND_STEP = 3;
 
 /**
  * Each unit that lost at least two heads over the last four quarters, ending with the quarter just played: what it lost in
- * each of them, oldest first, whether its attrition risk rose, fell or held over that quarter, and that risk's band as it ended.
+ * each of them, oldest first, whether its attrition risk rose, fell or held over that quarter, that risk's band as it ended, and
+ * how many heads a year that risk loses at the unit's size, by the simulation's own per-head rule for aggregate teams.
  */
 // @spec DIR-RECAP-007, VP-RECAP-005
 export function lossTrend(
@@ -146,7 +147,7 @@ export function lossTrend(
   played: number,
   weeksPerQuarter: number,
   risk: Readonly<Record<string, readonly number[]>>,
-): { id: string; name: string; byQuarter: number[]; total: number; risk: 'rising' | 'falling' | 'steady'; band?: number }[] {
+): { id: string; name: string; byQuarter: number[]; total: number; risk: 'rising' | 'falling' | 'steady'; band?: number; perYear?: number }[] {
   return unitIds.flatMap((id) => {
     const team = sim.teams[id];
     if (!team) return [];
@@ -155,7 +156,9 @@ export function lossTrend(
     if (total < 2) return [];
     const [before, now] = (risk[id] ?? []).slice(-2);
     const trend = before === undefined || now === undefined ? 'steady' : now - before >= RISK_TREND_STEP ? 'rising' : before - now >= RISK_TREND_STEP ? 'falling' : 'steady';
-    return [{ id, name: team.name, byQuarter, total, risk: trend, ...(now === undefined ? {} : { band: band(now) }) }];
+    const heads = team.aggregate?.headcount ?? 0;
+    const perYear = (r: number) => Math.round(heads * chanceOver((r / 100) * SIM.aggregateAttritionPerWeek, 52));
+    return [{ id, name: team.name, byQuarter, total, risk: trend, ...(now === undefined ? {} : { band: band(now), perYear: perYear(now) }) }];
   });
 }
 

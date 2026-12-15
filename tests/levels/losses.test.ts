@@ -95,10 +95,15 @@ describe('losses over the year', () => {
     ];
     const risk = { [a]: [30, 30 + RISK_TREND_STEP], [c]: [40, 40 - RISK_TREND_STEP] };
     const r = lossTrend(lost, level.groupIds, sim, played, 13, risk);
+    const perYear = (id: string, risk: number) => Math.round(sim.teams[id]!.aggregate!.headcount * chanceOver((risk / 100) * SIM.aggregateAttritionPerWeek, 52));
     expect(r).toEqual([
-      { id: a, name: sim.teams[a]!.name, byQuarter: [1, 0, 2, 1], total: 4, risk: 'rising', band: band(30 + RISK_TREND_STEP) },
-      { id: c, name: sim.teams[c]!.name, byQuarter: [0, 0, 0, 2], total: 2, risk: 'falling', band: band(40 - RISK_TREND_STEP) },
+      { id: a, name: sim.teams[a]!.name, byQuarter: [1, 0, 2, 1], total: 4, risk: 'rising', band: band(30 + RISK_TREND_STEP), perYear: perYear(a, 30 + RISK_TREND_STEP) },
+      { id: c, name: sim.teams[c]!.name, byQuarter: [0, 0, 0, 2], total: 2, risk: 'falling', band: band(40 - RISK_TREND_STEP), perYear: perYear(c, 40 - RISK_TREND_STEP) },
     ]);
+    // what a risk loses in a year scales with the unit's size: a 40-head unit at a risk of 20 loses about 4 a year
+    const big = structuredClone(sim);
+    big.teams[a]!.aggregate!.headcount = 40;
+    expect(lossTrend(lost, [a], big, played, 13, { [a]: [20, 20] })[0]!.perYear).toBe(4);
     // b lost five a year and more ago: outside the window, one inside it is too few
     // the risk kept is the last two quarters'
     expect(rememberRisk({ [a]: [1, 2] }, [a], sim)[a]).toEqual([2, sim.teams[a]!.aggregate!.attritionRisk]);

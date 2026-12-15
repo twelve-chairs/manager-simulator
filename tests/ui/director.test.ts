@@ -326,6 +326,9 @@ describe('the director’s recap, review and end', () => {
     expect(lossTrendLine({ name: 'Search', byQuarter: [0, 0, 1, 1], total: 2, risk: 'steady', band: 3 })).toMatch(/is holding at high\.$/);
     expect(lossTrendLine({ name: 'Search', byQuarter: [1, 0, 2, 1], total: 4, risk: 'rising', band: 2 })).toMatch(/is rising, now elevated\.$/);
     expect(lossTrendLine({ name: 'Search', byQuarter: [1, 0, 2, 1], total: 4, risk: 'falling', band: 1 })).toMatch(/is falling, now moderate\.$/);
+    // what the risk alone takes in a year, so a year's losses read against it
+    expect(lossTrendLine({ name: 'Search', byQuarter: [3, 4, 1, 1], total: 9, risk: 'steady', band: 0, perYear: 3 })).toBe('Search has lost 9 over the last four quarters (3, 4, 1, 1, oldest first), and its risk of losing people is holding at low, about 3 a year at its size.');
+    expect(lossTrendLine({ name: 'Search', byQuarter: [1, 0, 0, 1], total: 2, risk: 'falling', band: 0, perYear: 0 })).toMatch(/is falling, now low, fewer than one a year at its size\.$/);
   });
 
   // @spec UI-DIR-022
