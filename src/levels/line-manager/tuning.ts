@@ -124,7 +124,7 @@ export const LINE_TUNING = {
   checkIn: {
     /** A project at or above this risk band is due a check-in. */
     band: 3,
-    cooldownWeeks: 4,
+    cooldownWeeks: 6,
     /** A project still in trouble waits the cooldown times the check-ins it has had in a row, up to this many times. */
     cooldownTimes: 3,
     replanStress: 3,

@@ -56,7 +56,7 @@ describe('project check-ins', () => {
   });
 
   // @spec LINE-CHECK-008
-  it('comes back less often while a project stays in trouble, and starts again once it is out', () => {
+  it('comes back less often while a project stays in trouble, and starts again once it has stayed out a whole cooldown', () => {
     let { level, sim, p } = risky(0);
     const step = (week: number) => {
       const at = patch(sim, (s) => (s.week = week));
@@ -65,17 +65,27 @@ describe('project check-ins', () => {
       if (made) level = end(begun, at).level;
       return made;
     };
-    // 4 weeks after the first, then 8 after the second, then 12, and 12 again.
-    expect([0, 3, 4].map(step)).toEqual([true, false, true]);
-    expect([11, 12].map(step)).toEqual([false, true]);
-    expect([23, 24].map(step)).toEqual([false, true]);
-    expect([35, 36].map(step)).toEqual([false, true]);
-    // A week out of trouble (on schedule, low risk) starts the count again: 4 weeks, then 8.
-    sim = patch(sim, (s) => Object.assign(s.projects[p]!, { risk: 10, startWeek: 0, deadlineWeek: 200, progress: s.projects[p]!.scope - 1 }));
-    level = end(begin(level, patch(sim, (s) => (s.week = 40))), patch(sim, (s) => (s.week = 40))).level;
-    sim = patch(sim, (s) => (s.projects[p]!.risk = 90));
-    expect([48, 51, 52].map(step)).toEqual([true, false, true]);
-    expect([59, 60].map(step)).toEqual([false, true]);
+    const c = C().cooldownWeeks;
+    // c weeks after the first, then 2c after the second, then 3c, and 3c again.
+    expect([0, c - 1, c].map(step)).toEqual([true, false, true]);
+    expect([3 * c - 1, 3 * c].map(step)).toEqual([false, true]);
+    expect([6 * c - 1, 6 * c].map(step)).toEqual([false, true]);
+    expect([9 * c - 1, 9 * c].map(step)).toEqual([false, true]);
+    // One week out of trouble (on schedule, low risk), as after a re-plan, does not start the count again: still 3c.
+    const calm = (from: number, weeks: number) => {
+      const out = patch(sim, (s) => Object.assign(s.projects[p]!, { risk: 10, startWeek: 0, deadlineWeek: 400, progress: s.projects[p]!.scope - 1 }));
+      for (let w = from; w < from + weeks; w++) level = end(begin(level, patch(out, (s) => (s.week = w))), patch(out, (s) => (s.week = w))).level;
+    };
+    calm(9 * c + 1, 1);
+    expect([12 * c - 1, 12 * c].map(step)).toEqual([false, true]);
+    // A whole cooldown of weeks out of trouble in a row starts it again: c weeks, then 2c.
+    calm(12 * c + 1, c);
+    const back = 14 * c;
+    expect([back, back + c - 1, back + c].map(step)).toEqual([true, false, true]);
+    expect([back + 3 * c - 1, back + 3 * c].map(step)).toEqual([false, true]);
+    // Out of trouble for fewer weeks in a row than that, broken by a week back in it, does not.
+    calm(back + 3 * c + 1, c - 1);
+    expect([back + 6 * c - 1, back + 6 * c].map(step)).toEqual([false, true]);
   });
 
   /** Answers the check-in for the risky project. */

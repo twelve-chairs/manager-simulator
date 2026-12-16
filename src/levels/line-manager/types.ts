@@ -153,6 +153,8 @@ export interface LineState {
   checkIns: Record<string, number>;
   /** For each project in trouble, the check-ins it has had in a row since it was last out of trouble. */
   checkInRuns?: Record<string, number>;
+  /** The week each project with check-ins in a row was first begun out of trouble, in the weeks since it last was in it. */
+  checkInClear?: Record<string, number>;
   /** Consecutive weeks the player's stress has been at or above the burnout threshold. */
   burnoutWeeks: number;
   /** Weeks of the current review period the team ended overwhelmed. */

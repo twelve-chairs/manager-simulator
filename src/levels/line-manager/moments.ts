@@ -237,9 +237,21 @@ function backupHint(s: LineState, sim: SimState, onCall: string, difficulty: num
 function addCheckInsAndInterviews(b: WeekBuilder) {
   const { s, sim, week } = b;
   // @spec LINE-CHECK-008
-  // A week begun out of trouble starts the count of check-ins in a row again.
+  // A whole cooldown of weeks begun out of trouble in a row starts the count of check-ins in a row again: a re-plan
+  // often lifts a project out of trouble for a week before it slides back.
   const troubled = projectsInTrouble(s, sim);
-  const runs = Object.fromEntries(Object.entries(s.checkInRuns ?? {}).filter(([id]) => troubled.has(id)));
+  const clear: Record<string, number> = {};
+  const runs = Object.fromEntries(
+    Object.entries(s.checkInRuns ?? {}).filter(([id]) => {
+      if (troubled.has(id)) return true;
+      const since = s.checkInClear?.[id] ?? week;
+      if (week - since + 1 >= LINE_TUNING.checkIn.cooldownWeeks) return false;
+      clear[id] = since;
+      return true;
+    }),
+  );
+  if (Object.keys(clear).length) s.checkInClear = clear;
+  else delete s.checkInClear;
   for (const id of dueCheckIns({ ...s, checkInRuns: runs }, sim).filter((p) => !b.covered.has(p))) {
     if (b.room <= 0) break;
     b.make({ kind: 'checkIn', ref: id, day: 0, time: 'morning', choices: structuredClone(CHECK_IN_CHOICES) });
