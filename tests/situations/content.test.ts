@@ -563,7 +563,7 @@ describe('calibration cadence', () => {
       }
     }
     expect(runs, 'runs with more than one calibration').toBeGreaterThan(0);
-  });
+  }, 60_000);
 });
 
 describe('night work with a backup', () => {

@@ -150,15 +150,16 @@ const HEADCOUNT_ISSUE = DIRECTOR_ISSUES.findIndex((x) => x.text.startsWith('the 
 const aboveSenior = (issue: string | undefined) => !!issue?.startsWith(ISSUE) && DIRECTOR_ISSUES[Number(issue.slice(ISSUE.length))]!.above;
 
 /** What a toured group's people raise, from the group as it is now: its most pressing trouble, else an everyday friction. */
-// @spec DIR-MOMENT-010
-function surfacedIssue(s: DirectorState, sim: SimState, g: string, troubled: ReadonlySet<string>): { key: string; text: string } {
+// @spec DIR-MOMENT-010, DIR-MOMENT-024
+// A trouble the group's senior manager brings this quarter, or brought last quarter and is resting, is passed over (`covered`).
+function surfacedIssue(s: DirectorState, sim: SimState, g: string, troubled: ReadonlySet<string>, covered: ReadonlySet<TroubleKind> = new Set()): { key: string; text: string } {
   const slipping = Object.values(sim.projects)
     .filter((p) => p.teamId === g && p.status === 'active' && troubled.has(p.id))
     .sort((a, b) => (a.id < b.id ? -1 : 1))[0];
-  if (slipping) return { key: `slipping:${slipping.id}`, text: `${slipping.name} has been slipping for weeks, and nobody upstream seems to know` };
+  if (slipping && !covered.has('behind')) return { key: `slipping:${slipping.id}`, text: `${slipping.name} has been slipping for weeks, and nobody upstream seems to know` };
   const a = sim.teams[g]!.aggregate!;
-  if (band(a.stress) >= 3) return { key: 'stress', text: 'the group is stretched across more work than it can carry' };
-  if (band(a.attritionRisk) >= 2) return { key: 'attrition', text: 'people across the group have started looking around' };
+  if (band(a.stress) >= 3 && !covered.has('stretched')) return { key: 'stress', text: 'the group is stretched across more work than it can carry' };
+  if (band(a.attritionRisk) >= 2 && !covered.has('leaving')) return { key: 'attrition', text: 'people across the group have started looking around' };
   if (band(a.motivation) <= 1) return { key: 'motivation', text: 'nobody can say any more where the group is headed' };
   // @spec DIR-MOMENT-013
   // A shortage is only raised where there is one, and not by a group just given heads.
@@ -202,18 +203,29 @@ function betsListeningAndTrouble(s: DirectorState, sim: SimState, asks: readonly
     }
   }
   const troubled = inTrouble(sim);
+  // The groups' troubles are drafted first, so the tour can pass over what their senior managers are bringing, or resting.
+  const troubles = troubleDrafts(s, sim, troubled);
+  const covered = (g: string): Set<TroubleKind> => {
+    const kinds = new Set<TroubleKind>(troubles.filter((d) => d.groupId === g).map((d) => d.trouble!));
+    const last = s.troubles?.[g];
+    if (last && sim.week - last.week <= T.weeksPerQuarter) kinds.add(last.kind);
+    return kinds;
+  };
   for (const x of s.surfaced) {
     const lead = leaderOf(sim, x.groupId);
     if (!lead || !sim.teams[x.groupId]) continue;
-    const issue = surfacedIssue(s, sim, x.groupId, troubled);
+    const issue = surfacedIssue(s, sim, x.groupId, troubled, covered(x.groupId));
     const before = s.issues?.[x.groupId]?.[issue.key];
     const again = before !== undefined && !before.settled;
     const group = groupName(sim, x.groupId);
+    // @spec DIR-MOMENT-024
+    // A group whose senior manager brings its trouble this quarter is one moment, not two: the tour's word goes to the recap.
+    const bringing = troubles.some((d) => d.groupId === x.groupId);
     // @spec DIR-MOMENT-015
     // A first telling goes to the recap and to the senior manager: only what they could not settle reaches the player.
-    if (!again && issue.key.startsWith(ISSUE)) {
-      const inHand = !aboveSenior(issue.key) && band(sim.people[lead]!.skill) >= 2;
-      s.issues = { ...s.issues, [x.groupId]: { ...s.issues?.[x.groupId], [issue.key]: { week: sim.week, settled: inHand, answer: 'heard' } } };
+    if (bringing || (!again && issue.key.startsWith(ISSUE))) {
+      const inHand = !aboveSenior(issue.key) && issue.key.startsWith(ISSUE) && band(sim.people[lead]!.skill) >= 2;
+      if (!again && issue.key.startsWith(ISSUE)) s.issues = { ...s.issues, [x.groupId]: { ...s.issues?.[x.groupId], [issue.key]: { week: sim.week, settled: inHand, answer: 'heard' } } };
       s.heard = [...(s.heard ?? []), { groupId: x.groupId, group, lead: name(sim, lead), text: issue.text, inHand }];
       continue;
     }
@@ -233,6 +245,12 @@ function betsListeningAndTrouble(s: DirectorState, sim: SimState, asks: readonly
       choices: CHOICES.surfaced,
     });
   }
+  return [...drafts, ...troubles];
+}
+
+/** Each group in trouble, as its senior manager brings it, unless the same trouble was answered last quarter. */
+function troubleDrafts(s: DirectorState, sim: SimState, troubled: ReadonlySet<string>): Draft[] {
+  const drafts: Draft[] = [];
   for (const g of s.groupIds) {
     const a = sim.teams[g]?.aggregate;
     const lead = leaderOf(sim, g);

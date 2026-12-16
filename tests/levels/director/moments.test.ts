@@ -152,7 +152,13 @@ describe('a quarter’s moments', () => {
   it('names what the toured group raised: its most pressing trouble, else an everyday friction, some beyond its senior manager', () => {
     const d = director(4);
     const g = d.level.groupIds[1]!;
-    const strained = fx(d.sim, [{ type: 'value', target: { kind: 'team', id: g }, field: 'stress', amount: 100 }]);
+    // people looking around, short of the trouble its senior manager would bring (DIR-MOMENT-024)
+    const a0 = d.sim.teams[g]!.aggregate!;
+    const strained = fx(d.sim, [
+      { type: 'value', target: { kind: 'team', id: g }, field: 'attritionRisk', amount: 45 - a0.attritionRisk },
+      { type: 'value', target: { kind: 'team', id: g }, field: 'stress', amount: 10 - a0.stress },
+    ]);
+    for (const x of Object.values(strained.projects)) if (x.teamId === g) x.progress = x.scope - 1;
     const lead = leaderOf(strained, g)!;
     const tense = beginQuarter({ ...d.level, surfaced: [{ groupId: g, week: strained.week }] }, strained).moments.find((m) => m.kind === 'surfaced')!;
     expect(tense.choices.map((c) => c.id)).toEqual(['coach', 'decide', 'replace']);
@@ -299,6 +305,37 @@ describe('a quarter’s moments', () => {
     expect(next(1, first)).toBeDefined();
     expect(next(2)!.title).toMatch(/ is in trouble again$/);
     expect(next(2)!.text).toContain("Last time, in quarter 1, you coached them through it, and it wasn't enough.");
+  });
+
+  // @spec DIR-MOMENT-024
+  it('has the tour raise something else of a group whose senior manager brings its trouble, or whose trouble is resting', () => {
+    const d = director(4);
+    const g = d.level.groupIds[1]!;
+    const p = Object.values(d.sim.projects).find((x) => x.teamId === g && x.status === 'active')!;
+    // the group's one project slipping, and its people also strained
+    const behind = (week: number) => {
+      const s = structuredClone(at(d.sim, week));
+      for (const x of Object.values(s.projects)) if (x.teamId === g && x.id !== p.id) x.status = 'completed';
+      Object.assign(s.projects[p.id]!, { startWeek: s.week - 10, deadlineWeek: s.week + 10, progress: Math.round(p.scope * 0.3) });
+      return fx(s, [{ type: 'value', target: { kind: 'team', id: g }, field: 'stress', amount: 100 }]);
+    };
+    const sim = behind(d.sim.week);
+    const surfaced = (l: DirectorState) => l.moments.find((m) => m.kind === 'surfaced' && m.groupId === g);
+    // brought as a trouble the same quarter, the slipping project is not the tour's to raise as well
+    const both = beginQuarter({ ...d.level, surfaced: [{ groupId: g, week: sim.week }] }, sim);
+    const trouble = both.moments.find((m) => m.kind === 'trouble' && m.groupId === g)!;
+    expect(trouble.trouble).toBe('behind');
+    // one moment about the group, not two: the tour's word, the group's next most pressing trouble, goes to the recap
+    expect(surfaced(both)).toBeUndefined();
+    expect(both.heard!.map((h) => h.text)).toEqual(['the group is stretched across more work than it can carry']);
+    // answered, it rests a quarter, and the tour does not bring it back meanwhile
+    const answered = ok(chooseDirector(both, sim, trouble.id, 'coach')).level;
+    const next = behind(sim.week + T.weeksPerQuarter);
+    const resting = beginQuarter({ ...answered, moments: [], surfaced: [{ groupId: g, week: next.week }] }, next);
+    expect(resting.moments.some((m) => m.kind === 'trouble' && m.groupId === g)).toBe(false);
+    // resting, the trouble is passed over and the tour raises the group's next most pressing trouble as a moment
+    expect(surfaced(resting)!.text).toContain('stretched across more work than it can carry');
+    expect(surfaced(resting)!.text).not.toContain(p.name);
   });
 
   // @spec DIR-MOMENT-021
