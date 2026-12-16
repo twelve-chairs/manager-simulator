@@ -5,12 +5,13 @@ levels: [line-manager]
 priority: normal
 cooldownWeeks: 13
 personCooldownWeeks: 0
-# The quarter after a calibration with one slot to argue over, the curve leaves none.
+# The calibration after one with a slot to argue over, 26 weeks later, the curve leaves none (LINE-EVAL-011).
 when:
   all:
     - { value: review.weeksAway, atMost: 1 }
-    - { presented: calibration, withinWeeks: 20, atLeast: 1 }
-    - { presented: calibration-no-slot, withinWeeks: 20, atMost: 0 }
+    - { presented: calibration, withinWeeks: 40, atLeast: 1 }
+    - { presented: calibration, withinWeeks: 20, atMost: 0 }
+    - { presented: calibration-no-slot, withinWeeks: 40, atMost: 0 }
 waitDebrief: "A manager who skips calibration lets the room decide. People who aren't argued for are rated by whoever was there."
 roles:
   # Someone whose quarter earned a top rating the curve has no room for, and someone rated solid beside them.
@@ -100,4 +101,4 @@ choices:
         debrief: "Trading one person's rating for another's makes the curve someone you manage. People notice who paid."
 ---
 
-Calibration is this week, and the curve is tighter than last quarter: there's no top rating left for your team. {engineer} had a quarter that earns one, and will be rated solid unless something gives. You could argue for an exception, which the room grants only to a manager with an excellent reputation, or make room by rating {other} lower. The room remembers an argument: make one now, and for a year after it won't grant you another.
+Calibration is this week, and the curve is tighter than at the last one: there's no top rating left for your team. {engineer} had a quarter that earns one, and will be rated solid unless something gives. You could argue for an exception, which the room grants only to a manager with an excellent reputation, or make room by rating {other} lower. The room remembers an argument: make one now, and for a year after it won't grant you another.

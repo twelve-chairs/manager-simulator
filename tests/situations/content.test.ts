@@ -7,7 +7,8 @@ import { compileDirectory, compileSituations } from '../../scripts/compile-situa
 import { createEngine, evaluateCondition, loadContent, type Situation } from '../../src/situations';
 import { startRun } from '../../src/levels/line-manager';
 import type { Cause, Rating } from '../../src/sim';
-import { realContent } from '../balance/harness';
+import { playRun, realContent, type Strategy } from '../balance/harness';
+import { contrarian, delegator, sound } from '../balance/strategies';
 import { patch } from '../sim/fixtures';
 import { PERSONALITIES } from '../../src/personalities';
 import { engine, expectResolved, fresh, presentOne, rejectionOf, resolve, select, sit, valid } from './fixtures';
@@ -538,6 +539,30 @@ describe('calibration results', () => {
     // Someone traded down to partially meets is never on an improvement plan, where it could end their job unannounced.
     const other = content.find((x) => x.id === 'calibration-no-slot')!.roles.find((r) => r.name === 'other')!;
     expect(JSON.stringify(other.where)).toContain('{"value":"other.plan","is":"none"}');
+  });
+});
+
+describe('calibration cadence', () => {
+  // @spec LINE-EVAL-011
+  it('brings a first team calibration at most once in 26 weeks, a top slot and none in turn', () => {
+    const content = realContent();
+    let runs = 0;
+    for (const strategy of [sound, contrarian, delegator]) {
+      for (let seed = 1; seed <= 6; seed++) {
+        const seen: { week: number; id: string }[] = [];
+        const watch: Strategy = { ...strategy, choose: (view, m) => {
+          if (m.situationId === 'calibration' || m.situationId === 'calibration-no-slot') seen.push({ week: view.week, id: m.situationId });
+          return strategy.choose(view, m);
+        } };
+        playRun(watch, seed, content);
+        if (seen.length > 1) runs++;
+        for (let i = 1; i < seen.length; i++) {
+          expect(seen[i]!.week - seen[i - 1]!.week, `${strategy.name} ${seed}: ${JSON.stringify(seen)}`).toBeGreaterThanOrEqual(26);
+          if (seen[i - 1]!.id === 'calibration-no-slot') expect(seen[i]!.id).toBe('calibration');
+        }
+      }
+    }
+    expect(runs, 'runs with more than one calibration').toBeGreaterThan(0);
   });
 });
 

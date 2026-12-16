@@ -4,13 +4,14 @@ title: Calibration
 levels: [line-manager]
 priority: normal
 cooldownWeeks: 13
-# Quarterly, with the team's strongest engineers: the same people can be argued over again next quarter.
+# With the team's strongest engineers: the same people can be argued over again at the next calibration.
 personCooldownWeeks: 0
-# Alternates with calibration-no-slot: one top slot to argue over, then the next quarter none.
+# Twice a year, alternating with calibration-no-slot: one top slot to argue over, then 26 weeks later none (LINE-EVAL-011).
 when:
   all:
     - { value: review.weeksAway, atMost: 1 }
-    - { presented: calibration, withinWeeks: 20, atMost: 0 }
+    - { presented: calibration, withinWeeks: 40, atMost: 0 }
+    - { presented: calibration-no-slot, withinWeeks: 20, atMost: 0 }
 waitDebrief: "A manager who skips calibration lets the room decide. People who aren't argued for are rated by whoever was there."
 roles:
   # Two engineers who both earned a top rating, competing for the one the curve leaves your team.
@@ -73,7 +74,7 @@ choices:
           - { type: value, target: player, field: reputation, amount: -4 }
           - { type: value, target: player, field: stress, amount: 4 }
         aftermath: "It takes the whole afternoon and some of your standing in the room, but both ratings hold. Another manager's engineer takes the drop instead, and the room will remember it at the next calibration."
-        debrief: "Winning both spends goodwill you will want back next quarter. The curve doesn't grow; someone else's person paid for it."
+        debrief: "Winning both spends goodwill you will want back at the next calibration. The curve doesn't grow; someone else's person paid for it."
       - id: both-lost
         effects:
           - { type: rate, target: engineer, rating: meets, historyNote: "Rated meets in calibration, after you argued for both" }
@@ -105,7 +106,7 @@ choices:
           - { type: value, target: player, field: reputation, amount: -8 }
           - { type: value, target: player, field: stress, amount: 4 }
         aftermath: "It takes the whole afternoon and some of your standing in the room, but both ratings hold. Another manager's engineer takes the drop instead."
-        debrief: "Winning both spends goodwill you will want back next quarter. The curve doesn't grow; someone else's person paid for it."
+        debrief: "Winning both spends goodwill you will want back at the next calibration. The curve doesn't grow; someone else's person paid for it."
       - id: both-lost
         effects:
           - { type: rate, target: engineer, rating: meets, historyNote: "Rated meets in calibration, after you argued for both" }
