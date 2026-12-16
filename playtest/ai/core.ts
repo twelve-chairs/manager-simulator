@@ -36,10 +36,10 @@ export const PERSONAS = {
 export type Persona = keyof typeof PERSONAS;
 
 export const AI_TUNING = {
-  /** The interview's model, and the decisions' unless a run asks for Sonnet. */
-  model: 'claude-opus-5-5',
-  /** The models a run's decisions can be played with (AI_MODEL). */
-  models: { opus: 'claude-opus-5-5', sonnet: 'claude-sonnet-5-5' },
+  /** The model a run plays on unless its options name another: Amazon Ergo 1.0 on Bedrock, by its global inference profile. */
+  model: 'global.amazon.ergo-1.0',
+  /** The models a run can be played and interviewed with (AI_MODEL, AI_INTERVIEW_MODEL). */
+  models: { ergo: 'global.amazon.ergo-1.0', opus: 'claude-opus-5-5', sonnet: 'claude-sonnet-5-5' },
   /** Retries, with the SDK's backoff, of a request that fails on the network or a server error. */
   requestRetries: 6,
   /** An outage the retries did not outlast: how long to wait before asking again, and how many times for one request. */
@@ -382,14 +382,30 @@ export function renderReport(info: RunInfo, interviews: { when: string; intervie
   return lines.join('\n') + '\n';
 }
 
-/** Whether Anthropic credentials are in the environment: an API key, a token, or a signed-in profile. */
-// @spec PLAY-AI-001
-export function hasCredentials(env: Record<string, string | undefined>, profileExists: boolean): boolean {
-  return Boolean(env.ANTHROPIC_API_KEY || env.ANTHROPIC_AUTH_TOKEN || env.ANTHROPIC_PROFILE || profileExists);
+/** Who serves a model: Anthropic's API for Claude, Amazon Bedrock for the rest. */
+export type Provider = 'anthropic' | 'bedrock';
+export function modelProvider(model: string): Provider {
+  return model.startsWith('claude-') ? 'anthropic' : 'bedrock';
 }
 
-export const NO_CREDENTIALS =
-  'The AI playtester needs Anthropic credentials and found none. Sign in with `ant auth login`, or export ANTHROPIC_API_KEY, then run `npm run playtest:ai` again. Nothing was sent.';
+/**
+ * Whether a provider's credentials are in the environment where its SDK looks: for Bedrock an access key, a bearer token
+ * or a named profile, for Anthropic an API key, a token or a named profile; `fileExists` says whether the provider's own
+ * file is there (`~/.aws/credentials` or `~/.aws/config`, or a signed-in Anthropic profile).
+ */
+// @spec PLAY-AI-001
+export function hasCredentials(provider: Provider, env: Record<string, string | undefined>, fileExists: boolean): boolean {
+  if (fileExists) return true;
+  if (provider === 'bedrock') return Boolean(env.AWS_ACCESS_KEY_ID || env.AWS_BEARER_TOKEN_BEDROCK || env.AWS_PROFILE);
+  return Boolean(env.ANTHROPIC_API_KEY || env.ANTHROPIC_AUTH_TOKEN || env.ANTHROPIC_PROFILE);
+}
+
+export const NO_CREDENTIALS: Record<Provider, string> = {
+  bedrock:
+    'The AI playtester plays Amazon Ergo on Amazon Bedrock and found no AWS credentials. Sign in with `aws login` or `aws configure`, or export AWS_PROFILE, then run `npm run playtest:ai` again. Nothing was sent.',
+  anthropic:
+    'The AI playtester plays Claude here and found no Anthropic credentials. Sign in with `ant auth login`, or export ANTHROPIC_API_KEY, then run `npm run playtest:ai` again. Nothing was sent.',
+};
 
 /** When a run is interviewed: after each promotion's first turns and at the end, or at the end only. */
 export type InterviewWhen = 'each' | 'end';
@@ -432,7 +448,7 @@ export function runOptions(env: Record<string, string | undefined>): RunOptions 
   const seeds = env.AI_SEEDS ? parseSeeds(env.AI_SEEDS) : [seed];
   const maxDecisions = env.AI_MAX_DECISIONS ? Number(env.AI_MAX_DECISIONS) : AI_TUNING.maxDecisions[until];
   if (!Number.isInteger(maxDecisions) || maxDecisions < 1) throw new Error('AI_MAX_DECISIONS must be a whole number of at least 1');
-  const model = env.AI_MODEL ?? 'opus';
+  const model = env.AI_MODEL ?? 'ergo';
   if (!Object.hasOwn(AI_TUNING.models, model)) throw new Error(`AI_MODEL must be one of ${Object.keys(AI_TUNING.models).join(', ')}`);
   // @spec PLAY-AI-009
   // The interview follows the decisions' model unless named: a model that refuses the interview would otherwise lose it.
@@ -451,7 +467,7 @@ export function aiWorkers(env: Record<string, string | undefined>): number {
   return n;
 }
 
-/** What the playtester asks Claude with: one request, a structured reply, or null when refused or unparseable. */
+/** What the playtester asks the model with: one request, a structured reply, or null when refused or unparseable. */
 export interface AiClient {
   ask<T>(system: string, user: string, schema: z.ZodType<T>, effort: 'medium' | 'high', model: string, maxTokens?: number): Promise<T | null>;
   /** Why the last reply that came back null could not be read, when the client knows. */
@@ -466,7 +482,7 @@ export interface AiClient {
 // @spec PLAY-AI-021
 export class RefusedThroughout extends Error {
   constructor(count: number, reason: string | undefined) {
-    super(`Claude refused ${count} requests in a row${reason ? ` (${reason})` : ''}`);
+    super(`The model refused ${count} requests in a row${reason ? ` (${reason})` : ''}`);
     this.name = 'RefusedThroughout';
   }
 }
@@ -604,7 +620,7 @@ export function renderBatchSummary(batch: string, runs: BatchRun[], refused?: st
     ...sorted.flatMap((r) =>
       unansweredByLevel(r.steps)
         .filter((l) => l.unanswered > l.decisions * AI_TUNING.unjudgedShare)
-        .map((l) => `\n**Not judged:** seed ${r.info.seed} at ${l.level}: Claude gave no valid reply to ${l.unanswered} of ${l.decisions} decisions there, so it was played on fallbacks. Read that seed's answers about ${l.level} as a player who never answered.`),
+        .map((l) => `\n**Not judged:** seed ${r.info.seed} at ${l.level}: the model gave no valid reply to ${l.unanswered} of ${l.decisions} decisions there, so it was played on fallbacks. Read that seed's answers about ${l.level} as a player who never answered.`),
     ),
     // @spec PLAY-AI-024
     // Why a decision had no valid reply, so a screen several players fail to answer can be read without a rerun.

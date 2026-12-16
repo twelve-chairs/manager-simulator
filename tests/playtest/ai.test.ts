@@ -15,6 +15,7 @@ import {
   decide,
   decisionMessage,
   hasCredentials,
+  modelProvider,
   interviewDue,
   interviewMessage,
   reachedBy,
@@ -72,14 +73,23 @@ function fake(answers: (Reply | null)[]): AiClient & { sent: string[]; models: s
 
 describe('the AI playtester', () => {
   // @spec PLAY-AI-001
-  it('finds credentials in an API key, a token, a named profile or a signed-in profile, and says how to provide them when there are none', () => {
-    expect(hasCredentials({}, false)).toBe(false);
-    expect(hasCredentials({ ANTHROPIC_API_KEY: 'k' }, false)).toBe(true);
-    expect(hasCredentials({ ANTHROPIC_AUTH_TOKEN: 't' }, false)).toBe(true);
-    expect(hasCredentials({ ANTHROPIC_PROFILE: 'work' }, false)).toBe(true);
-    expect(hasCredentials({}, true)).toBe(true);
-    expect(NO_CREDENTIALS).toMatch(/ant auth login/);
-    expect(NO_CREDENTIALS).toMatch(/Nothing was sent/);
+  it('finds each provider’s credentials where its SDK looks, and says what is missing and how to provide it', () => {
+    expect(modelProvider(AI_TUNING.models.ergo)).toBe('bedrock');
+    expect(modelProvider(AI_TUNING.models.sonnet)).toBe('anthropic');
+    expect(hasCredentials('anthropic', {}, false)).toBe(false);
+    expect(hasCredentials('anthropic', { ANTHROPIC_API_KEY: 'k' }, false)).toBe(true);
+    expect(hasCredentials('anthropic', { ANTHROPIC_AUTH_TOKEN: 't' }, false)).toBe(true);
+    expect(hasCredentials('anthropic', { ANTHROPIC_PROFILE: 'work' }, false)).toBe(true);
+    expect(hasCredentials('anthropic', {}, true)).toBe(true);
+    expect(hasCredentials('bedrock', {}, false)).toBe(false);
+    expect(hasCredentials('bedrock', { ANTHROPIC_API_KEY: 'k' }, false)).toBe(false);
+    expect(hasCredentials('bedrock', { AWS_ACCESS_KEY_ID: 'a' }, false)).toBe(true);
+    expect(hasCredentials('bedrock', { AWS_BEARER_TOKEN_BEDROCK: 'b' }, false)).toBe(true);
+    expect(hasCredentials('bedrock', { AWS_PROFILE: 'dev' }, false)).toBe(true);
+    expect(hasCredentials('bedrock', {}, true)).toBe(true);
+    expect(NO_CREDENTIALS.anthropic).toMatch(/ant auth login/);
+    expect(NO_CREDENTIALS.bedrock).toMatch(/aws login|aws configure/);
+    for (const m of Object.values(NO_CREDENTIALS)) expect(m).toMatch(/Nothing was sent/);
   });
 
   // @spec PLAY-AI-002
@@ -199,7 +209,7 @@ describe('the AI playtester', () => {
     const many = refusing(AI_TUNING.refusalsToStop - 1);
     const stop = decide(many, 'sys', moment(), 'old', '');
     await expect(stop).rejects.toBeInstanceOf(RefusedThroughout);
-    await expect(stop).rejects.toThrow(`Claude refused ${AI_TUNING.refusalsToStop} requests in a row (reasoning_extraction: blocked)`);
+    await expect(stop).rejects.toThrow(`The model refused ${AI_TUNING.refusalsToStop} requests in a row (reasoning_extraction: blocked)`);
     expect(many.sent).toHaveLength(1);
     // a reply that was not refused starts the count again
     const mixed = refusing(3);
@@ -217,8 +227,8 @@ describe('the AI playtester', () => {
   it('marks a batch refused, beside its reports, and reads the mark back', () => {
     const dir = mkdtempSync(join(tmpdir(), 'ai-batch-'));
     expect(batchRefusal(dir, 'b1')).toBeUndefined();
-    markBatchRefused(dir, 'b1', 'Claude refused 5 requests in a row (reasoning_extraction: blocked)');
-    expect(batchRefusal(dir, 'b1')).toBe('Claude refused 5 requests in a row (reasoning_extraction: blocked)');
+    markBatchRefused(dir, 'b1', 'The model refused 5 requests in a row (reasoning_extraction: blocked)');
+    expect(batchRefusal(dir, 'b1')).toBe('The model refused 5 requests in a row (reasoning_extraction: blocked)');
     expect(batchRefusal(dir, 'b2')).toBeUndefined();
   });
 
@@ -372,11 +382,13 @@ describe('the AI playtester', () => {
 
   // @spec PLAY-AI-008
   it('plays one persona to the first promotion by default, and takes options for the rest', () => {
-    expect(runOptions({})).toEqual({ persona: 'new-manager', seeds: [101], until: 'promotion', maxDecisions: AI_TUNING.maxDecisions.promotion, decisionModel: AI_TUNING.models.opus, interviewModel: AI_TUNING.models.opus, interview: 'each' });
+    expect(runOptions({})).toEqual({ persona: 'new-manager', seeds: [101], until: 'promotion', maxDecisions: AI_TUNING.maxDecisions.promotion, decisionModel: AI_TUNING.models.ergo, interviewModel: AI_TUNING.models.ergo, interview: 'each' });
     expect(runOptions({ AI_PERSONA: 'sceptic', AI_SEED: '7', AI_UNTIL: 'director', AI_MAX_DECISIONS: '50', AI_MODEL: 'sonnet' })).toEqual({ persona: 'sceptic', seeds: [7], until: 'director', maxDecisions: 50, decisionModel: AI_TUNING.models.sonnet, interviewModel: AI_TUNING.models.sonnet, interview: 'each' });
     // the interview follows the decisions' model unless the run names its own
     expect(runOptions({ AI_MODEL: 'sonnet', AI_INTERVIEW_MODEL: 'opus' }).interviewModel).toBe(AI_TUNING.models.opus);
-    expect(runOptions({ AI_INTERVIEW_MODEL: 'sonnet' })).toMatchObject({ decisionModel: AI_TUNING.models.opus, interviewModel: AI_TUNING.models.sonnet });
+    expect(runOptions({ AI_INTERVIEW_MODEL: 'sonnet' })).toMatchObject({ decisionModel: AI_TUNING.models.ergo, interviewModel: AI_TUNING.models.sonnet });
+    expect(runOptions({ AI_MODEL: 'opus' })).toMatchObject({ decisionModel: AI_TUNING.models.opus, interviewModel: AI_TUNING.models.opus });
+    expect(AI_TUNING.models.ergo).toBe('global.amazon.ergo-1.0');
     for (const bad of [{ AI_PERSONA: 'robot' }, { AI_UNTIL: 'forever' }, { AI_SEED: '-1' }, { AI_MAX_DECISIONS: '0' }, { AI_MODEL: 'gpt' }, { AI_INTERVIEW_MODEL: 'gpt' }, { AI_INTERVIEW: 'never' }]) expect(() => runOptions(bad)).toThrow();
   });
 
@@ -413,7 +425,7 @@ describe('the AI playtester', () => {
     const info = { version: 'v1', persona: 'new-manager' as const, seed: 1, model: 'm', reached: 'line manager', requests: 5, tokens: { input: 1, output: 0, cacheRead: 0, cacheWrite: 0 }, batch: 'b1' };
     const runs = [{ report: 'r-1.md', info, steps: [], interviews: [] }];
     expect(renderBatchSummary('b1', runs)).not.toMatch(/Stopped on refusals/);
-    expect(renderBatchSummary('b1', runs, 'Claude refused 5 requests in a row (x)')).toContain('**Stopped on refusals:** Claude refused 5 requests in a row (x). The batch\'s other runs stopped before their next decision, and runs not yet begun were not started.');
+    expect(renderBatchSummary('b1', runs, 'The model refused 5 requests in a row (x)')).toContain('**Stopped on refusals:** The model refused 5 requests in a row (x). The batch\'s other runs stopped before their next decision, and runs not yet begun were not started.');
   });
 
   // @spec PLAY-AI-025
@@ -440,7 +452,7 @@ describe('the AI playtester', () => {
     expect(summary).toContain('| Seed | How far it got | Decisions | No valid reply | Requests |');
     expect(summary).toContain('| 1 | promoted to senior manager | 6 | line manager 1/3, senior manager 2/3 | 5 |');
     expect(summary).toContain('| 2 | promoted to senior manager | 2 | line manager 0/1, senior manager 0/1 | 5 |');
-    expect(summary).toContain('**Not judged:** seed 1 at senior manager: Claude gave no valid reply to 2 of 3 decisions there, so it was played on fallbacks. Read that seed\'s answers about senior manager as a player who never answered.');
+    expect(summary).toContain('**Not judged:** seed 1 at senior manager: the model gave no valid reply to 2 of 3 decisions there, so it was played on fallbacks. Read that seed\'s answers about senior manager as a player who never answered.');
     // @spec PLAY-AI-024
     expect(summary).toContain('## Decisions with no valid reply');
     expect(summary).toContain('- **Seed 1, 2. Week 2, B**: no valid reply after two tries');

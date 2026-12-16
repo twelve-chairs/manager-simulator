@@ -32,11 +32,12 @@ that needs an HLD update first, not just a code review:
 - Fingerprinting or identifiers that persist beyond the game's own save data.
 
 Test tooling is not the game. The AI playtester (`npm run playtest:ai`,
-`playtest/ai/`) calls the Claude API from the developer's machine, sending only
-the text of the game's own screens and its persona prompt. It reads credentials
+`playtest/ai/`) calls Amazon Bedrock (Amazon Ergo), or the Claude API when a
+run asks for Claude, from the developer's machine, sending only the text of the game's own screens and its persona prompt. It reads credentials
 from the environment and never writes them anywhere, runs only when asked
 (never in `npm test`, the playtest suite or CI), and writes its reports to a
-folder git ignores. Its SDK is a development dependency the game never loads.
+folder git ignores. Its SDKs (the AWS SDK's Bedrock runtime client and the
+Anthropic SDK) are development dependencies the game never loads.
 
 ## Dependencies
 

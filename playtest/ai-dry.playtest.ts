@@ -5,7 +5,7 @@ import { playAi } from './ai/run';
 import { play, startSeeded, watch } from './harness';
 
 /**
- * The AI playtester's driver with a fake client in place of Claude, so it costs nothing and runs with the playtests:
+ * The AI playtester's driver with a fake client in place of the model, so it costs nothing and runs with the playtests:
  * a scripted sound player carries a run to the director's handover, then the fake plays on, taking the first valid action on
  * every screen. It checks that the driver reads every kind of decision screen and acts on it in the real page.
  */
@@ -112,14 +112,14 @@ test('the AI playtester stops a run refused throughout, or one whose batch was, 
   const run = await playAi(page, refusing, { persona: 'new-manager', until: 'end', maxDecisions: 60 });
   expect(calls).toBe(AI_TUNING.refusalsToStop);
   expect(run.interviews).toEqual([]);
-  expect(run.refused).toBe(`Claude refused ${AI_TUNING.refusalsToStop} requests in a row (reasoning_extraction: blocked)`);
-  expect(run.reached).toMatch(/stopped by an error: Claude refused 5 requests in a row \(reasoning_extraction: blocked\)\)$/);
+  expect(run.refused).toBe(`The model refused ${AI_TUNING.refusalsToStop} requests in a row (reasoning_extraction: blocked)`);
+  expect(run.reached).toMatch(/stopped by an error: The model refused 5 requests in a row \(reasoning_extraction: blocked\)\)$/);
   // another run of the batch was refused: this one stops before its next decision, asking nothing
   await startSeeded(page, 102);
   const working = fakeClient();
-  const stopped = await playAi(page, working, { persona: 'new-manager', until: 'end', maxDecisions: 60, batchRefused: () => 'Claude refused 5 requests in a row (x)' });
+  const stopped = await playAi(page, working, { persona: 'new-manager', until: 'end', maxDecisions: 60, batchRefused: () => 'The model refused 5 requests in a row (x)' });
   expect(working.asked).toEqual([]);
-  expect(stopped.error).toBe('Another run of this batch was refused throughout: Claude refused 5 requests in a row (x)');
+  expect(stopped.error).toBe('Another run of this batch was refused throughout: The model refused 5 requests in a row (x)');
   expect(stopped.refused).toBeUndefined();
 });
 
