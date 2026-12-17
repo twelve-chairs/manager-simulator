@@ -17,13 +17,16 @@ function isOutage(error: unknown): boolean {
   return error instanceof Anthropic.APIConnectionError || (error instanceof Anthropic.APIError && (error.status ?? 0) >= 500);
 }
 
+/** The errors of a connection that failed or timed out, by name or Node's code. */
+const CONNECTION_ERRORS = new Set(['TimeoutError', 'NetworkingError', 'RequestTimeout', 'ECONNRESET', 'ECONNREFUSED', 'ECONNABORTED', 'ETIMEDOUT', 'EPIPE', 'ENOTFOUND', 'EAI_AGAIN', 'ENETUNREACH', 'EHOSTUNREACH']);
+
 /**
- * Whether a Bedrock error is the connection's or the server's. AWS's own errors carry the response's status; an error
- * with none never reached AWS (a dropped connection, a time-out), so waiting can mend it too.
+ * Whether a Bedrock error is the connection's or the server's. AWS's own errors carry the response's status; of the
+ * rest, only a dropped or timed-out connection is one waiting can mend, not a sign-in that has expired.
  */
 function isBedrockOutage(error: unknown): boolean {
-  const e = error as { $fault?: string; $metadata?: { httpStatusCode?: number } };
-  if (e?.$metadata === undefined) return true;
+  const e = error as { name?: string; code?: string; $fault?: string; $metadata?: { httpStatusCode?: number } };
+  if (e?.$metadata === undefined) return CONNECTION_ERRORS.has(e?.name ?? '') || CONNECTION_ERRORS.has(e?.code ?? '');
   return e.$fault === 'server' || (e.$metadata.httpStatusCode ?? 0) >= 500;
 }
 

@@ -128,6 +128,9 @@ describe('the AI playtester’s Bedrock client', () => {
       send.mockRejectedValueOnce(awsError(name, status));
       await expect(ask()).rejects.toThrow(name);
     }
+    // a sign-in that has expired never reaches AWS, but no wait renews it
+    send.mockRejectedValueOnce(Object.assign(new Error('Your session has expired. Please reauthenticate.'), { name: 'CredentialsProviderError', tryNextLink: false }));
+    await expect(ask()).rejects.toThrow('Your session has expired');
     expect(waits).toEqual([]);
   });
 });
