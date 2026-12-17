@@ -315,7 +315,12 @@ describe('the director’s recap, review and end', () => {
     // @spec UI-QUIT-007
     const who = leaderOf(r.sim, g);
     const holder = who ? r.sim.people[who]!.name : 'its senior manager';
-    expect($$(lost, '[data-part=recap-left] li').map((li) => li.textContent)).toContain(`${r.sim.teams[g]!.name} lost 3 engineers, 2 of them ones you'd have kept. Mostly it was motivation, not workload. Nothing lately pushed it down: it sits where ${holder} holds it. Growing them, by coaching them through trouble or pairing them with a capable peer, or a stronger senior manager, lifts it.`);
+    const line = $$(lost, '[data-part=recap-left] li').map((li) => li.textContent ?? '').find((t) => t.startsWith(r.sim.teams[g]!.name))!;
+    expect(line.startsWith(`${r.sim.teams[g]!.name} lost 3 engineers, 2 of them ones you'd have kept. Mostly it was motivation, not workload. Nothing lately pushed it down: it sits where ${holder} holds it. Growing them, by coaching them through trouble or pairing them with a capable peer, or a stronger senior manager, lifts it.`)).toBe(true);
+    // @spec UI-QUIT-004
+    // the year's losses of a group that lost people this quarter end its line, rather than a second line under Over the last year
+    expect(line).toMatch(/ Over the last year, it has lost 3 \(0, 0, 0, 3, oldest first\), and its risk of losing people is /);
+    expect(lost.querySelector(`[data-part=recap-trend] [data-group="${g}"]`)).toBeNull();
   });
 
   // @spec UI-QUIT-004
@@ -329,6 +334,8 @@ describe('the director’s recap, review and end', () => {
     // what the risk alone takes in a year, so a year's losses read against it
     expect(lossTrendLine({ name: 'Search', byQuarter: [3, 4, 1, 1], total: 9, risk: 'steady', band: 0, perYear: 3 })).toBe('Search has lost 9 over the last four quarters (3, 4, 1, 1, oldest first), and its risk of losing people is holding at low, about 3 a year at its size.');
     expect(lossTrendLine({ name: 'Search', byQuarter: [1, 0, 0, 1], total: 2, risk: 'falling', band: 0, perYear: 0 })).toMatch(/is falling, now low, fewer than one a year at its size\.$/);
+    // said at the end of the group's line under Who left
+    expect(lossTrendLine({ name: 'Search', byQuarter: [1, 0, 2, 1], total: 4, risk: 'rising', band: 2 }, true)).toBe('Over the last year, it has lost 4 (1, 0, 2, 1, oldest first), and its risk of losing people is rising, now elevated.');
   });
 
   // @spec UI-DIR-022

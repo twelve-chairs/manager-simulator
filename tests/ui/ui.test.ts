@@ -448,7 +448,7 @@ describe('the header while the recap shows', () => {
   });
 
   // @spec UI-WEEK-041
-  it('puts what the review counts in the recap after the level’s first turn and in the turn before a review, and not otherwise', () => {
+  it('puts what the review counts in the recap after the level’s first turn, short in the turn before a review, and not otherwise', () => {
     const first = answerAndEnd(playing());
     const counts = (run: Run) => makeApp({ run }).root.querySelector('[data-part=recap-changes] [data-part=recap-review-counts]');
     expect(scene(makeApp({ run: first }).root)).toBe('recap');
@@ -469,7 +469,16 @@ describe('the header while the recap shows', () => {
     const at = (week: number) => Object.assign(structuredClone(later), { sim: { ...structuredClone(later.sim), week } });
     const weeks = Array.from({ length: 13 }, (_, i) => later.sim.week + i);
     const before = at(weeks.find((w) => text(makeApp({ run: at(w) }).root, '[data-field=weeks-to-review]') === '1')!);
-    expect(counts(before), 'the turn before the review').not.toBeNull();
+    const short = counts(before)!;
+    expect(short, 'the turn before the review').not.toBeNull();
+    // short there: what is worse than its target and the count, the rest left to the header's goals panel
+    expect(text(short, 'h3')).toBe('What your review counts');
+    expect(short.querySelector('[data-field=rubric]')).toBeNull();
+    expect(text(short, '[data-field=tally]')).toMatch(/^As things stand: \d+ better, \d+ worse, a score of /);
+    expect(text(short, '[data-field=where]')).toBe('Every measure and how the score is counted are under Your goals, in the header.');
+    const listed = $$(short, 'li').map((li) => li.textContent ?? '');
+    expect(listed.length ? listed.every((t) => t.endsWith('worse than its target.')) : text(short, '[data-field=none-worse]') === 'Nothing is worse than its target.').toBe(true);
+    expect(shown.querySelectorAll('li').length).toBeGreaterThanOrEqual(listed.length);
   });
 
   // @spec UI-WEEK-001, UI-WEEK-011

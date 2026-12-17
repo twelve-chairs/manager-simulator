@@ -60,12 +60,18 @@ export function headsChangeLine(x: { name: string; change: number }): string {
 
 /** A unit's losses over the last four quarters, where its risk is heading, and what that risk alone takes in a year. */
 // @spec UI-QUIT-004
-export function lossTrendLine(x: { name: string; byQuarter: number[]; total: number; risk: 'rising' | 'falling' | 'steady'; band?: number; perYear?: number }): string {
+export function lossTrendLine(x: { name: string; byQuarter: number[]; total: number; risk: 'rising' | 'falling' | 'steady'; band?: number; perYear?: number }, afterLost = false): string {
   const perYear = x.perYear === undefined ? '' : x.perYear < 1 ? ', fewer than one a year at its size' : `, about ${x.perYear} a year at its size`;
   const level = x.band === undefined ? '' : (x.risk === 'steady' ? ` at ${bandWord('risk', x.band)}` : `, now ${bandWord('risk', x.band)}`) + perYear;
   const risk = `its risk of losing people is ${{ rising: 'rising', falling: 'falling', steady: 'holding' }[x.risk]}${level}`;
+  // At the end of the unit's line under Who left, the unit is already named.
+  if (afterLost) return `Over the last year, it has lost ${x.total} (${x.byQuarter.join(', ')}, oldest first), and ${risk}.`;
   return `${x.name} has lost ${x.total} over the last four quarters (${x.byQuarter.join(', ')}, oldest first), and ${risk}.`;
 }
+
+/** A unit's heads-lost line, with its year of losses at the end when the level reports one. */
+// @spec UI-QUIT-004
+export const withYear = (line: string, year?: Parameters<typeof lossTrendLine>[0]): string => (year ? `${line} ${lossTrendLine(year, true)}` : line);
 
 /** What the player can see beside an ask for heads. */
 // @spec UI-DIR-007

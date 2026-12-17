@@ -425,6 +425,25 @@ function reviewCounts(level: AnyLevel | undefined, run: Run, renderer: LevelRend
     h('p', { 'data-field': 'tally' }, tallyWords(measures)));
 }
 
+/**
+ * What the review counts, short, for the recap of the turn before a review: what is worse than its target and the count,
+ * the whole of it being under the header's goals.
+ */
+// @spec UI-WEEK-041
+function reviewCountsShort(level: AnyLevel, run: Run, renderer: LevelRenderer, view: unknown): HTMLElement {
+  const { reputation } = REVIEW_TUNING;
+  const own: Measure = { id: 'reputation', value: run.sim.player.reputation, target: reputation.target, tolerance: reputation.tolerance, better: 'higher' };
+  const measures = [...level.assess(run.level, run.sim).measures, own];
+  const worse = measures.filter((m) => !m.id.startsWith('goal:') && verdictOf(m) === 'below');
+  return h('div', { 'data-part': 'recap-review-counts', class: 'review-counts' },
+    h('h3', {}, 'What your review counts'),
+    worse.length
+      ? h('ul', {}, worse.map((m) => h('li', { 'data-measure': m.id }, `${renderer.measureName(view, m.id) ?? m.id}: `, h('span', { 'data-verdict': 'below' }, VERDICT_WORDS.below), '.')))
+      : h('p', { 'data-field': 'none-worse' }, 'Nothing is worse than its target.'),
+    h('p', { 'data-field': 'tally' }, tallyWords(measures)),
+    h('p', { 'data-field': 'where' }, 'Every measure and how the score is counted are under Your goals, in the header.'));
+}
+
 /** The count as things stand: how many better and worse, the score and the rating it reaches on the count alone. */
 // @spec UI-WEEK-040
 function tallyWords(measures: Measure[]): string {
@@ -1211,7 +1230,8 @@ export function createApp(root: HTMLElement, options: AppOptions) {
     const firstTurn = run.sim.week === run.levelStartWeek + STEP[renderer.turn];
     const toReview = weeksToReview(run, options.deps);
     const reviewNext = toReview !== undefined && toReview <= STEP[renderer.turn];
-    const countsPart = found && (firstTurn || reviewNext) ? reviewCounts(found.level, run, renderer, found.level.view(run.level, run.sim), 'recap-review-counts') : null;
+    const view = found?.level.view(run.level, run.sim);
+    const countsPart = !found ? null : firstTurn ? reviewCounts(found.level, run, renderer, view, 'recap-review-counts') : reviewNext ? reviewCountsShort(found.level, run, renderer, view) : null;
     const outcome = (m: WeekMoment) => (m.status === 'answered' ? (m.text ?? '') : (MOMENT_OUTCOMES[m.status] ?? ''));
     const part = renderer.recap(run, run.lastWeek.recap);
     const promises = promisesPart(run, renderer, found ? found.level.view(run.level, run.sim) : undefined);
