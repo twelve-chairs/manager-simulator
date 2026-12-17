@@ -6,7 +6,8 @@ import { restlessLeaders, stayAnswer, stayDraft } from '../org';
 import { withCases } from './cases';
 import { acceptRemaining, arguedLine, calibrationEntries, curveOf, overCurveLine, settleCurve, settledLine } from './calibration';
 import { snapshotMonth } from './recap';
-import { calibrationNextMonth, monthOf, periodEndsThisMonth, remember } from './review';
+import { assessSenior, calibrationNextMonth, monthOf, periodEndsThisMonth, remember } from './review';
+import { verdictOf } from '../../review';
 import { SENIOR_TUNING } from './tuning';
 import type { CalibrationEntry, SeniorMoment, SeniorMomentKind, SeniorState } from './types';
 
@@ -205,6 +206,17 @@ function nothingToDecide(entries: readonly CalibrationEntry[], curve: number, ca
   return cases === 0 && entries.every((e) => RATINGS.every((r) => e.proposed[r] === e.delivered[r])) && entries.reduce((n, e) => n + tops(e.delivered), 0) <= curve;
 }
 
+/**
+ * The curve, with one more top rating when the group shipped on time ahead of its review target and delivered more top
+ * ratings than the curve holds: a group that earned its ratings is not trimmed of them for nothing.
+ */
+// @spec SENIOR-CAL-021
+function earnedRoom(s: SeniorState, sim: SimState, entries: readonly CalibrationEntry[], curve: number): { curve: number; earned: boolean } {
+  const onTime = assessSenior(s, sim).measures.find((m) => m.id === 'completedOnTime');
+  const delivered = entries.reduce((n, e) => n + e.delivered.exceeds + e.delivered.outstanding, 0);
+  return onTime && verdictOf(onTime) === 'above' && delivered > curve ? { curve: curve + 1, earned: true } : { curve, earned: false };
+}
+
 /** Teams with no manager and none on the way, whether theirs was let go or quit; then calibration, in the last month before a review. */
 function leadershipDrafts(s: SeniorState, sim: SimState): Draft[] {
   const drafts: Draft[] = s.teamIds
@@ -215,11 +227,11 @@ function leadershipDrafts(s: SeniorState, sim: SimState): Draft[] {
     const cases = s.weakCases ?? [];
     const asked = cases.map((c) => ` The room asks about the ${c.what} you signed for ${c.who} in month ${c.month} without the evidence.`).join('');
     const calibration = withCases(s, sim, calibrationEntries(s, sim));
-    const curve = curveOf(s, sim, randomInt(s, T.curveShortfall[0], T.curveShortfall[1]));
+    const { curve, earned } = earnedRoom(s, sim, calibration, curveOf(s, sim, randomInt(s, T.curveShortfall[0], T.curveShortfall[1])));
     drafts.push({
       kind: 'calibration',
       title: 'Calibration',
-      text: `Your managers bring their proposed ratings for the period. Set each team’s beside what it delivered.${asked}${arguedLine(s, sim.week)}`,
+      text: `Your managers bring their proposed ratings for the period. Set each team’s beside what it delivered.${earned ? ' Your group shipped on time ahead of what was asked this period, so the room makes space for one more top rating.' : ''}${asked}${arguedLine(s, sim.week)}`,
       calibration,
       curve,
       ...(nothingToDecide(calibration, curve, cases.length) && { quiet: true as const }),

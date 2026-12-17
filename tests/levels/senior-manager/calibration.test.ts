@@ -153,6 +153,38 @@ describe('calibration', () => {
     expect(middlingTop).toBeLessThanOrEqual(middling.moment.curve!);
   });
 
+  // @spec SENIOR-CAL-021
+  it('makes room for one more top rating when the group shipped on time ahead of its target, never past what it delivered', () => {
+    const at = (kind: 'middling' | 'strong', shipped: number, shortfall?: number) => {
+      const { level, sim } = senior(1);
+      const s = health(edit(sim, (x) => (x.week = level.startWeek + 20)), level.teamIds, kind);
+      const template = Object.values(s.projects)[0]!;
+      const completions: Record<string, number> = {};
+      for (let i = 0; i < shipped; i++) {
+        s.projects[`done${i}`] = { ...template, id: `done${i}`, status: 'completed', deadlineWeek: s.week };
+        completions[`done${i}`] = s.week - 2;
+      }
+      const l = beginMonth({ ...level, completions: { ...level.completions, ...completions }, leniency: Object.fromEntries(Object.keys(level.leniency).map((m) => [m, 0])) }, s);
+      const moment = l.moments.find((m) => m.kind === 'calibration')!;
+      const delivered = moment.calibration!.reduce((n, c) => n + c.delivered.exceeds + c.delivered.outstanding, 0);
+      return { moment, delivered, base: curveOf(l, s, shortfall) };
+    };
+    const ahead = T.review.completedOnTime.target + T.review.completedOnTime.tolerance + 1;
+    // a strong group, over the curve: one more top rating once it ships ahead of its target
+    const plain = at('strong', 0);
+    const earned = at('strong', ahead);
+    expect(earned.moment.curve).toBe(plain.moment.curve! + 1);
+    expect(earned.moment.curve!).toBeLessThanOrEqual(earned.delivered);
+    expect(earned.moment.text).toContain('Your group shipped on time ahead of what was asked this period, so the room makes space for one more top rating.');
+    expect(plain.moment.text).not.toContain('makes space for one more');
+    // on target is not ahead of it
+    expect(at('strong', T.review.completedOnTime.target).moment.curve).toBe(plain.moment.curve);
+    // a group already within the curve needs no room, and is not told of any
+    const middling = at('middling', ahead);
+    expect(middling.moment.curve).toBe(at('middling', 0).moment.curve);
+    expect(middling.moment.text).not.toContain('makes space for one more');
+  });
+
   // @spec SENIOR-CAL-010
   it('asks the month before calibration whether to set expectations, which brings the proposals a step closer to delivery', () => {
     const { level, sim } = senior(1);
