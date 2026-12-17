@@ -254,7 +254,9 @@ function addCheckInsAndInterviews(b: WeekBuilder) {
   else delete s.checkInClear;
   for (const id of dueCheckIns({ ...s, checkInRuns: runs }, sim).filter((p) => !b.covered.has(p))) {
     if (b.room <= 0) break;
-    b.make({ kind: 'checkIn', ref: id, day: 0, time: 'morning', choices: structuredClone(CHECK_IN_CHOICES) });
+    // @spec LINE-CHECK-009: a project re-planned last time says so on the choice
+    const choices = structuredClone(CHECK_IN_CHOICES).map((c) => (c.id === 'replan' && s.lastCheckIn?.[id] === 'replan' ? { ...c, label: 'Re-plan it again: costs you more, lowers risk less' } : c));
+    b.make({ kind: 'checkIn', ref: id, day: 0, time: 'morning', choices });
     s.checkIns[id] = week;
     runs[id] = (runs[id] ?? 0) + 1;
   }
@@ -414,7 +416,10 @@ function pickCheckIn({ s, sim, moment, choiceId, effects }: Pick): Picked {
   if (!p || !teamProjects(s, sim).includes(moment.ref)) return { ok: false, error: `project ${moment.ref} is no longer active` };
   const c = LINE_TUNING.checkIn;
   const cause = action(CHECK_IN);
-  if (choiceId === 'replan') effects.push(playerEffect('stress', c.replanStress, cause), projectEffect(p.id, 'risk', -c.replanRisk, cause));
+  // @spec LINE-CHECK-010: a second re-plan in a row costs more and lowers risk less; any other answer resets it
+  const again = choiceId === 'replan' && s.lastCheckIn?.[p.id] === 'replan';
+  s.lastCheckIn = { ...s.lastCheckIn, [p.id]: choiceId };
+  if (choiceId === 'replan') effects.push(playerEffect('stress', again ? 2 * c.replanStress : c.replanStress, cause), projectEffect(p.id, 'risk', -(again ? Math.floor(c.replanRisk / 2) : c.replanRisk), cause));
   else if (choiceId === 'cutScope') {
     // A share of what is left, at least 1, and never below what is already done; scope is kept in whole points.
     const left = Math.floor(p.scope - p.progress);
@@ -422,7 +427,8 @@ function pickCheckIn({ s, sim, moment, choiceId, effects }: Pick): Picked {
     if (cut > 0) effects.push(projectEffect(p.id, 'scope', -cut, cause));
     effects.push(playerEffect('reputation', c.scopeReputation, cause));
   } else if (choiceId === 'moveDeadline') effects.push(projectEffect(p.id, 'deadlineWeek', c.deadlineWeeks, cause), playerEffect('reputation', c.deadlineReputation, cause));
-  return said(reaction(choiceId as 'replan' | 'cutScope' | 'moveDeadline' | 'pushOn', p.name));
+  const text = reaction(choiceId as 'replan' | 'cutScope' | 'moveDeadline' | 'pushOn', p.name);
+  return said(again ? `${p.name} was re-planned last time too. The team plans again with less conviction, and it takes more out of you. ${text}` : text);
 }
 
 /** Who sits in on the interview: nobody, the player, or an engineer the player asks. */

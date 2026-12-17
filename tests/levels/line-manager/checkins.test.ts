@@ -105,6 +105,31 @@ describe('project check-ins', () => {
     expect(after.reaction.length).toBeGreaterThan(0);
   });
 
+  // @spec LINE-CHECK-009, LINE-CHECK-010
+  it('makes a second re-plan in a row cost more and lower risk less, and any other answer makes the next one a first', () => {
+    const r = risky();
+    const begun = begin(r.level, r.sim);
+    const first = begun.moments.find((x) => x.kind === 'checkIn')!;
+    expect(first.choices.find((c) => c.id === 'replan')!.label).toBe('Re-plan it with the team: lower risk, no time back');
+    const once = choose(begun, r.sim, first.id, 'replan');
+    // the project's next check-in, after the cooldown
+    const again = (level: LineState, sim: SimState) => {
+      const later = patch(sim, (s) => (s.week += C().cooldownWeeks * 3));
+      const b = begin(level, later);
+      return { b, later, m: b.moments.find((x) => x.kind === 'checkIn' && x.ref === r.p)! };
+    };
+    const next = again(once.level, once.sim);
+    expect(next.m.choices.find((c) => c.id === 'replan')!.label).toBe('Re-plan it again: costs you more, lowers risk less');
+    const twice = choose(next.b, next.later, next.m.id, 'replan');
+    expect(twice.sim.player.stress).toBe(Math.min(100, next.later.player.stress + 2 * C().replanStress));
+    expect(twice.sim.projects[r.p]!.risk).toBe(Math.max(0, next.later.projects[r.p]!.risk - Math.floor(C().replanRisk / 2)));
+    expect(twice.reaction).toContain(`${r.sim.projects[r.p]!.name} was re-planned last time too. The team plans again with less conviction, and it takes more out of you.`);
+    // pushing on in between makes the next re-plan a first one
+    const pushed = choose(next.b, next.later, next.m.id, 'pushOn');
+    const after = again(pushed.level, pushed.sim);
+    expect(after.m.choices.find((c) => c.id === 'replan')!.label).toBe('Re-plan it with the team: lower risk, no time back');
+  });
+
   // @spec LINE-CHECK-004
   it('cuts scope by a share of the remaining work, at least 1 and never below progress, for a little reputation', () => {
     const { before, after, p } = answer('cutScope', (s) => Object.assign(s.projects[projects(s)[0]!]!, { scope: 100, progress: 40 }));

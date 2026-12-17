@@ -155,6 +155,8 @@ export interface LineState {
   checkInRuns?: Record<string, number>;
   /** The week each project with check-ins in a row was first begun out of trouble, in the weeks since it last was in it. */
   checkInClear?: Record<string, number>;
+  /** Project id to how the player answered its last check-in, so a second re-plan in a row is known as one. */
+  lastCheckIn?: Record<string, string>;
   /** Consecutive weeks the player's stress has been at or above the burnout threshold. */
   burnoutWeeks: number;
   /** Weeks of the current review period the team ended overwhelmed. */
