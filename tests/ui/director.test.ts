@@ -301,7 +301,12 @@ describe('the director’s recap, review and end', () => {
     const shown = directorRenderer.recap(r, { changes, routine: { habits: [], goals: [] } });
     const box = document.createElement('div');
     for (const c of [shown.changes].flat(3)) if (c instanceof Node) box.append(c);
-    expect(text(box, '[data-part=recap-moved] li')).toBe('Platform split: 14 moved to Search.');
+    // @spec UI-WEEK-054
+    // a reorganization asks nothing of the player: it is under Also this quarter, not among what changed
+    expect(box.querySelector('[data-part=recap-moved] li')).toBeNull();
+    const also = document.createElement('div');
+    for (const c of [shown.also].flat(3)) if (c instanceof Node) also.append(c);
+    expect(text(also, '[data-part=recap-moved] li')).toBe('Platform split: 14 moved to Search.');
     expect(text(box, '[data-part=recap-left] li')).toMatch(new RegExp(`^${lead.name} quit, after 5 weeks of low motivation`));
     // a group that lost people, by name, with how many you'd have kept
     const g = (r.level as DirectorState).groupIds[0]!;
@@ -320,7 +325,9 @@ describe('the director’s recap, review and end', () => {
     // @spec UI-QUIT-004
     // the year's losses of a group that lost people this quarter end its line, rather than a second line under Over the last year
     expect(line).toMatch(/ Over the last year, it has lost 3 \(0, 0, 0, 3, oldest first\), and its risk of losing people is /);
-    expect(lost.querySelector(`[data-part=recap-trend] [data-group="${g}"]`)).toBeNull();
+    const lostAlso = document.createElement('div');
+    for (const c of [directorRenderer.recap(r, { changes, routine: { habits: [], goals: [] } }).also].flat(3)) if (c instanceof Node) lostAlso.append(c);
+    expect(lostAlso.querySelector(`[data-part=recap-trend] [data-group="${g}"]`)).toBeNull();
   });
 
   // @spec UI-QUIT-004
@@ -370,13 +377,30 @@ describe('the director’s recap, review and end', () => {
     expect(text(shown(), '[data-detail=settled] li')).toMatch(/It didn’t hold\.$/);
   });
 
+  // @spec UI-WEEK-054
+  it('opens The whole quarter with what asks nothing of the player, under Also this quarter, and leaves it out of what changed', () => {
+    const r = endWeeks(director(6), 1, all());
+    expect(r.lastWeek).toBeTruthy();
+    const recap = r.lastWeek!.recap as { changes: Record<string, unknown> };
+    recap.changes = { ...recap.changes, survey: { quarter: 2, groups: [{ id: 'g1', name: 'Search', motivation: 60, stress: 30 }] }, lossesAhead: [], slipped: [], bets: [], upward: [], promises: [] };
+    const { root } = makeApp({ run: r, deps: all() });
+    expect(scene(root)).toBe('recap');
+    const also = $(root, '[data-part=recap-whole-week] .whole-week-body > [data-part=recap-also]');
+    expect(also.previousElementSibling, 'first in The whole quarter').toBeNull();
+    expect(text(also, ':scope > h3')).toBe('Also this quarter');
+    expect(text(also, '[data-part=recap-survey] li')).toMatch(/^Search: /);
+    expect(root.querySelector('[data-part=recap-changes] [data-part=recap-survey]')).toBeNull();
+  });
+
   // @spec UI-DIR-020
   it('says under Credit that the senior manager took the credit back to the group, and how motivated it is now', () => {
     const r = director(6);
     const empty = { seniorManagers: [], survey: null, heads: [], moved: [], bets: [], upward: [], lossesAhead: [] };
     const box = document.createElement('div');
     const credited = { groupId: 'g1', name: 'Search', lead: 'Lena', motivation: 70 };
-    for (const c of [directorRenderer.recap(r, { changes: { ...empty, credited }, routine: { habits: [], goals: [] } }).changes].flat(3)) if (c instanceof Node) box.append(c);
+    const shown = directorRenderer.recap(r, { changes: { ...empty, credited }, routine: { habits: [], goals: [] } });
+    for (const c of [shown.also].flat(3)) if (c instanceof Node) box.append(c);
+    expect([shown.changes].flat(3).some((c) => c instanceof HTMLElement && c.dataset.part === 'recap-credit')).toBe(false);
     expect(text(box, '[data-part=recap-credit] h3')).toBe('Credit');
     expect(text(box, '[data-part=recap-credit] li')).toBe(`Lena took your credit back to Search. Its people heard their work named at the review, and the group is ${bandWord('motivation', 70)} now.`);
     expect(creditLine(credited)).toBe(text(box, '[data-part=recap-credit] li'));
@@ -391,13 +415,17 @@ describe('the director’s recap, review and end', () => {
       { groupId: 'g1', group: 'Search', lead: 'Lena', text: 'the on-call rota leans on the same few people week after week', inHand: true },
       { groupId: 'g2', group: 'Checkout', lead: 'Gideon', text: 'the on-call rota leans on the same few people week after week', inHand: false },
     ];
-    for (const c of [directorRenderer.recap(r, { changes: { ...empty, heard }, routine: { habits: [], goals: [] } }).changes].flat(3)) if (c instanceof Node) box.append(c);
+    const shown = directorRenderer.recap(r, { changes: { ...empty, heard }, routine: { habits: [], goals: [] } });
+    for (const c of [shown.also].flat(3)) if (c instanceof Node) box.append(c);
     expect(text(box, '[data-part=recap-heard] h3')).toBe('On the listening tour');
     expect([...box.querySelectorAll('[data-part=recap-heard] li')].map((li) => li.textContent)).toEqual([
       "Search's people told you the on-call rota leans on the same few people week after week. Lena had it in hand.",
       "Checkout's people told you the on-call rota leans on the same few people week after week. It's with Gideon for now; you'll hear if it comes back.",
     ]);
-    expect(box.querySelector('[data-part=recap-quiet]')).toBeNull();
+    // @spec UI-WEEK-054: what it heard asks nothing of the player, so a quarter with only that is quiet
+    const changed = document.createElement('div');
+    for (const c of [shown.changes].flat(3)) if (c instanceof Node) changed.append(c);
+    expect(changed.querySelector('[data-part=recap-quiet]')).not.toBeNull();
   });
 
   // @spec UI-DIR-011, UI-QUIT-003

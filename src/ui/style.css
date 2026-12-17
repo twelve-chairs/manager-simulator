@@ -343,6 +343,9 @@ details.whole-week summary { color: var(--accent-ink); }
 .recap ul { margin: 0.1rem 0 0.4rem; }
 .recap li { font-size: 0.92rem; }
 .whole-week-body { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(17rem, 100%), 1fr)); gap: 0 1.5rem; align-items: start; }
+/* What asks nothing of the player spans the body, above the week and the routine side by side. */
+.whole-week-body > .recap-also { grid-column: 1 / -1; }
+.recap-also > h3 { margin-bottom: 0.25rem; }
 .recap li.with-face { list-style: none; margin-left: -1.2rem; display: flex; align-items: flex-start; gap: 8px; }
 .recap li.with-face > .recap-face { width: 26px; height: 26px; margin-top: 1px; flex: none; }
 .recap li.with-face > .recap-line { flex: 1; min-width: 0; }

@@ -225,6 +225,8 @@ Below them, a disclosure, **The whole week**, closed until the player opens it, 
 - **Projects**: for the line manager, how each project moved and why, which most weeks is the team's work alone;
 - **Goals**: each goal's progress, which the header also shows.
 
+At the director and the VP, The whole quarter opens with **Also this quarter**: what the quarter recorded that asks nothing of the player and can be read elsewhere or later. That is the leaders whose bands moved (their chips show it), a new survey's results (each group's or division's card shows them), heads that joined or left the payroll, groups split or merged, the credit at the review (the review said it), what the listening tour heard that its senior manager had in hand, and the year's losses of units that lost no one this quarter. What changed keeps what the player may act on or needs to trace a cause: who left and who may leave, what slipped, bets and the company priority, promises, cuts, what came back and was brought up, what the all-hands and the player's choices did, and who above or beside them trusts them more or less. A quarter's recap listed every one of these at once, about fifteen parts, and players at the top two levels named its length among what made the late game tedious, while reading it by keeping notes of their own. A quarter whose changes are all in Also this quarter is called quiet.
+
 On the ended screen the disclosure is open: the final week's moments are what explain how the run ended. On the week screen, once the player opens or closes the disclosure, that choice holds for later recaps until the page is reloaded, the same way the How to play section keeps its state. It is page state, never saved.
 
 ## Saving

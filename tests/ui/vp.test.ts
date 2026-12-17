@@ -429,6 +429,20 @@ describe('the VP’s moments', () => {
     expect(box.querySelector('[data-part=recap-quiet]')).toBeNull();
   });
 
+  // @spec UI-VP-008, UI-WEEK-054
+  it('puts the directors, a new survey and heads that joined or left under Also this quarter, not among what changed', () => {
+    const r = vp(6);
+    const changes = { directors: [{ id: 'dr1', name: 'Kofi', changes: ['more motivated'], notes: [] }], survey: { quarter: 2, divisions: [{ id: 'dv1', name: 'Core', motivation: 60, stress: 30 }] }, heads: [], cut: 0, priority: [], leadership: [], lossesAhead: [] };
+    const shown = vpRenderer.recap(r, { changes, routine: { habits: [], goals: [] } });
+    const box = (x: unknown) => { const b = document.createElement('div'); for (const c of [x].flat(3)) if (c instanceof Node) b.append(c); return b; };
+    const also = box(shown.also);
+    expect(text(also, '[data-part=recap-directors] li')).toMatch(/^Kofi: more motivated/);
+    expect(text(also, '[data-part=recap-survey] li')).toMatch(/^Core: /);
+    const changed = box(shown.changes);
+    expect(changed.querySelector('[data-part=recap-directors] li, [data-part=recap-survey] li')).toBeNull();
+    expect(changed.querySelector('[data-part=recap-quiet]')).not.toBeNull();
+  });
+
   // @spec UI-VP-008
   it('says what came of what was said at the all-hands', () => {
     const r = vp(6);

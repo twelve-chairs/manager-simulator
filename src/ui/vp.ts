@@ -191,7 +191,7 @@ const VP_WIN_BACK: Record<string, string> = {
 };
 
 // @spec UI-VP-008
-function recap(run: Run, value: unknown): { changes: Child; routine: Child } {
+function recap(run: Run, value: unknown): { changes: Child; routine: Child; also: Child } {
   // @spec UI-QUIT-007
   const held = heldBy('director');
   const r = value as VpRecap;
@@ -208,22 +208,19 @@ function recap(run: Run, value: unknown): { changes: Child; routine: Child } {
   const priority = results.length ? results : priorityBehind(run.level as VpState, run.sim);
   const promises = [...vpPromisesSettled(run.level as VpState, run.sim).map((p) => p.text), ...(c.promises ?? [])];
   const slipped = c.slipped ?? [];
-  const quiet = !(c.firstTeam || c.recalled || said.length || trend.length || c.directors.length || c.survey || c.heads.length || c.cut || quits.length || lost.length || priority.length || c.leadership.length || ahead.length || promises.length || c.peers?.length || slipped.length);
+  // @spec UI-WEEK-054: what asks nothing of the player is under Also this quarter, and does not make the quarter eventful
+  const quiet = !(c.firstTeam || c.recalled || said.length || c.cut || quits.length || lost.length || priority.length || c.leadership.length || ahead.length || promises.length || c.peers?.length || slipped.length);
   return {
     changes: [
       quiet ? h('p', { 'data-part': 'recap-quiet', class: 'quiet' }, 'A quiet quarter.') : null,
       // @spec UI-QUIT-004: a division that lost people this quarter has its year at the end of its line, not a second line
       recapPart('recap-left', 'Who left', [...quits.map((q) => h('li', { 'data-director': q.personId }, quitLine(q))), ...lost.map((x) => h('li', { 'data-division': x.divisionId }, withYear(headsLostLine({ ...x, because: c.pushedBy?.[x.divisionId]?.[x.cause], leader: c.pushedBy?.[x.divisionId]?.leader, leaderName: leaderName(run, x.divisionId), held }), trend.find((t) => t.id === x.divisionId))))]),
-      recapPart('recap-trend', 'Over the last year', trend.filter((x) => !lost.some((l) => l.divisionId === x.id)).map((x) => h('li', { 'data-division': x.id }, lossTrendLine(x)))),
       recapPart('recap-ahead', 'Who may leave', ahead.map((x) => h('li', { 'data-division': x.id }, lossesAheadLine({ ...x, leaderName: leaderName(run, x.id), held })))),
       watch ? h('div', { 'data-part': 'recap-watch', class: 'watch', 'data-division': watch.id }, h('h3', { 'data-part': 'recap-watch-label' }, 'Watch'), h('p', { 'data-part': 'recap-watch-text' }, watch.text)) : null,
       // @spec UI-FIRST-001
       recapPart('recap-first', 'Your first team', c.firstTeam ? [h('li', {}, c.firstTeam)] : []),
       // @spec UI-RECALL-001
       recapPart('recap-recalled', 'Brought up', c.recalled ? [h('li', { 'data-recalled': c.recalled.personId }, c.recalled.text)] : []),
-      recapPart('recap-directors', 'Your directors', c.directors.map((m) => h('li', { 'data-director': m.id }, leaderLine(m)))),
-      recapPart('recap-survey', c.survey ? `The survey, quarter ${c.survey.quarter}` : 'The survey', (c.survey?.divisions ?? []).map((g) => h('li', { 'data-division': g.id }, `${g.name}: ${bandWord('motivation', g.motivation)} and ${bandWord('stress', g.stress)}.`))),
-      recapPart('recap-heads', 'People', c.heads.map((x) => h('li', {}, headsChangeLine(x)))),
       recapPart('recap-cut', 'Cuts', c.cut ? [h('li', {}, `${c.cut} ${c.cut === 1 ? 'head' : 'heads'} cut.`)] : []),
       recapPart('recap-promises', 'Promises made for heads', promises.map((line) => h('li', {}, line))),
       recapPart('recap-priority', 'The company priority', priority.map((line) => h('li', {}, `${line}.`))),
@@ -234,6 +231,13 @@ function recap(run: Run, value: unknown): { changes: Child; routine: Child } {
       recapPart('recap-peers', 'Between you and your peers', (c.peers ?? []).map((line) => h('li', {}, line))),
       // @spec UI-VP-022
       recapPart('recap-leadership', 'The leadership team', trustLines(c.leadership, (id) => run.sim.people[id]?.role, VP_WIN_BACK).map((line, i) => h('li', { 'data-outsider': c.leadership[i]!.id }, line))),
+    ],
+    // @spec UI-WEEK-054
+    also: [
+      recapPart('recap-trend', 'Over the last year', trend.filter((x) => !lost.some((l) => l.divisionId === x.id)).map((x) => h('li', { 'data-division': x.id }, lossTrendLine(x)))),
+      recapPart('recap-directors', 'Your directors', c.directors.map((m) => h('li', { 'data-director': m.id }, leaderLine(m)))),
+      recapPart('recap-survey', c.survey ? `The survey, quarter ${c.survey.quarter}` : 'The survey', (c.survey?.divisions ?? []).map((g) => h('li', { 'data-division': g.id }, `${g.name}: ${bandWord('motivation', g.motivation)} and ${bandWord('stress', g.stress)}.`))),
+      recapPart('recap-heads', 'People', c.heads.map((x) => h('li', {}, headsChangeLine(x)))),
     ],
     routine: [recapPart('recap-habits', 'Your habits', r.routine.habits.map((line) => h('li', {}, line))), recapPart('recap-goals', 'Goals', ((run.level as VpState).goalsTold ?? []).map((g) => h('li', {}, `${g.text}: ${g.progress}`)))],
   };

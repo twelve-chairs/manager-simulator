@@ -126,7 +126,8 @@ export interface LevelRenderer {
   /** Chips for a choice's effects, from the level's view before and after; `moved` says which way a person's value moved under the bands. */
   chips(before: unknown, after: unknown, moved?: PersonShift, shift?: ProjectShift): Chip[];
   /** The level's part of the recap: what changed, shown at once, and the routine, folded into The whole week. */
-  recap(run: Run, recap: unknown): { changes: Child; routine: Child };
+  /** also: what the turn recorded that asks nothing of the player, shown first in The whole turn (UI-WEEK-054). */
+  recap(run: Run, recap: unknown): { changes: Child; routine: Child; also?: Child };
   /** The turn just ended's most telling change with its cause, in one line, for the next turn's first moment; none when nothing has a cause. */
   lastTurn?(recap: unknown): string | null;
   status(view: unknown): { energy: number; reputation: number; goals: { id: string; text: string; progress: string }[]; edge?: { at: boolean; weeks: number; limit: number } };
@@ -369,6 +370,13 @@ function newGoalsPart(run: Run, view: unknown): HTMLElement | null {
   return h('div', { 'data-part': 'recap-new-goals' }, h('h3', {}, 'Your goals have changed'),
     h('p', {}, 'The review set new goals for the period ahead. Until your next review:'),
     h('ul', {}, goals.map((g) => h('li', {}, g.progress ? `${g.text}: ${g.progress}.` : `${g.text}.`))));
+}
+
+/** What the turn recorded that asks nothing of the player, under its own heading, or nothing when every part is empty. */
+// @spec UI-WEEK-054
+function alsoPart(also: Child, turn: string): HTMLElement | null {
+  const parts = [also].flat(3).filter((c): c is HTMLElement => c instanceof HTMLElement && c.childElementCount > 0);
+  return parts.length ? h('div', { 'data-part': 'recap-also', class: 'recap-also' }, h('h3', {}, `Also this ${turn}`), parts) : null;
 }
 
 /** What each moment answered in the turn just ended moved, in the habits' words, as something that changed. */
@@ -1272,6 +1280,7 @@ export function createApp(root: HTMLElement, options: AppOptions) {
         h('summary', {}, `The whole ${renderer.turn}`),
         // @spec UI-WEEK-037: its parts side by side on a wide scene
         h('div', { class: 'whole-week-body' },
+          alsoPart(part.also, renderer.turn),
           h('div', { class: 'recap-week' },
             h('h3', {}, 'The week'),
             h('ul', { 'data-part': 'recap-moments' }, run.lastWeek.moments.map((m) => h('li', { 'data-moment': m.id, 'data-status': m.status }, h('strong', {}, `${when(m, renderer.turn)} · ${m.title}: `), outcome(m))))),

@@ -285,7 +285,7 @@ const DIRECTOR_WIN_BACK: Record<string, string> = {
 };
 
 // @spec UI-DIR-011
-function recap(run: Run, value: unknown): { changes: Child; routine: Child } {
+function recap(run: Run, value: unknown): { changes: Child; routine: Child; also: Child } {
   // @spec UI-QUIT-007
   const held = heldBy('senior manager');
   const r = value as DirectorRecap;
@@ -303,34 +303,36 @@ function recap(run: Run, value: unknown): { changes: Child; routine: Child } {
   const heard = c.heard ?? [];
   const promises = [...promisesSettled(run.level as DirectorState, run.sim).map((p) => p.text), ...(c.promises ?? [])];
   const slipped = c.slipped ?? [];
-  const quiet = !(c.firstTeam || c.recalled || trend.length || c.seniorManagers.length || c.survey || c.heads.length || moved.length || quits.length || lost.length || bets.length || c.upward.length || ahead.length || heard.length || promises.length || slipped.length);
+  // @spec UI-WEEK-054: what asks nothing of the player is under Also this quarter, and does not make the quarter eventful
+  const quiet = !(c.firstTeam || c.recalled || quits.length || lost.length || bets.length || c.upward.length || ahead.length || promises.length || slipped.length);
   return {
     changes: [
       quiet ? h('p', { 'data-part': 'recap-quiet', class: 'quiet' }, 'A quiet quarter.') : null,
       // @spec UI-QUIT-004: a group that lost people this quarter has its year at the end of its line, not a second line
       part('recap-left', 'Who left', [...quits.map((q) => h('li', { 'data-senior-manager': q.personId }, quitLine(q))), ...lost.map((x) => h('li', { 'data-group': x.groupId }, withYear(headsLostLine({ ...x, because: c.pushedBy?.[x.groupId]?.[x.cause], leader: c.pushedBy?.[x.groupId]?.leader, leaderName: leaderName(run, x.groupId), held }), trend.find((t) => t.id === x.groupId))))]),
-      part('recap-trend', 'Over the last year', trend.filter((x) => !lost.some((l) => l.groupId === x.id)).map((x) => h('li', { 'data-group': x.id }, lossTrendLine(x)))),
       part('recap-ahead', 'Who may leave', ahead.map((x) => h('li', { 'data-group': x.id }, lossesAheadLine({ ...x, leaderName: leaderName(run, x.id), held })))),
       watch ? h('div', { 'data-part': 'recap-watch', class: 'watch', 'data-group': watch.id }, h('h3', { 'data-part': 'recap-watch-label' }, 'Watch'), h('p', { 'data-part': 'recap-watch-text' }, watch.text)) : null,
       // @spec UI-FIRST-001
-      // @spec UI-DIR-020
-      part('recap-credit', 'Credit', c.credited ? [h('li', { 'data-group': c.credited.groupId }, creditLine(c.credited))] : []),
       part('recap-first', 'Your first team', c.firstTeam ? [h('li', {}, c.firstTeam)] : []),
-      // @spec UI-DIR-019
-      part('recap-heard', 'On the listening tour', heard.map((x) => h('li', { 'data-group': x.groupId }, `${x.group}'s people told you ${x.text}. ${x.inHand ? `${x.lead} had it in hand.` : `It's with ${x.lead} for now; you'll hear if it comes back.`}`))),
       // @spec UI-RECALL-001
       part('recap-recalled', 'Brought up', c.recalled ? [h('li', { 'data-recalled': c.recalled.personId }, c.recalled.text)] : []),
-      part('recap-senior-managers', 'Your senior managers', c.seniorManagers.map((m) => h('li', { 'data-senior-manager': m.id }, leaderLine(m)))),
-      part('recap-survey', c.survey ? `The survey, quarter ${c.survey.quarter}` : 'The survey', (c.survey?.groups ?? []).map((g) => h('li', { 'data-group': g.id }, `${g.name}: ${bandWord('motivation', g.motivation)} and ${bandWord('stress', g.stress)}.`))),
-      part('recap-heads', 'People', c.heads.map((x) => h('li', {}, headsChangeLine(x)))),
       // @spec UI-DIR-022
       part('recap-promises', 'Promises made for heads', promises.map((line) => h('li', {}, line))),
-      part('recap-moved', 'Reorganized', moved.map((m) => h('li', {}, m.kind === 'split' ? `${m.from} split: ${m.count} moved to ${m.to}.` : `${m.from} merged into ${m.to}: ${m.count} moved.`))),
       part('recap-bets', 'Bets', bets.map((line) => h('li', {}, `${line}.`))),
       // @spec UI-DIR-026
       part('recap-slipped', 'What slipped', slipped.map((x) => h('li', { 'data-group': x.unitId, 'data-project': x.projectId }, slipLine(x)))),
       // @spec UI-DIR-028
       part('recap-upward', 'Above and beside you', trustLines(c.upward, (id) => run.sim.people[id]?.role, DIRECTOR_WIN_BACK).map((line, i) => h('li', { 'data-outsider': c.upward[i]!.id }, line))),
+    ],
+    // @spec UI-WEEK-054, UI-DIR-019, UI-DIR-020
+    also: [
+      part('recap-trend', 'Over the last year', trend.filter((x) => !lost.some((l) => l.groupId === x.id)).map((x) => h('li', { 'data-group': x.id }, lossTrendLine(x)))),
+      part('recap-credit', 'Credit', c.credited ? [h('li', { 'data-group': c.credited.groupId }, creditLine(c.credited))] : []),
+      part('recap-heard', 'On the listening tour', heard.map((x) => h('li', { 'data-group': x.groupId }, `${x.group}'s people told you ${x.text}. ${x.inHand ? `${x.lead} had it in hand.` : `It's with ${x.lead} for now; you'll hear if it comes back.`}`))),
+      part('recap-senior-managers', 'Your senior managers', c.seniorManagers.map((m) => h('li', { 'data-senior-manager': m.id }, leaderLine(m)))),
+      part('recap-survey', c.survey ? `The survey, quarter ${c.survey.quarter}` : 'The survey', (c.survey?.groups ?? []).map((g) => h('li', { 'data-group': g.id }, `${g.name}: ${bandWord('motivation', g.motivation)} and ${bandWord('stress', g.stress)}.`))),
+      part('recap-heads', 'People', c.heads.map((x) => h('li', {}, headsChangeLine(x)))),
+      part('recap-moved', 'Reorganized', moved.map((m) => h('li', {}, m.kind === 'split' ? `${m.from} split: ${m.count} moved to ${m.to}.` : `${m.from} merged into ${m.to}: ${m.count} moved.`))),
     ],
     routine: [part('recap-habits', 'Your habits', r.routine.habits.map((line) => h('li', {}, line))), part('recap-goals', 'Goals', ((run.level as DirectorState).goalsTold ?? []).map((g) => h('li', {}, `${g.text}: ${g.progress}`)))],
   };
