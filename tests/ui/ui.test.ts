@@ -406,7 +406,7 @@ describe('the header while the recap shows', () => {
     const counts = panel.querySelector<HTMLElement>('[data-part=promotion-review-counts]')!;
     expect(text(counts, 'h3')).toBe('What your review counts');
     expect(counts.querySelector('[data-field=rubric]')!.textContent).toMatch(/^Your review scores these and your goals, \d+ in all/);
-    expect(counts.querySelector('[data-field=tally]')).not.toBeNull();
+    expect(counts.querySelector('[data-field=tally]')).toBeNull();
   });
 
   // @spec UI-WEEK-038
@@ -437,14 +437,9 @@ describe('the header while the recap shows', () => {
     expect(text(counts, '[data-field=rubric]')).toBe(
       `Your review scores these and your goals, ${n} in all: each counts +1 when it is better than its target or the goal is met, 0 on target, and −1 when it is worse or the goal is not met yet. Exceeds takes ${Math.ceil(REVIEW_TUNING.thresholds.exceeds * n - 1e-9)} more better than worse; outstanding, ${Math.ceil(REVIEW_TUNING.thresholds.outstanding * n - 1e-9)}.`,
     );
-    // and the count as things stand, goals included, so the player need not do the sum
-    const better = measures.filter((m) => verdictOf(m) === 'above').length;
-    const worse = measures.filter((m) => verdictOf(m) === 'below').length;
-    const score = better - worse;
-    const t = REVIEW_TUNING.thresholds;
-    const share = score / n;
-    const rating = share >= t.outstanding ? 'outstanding' : share >= t.exceeds ? 'exceeds' : share >= t.meets ? 'meets' : share >= t.partial ? 'partial' : 'below';
-    expect(text(counts, '[data-field=tally]')).toBe(`As things stand: ${better} better, ${worse} worse, a score of ${score > 0 ? '+' : score < 0 ? '−' : ''}${Math.abs(score)}, which on the count alone is ${rating}.`);
+    // no running score: shown one, players played to the number rather than weighing the measures
+    expect(counts.querySelector('[data-field=tally]')).toBeNull();
+    expect(counts.textContent).not.toMatch(/As things stand|a score of|on the count alone/);
   });
 
   // @spec UI-WEEK-041
@@ -474,7 +469,7 @@ describe('the header while the recap shows', () => {
     // short there: what is worse than its target and the count, the rest left to the header's goals panel
     expect(text(short, 'h3')).toBe('What your review counts');
     expect(short.querySelector('[data-field=rubric]')).toBeNull();
-    expect(text(short, '[data-field=tally]')).toMatch(/^As things stand: \d+ better, \d+ worse, a score of /);
+    expect(short.querySelector('[data-field=tally]')).toBeNull();
     expect(text(short, '[data-field=where]')).toBe('Every measure and how the score is counted are under Your goals, in the header.');
     const listed = $$(short, 'li').map((li) => li.textContent ?? '');
     expect(listed.length ? listed.every((t) => t.endsWith('worse than its target.')) : text(short, '[data-field=none-worse]') === 'Nothing is worse than its target.').toBe(true);
